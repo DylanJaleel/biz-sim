@@ -1,0 +1,5 @@
+/* Geist (SIL Open Font License 1.1), lokal eingebunden, damit die Bilder ohne Netz gleich aussehen. */
+@font-face{font-family:'Geist';font-weight:400;src:url(Geist-400.ttf) format('truetype')}
+@font-face{font-family:'Geist';font-weight:500;src:url(Geist-500.ttf) format('truetype')}
+@font-face{font-family:'Geist';font-weight:600;src:url(Geist-600.ttf) format('truetype')}
+@font-face{font-family:'Geist';font-weight:700;src:url(Geist-700.ttf) format('truetype')}
