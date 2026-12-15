@@ -14,12 +14,12 @@ export function OfficeStyleCard({ current }: { current: OfficeStyle }) {
       <p className="eyebrow">Ansicht</p>
       <Disclosure as="h2" headingId="ansicht-title" headingClass="panel__title" title="Wie dein Büro aussieht">
         <p className="muted">
-          Das Glas-Cockpit zeigt dein Büro als schwebende Fenster vor dem eigenen Raum. Der klassische Schreibtisch ist die bisherige Ansicht von oben. Am Spielstand ändert das
+          Das Dashboard zeigt dein Büro als Finanzübersicht mit Vermögen, Verlauf und Handlungsbedarf. Der klassische Schreibtisch ist die bisherige Ansicht von oben. Am Spielstand ändert das
           nichts.
         </p>
         <div className="panel__actions">
           <button type="button" className={current === "glas" ? "btn btn--primary" : "btn"} aria-pressed={current === "glas"} disabled={pending} onClick={() => choose("glas")}>
-            Glas-Cockpit
+            Dashboard
           </button>
           <button
             type="button"

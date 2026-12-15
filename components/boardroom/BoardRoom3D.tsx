@@ -375,12 +375,6 @@ function createRoom(host: HTMLDivElement, canvas: HTMLCanvasElement, tags: () =>
     }
   });
   io.observe(host);
-  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-  const onScheme = () => {
-    applyTheme();
-    if (state) update(state);
-  };
-  scheme.addEventListener("change", onScheme);
   resize();
 
   return {
@@ -389,7 +383,6 @@ function createRoom(host: HTMLDivElement, canvas: HTMLCanvasElement, tags: () =>
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       io.disconnect();
-      scheme.removeEventListener("change", onScheme);
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();

@@ -9,7 +9,7 @@ import { WealthTabs } from "./WealthTabs";
 // Stiftung & Dynastie: der Lebenswerk-Wert (nur Anzeige), die Stufen nach dem
 // Plattform-Investor, die gemeinnützige Stiftung und die Nachfolge in der Familie.
 
-const COLORS: Record<string, string> = { worth: "#1c9a5a", exits: "#2342f5", foundation: "#e0457b", reputation: "#e8a23a", trophies: "#9b5de5" };
+const COLORS: Record<string, string> = { worth: "var(--c1)", exits: "var(--c2)", foundation: "var(--c3)", reputation: "var(--c4)", trophies: "var(--c5)" };
 const num = (n: number) => Math.round(n).toLocaleString("de-DE");
 
 function LegacyChart({ points }: { points: LegacyPageView["history"] }) {

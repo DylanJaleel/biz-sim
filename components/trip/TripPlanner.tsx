@@ -145,7 +145,7 @@ export function TripPlanner({ revision, gig, city, options, approaches, brief, c
           <h1 id="trip-title" style={{ margin: 0, font: "700 clamp(24px, 2.6vw, 30px)/1.15 var(--font-body)", letterSpacing: "-0.02em" }}>
             {gig.title}
           </h1>
-          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "rgba(245,245,247,.86)" }}>{gig.text}</p>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>{gig.text}</p>
           <div className="trip__facts">
             <div>
               <span className="glbl">Honorar</span>
