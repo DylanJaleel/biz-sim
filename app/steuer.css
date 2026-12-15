@@ -41,7 +41,14 @@
 
 .st-kpi--warn {
   border-color: var(--disagree);
-  background: var(--disagree-soft);
+  /* deckend, damit der Petrol-Verlauf dahinter nicht durchscheint */
+  background: color-mix(in srgb, var(--disagree) 9%, var(--surface));
+}
+
+.st-kpi--warn span,
+.st-kpi--warn small,
+.st-kpi--warn b {
+  color: var(--ink);
 }
 
 .st-grid {
