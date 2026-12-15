@@ -1,4 +1,5 @@
 import { CARRY, FUND_FEE, FUND_MAX_DEAL } from "./config";
+import { bookCarry } from "./tax";
 import { mnaRandom } from "./lbo";
 import { applyDelta } from "./sim";
 import { companyValue } from "./venture";
@@ -252,6 +253,8 @@ export function fundDistribute(state: GameState, f: FundState, amount: number): 
   if (pay > 0) {
     f.carryPaid = (f.carryPaid ?? 0) + pay;
     state.cash += pay;
+    // Carried interest: 60 % taxable at the personal rate, with the next assessment.
+    bookCarry(state, pay);
   }
   return pay;
 }

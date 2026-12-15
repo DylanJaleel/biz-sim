@@ -3,7 +3,9 @@ import { COVENANT } from "./mna-config";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
 import { leadOf, platformPrep } from "./team";
-import type { AddonTarget, GameState, Holder, Startup } from "./types";
+import { book, distributable, distribute, holdingList, holdingOf, holdingsOf } from "./tax";
+import type { HoldingCo } from "./tax-types";
+import type { AddonTarget, GameAction, GameState, Holder, Startup } from "./types";
 
 // Holding-Struktur: Zwischenholding als bewusste Entscheidung, Rechte der
 // Mitgesellschafter (Vetorecht, Mitverkaufspflicht) und die Passung von
@@ -36,7 +38,17 @@ export function foundHoldco(ctx: Ctx): void {
   if (why) ctx.fail(why);
   ctx.spend("holdco", "Notar: Zwischenholding", HOLDCO.days);
   state.cash -= HOLDCO.cost;
+  const had = state.holdings;
   state.holdco = { since: state.month, name: "Mittelstand Holding GmbH" };
+  // The bought companies move under it (a contribution: the lock-up period starts now).
+  const list = holdingList(state);
+  let zh = list.find((h) => h.zwischen);
+  if (!zh || !had) {
+    zh = zh ?? { id: "zh", name: state.holdco.name, since: state.month, cash: 0, capital: 0, einlage: 0, profit: 0, companies: [], zwischen: true };
+    if (!list.includes(zh)) list.push(zh);
+    zh.companies = [];
+  }
+  for (const s of state.startups.filter((x) => x.status === "active" && x.lbo && !list.some((h) => h !== zh && h.companies.includes(x.id)))) contribute(state, zh, s);
   ctx.lesson("zwischenholding");
   ctx.lesson("mitverkaufspflicht");
   ctx.mail({
@@ -52,13 +64,13 @@ export function foundHoldco(ctx: Ctx): void {
 // ---------------------------------------------------------------------------
 
 /** What the bank takes from your private account when a bought company fails: nothing under a holding. */
-export function guaranteeClaim(state: GameState, bank: number, shortfall: number): number {
-  if (state.holdco || bank <= 0 || shortfall <= 0) return 0;
+export function guaranteeClaim(state: GameState, bank: number, shortfall: number, startupId?: string): number {
+  if (state.holdco || (startupId && holdingOf(state, startupId)) || bank <= 0 || shortfall <= 0) return 0;
   return Math.round(Math.min(shortfall, bank * HOLDCO.guarantee));
 }
 
-export function guaranteeText(state: GameState, claim: number): string {
-  if (state.holdco) return " Die Zwischenholding trennt die Haftung: Dein Privatvermögen und deine anderen Firmen bleiben unberührt.";
+export function guaranteeText(state: GameState, claim: number, startupId?: string): string {
+  if (state.holdco || (startupId && holdingOf(state, startupId))) return " Die Zwischenholding trennt die Haftung: Dein Privatvermögen und deine anderen Firmen bleiben unberührt.";
   return claim > 0 ? ` Ohne Zwischenholding greift deine persönliche Bürgschaft: Die Bank holt sich ${eur(claim)} von deinem Konto.` : "";
 }
 
@@ -73,7 +85,7 @@ function vetoHolders(s: Startup): Holder[] {
 
 /** Drag-along: under the holding's shareholders' agreement all co-owners must sell along. */
 export function dragAlong(state: GameState, s: Startup): boolean {
-  return Boolean(state.holdco && s.lbo);
+  return Boolean((state.holdco || holdingOf(state, s.id)) && s.lbo);
 }
 
 /** Price cut of a platform sale when co-owners cannot be dragged along. */
@@ -270,4 +282,220 @@ export function structureView(state: GameState, worth: number): StructureView {
     vetoMin: HOLDCO.vetoMin,
     vetoSize: HOLDCO.vetoSize,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Beteiligungsholdings: gründen, Firmen umhängen, Geld rein und raus
+// ---------------------------------------------------------------------------
+
+export const HOLDING = {
+  /** Notar und Handelsregister. */
+  notary: 2_500,
+  /** Stammkapital: geht auf das Konto der Holding. */
+  capital: 25_000,
+  days: 2,
+  /** Buchhaltung und Jahresabschluss je Jahr (im Dezember). */
+  upkeep: 3_000,
+  /** Notar für das Umhängen einer Beteiligung (Einbringung). */
+  assign: 1_000,
+  assignDays: 1,
+  max: 4,
+} as const;
+
+const HOLDING_NAMES = ["Nordlicht Beteiligungen GmbH", "Lindenhof Holding GmbH", "Kontorhaus Invest GmbH", "Elbbrücke Capital GmbH", "Weinberg Beteiligungs GmbH"];
+
+/** Your own holdings (not the intermediate holding of the succession programme). */
+const ownHoldings = (state: GameState) => holdingsOf(state).filter((h) => !h.zwischen);
+
+export function holdingBlocker(state: GameState): string | null {
+  if (ownHoldings(state).length >= HOLDING.max) return `Mehr als ${HOLDING.max} Holdings lohnen sich nicht: Jede kostet Buchhaltung und Abschluss.`;
+  if (state.cash < HOLDING.notary + HOLDING.capital) return `Notar ${eur(HOLDING.notary)} und Stammkapital ${eur(HOLDING.capital)} musst du aufbringen.`;
+  return null;
+}
+
+/** Value of your stake today, as the structure shows it. */
+const stakeValue = (s: Startup) => Math.round((valuation(s.metrics) * s.stake) / 100);
+
+/** Hangs a privately held stake into a holding at book value; the hidden gain is locked for seven years. */
+function contribute(state: GameState, h: HoldingCo, s: Startup): void {
+  const basis = Math.max(0, Math.round(s.playerCost ?? 0));
+  h.companies.push(s.id);
+  h.contributed = { ...(h.contributed ?? {}), [s.id]: { month: state.month, value: stakeValue(s), basis } };
+  h.einlage += basis;
+}
+
+export function assignBlocker(state: GameState, s: Startup): string | null {
+  if (s.status !== "active" || s.stake <= 0 || s.corporate) return "Umhängen kannst du nur Firmen, an denen du Anteile hältst.";
+  if (holdingOf(state, s.id)) return `${s.name} hängt schon unter einer Holding.`;
+  if (state.exits.some((e) => e.startupId === s.id && e.status === "open")) return "Während eines Verkaufs hängst du nichts um.";
+  if (state.cash < HOLDING.assign) return `Der Notar kostet ${eur(HOLDING.assign)}.`;
+  return null;
+}
+
+/** Private companies that could move under a holding. */
+export function assignable(state: GameState): Startup[] {
+  return state.startups.filter((s) => s.status === "active" && s.stake > 0 && !s.corporate && !holdingOf(state, s.id));
+}
+
+export type HoldingAction = Extract<GameAction, { type: "holding" }>;
+
+export function playHolding(ctx: Ctx, action: HoldingAction): void {
+  const state = ctx.state;
+  if (action.move === "found") {
+    const why = holdingBlocker(state);
+    if (why) ctx.fail(why);
+    ctx.spend("holding", "Notar: Holding gründen", HOLDING.days);
+    state.cash -= HOLDING.notary + HOLDING.capital;
+    const list = holdingList(state);
+    const name = HOLDING_NAMES.find((n) => !list.some((h) => h.name === n)) ?? `Beteiligungs GmbH ${list.length + 1}`;
+    const first = !list.some((h) => h.buyer);
+    list.push({ id: ctx.id("h"), name, since: state.month, cash: HOLDING.capital, capital: HOLDING.capital, einlage: 0, profit: 0, companies: [], ...(first ? { buyer: true } : {}) });
+    ctx.lesson("holdingprivileg");
+    ctx.mail({
+      kind: "system",
+      from: "Notariat Dr. Albers",
+      subject: `${name} eingetragen`,
+      body: `Die ${name} ist gegründet: ${eur(HOLDING.notary)} für Notar und Register, ${eur(HOLDING.capital)} Stammkapital liegen auf ihrem Konto. ${first ? "Neue Beteiligungen kaufst du ab jetzt über sie. " : ""}Verkauft die Holding eine Beteiligung, sind 95 % des Gewinns steuerfrei (§ 8b KStG), effektiv rund 1,5 % Steuer statt rund 28 % privat. Das Geld bleibt in der Holding und arbeitet dort weiter. Erst wenn sie an dich ausschüttet, kostet es Abgeltungsteuer. Bestehende Anteile hängst du unter Holding › Struktur um.`,
+    });
+    return;
+  }
+  const h = holdingList(state).find((x) => x.id === action.holdingId);
+  if (!h) ctx.fail("Diese Holding gibt es nicht.");
+  switch (action.move) {
+    case "assign": {
+      const s = state.startups.find((x) => x.id === action.startupId);
+      if (!s) ctx.fail("Diese Firma gibt es nicht.");
+      const why = assignBlocker(state, s);
+      if (why) ctx.fail(why);
+      ctx.spend("holding", `Einbringung ${s.name}`, HOLDING.assignDays);
+      state.cash -= HOLDING.assign;
+      contribute(state, h, s);
+      ctx.lesson("einbringung");
+      ctx.mail({
+        kind: "system",
+        from: "Notariat Dr. Albers",
+        subject: `${s.name} hängt jetzt unter der ${h.name}`,
+        body: `Deine Anteile an ${s.name} (heute rund ${eur(stakeValue(s))} wert, gekauft für ${eur(s.playerCost ?? 0)}) gehören jetzt der ${h.name}. Eingebracht zum Buchwert: Heute fällt keine Steuer an. Aber: Verkauft die Holding innerhalb von 7 Jahren, wird der Gewinn bis heute nachträglich privat versteuert, jedes volle Jahr ein Siebtel weniger (Sperrfrist, § 22 UmwStG).`,
+      });
+      return;
+    }
+    case "buyer": {
+      const on = !h.buyer;
+      for (const x of holdingList(state)) delete x.buyer;
+      if (on) h.buyer = true;
+      return;
+    }
+    case "deposit": {
+      const amount = Math.round(action.amount ?? 0);
+      if (amount <= 0) ctx.fail("Wie viel willst du einlegen?");
+      if (state.cash < amount) ctx.fail("So viel liegt nicht auf deinem Konto.");
+      state.cash -= amount;
+      h.cash += amount;
+      h.einlage += amount;
+      return;
+    }
+    case "distribute": {
+      const amount = Math.round(action.amount ?? 0);
+      if (amount <= 0) ctx.fail("Wie viel soll die Holding ausschütten?");
+      if (amount > distributable(h)) ctx.fail(`Ausschütten kann die Holding höchstens ${eur(distributable(h))}: Rücklagen und deine Einlagen, das Stammkapital bleibt.`);
+      const r = distribute(state, h.id, amount);
+      ctx.lesson("holdingprivileg");
+      ctx.mail({
+        kind: "system",
+        from: h.name,
+        subject: "Ausschüttung an dich",
+        body: `Die ${h.name} hat ${eur(amount)} an dich ausgeschüttet. ${r.taxable > 0 ? `Davon ${eur(r.taxable)} aus Gewinnen: Die Holding behält ${eur(r.tax)} Abgeltungsteuer ein und führt sie ab. ` : ""}${amount - r.taxable > 0 ? `${eur(amount - r.taxable)} sind deine Einlagen, die kommen steuerfrei zurück. ` : ""}Auf deinem Konto: ${eur(r.net)}.`,
+      });
+      return;
+    }
+  }
+}
+
+/** Which holding pays for a move: the owner of the company, or the buying holding for a new purchase. */
+export function payingHolding(state: GameState, action: GameAction): { id: string; startupId: string; fresh: boolean } | null {
+  const holdings = holdingsOf(state);
+  if (holdings.length === 0) return null;
+  let target: string | undefined;
+  let fresh = false;
+  switch (action.type) {
+    case "invest":
+    case "buyout":
+    case "takeover":
+      target = action.startupId;
+      fresh = true;
+      break;
+    case "acquire":
+      target = action.targetId;
+      fresh = true;
+      break;
+    case "buyShares":
+      target = state.shareOffers.find((o) => o.id === action.offerId)?.startupId;
+      break;
+    case "round":
+      target = state.rounds.find((r) => r.id === action.roundId)?.startupId;
+      break;
+    case "platform":
+      target = action.startupId;
+      break;
+    default:
+      return null;
+  }
+  if (!target) return null;
+  const owner = holdings.find((h) => h.companies.includes(target));
+  if (owner) return owner.cash > 0 ? { id: owner.id, startupId: target, fresh: false } : null;
+  const buyer = fresh ? holdings.find((h) => h.buyer) : undefined;
+  return buyer ? { id: buyer.id, startupId: target, fresh: true } : null;
+}
+
+/**
+ * Plays a purchase with the holding's money first: its account and yours are
+ * pooled for the move, the holding pays what it can, you put in the rest.
+ * A new company bought this way belongs to the holding.
+ */
+export function playWithHolding<R>(state: GameState, payer: { id: string; startupId: string; fresh: boolean }, play: (s: GameState) => { state: GameState; result: R }): { state: GameState; result: R } {
+  const list = holdingsOf(state);
+  const held = list.find((h) => h.id === payer.id)!.cash;
+  const pooled: GameState = { ...state, cash: state.cash + held, holdings: list.map((h) => ({ ...h, companies: [...h.companies], cash: h.id === payer.id ? 0 : h.cash })) };
+  const out = play(pooled);
+  const next = out.state;
+  const spent = state.cash + held - next.cash;
+  const fromHolding = Math.max(0, Math.min(spent, held));
+  const h = holdingList(next).find((x) => x.id === payer.id)!;
+  h.cash += held - fromHolding;
+  next.cash -= held - fromHolding;
+  const own = Math.max(0, spent - fromHolding);
+  const s = next.startups.find((x) => x.id === payer.startupId);
+  if (payer.fresh) {
+    if (s && s.status === "active" && s.stake > 0 && !holdingOf(next, s.id)) {
+      h.companies.push(s.id);
+      h.einlage += own;
+    }
+  } else h.einlage += own;
+  return out;
+}
+
+/** Companies bought under an intermediate holding hang below it. */
+export function attachBought(state: GameState): void {
+  if (!state.holdco || !state.holdings) return;
+  const zh = state.holdings.find((h) => h.zwischen);
+  if (!zh) return;
+  for (const s of state.startups.filter((x) => x.status === "active" && x.lbo && !holdingOf(state, x.id))) {
+    zh.companies.push(s.id);
+    zh.einlage += Math.max(0, Math.round(s.playerCost ?? 0));
+  }
+}
+
+/** December: bookkeeping and annual accounts of every holding (you pay in if its account is short). */
+export function holdingsMonth(state: GameState, calMonth: number, notes: string[]): void {
+  if (calMonth !== 11 || !state.holdings) return;
+  for (const h of state.holdings) {
+    const cost = HOLDING.upkeep;
+    if (h.cash < cost) {
+      state.cash -= cost;
+      h.einlage += cost;
+    } else h.cash -= cost;
+    h.profit -= cost;
+    book(state, h.id, "hcost", -cost);
+  }
+  if (state.holdings.length > 0) notes.push(`Jahresabschluss deiner Holdings: ${eur(HOLDING.upkeep * state.holdings.length)} für Buchhaltung und Abschluss.`);
 }

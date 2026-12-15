@@ -1,4 +1,5 @@
 import { ASSETS } from "./market";
+import { withhold } from "./tax";
 import { LIVING_COSTS, TRADE_FEE, monthLabel } from "./config";
 import { eur, type Ctx } from "./mna-core";
 import { netRandom } from "./network";
@@ -517,13 +518,14 @@ function rebalance(state: GameState, notes: string[]): void {
     const current = m.holdings[a.id] * m.prices[a.id];
     const sell = Math.min(-gap(a.id), current);
     const share = sell / current;
+    const tax = withhold(state, "depot", sell * (1 - TRADE_FEE) - m.invested[a.id] * share);
     m.holdings[a.id] -= m.holdings[a.id] * share;
     m.invested[a.id] -= m.invested[a.id] * share;
     if (m.holdings[a.id] < 1e-6) {
       m.holdings[a.id] = 0;
       m.invested[a.id] = 0;
     }
-    state.cash += sell * (1 - TRADE_FEE);
+    state.cash += sell * (1 - TRADE_FEE) - tax;
     traded += sell;
   }
   for (const a of ASSETS) {

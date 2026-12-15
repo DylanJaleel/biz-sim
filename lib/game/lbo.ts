@@ -50,6 +50,7 @@ import { applyDelta, valuation } from "./sim";
 import { BUYOUT_REPUTATION } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
+import { settleSale } from "./tax";
 import { handoverFactor } from "./team";
 import type { AddonTarget, Delta, Finding, GameState, IncomeLines, LboState, Metrics, Regime, Searcher, SearchFund, Startup } from "./types";
 
@@ -765,14 +766,14 @@ export function forcedSale(ctx: Ctx, s: Startup, notes: string[]): void {
   const ev = enterpriseValue(s.metrics) * FORCED_SALE;
   let rest = ev + Math.max(0, s.metrics.cash) - s.metrics.debt;
   // Without a holding the bank calls in the owner's personal guarantee for what it does not get back (holdco.ts).
-  const claim = guaranteeClaim(state, lbo.bank, lbo.bank - Math.max(0, rest));
+  const claim = guaranteeClaim(state, lbo.bank, lbo.bank - Math.max(0, rest), s.id);
   state.cash -= claim;
   rest -= Math.min(Math.max(0, rest), lbo.bank);
   const vendors = lbo.vendors.reduce((sum, v) => sum + v.amount, 0);
   rest -= Math.min(Math.max(0, rest), vendors);
   const equity = Math.max(0, rest);
   const mine = (equity * s.stake) / 100;
-  state.cash += mine;
+  state.cash += settleSale(state, s, mine);
   const rec = mnaOf(state).record;
   rec.forcedSales += 1;
   if (s.platform) {
@@ -792,7 +793,7 @@ export function forcedSale(ctx: Ctx, s: Startup, notes: string[]): void {
   ctx.replace({ ...s, status: "sold", stake: 0, exitValue: Math.round(equity), metrics: { ...s.metrics, acqDebt: 0 }, lbo: { ...lbo, bank: 0, vendors: [], earnouts: [] } });
   state.items = state.items.filter((i) => !(i.startupId === s.id && i.status === "open"));
   for (const a of mnaOf(state).addons.filter((x) => x.platformId === s.id && x.status === "open")) a.status = "expired";
-  const text = `Zwangsverkauf: Die Bank hat ${s.name} für ${mio(ev)} verwertet. Nach Bank und Verkäuferdarlehen bleiben dir ${eur(mine)} von ${eur(lbo.equity)} Eigenkapital.${guaranteeText(state, claim)}`;
+  const text = `Zwangsverkauf: Die Bank hat ${s.name} für ${mio(ev)} verwertet. Nach Bank und Verkäuferdarlehen bleiben dir ${eur(mine)} von ${eur(lbo.equity)} Eigenkapital.${guaranteeText(state, claim, s.id)}`;
   notes.push(text);
   ctx.mail({
     kind: "exit",
