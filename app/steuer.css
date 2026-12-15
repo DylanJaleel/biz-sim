@@ -1,0 +1,254 @@
+/* Steuern und Holding-Struktur. Nur Farben aus den Tokens in globals.css (hell und dunkel). */
+
+.st-page {
+  display: grid;
+  gap: 16px;
+}
+
+.st-page .panel + .panel {
+  margin-top: 0;
+}
+
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.st-kpi {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.st-kpi span,
+.st-kpi small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.st-kpi b {
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.st-kpi--warn {
+  border-color: var(--disagree);
+  background: var(--disagree-soft);
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.st-list,
+.st-dates,
+.st-rates {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.st-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.st-item > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-item small {
+  color: var(--muted);
+}
+
+.st-item--due {
+  border-color: var(--disagree);
+  background: var(--disagree-soft);
+}
+
+.st-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.st-date {
+  display: grid;
+  grid-template-columns: minmax(118px, auto) 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--line-strong);
+}
+
+.st-date--due {
+  border-left-color: var(--disagree);
+}
+
+.st-date--soon {
+  border-left-color: var(--maybe);
+}
+
+.st-date--info {
+  border-left-color: var(--accent);
+}
+
+.st-date__when {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.st-advisor {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.st-advisor h3,
+.st-subject__name,
+.st-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.st-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+
+.st-subject {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.st-subject__sum {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.st-table {
+  width: 100%;
+  margin: 0 0 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.st-table th,
+.st-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.st-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-rate {
+  color: var(--muted);
+}
+
+.st-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.st-rates {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.st-rates li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.st-rates b {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.st-cards__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+
+.st-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.st-card p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+}
+
+.st-card__rule {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .st-date {
+    grid-template-columns: 1fr auto;
+  }
+
+  .st-date__when {
+    grid-column: 1 / -1;
+  }
+
+  .st-table th:nth-child(4),
+  .st-table td:nth-child(4) {
+    display: none;
+  }
+}

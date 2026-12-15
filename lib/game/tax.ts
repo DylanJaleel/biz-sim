@@ -630,3 +630,11 @@ export function saleTaxText(st: SaleTax): string {
 export function taxDue(state: GameState, months = 0): number {
   return (state.tax?.debts ?? []).filter((d) => d.subject === "p" && d.due <= state.month + months).reduce((a, d) => a + owed(d), 0);
 }
+
+/** For the menu badge: due or overdue amounts, plus declarations you have to hand in yourself. */
+export function taxTasks(state: GameState): number {
+  const t = state.tax;
+  if (!t) return 0;
+  const due = t.debts.filter((d) => owed(d) > 0 && d.due <= state.month).length;
+  return due + (t.advisor === undefined ? fileable(state).length : 0);
+}
