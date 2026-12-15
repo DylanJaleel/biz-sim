@@ -1,0 +1,13 @@
+/* Gemeinsame Gestaltung der Marketing-Vorlagen: Richtung A „Petrol“, hell. */
+@import url("../fonts/fonts.css");
+:root{
+  --bg:#eef2f3; --surface:#ffffff; --ink:#0d1f24; --muted:#566a70; --accent:#0f5a6b; --seat:#2f8193;
+  --hero:linear-gradient(172deg,#082c35 0%,#11515f 34%,#5f98a4 66%,#eef2f3 100%);
+  --feat:linear-gradient(155deg,#0b3d48 0%,#17687a 58%,#6fa5b0 100%);
+  --radius:22px; --font:'Geist',ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{margin:0;font-family:var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.mark{display:block;flex:none}
+.wordmark{display:inline-flex;align-items:center;gap:.34em;font-weight:600;letter-spacing:-.02em;line-height:1}
+.wordmark .mark{height:.78em;width:auto}

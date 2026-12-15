@@ -13,11 +13,11 @@ const FORMATS = {
 };
 
 const ids = showcaseIds();
-// Seiten: Name, Pfad, optional ein Zustand, der erst per Klick entsteht.
+// Seiten: Name, Pfad, optional `focus` (Selektor, der oben im Bild stehen soll).
 const PAGES = [
   { name: "buero", path: "/" },
   { name: "sitzung", path: ids.itemId && `/sitzung/${ids.itemId}` },
-  { name: "tisch", path: `/uebernahme/${ids.dealId}` },
+  { name: "tisch", path: `/uebernahme/${ids.dealId}`, focus: ".tko" },
   { name: "pruefung", path: `/pruefung/${ids.dealId}` },
   { name: "portfolio", path: "/portfolio" },
   { name: "immobilien", path: "/immobilien" },
@@ -37,22 +37,40 @@ try {
     await context.addCookies([await sessionCookie(ids)]);
     for (const p of PAGES) {
       if (!p.path) continue;
-      const page = await context.newPage();
-      try {
-        const res = await page.goto(BASE_URL + p.path, { waitUntil: "networkidle", timeout: 120_000 });
-        if (!res?.ok()) throw new Error(`HTTP ${res?.status()}`);
-        if (new URL(page.url()).pathname.startsWith("/login")) throw new Error("Weiterleitung auf die Anmeldung: Session ungültig");
-        // Entwicklungs-Anzeige von Next.js ausblenden
-        await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(600);
-        await page.screenshot({ path: resolve(outDir, `${format}-${p.name}.png`) });
-        console.log(`ok   ${format}-${p.name}`);
-      } catch (error) {
+      let lastError;
+      for (let attempt = 1; attempt <= 6; attempt++) {
+        const page = await context.newPage();
+        try {
+          const res = await page.goto(BASE_URL + p.path, { waitUntil: "networkidle", timeout: 120_000 });
+          if (!res?.ok()) throw new Error(`HTTP ${res?.status()}`);
+          if (new URL(page.url()).pathname.startsWith("/login")) throw new Error("Weiterleitung auf die Anmeldung: Session ungültig");
+          // Fehlerseiten (z. B. kurz nach dem Schreiben des Spielstands) kommen mit Status 200.
+          if (await page.getByText(/This page couldn.t load|Application error|Runtime \w*Error/).count()) throw new Error("Fehlerseite statt Spiel");
+          // Entwicklungs-Anzeige von Next.js ausblenden
+          await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+          await page.evaluate(() => document.fonts.ready);
+          if (p.focus) {
+            // Unter die feste Kopfzeile scrollen, damit der Bereich oben im Bild beginnt.
+            await page.locator(p.focus).first().evaluate((el) => {
+              const head = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+              window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - head - 12);
+            });
+          }
+          await page.waitForTimeout(600);
+          await page.screenshot({ path: resolve(outDir, `${format}-${p.name}.png`) });
+          console.log(`ok   ${format}-${p.name}`);
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          await new Promise((r) => setTimeout(r, 2000));
+        } finally {
+          await page.close();
+        }
+      }
+      if (lastError) {
         failed++;
-        console.error(`FEHL ${format}-${p.name}: ${error.message}`);
-      } finally {
-        await page.close();
+        console.error(`FEHL ${format}-${p.name}: ${lastError.message}`);
       }
     }
     await context.close();

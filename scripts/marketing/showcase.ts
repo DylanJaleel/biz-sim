@@ -83,12 +83,13 @@ async function main(): Promise<void> {
     create: { userId: DEMO_USER_ID, state: packState(state), month: state.month },
   });
 
-  const openItem = state.items.find((i) => !i.decision);
+  // Sitzung mit Entscheidung: die jüngste, die der Beirat wirklich getroffen hat (Abstimmung und Urteil sind dort zu sehen).
+  const decided = [...state.items].reverse().find((i) => i.decision && !i.decision.lapsed && i.decision.ballots?.length);
   const ids = {
     userId: DEMO_USER_ID,
     email: DEMO_EMAIL,
     month: state.month,
-    itemId: openItem?.id ?? null,
+    itemId: decided?.id ?? null,
     dealId: deal.id,
     platformId: state.startups.find((s) => s.status === "active" && s.platform)?.id ?? null,
   };

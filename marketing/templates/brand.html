@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Boardroom Logo</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body{margin:0;display:inline-block}
+  #stage{display:inline-flex;align-items:center;justify-content:center}
+  /* Farben je Variante: Zeichen, mittlerer Sitz, Schrift, Hintergrund */
+  .v-dunkel{--m:#0f5a6b;--s:#2f8193;--t:#0d1f24;background:#eef2f3}
+  .v-weiss{--m:#fff;--s:#9fd6e0;--t:#fff;background:linear-gradient(155deg,#0b3d48 0%,#17687a 58%,#6fa5b0 100%)}
+  .v-schwarz{--m:#000;--s:#000;--t:#000;background:transparent}
+  .k-wortmarke{padding:56px 72px;font-size:112px;color:var(--t)}
+  .k-zeichen{width:1024px;height:1024px;background:transparent}
+  .k-zeichen .mark{height:640px}
+  .k-icon{width:1024px;height:1024px;background:linear-gradient(149deg,#082c35 0%,#11515f 55%,#5f98a4 100%)}
+  .k-icon .mark{height:461px;transform:translateY(18px)}
+  .mark .a{fill:var(--m)} .mark .b{fill:var(--s)}
+  .v-schwarz .mark .b{opacity:.72}
+</style></head>
+<body>
+<div id="stage">
+  <div class="wordmark" id="wm"><svg class="mark" viewBox="8 18 48 36" aria-hidden="true"><g class="a"><circle cx="12.98" cy="36.82" r="4.3"/><circle cx="20.24" cy="26.82" r="4.3"/><circle cx="43.76" cy="26.82" r="4.3"/><circle cx="51.02" cy="36.82" r="4.3"/><rect x="15" y="44" width="34" height="6.5" rx="3.25"/></g><circle class="b" cx="32" cy="23" r="4.3"/></svg><span>Boardroom</span></div>
+</div>
+<script>
+  // #variante,art  z. B. #dunkel,wortmarke | #weiss,wortmarke | #schwarz,wortmarke | #dunkel,zeichen | #icon,icon
+  const [variant, kind] = location.hash.slice(1).split(",");
+  const stage = document.getElementById("stage");
+  stage.className = `v-${variant} k-${kind}`;
+  if (kind !== "wortmarke") document.getElementById("wm").querySelector("span").remove();
+  if (kind === "icon") stage.className = "k-icon v-weiss";
+</script>
+</body></html>
