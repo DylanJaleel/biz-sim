@@ -118,7 +118,7 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
 export function RegisterGraph({ v, revision, month }: GraphProps) {
   const branches = v.holdings.length + (v.privat.length > 0 ? 1 : 0) + (v.fund ? 1 : 0) + (v.corporate ? 1 : 0) + 1;
   return (
-    <div className={`hg hg--n${Math.min(branches, 5)}`}>
+    <div className={`hg hg--n${branches > 5 ? "many" : branches}`}>
       <ul className="hg-tree" aria-label="Register-Graph deiner Gesellschaften">
         <li className="hg-rootitem">
           <div className="hg-node hg-node--root">
