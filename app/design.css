@@ -1458,3 +1458,27 @@ body:has(.auth) {
   background: transparent;
   box-shadow: none;
 }
+
+/* Sitzungs-, Versammlungs- und Verkaufsräume: Kopf liegt auf dem Petrol-Verlauf wie .page__head. */
+.room__header .crumbs,
+.room__header .crumbs a {
+  color: color-mix(in srgb, var(--hero-ink) 80%, transparent);
+}
+.room__header .room__title {
+  color: var(--hero-ink);
+}
+.room__header .room__motion {
+  color: color-mix(in srgb, var(--hero-ink) 86%, transparent);
+}
+.room__header .room__agenda li {
+  border-color: color-mix(in srgb, var(--hero-ink) 30%, transparent);
+  color: color-mix(in srgb, var(--hero-ink) 86%, transparent);
+}
+.room__header .room__agenda li.is-current {
+  border-color: transparent;
+  background: var(--hero-ink);
+  color: var(--accent);
+}
+.room__header .room__agenda li.is-done {
+  color: var(--hero-ink);
+}
