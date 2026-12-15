@@ -17,22 +17,33 @@ export interface LoginState {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SEND_FAILED = "Der Login-Link konnte nicht gesendet werden. Bitte versuche es später erneut.";
+const SEND_FAILED =
+  "Der Login-Link konnte nicht gesendet werden. Bitte versuche es später erneut.";
 
 async function clientIp(): Promise<string> {
   const requestHeaders = await headers();
   // Vercel sets x-forwarded-for itself, so the first entry is the real client.
-  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = requestHeaders
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
   return forwarded || requestHeaders.get("x-real-ip") || "unknown";
 }
 
 function tooManyRequests(retryAfterSeconds: number): LoginState {
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
-  return { error: `Zu viele Anfragen. Bitte versuche es in ${minutes} Min. erneut.` };
+  return {
+    error: `Zu viele Anfragen. Bitte versuche es in ${minutes} Min. erneut.`,
+  };
 }
 
-export async function requestMagicLink(_previous: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+export async function requestMagicLink(
+  _previous: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
 
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return { error: "Bitte gib eine gültige E-Mail-Adresse ein." };
@@ -56,7 +67,11 @@ export async function requestMagicLink(_previous: LoginState, formData: FormData
   try {
     // redirect: false returns Auth.js's target URL instead of throwing a
     // redirect, so we can send the player straight to our own page.
-    resultUrl = await signIn("resend", { email, redirect: false, redirectTo: "/" });
+    resultUrl = await signIn("resend", {
+      email,
+      redirect: false,
+      redirectTo: "/",
+    });
   } catch (error) {
     if (error instanceof AuthError) return { error: SEND_FAILED };
     throw error;

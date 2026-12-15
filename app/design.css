@@ -1342,3 +1342,114 @@ a.dl-link:hover b {
 .page__head .market__summary .neg {
   color: #ffb4ad;
 }
+/* Überschriften, die auf der Kopfzone liegen, bekommen eine eigene helle Fläche. */
+.cal__wd,
+.news__release:first-child > .news__heading {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: var(--shadow);
+}
+.news__release:first-child > .news__heading {
+  width: fit-content;
+  margin-bottom: 10px;
+}
+.news__release:first-child > .news__heading span {
+  color: var(--ink-2);
+}
+
+/* ---------- Anmeldung ---------- */
+.auth {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(2rem + env(safe-area-inset-top)) 16px calc(2rem + env(safe-area-inset-bottom));
+}
+.auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.auth__title {
+  margin: 0;
+  font-size: clamp(28px, 6vw, 38px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.auth__lead {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.auth__card {
+  padding: 22px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.auth__input {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.auth__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.auth__btn {
+  min-height: 48px;
+  justify-content: center;
+  text-decoration: none;
+}
+.auth__error {
+  margin: 0;
+  color: var(--neg);
+  font-size: 14px;
+}
+.auth__error--box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--disagree-soft);
+}
+.auth__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--maybe-soft);
+  font-size: 14px;
+}
+body:has(.auth) {
+  background: var(--hero) no-repeat top / 100% 620px, var(--bg);
+}
+.auth__brand,
+.auth__title,
+.auth__lead {
+  color: var(--hero-ink);
+}
+.auth__lead {
+  opacity: 0.92;
+}
