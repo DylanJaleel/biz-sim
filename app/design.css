@@ -1453,3 +1453,8 @@ body:has(.auth) {
 .auth__lead {
   opacity: 0.92;
 }
+.card > .nextstep {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
