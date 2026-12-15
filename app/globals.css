@@ -5,63 +5,56 @@
 @import "./wealth.css";
 @import "./negotiation.css";
 @import "./pruefung.css";
+@import "./design.css";
 
 /* ---------------------------------------------------------------------------
    Tokens. Ruhig, hell, präzise; im Dunkeln wie ein abendlicher Sitzungssaal.
    --------------------------------------------------------------------------- */
 
 :root {
-  --bg: #f5f5f7;
+  --bg: #eef2f3;
   --surface: #ffffff;
-  --surface-2: #f0f1f4;
-  --surface-3: #e7e9ee;
-  --ink: #111318;
-  --ink-2: #3b4150;
-  --muted: #6b7180;
-  --line: rgba(17, 19, 24, 0.08);
-  --line-strong: rgba(17, 19, 24, 0.16);
-  --accent: #2342f5;
+  --surface-2: #f2f6f7;
+  --surface-3: #e3ecee;
+  --ink: #0d1f24;
+  --ink-2: #34484e;
+  --muted: #566a70;
+  --line: rgba(13, 31, 36, 0.09);
+  --line-strong: rgba(13, 31, 36, 0.2);
+  --accent: #0f5a6b;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(35, 66, 245, 0.1);
-  --agree: #1c9a5a;
-  --maybe: #c98a1c;
-  --disagree: #d6493c;
-  --agree-soft: rgba(28, 154, 90, 0.12);
-  --maybe-soft: rgba(201, 138, 28, 0.14);
-  --disagree-soft: rgba(214, 73, 60, 0.12);
-  --shadow: 0 1px 2px rgba(17, 19, 24, 0.04), 0 8px 24px rgba(17, 19, 24, 0.06);
-  --shadow-lift: 0 2px 4px rgba(17, 19, 24, 0.06), 0 16px 36px rgba(17, 19, 24, 0.12);
-  --radius: 20px;
-  --font-body: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-serif), ui-serif, Georgia, serif;
+  --accent-soft: rgba(15, 90, 107, 0.1);
+  --agree: #11785a;
+  --maybe: #a8701a;
+  --disagree: #bf3b33;
+  --agree-soft: rgba(17, 120, 90, 0.12);
+  --maybe-soft: rgba(168, 112, 26, 0.14);
+  --disagree-soft: rgba(191, 59, 51, 0.12);
+  --pos: var(--agree);
+  --neg: var(--disagree);
+  --warn: var(--maybe);
+  --hero: linear-gradient(172deg, #082c35 0%, #11515f 38%, #4f8794 68%, #eef2f3 100%);
+  --hero-ink: #ffffff;
+  --hero-top: #082c35;
+  --feat: linear-gradient(155deg, #0b3d48 0%, #17687a 58%, #6fa5b0 100%);
+  --feat-ink: #ffffff;
+  --c1: #08323d;
+  --c2: #0f5a6b;
+  --c3: #2f8193;
+  --c4: #6aa9b6;
+  --c5: #a3c8cf;
+  --c6: #cfe2e6;
+  --dim: #d6e3e6;
+  --glass: rgba(255, 255, 255, 0.72);
+  --shadow: 0 1px 2px rgba(13, 31, 36, 0.04), 0 12px 32px rgba(13, 31, 36, 0.07);
+  --shadow-lift: 0 2px 4px rgba(13, 31, 36, 0.06), 0 18px 40px rgba(13, 31, 36, 0.14);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --font-body: var(--font-geist), "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
   --topbar: 60px;
   --gutter: clamp(16px, 3vw, 32px);
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0c0f;
-    --surface: #15171c;
-    --surface-2: #1c1f26;
-    --surface-3: #262a33;
-    --ink: #f2f3f5;
-    --ink-2: #c9cdd6;
-    --muted: #949bab;
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.16);
-    --accent: #5b74ff;
-    --accent-soft: rgba(91, 116, 255, 0.16);
-    --agree: #4fd38a;
-    --maybe: #f0b14a;
-    --disagree: #ff8176;
-    --agree-soft: rgba(79, 211, 138, 0.14);
-    --maybe-soft: rgba(240, 177, 74, 0.14);
-    --disagree-soft: rgba(255, 129, 118, 0.14);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
-    --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.5), 0 18px 40px rgba(0, 0, 0, 0.45);
-    color-scheme: dark;
-  }
 }
 
 html {
@@ -76,6 +69,7 @@ body {
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -406,10 +400,23 @@ body {
    --------------------------------------------------------------------------- */
 
 .app {
+  position: relative;
   min-height: 100dvh;
 }
 
+/* Kopfzone: Petrol-Verlauf hinter Titel und dem oberen Teil der Karten. */
+.app::before {
+  content: "";
+  position: absolute;
+  inset: var(--topbar) 0 auto 0;
+  height: 360px;
+  background: var(--hero);
+  pointer-events: none;
+}
+
 .app__main {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
@@ -425,10 +432,8 @@ body {
   gap: 20px;
   min-height: var(--topbar);
   padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  backdrop-filter: saturate(180%) blur(18px);
+  background: var(--hero-top);
+  color: var(--hero-ink);
 }
 
 .topbar__brand {
@@ -440,7 +445,7 @@ body {
 }
 
 .topbar__logo {
-  color: var(--ink);
+  color: var(--hero-ink);
   flex: none;
 }
 
@@ -454,23 +459,25 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--hero-ink) 86%, transparent);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .topbar__nav a:hover {
-  color: var(--ink);
+  background: color-mix(in srgb, var(--hero-ink) 10%, transparent);
+  color: var(--hero-ink);
 }
 
 .topbar__nav a.is-active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-color: color-mix(in srgb, var(--hero-ink) 20%, transparent);
+  background: color-mix(in srgb, var(--hero-ink) 22%, transparent);
+  color: var(--hero-ink);
 }
 
 .topbar__stats {
@@ -485,7 +492,7 @@ body {
 }
 
 .topbar__stats dt {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--hero-ink) 72%, transparent);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -714,22 +721,29 @@ body {
    --------------------------------------------------------------------------- */
 
 .page__head {
-  margin-bottom: 22px;
+  margin-bottom: 28px;
+}
+
+.page__head .eyebrow,
+.page__head .crumbs,
+.page__head .crumbs a {
+  color: color-mix(in srgb, var(--hero-ink) 80%, transparent);
 }
 
 .page__title {
   margin: 0;
+  color: var(--hero-ink);
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.6vw, 44px);
+  font-size: clamp(30px, 3.6vw, 42px);
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
 }
 
 .page__lead {
   max-width: 62ch;
   margin: 8px 0 0;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--hero-ink) 90%, transparent);
   font-size: 15.5px;
 }
 
@@ -815,17 +829,6 @@ body {
   container-type: inline-size;
 }
 
-@media (prefers-color-scheme: dark) {
-  .desk__surface {
-    background:
-      repeating-linear-gradient(97deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 11px), repeating-linear-gradient(93deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 23px),
-      linear-gradient(135deg, #3d2e23, #2e2219 60%, #261c15);
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-      inset 0 -30px 60px rgba(0, 0, 0, 0.3),
-      var(--shadow);
-  }
-}
 
 .desk__item {
   position: absolute;
@@ -888,12 +891,6 @@ a.desk__item:focus-visible {
   font-size: max(10px, 1.45cqw);
 }
 
-@media (prefers-color-scheme: dark) {
-  .laptop__screen {
-    background: linear-gradient(160deg, #1b1f28, #12151c);
-    color: #f2f3f5;
-  }
-}
 
 .laptop__head {
   margin-bottom: 0.4cqw;
@@ -2102,11 +2099,6 @@ a.desk__item:focus-visible {
   --k: #8a6d1d;
 }
 
-@media (prefers-color-scheme: dark) {
-  .cal__day--meeting {
-    --k: #f2f3f5;
-  }
-}
 
 .costs {
   display: flex;
@@ -2520,13 +2512,6 @@ a.desk__item:focus-visible {
   --net-3: #c9810c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --net-1: #3fcdb9;
-    --net-2: #a28bff;
-    --net-3: #f2b655;
-  }
-}
 
 .nr-1 {
   --member: var(--net-1);
@@ -2661,15 +2646,6 @@ a.desk__item:focus-visible {
   background: var(--maybe);
 }
 
-@media (prefers-color-scheme: dark) {
-  .nt-badge svg {
-    stroke: #0b0c0f;
-  }
-
-  .nt-badge svg .fill {
-    fill: #0b0c0f;
-  }
-}
 
 /* Seitenkopf */
 
@@ -2733,13 +2709,6 @@ a.desk__item:focus-visible {
     var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  .net__map {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      var(--shadow);
-  }
-}
 
 .net__canvas {
   position: relative;
@@ -5998,6 +5967,16 @@ a.desk__item:focus-visible {
   white-space: nowrap;
 }
 
+.topbar .topbar__close {
+  border-color: transparent;
+  background: var(--hero-ink);
+  color: #0d3a45;
+}
+
+.topbar .topbar__close:hover {
+  background: color-mix(in srgb, var(--hero-ink) 88%, var(--c5));
+}
+
 .topbar__nav a .badge {
   min-width: 16px;
   height: 16px;
@@ -6016,10 +5995,10 @@ a.desk__item:focus-visible {
   min-height: 34px;
   margin-left: 6px;
   padding: 0 13px 0 11px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid color-mix(in srgb, var(--hero-ink) 30%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  color: var(--ink);
+  background: transparent;
+  color: var(--hero-ink);
   font: inherit;
   font-size: 14px;
   font-weight: 650;
@@ -6028,12 +6007,12 @@ a.desk__item:focus-visible {
 
 .tb-menu:hover,
 .tb-menu[aria-expanded="true"] {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--hero-ink) 16%, transparent);
 }
 
 .tb-menu.is-active {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--hero-ink);
+  background: color-mix(in srgb, var(--hero-ink) 22%, transparent);
 }
 
 .tbs {
@@ -6059,7 +6038,7 @@ a.desk__item:focus-visible {
 }
 
 .tbs dt {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--hero-ink) 74%, transparent);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -6092,14 +6071,14 @@ a.desk__item:focus-visible {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--hero-ink) 80%, transparent);
   cursor: pointer;
 }
 
 .tbs__more:hover,
 .tbs__more[aria-expanded="true"] {
-  background: var(--surface-3);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--hero-ink) 16%, transparent);
+  color: var(--hero-ink);
 }
 
 .tbs__more[aria-expanded="true"] svg {
@@ -6118,10 +6097,13 @@ a.desk__item:focus-visible {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-lift);
+}
+
+.tbs__pop dt {
+  color: var(--muted);
 }
 
 .tbs__pop > div {

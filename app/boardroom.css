@@ -29,27 +29,6 @@
   --v-abst: #5d667a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --room-bg: #0e1117;
-    --room-floor: #11151c;
-    --room-inlay: #171c25;
-    --room-top: #3a4456;
-    --room-plinth: #1a1f28;
-    --room-figure: #c9ced8;
-    --room-chair: #39414f;
-    --table: #1b212c;
-    --table-edge: #2f3949;
-    --spot: rgba(255, 236, 200, 0.5);
-    --dot-go: #4fd38a;
-    --dot-cond: #f0b14a;
-    --dot-no: #ff8176;
-    --dot-abst: #4a5366;
-    --vote-bg: #141922;
-    --vote-bg-2: #19202c;
-    --vote-line: rgba(255, 255, 255, 0.09);
-  }
-}
 
 .share--go {
   fill: var(--dot-go);
@@ -291,11 +270,6 @@
   box-shadow: var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  .stage {
-    background: radial-gradient(ellipse at 50% 40%, #151a23 0%, var(--room-bg) 70%);
-  }
-}
 
 .stage__switch {
   position: absolute;
