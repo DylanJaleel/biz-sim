@@ -1268,3 +1268,46 @@ a.dl-link:hover b {
   border: 1px solid var(--neg);
   background: repeating-linear-gradient(135deg, var(--neg) 0 2px, transparent 2px 4px);
 }
+
+/* ---------- Vereinheitlichung: Bausteine älterer Seiten im A-Stil ---------- */
+.kpis > div,
+.wl-row,
+.wl-note,
+.wl-note-warn,
+.wl-note-good {
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+.kpis > div {
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.kpis small {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.kpis b {
+  font-size: 22px;
+}
+.wl-row {
+  grid-template-columns: 140px minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)) auto;
+  padding: 14px;
+  border-radius: var(--radius);
+}
+.wl-row-img {
+  width: 140px;
+  height: 92px;
+  border-radius: var(--radius-sm);
+}
+.wl-strip {
+  margin-bottom: 20px;
+}
+@media (max-width: 1100px) {
+  .wl-row {
+    grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .wl-row-img {
+    width: 96px;
+    height: 68px;
+  }
+}
