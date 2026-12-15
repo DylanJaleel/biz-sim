@@ -23,7 +23,8 @@ const DEMO_EMAIL = "demo@boardroom.local";
 const SEED = 7;
 const MONTHS = 100;
 
-const url = process.env.DATABASE_URL ?? "";
+const url = process.env.DATABASE_URL ?? `postgresql://postgres:postgres@127.0.0.1:${process.env.MARKETING_PG_PORT ?? 5435}/postgres?sslmode=disable`;
+process.env.DATABASE_URL = url;
 if (!/@(127\.0\.0\.1|localhost)[:/]/.test(url)) {
   console.error("Abbruch: DATABASE_URL zeigt nicht auf eine lokale Datenbank (127.0.0.1 / localhost).");
   process.exit(1);

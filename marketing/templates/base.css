@@ -11,3 +11,19 @@ html,body{margin:0;font-family:var(--font);-webkit-font-smoothing:antialiased;fo
 .mark{display:block;flex:none}
 .wordmark{display:inline-flex;align-items:center;gap:.34em;font-weight:600;letter-spacing:-.02em;line-height:1}
 .wordmark .mark{height:.78em;width:auto}
+
+/* ---------- Rahmen-Vorlagen ---------- */
+html{background:#0b3d48}
+body{position:relative;overflow:hidden;color:#fff;background:var(--feat)}
+.bgmark{position:absolute;color:#fff;opacity:.05;pointer-events:none}
+.copy{position:absolute;z-index:2}
+.copy h1{font-weight:600;letter-spacing:-.03em;line-height:1.02;text-wrap:balance;white-space:pre-line}
+.copy p{color:rgba(255,255,255,.84);font-weight:400;line-height:1.35;text-wrap:pretty}
+.shot{display:block;width:100%;height:auto}
+/* Browserfenster */
+.browser{position:absolute;background:#fff;overflow:hidden;box-shadow:0 40px 90px -20px rgba(4,24,30,.55),0 0 0 1px rgba(255,255,255,.25)}
+.browser .bar{display:flex;align-items:center;gap:.5em;background:#e4ecee;border-bottom:1px solid rgba(13,31,36,.1)}
+.browser .bar i{display:block;border-radius:50%;background:#b7c6ca}
+/* Geräte: iPad quer und iPhone quer */
+.device{position:absolute;background:#0a1417;box-shadow:0 60px 120px -30px rgba(4,24,30,.6),inset 0 0 0 2px #2a3a3f}
+.device .glass{overflow:hidden;background:#fff}
