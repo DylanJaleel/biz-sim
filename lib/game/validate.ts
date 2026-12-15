@@ -31,6 +31,8 @@ const TAKES: readonly RoundTake[] = ["none", "half", "prorata", "lead", "syndica
 const EXIT_CHOICES: readonly ExitChoice[] = ["accept", "negotiate", "reject"];
 const ROLES: readonly TeamRole[] = ["operating"];
 const GV_VOTES: readonly GvVote[] = ["go", "no"];
+type TaxMove = Extract<GameAction, { type: "tax" }>["move"];
+const TAX_MOVES: readonly TaxMove[] = ["file", "fileAdvisor", "pay", "reduce", "advisor", "dismiss"];
 const ASSET_IDS: readonly AssetId[] = ["tagesgeld", "anleihen", "dividenden", "tech"];
 const COVENANT_IDS: readonly CovenantId[] = [
   ...(["budget", "stagegate", "pilot", "second", "kpi", "veto"] as const),
@@ -163,6 +165,23 @@ export function parseAction(input: unknown): GameAction | null {
         return { type: "assign", memberId: a.memberId, startupId: null, ...(a.from !== undefined ? { from: a.from as string } : {}) };
       }
       return id(a.startupId) ? { type: "assign", memberId: a.memberId, startupId: a.startupId } : null;
+    case "tax":
+      return TAX_MOVES.includes(a.move as TaxMove) ? { type: "tax", move: a.move as TaxMove } : null;
+    case "holding": {
+      if (a.move === "found") return { type: "holding", move: "found" };
+      if (!id(a.holdingId)) return null;
+      if (a.move === "buyer") return { type: "holding", move: "buyer", holdingId: a.holdingId };
+      if (a.move === "assign") return id(a.startupId) ? { type: "holding", move: "assign", holdingId: a.holdingId, startupId: a.startupId } : null;
+      if (a.move === "trade") {
+        const amount = Number(a.amount);
+        if (!ASSET_IDS.includes(a.assetId as AssetId) || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 500_000_000) return null;
+        return { type: "holding", move: "trade", holdingId: a.holdingId, assetId: a.assetId as AssetId, amount: Math.round(amount) };
+      }
+      if (a.move !== "deposit" && a.move !== "distribute") return null;
+      const amount = Number(a.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 500_000_000) return null;
+      return { type: "holding", move: a.move, holdingId: a.holdingId, amount: Math.round(amount) };
+    }
     case "foundFamilyOffice":
     case "holdco":
     case "raiseFund":

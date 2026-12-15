@@ -1,0 +1,202 @@
+import Link from "next/link";
+import { monthLabel } from "@/lib/game/config";
+import type { StructureCompany, StructureHolding, StructureView } from "@/lib/game/holdco";
+import { dateText } from "@/lib/game/tax";
+import { ActionButton } from "@/components/game/ActionButton";
+import { eur } from "@/components/game/format";
+import { AssignCompany, HoldingMoney } from "./HoldingControls";
+
+// Register-Graph: du oben, darunter deine Holdings, privat gehaltene Firmen und der Fonds,
+// unter jeder Holding ihre Beteiligungen. Die Linien tragen die Anteile.
+// Aufgebaut aus verschachtelten Listen: Screenreader lesen ihn als Baum.
+
+const q = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+
+function CompanyNode({ c, month }: { c: StructureCompany; month: number }) {
+  const href = c.kind === "startup" ? `/firma/${c.id}` : `/plattform/${c.id}`;
+  return (
+    <li className="hg-kid">
+      <span className="hg-edge" aria-label={`Anteil ${q(c.stake)}`}>
+        {q(c.stake)}
+      </span>
+      <Link href={href} className={`hg-node hg-node--${c.kind}`}>
+        <b className="hg-node__name">{c.name}</b>
+        <small>
+          {c.label}
+          {c.addons > 0 ? ` · ${c.addons} Zukäufe` : ""}
+        </small>
+        <small>Dein Anteil {eur(c.value)}</small>
+        {c.coOwners.length > 0 && (
+          <small className="hg-node__co">
+            Mit am Tisch: {c.coOwners.slice(0, 2).map((o) => `${o.name} ${q(o.pct)}${o.veto ? " (Veto)" : ""}`).join(", ")}
+            {c.coOwners.length > 2 ? ` +${c.coOwners.length - 2}` : ""}
+          </small>
+        )}
+        {c.bank && (
+          <small className={c.bank.leverage > c.bank.limit ? "neg" : undefined}>
+            Bank {eur(c.bank.amount)} · {c.bank.leverage.toLocaleString("de-DE", { maximumFractionDigits: 1 })}× EBITDA
+          </small>
+        )}
+        {c.lock && (
+          <span className="hg-badge hg-badge--lock" title="Sperrfrist nach § 22 UmwStG">
+            Sperrfrist bis {dateText(c.lock.until)}
+            {c.lock.gain > 0 && month < c.lock.until ? ` · ${eur(c.lock.gain)} würden privat nachversteuert` : ""}
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+interface GraphProps {
+  v: StructureView;
+  revision: number;
+  month: number;
+}
+
+function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & GraphProps) {
+  return (
+    <li className="hg-branch">
+      <span className="hg-edge" aria-label="Anteil 100 %">
+        100 %
+      </span>
+      <div className={`hg-node hg-node--holding${h.buyer ? " hg-node--buyer" : ""}`}>
+        <b className="hg-node__name">{h.name}</b>
+        <small>
+          {h.zwischen ? "Zwischenholding" : "Beteiligungsholding"} · seit {monthLabel(h.since)}
+        </small>
+        {!h.zwischen || h.cash > 0 || h.depot > 0 ? (
+          <small>
+            Konto {eur(h.cash)}
+            {h.depot > 0 ? ` · Depot ${eur(h.depot)}` : ""}
+          </small>
+        ) : null}
+        <small>
+          Gewinnrücklage {eur(h.profit)} · Einlagen {eur(h.einlage)}
+        </small>
+        {h.buyer && <span className="hg-badge">kauft neue Beteiligungen</span>}
+      </div>
+      {h.companies.length > 0 ? (
+        <ul className="hg-kids" aria-label={`Beteiligungen der ${h.name}`}>
+          {h.companies.map((c) => (
+            <CompanyNode key={c.id} c={c} month={month} />
+          ))}
+        </ul>
+      ) : (
+        <p className="hg-empty">Noch keine Beteiligung.</p>
+      )}
+      <div className="hg-tools">
+        <AssignCompany holdingId={h.id} holdingName={h.name} options={v.assignable} revision={revision} cost={v.holding.assign} days={v.holding.assignDays} />
+        {!h.zwischen && (
+          <>
+            {!h.buyer && (
+              <ActionButton action={{ type: "holding", move: "buyer", holdingId: h.id }} revision={revision} size="sm" variant="ghost">
+                Neue Käufe über diese Holding
+              </ActionButton>
+            )}
+            <details className="hg-more">
+              <summary>Geld und Depot</summary>
+              <HoldingMoney
+                holdingId={h.id}
+                holdingName={h.name}
+                cash={h.cash}
+                depot={h.depot}
+                privateCash={v.cash}
+                distributable={h.distributable}
+                profit={h.profit}
+                einlage={h.einlage}
+                revision={revision}
+              />
+            </details>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function RegisterGraph({ v, revision, month }: GraphProps) {
+  const branches = v.holdings.length + (v.privat.length > 0 ? 1 : 0) + (v.fund ? 1 : 0) + (v.corporate ? 1 : 0) + 1;
+  return (
+    <div className={`hg hg--n${branches > 5 ? "many" : branches}`}>
+      <ul className="hg-tree" aria-label="Register-Graph deiner Gesellschaften">
+        <li className="hg-rootitem">
+          <div className="hg-node hg-node--root">
+            <b className="hg-node__name">Du</b>
+            <small>Privatvermögen {eur(v.worth)}</small>
+            <small>Konto {eur(v.cash)}</small>
+            {v.founded && <span className="hg-badge">Family Office</span>}
+          </div>
+          <ul className="hg-branches">
+            {v.holdings.map((h) => (
+              <HoldingBranch key={h.id} h={h} v={v} revision={revision} month={month} />
+            ))}
+            {v.privat.length > 0 && (
+              <li className="hg-branch hg-branch--private">
+                <span className="hg-edge hg-edge--plain">direkt</span>
+                <div className="hg-node hg-node--group">
+                  <b className="hg-node__name">Privat gehalten</b>
+                  <small>Verkauf: 60 % des Gewinns zum persönlichen Satz, rund 28 %</small>
+                </div>
+                <ul className="hg-kids" aria-label="Privat gehaltene Beteiligungen">
+                  {v.privat.map((c) => (
+                    <CompanyNode key={c.id} c={c} month={month} />
+                  ))}
+                </ul>
+              </li>
+            )}
+            {v.fund && (
+              <li className="hg-branch hg-branch--fund">
+                <span className="hg-edge hg-edge--plain">verwaltet</span>
+                <Link href="/fonds" className="hg-node hg-node--fund">
+                  <b className="hg-node__name">{v.fund.name}</b>
+                  <small>Fonds · {eur(v.fund.size)} Zusagen · du bekommst Gebühr und Carry</small>
+                </Link>
+                {v.viaFund.length > 0 && (
+                  <ul className="hg-kids" aria-label="Beteiligungen des Fonds">
+                    {v.viaFund.map((c) => (
+                      <li key={c.id} className="hg-kid">
+                        <span className="hg-edge" aria-label={`Fondsanteil ${q(c.fundPct)}`}>
+                          {q(c.fundPct)}
+                        </span>
+                        <Link href={c.kind === "startup" ? `/firma/${c.id}` : `/plattform/${c.id}`} className="hg-node">
+                          <b className="hg-node__name">{c.name}</b>
+                          <small>{c.label}</small>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )}
+            {v.corporate && (
+              <li className="hg-branch hg-branch--seat">
+                <span className="hg-edge hg-edge--plain">Mandat</span>
+                <Link href={`/firma/${v.corporate.id}`} className="hg-node hg-node--seat">
+                  <b className="hg-node__name">{v.corporate.name}</b>
+                  <small>Aufsichtsrat · keine Anteile</small>
+                </Link>
+              </li>
+            )}
+            <li className="hg-branch hg-branch--new">
+              <span className="hg-edge hg-edge--plain">neu</span>
+              <div className="hg-node hg-node--ghost">
+                <b className="hg-node__name">Neue Holding GmbH</b>
+                <small>
+                  Notar {eur(v.holding.notary)} + Stammkapital {eur(v.holding.capital)} · {v.holding.days} Tage · {eur(v.holding.upkeep)} Abschluss im Jahr
+                </small>
+                {v.holding.blocker ? (
+                  <small className="neg">{v.holding.blocker}</small>
+                ) : (
+                  <ActionButton action={{ type: "holding", move: "found" }} revision={revision} days={v.holding.days} size="sm" variant="primary">
+                    Holding gründen
+                  </ActionButton>
+                )}
+              </div>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  );
+}

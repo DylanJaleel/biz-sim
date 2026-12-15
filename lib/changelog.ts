@@ -49,6 +49,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16-steuern",
+    date: "2026-12-16",
+    title: "Steuern mit Terminen, Holdings als Register-Graph, Steuerberatung",
+    items: [
+      {
+        title: "Steuern & Termine",
+        text: "Gewinne kosten Steuern nach deutschem Vorbild: Abgeltungsteuer, Teileinkünfte, Vorauszahlungen, Erklärung bis 31. Juli. Zu spät zahlen kostet Säumniszuschlag, zu spät erklären Verspätungszuschlag. Besteuert wird erst ab jetzt.",
+        href: "/steuern",
+        where: "Menü › Besitz & Leben › Steuern",
+        isNew: true,
+      },
+      {
+        title: "Holding-Struktur als Graph",
+        text: "Gründe Holdings, häng Firmen zum Buchwert um und sieh im Register-Graph, wem was gehört. Verkauft die Holding, sind 95 % des Gewinns steuerfrei, das Geld arbeitet dort weiter. Erst die Ausschüttung kostet Abgeltungsteuer.",
+        href: "/holding/struktur",
+        where: "Menü › Unternehmen › Gesellschaftsstruktur",
+        isNew: true,
+      },
+      {
+        title: "Steuerberatung aus deinem Netzwerk",
+        text: "Die Kanzlei gibt deine Erklärungen jedes Jahr im Mai ab, passt die Vorauszahlungen an und spart durch Gestaltung einen Teil der Steuer. Dafür nimmt sie ein Honorar.",
+        href: "/steuern",
+        where: "Steuern › Erklärung › Steuerberatung beauftragen",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2026-12-15-design",
     date: "2026-12-15",
     title: "Neues Design",

@@ -75,9 +75,15 @@ export function ExitMeeting({ view, revision }: { view: ExitView; revision: numb
             <b>{fmtPct(view.stake)}</b>
           </span>
           <span>
-            <small>Du bekämst</small>
+            <small>Du bekämst vor Steuer</small>
             <b>{eur(net)}</b>
           </span>
+          {view.tax && (
+            <span>
+              <small>{view.tax.holding ? "Nach Steuer (in der Holding)" : "Nach Steuer"}</small>
+              <b>{eur(view.tax.net)}</b>
+            </span>
+          )}
           {!open && <span className={`tag ${offer.status === "accepted" ? "tag--go" : "tag--no"}`}>{STATUS_TEXT[offer.status]}</span>}
         </div>
       </header>
@@ -126,6 +132,15 @@ export function ExitMeeting({ view, revision }: { view: ExitView; revision: numb
               <p className="notice">
                 Carry für dein Team, aus deinem Erlös: {view.teamCarry.map((t) => `${t.name} ${eur(t.amount)}`).join(", ")}. Operating Partner verdienen am Wertzuwachs der Firmen
                 mit, die sie betreut haben.
+              </p>
+            )}
+            {view.tax && view.tax.gain > 0 && (
+              <p className={view.tax.holding ? "notice notice--good" : "notice"}>
+                {view.tax.holding
+                  ? `Steuer: Die ${view.tax.holding} zahlt nach § 8b KStG rund ${eur(view.tax.tax)} auf ${eur(view.tax.gain)} Gewinn, privat wären es rund ${eur(view.tax.privateTax)}. Das Geld bleibt in der Holding.`
+                  : `Steuer: rund ${eur(view.tax.tax)} auf ${eur(view.tax.gain)} Gewinn (${view.tax.kind === "stake" ? "60 % zum persönlichen Satz" : "Abgeltungsteuer"}), fällig mit dem Steuerbescheid.`}
+                {view.tax.lockTax > 0 ? ` Sperrfrist läuft noch: rund ${eur(view.tax.lockTax)} privat auf den Einbringungsgewinn.` : ""}{" "}
+                <Link href="/steuern">Steuern</Link>
               </p>
             )}
             {view.dragAlong && <p className="notice notice--good">Mitverkaufspflicht (Drag-along): Alle Mitgesellschafter verkaufen mit, der Käufer bekommt 100 %.</p>}

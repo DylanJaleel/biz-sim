@@ -1,4 +1,5 @@
 import { VENTURE_LEAD_MAX_STAGE } from "./venture-config";
+import { saleTax, type SaleTax } from "./tax";
 import { termSheetView, type TermSheetView } from "./round-prep";
 import { playerAmount, postMoney, stakeAfter, syndicateAmount, waterfall } from "./captable";
 import { leadOf, teamCarry, teamView, type TeamView } from "./team";
@@ -547,6 +548,8 @@ export interface ExitView {
   dragAlong: boolean;
   holdout: number;
   daysLeft: number;
+  /** Steuer auf deinen Erlös, solange das Angebot offen ist (privat oder in der Holding). */
+  tax?: SaleTax;
 }
 
 export function exitView(state: GameState, exitId: string): ExitView | null {
@@ -554,6 +557,8 @@ export function exitView(state: GameState, exitId: string): ExitView | null {
   if (!offer) return null;
   const s = startupOf(state, offer.startupId);
   const split = offer.payouts ? { payouts: offer.payouts, carry: offer.carry ?? 0 } : waterfall(s, offer.price);
+  const team = offer.teamCarry ?? (offer.status === "open" ? teamCarry(state, s, (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry, false).lines : []);
+  const mine = (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry - team.reduce((a, t) => a + t.amount, 0);
   return {
     offer,
     startupId: s.id,
@@ -563,10 +568,11 @@ export function exitView(state: GameState, exitId: string): ExitView | null {
     holders: s.capTable,
     payouts: split.payouts,
     carry: split.carry,
-    teamCarry: offer.teamCarry ?? (offer.status === "open" ? teamCarry(state, s, (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry, false).lines : []),
+    teamCarry: team,
     dragAlong: dragAlong(state, s),
     holdout: offer.holdout ?? 0,
     daysLeft: daysLeft(state),
+    tax: offer.status === "open" || offer.status === "negotiating" ? saleTax(state, s, mine) : undefined,
   };
 }
 

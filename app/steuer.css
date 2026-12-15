@@ -1,0 +1,693 @@
+/* Steuern und Holding-Struktur. Nur Farben aus den Tokens in globals.css (hell und dunkel). */
+
+.st-page {
+  display: grid;
+  gap: 16px;
+}
+
+.st-page .panel + .panel {
+  margin-top: 0;
+}
+
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.st-kpi {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.st-kpi span,
+.st-kpi small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.st-kpi b {
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.st-kpi--warn {
+  border-color: var(--disagree);
+  background: var(--disagree-soft);
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.st-list,
+.st-dates,
+.st-rates {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.st-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.st-item > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-item small {
+  color: var(--muted);
+}
+
+.st-item--due {
+  border-color: var(--disagree);
+  background: var(--disagree-soft);
+}
+
+.st-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.st-date {
+  display: grid;
+  grid-template-columns: minmax(118px, auto) 1fr auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--line-strong);
+}
+
+.st-date--due {
+  border-left-color: var(--disagree);
+}
+
+.st-date--soon {
+  border-left-color: var(--maybe);
+}
+
+.st-date--info {
+  border-left-color: var(--accent);
+}
+
+.st-date__when {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.st-advisor {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.st-advisor h3,
+.st-subject__name,
+.st-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.st-subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 16px;
+}
+
+.st-subject {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.st-subject__sum {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.st-table {
+  width: 100%;
+  margin: 0 0 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.st-table th,
+.st-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.st-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.st-table td:last-child {
+  white-space: normal;
+}
+
+.st-rate {
+  display: block;
+  color: var(--muted);
+}
+
+.st-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.st-rates {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.st-rates li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.st-rates b {
+  display: block;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.st-cards__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+
+.st-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.st-card p {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+}
+
+.st-card__rule {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .st-date {
+    grid-template-columns: 1fr auto;
+  }
+
+  .st-date__when {
+    grid-column: 1 / -1;
+  }
+
+  .st-table th:nth-child(4),
+  .st-table td:nth-child(4) {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Register-Graph der Holding-Struktur. Schmal ein Baum mit Schienen links,
+   breit (Container-Abfrage) stehen die Zweige nebeneinander unter dir.
+   --------------------------------------------------------------------------- */
+
+.hg {
+  container-type: inline-size;
+  margin: 12px 0 16px;
+}
+
+.hg ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hg-node {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+a.hg-node:hover,
+a.hg-node:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lift);
+}
+
+a.hg-node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hg-node small {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.hg-node__name {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.hg-node--root {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.hg-node--root small {
+  color: var(--bg);
+  opacity: 0.8;
+}
+
+.hg-node--holding {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.hg-node--buyer {
+  border-width: 2px;
+}
+
+.hg-node--group,
+.hg-node--seat {
+  background: var(--surface-2);
+}
+
+.hg-node--fund {
+  border-style: dashed;
+}
+
+.hg-node--ghost {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hg-node--ghost .action {
+  margin-top: 6px;
+}
+
+.hg-node__co {
+  color: var(--muted);
+}
+
+.hg-badge {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hg-node--root .hg-badge {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.hg-badge--lock {
+  border-radius: 8px;
+  background: var(--maybe-soft);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.hg-edge {
+  position: absolute;
+  z-index: 1;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hg-edge--plain {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Schmal: Baum mit Schienen. Jede Zeile hat eine senkrechte Linie und einen Abzweig. */
+.hg-branches {
+  margin-top: 10px !important;
+}
+
+.hg-branch,
+.hg-kid {
+  position: relative;
+  padding: 8px 0 8px 64px;
+}
+
+.hg-kid {
+  padding-left: 58px;
+}
+
+.hg-branch::before,
+.hg-kid::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  border-left: 2px solid var(--line-strong);
+}
+
+.hg-branch:last-child::before,
+.hg-kid:last-child::before {
+  bottom: auto;
+  height: 32px;
+}
+
+.hg-branch::after,
+.hg-kid::after {
+  content: "";
+  position: absolute;
+  top: 31px;
+  left: 14px;
+  width: 44px;
+  border-top: 2px solid var(--line-strong);
+}
+
+.hg-branch > .hg-edge,
+.hg-kid > .hg-edge {
+  top: 21px;
+  left: 4px;
+}
+
+.hg-kids {
+  margin-top: 4px !important;
+}
+
+.hg-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hg-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.hg-add {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hg-add:hover,
+.hg-add:focus-visible {
+  background: var(--accent-soft);
+}
+
+.hg-more {
+  width: 100%;
+}
+
+.hg-more summary {
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hg-form {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.hg-form__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.hg-form__label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hg-form select,
+.hg-form input {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  max-width: 100%;
+}
+
+.hg-form__hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.hg-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hg-list {
+  margin-top: 8px;
+}
+
+.hg-list__title {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.hg--n2 {
+  --cols: 2;
+}
+
+.hg--n3 {
+  --cols: 3;
+}
+
+.hg--n4 {
+  --cols: 4;
+}
+
+/* Breit: die Zweige stehen nebeneinander unter dir, Linien von oben. */
+@container (min-width: 720px) {
+  .hg--n2 .hg-node--root,
+  .hg--n3 .hg-node--root,
+  .hg--n4 .hg-node--root {
+    width: min(320px, 100%);
+    margin: 0 auto;
+  }
+
+  .hg--n2 .hg-branches,
+  .hg--n3 .hg-branches,
+  .hg--n4 .hg-branches {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 0 16px;
+    margin-top: 0 !important;
+    padding-top: 22px;
+    position: relative;
+  }
+
+  .hg--n2 .hg-branches::before,
+  .hg--n3 .hg-branches::before,
+  .hg--n4 .hg-branches::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 22px;
+    border-left: 2px solid var(--line-strong);
+  }
+
+  .hg--n2 .hg-branch,
+  .hg--n3 .hg-branch,
+  .hg--n4 .hg-branch {
+    padding: 40px 0 0;
+  }
+
+  .hg--n2 .hg-branch::before,
+  .hg--n3 .hg-branch::before,
+  .hg--n4 .hg-branch::before {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    height: 40px;
+  }
+
+  .hg--n2 .hg-branch::after,
+  .hg--n3 .hg-branch::after,
+  .hg--n4 .hg-branch::after {
+    top: 0;
+    left: -8px;
+    right: -8px;
+    width: auto;
+  }
+
+  .hg--n2 .hg-branch:first-child::after,
+  .hg--n3 .hg-branch:first-child::after,
+  .hg--n4 .hg-branch:first-child::after {
+    left: 50%;
+  }
+
+  .hg--n2 .hg-branch:last-child::after,
+  .hg--n3 .hg-branch:last-child::after,
+  .hg--n4 .hg-branch:last-child::after {
+    right: 50%;
+  }
+
+  .hg--n2 .hg-branch > .hg-edge,
+  .hg--n3 .hg-branch > .hg-edge,
+  .hg--n4 .hg-branch > .hg-edge {
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* Fünf Zweige erst, wenn genug Platz ist. */
+@container (min-width: 1040px) {
+  .hg--n5 .hg-node--root {
+    width: 320px;
+    margin: 0 auto;
+  }
+
+  .hg--n5 .hg-branches {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 0 !important;
+    padding-top: 22px;
+    position: relative;
+  }
+
+  .hg--n5 .hg-branches::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 22px;
+    border-left: 2px solid var(--line-strong);
+  }
+
+  .hg--n5 .hg-branch {
+    padding: 40px 0 0;
+  }
+
+  .hg--n5 .hg-branch::before {
+    top: 0;
+    bottom: auto;
+    left: 50%;
+    height: 40px;
+  }
+
+  .hg--n5 .hg-branch::after {
+    top: 0;
+    left: -7px;
+    right: -7px;
+    width: auto;
+  }
+
+  .hg--n5 .hg-branch:first-child::after {
+    left: 50%;
+  }
+
+  .hg--n5 .hg-branch:last-child::after {
+    right: 50%;
+  }
+
+  .hg--n5 .hg-branch > .hg-edge {
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

@@ -892,6 +892,55 @@ export const LESSONS: Lesson[] = [
     inGame:
       "Am Verhandlungstisch legst du in Runden Angebote hin. Jede Runde kostet einen Tag. Gute Laune bringt eine Runde mehr, ein zu tiefes Angebot verärgert den Inhaber, bis er aufsteht.",
   },
+  {
+    id: "abgeltungsteuer",
+    title: "Abgeltungsteuer",
+    summary:
+      "Auf Zinsen, Dividenden und Kursgewinne zahlst du in Deutschland pauschal 25 % Abgeltungsteuer plus 5,5 % Solidaritätszuschlag darauf, zusammen 26,375 %. Die Bank oder die ausschüttende Firma behält sie gleich ein und führt sie ab. Kursverluste landen im Verlusttopf und mindern spätere Gewinne.",
+    rule: "Steuer = Gewinn × 26,375 %; der Sparer-Pauschbetrag von 1.000 € im Jahr spielt bei diesen Summen kaum eine Rolle",
+    example: "Du verkaufst Aktien für 60.000 €, gekauft hattest du sie für 40.000 €. Die Bank behält 5.275 € ein, auf dein Konto kommen 54.725 €.",
+    inGame: "Verkäufe im Depot, Depot-Ausschüttungen und Gewinnausschüttungen an dich privat werden sofort versteuert. Unter Steuern siehst du, was dieses Jahr schon einbehalten wurde.",
+  },
+  {
+    id: "veraeusserungsgewinn",
+    title: "Verkauf einer Beteiligung: Teileinkünfteverfahren",
+    summary:
+      "Hältst du privat mindestens 1 % an einer GmbH, ist das eine wesentliche Beteiligung (§ 17 EStG). Beim Verkauf sind 60 % des Gewinns zu deinem persönlichen Satz steuerpflichtig, bei hohen Einkünften rund 47,5 % mit Soli. Das sind effektiv gut 28 % des Gewinns. Die Steuer kommt nicht sofort, sondern mit dem Bescheid für das Verkaufsjahr.",
+    rule: "Steuer ≈ (Erlös − Anschaffungskosten) × 60 % × 47,5 % ≈ 28,5 % des Gewinns. Unter 1 % gilt die Abgeltungsteuer.",
+    example:
+      "Du hast 150.000 € investiert und verkaufst für 1,15 Mio. €. Gewinn 1 Mio. €, davon 600.000 € steuerpflichtig: rund 285.000 € Steuer, fällig im Folgejahr. Wer das Geld vorher wieder investiert, hat ein Problem.",
+    inGame: "Bei jedem Verkauf siehst du vor Steuer und nach Steuer. Leg die Steuer zurück: Reicht das Konto beim Bescheid nicht, laufen Säumniszuschläge.",
+  },
+  {
+    id: "holdingprivileg",
+    title: "Holdingprivileg (§ 8b KStG)",
+    summary:
+      "Gehören deine Anteile einer eigenen GmbH, einer Holding, sind Veräußerungsgewinne zu 95 % steuerfrei. Nur 5 % gelten als nicht abziehbare Kosten und werden mit Körperschaft- und Gewerbesteuer (rund 30 %) belastet. Dividenden sind ebenso begünstigt, aber nur ab 10 % Beteiligung. Erst wenn die Holding an dich ausschüttet, fällt die Abgeltungsteuer an.",
+    rule: "Steuer in der Holding ≈ Gewinn × 5 % × 30 % ≈ 1,5 %. Ausschüttung an dich: 26,375 % auf den ausgeschütteten Gewinn; deine Einlagen kommen steuerfrei zurück.",
+    example:
+      "Gewinn 1 Mio. €: privat rund 285.000 € Steuer, in der Holding rund 15.000 €. Die Holding kauft mit 985.000 € die nächste Firma. Den Vorteil hast du, solange das Geld in der Holding arbeitet.",
+    inGame: "Unter Holding › Struktur gründest du Holdings (25.000 € Stammkapital, 2.500 € Notar), hängst Firmen um und bestimmst, welche Holding neue Beteiligungen kauft.",
+  },
+  {
+    id: "einbringung",
+    title: "Einbringung und Sperrfrist",
+    summary:
+      "Private Anteile kannst du zum Buchwert in deine Holding einbringen: Heute fällt keine Steuer an. Damit niemand kurz vor dem Verkauf umhängt, gilt eine Sperrfrist von sieben Jahren (§ 22 UmwStG). Verkauft die Holding vorher, wird der Wertzuwachs bis zur Einbringung nachträglich privat versteuert, für jedes volle Jahr ein Siebtel weniger.",
+    rule: "Einbringungsgewinn = (Wert bei Einbringung − Anschaffungskosten) × (7 − volle Jahre) ÷ 7, privat nach dem Teileinkünfteverfahren",
+    example:
+      "Eingebracht bei 800.000 € Wert, gekauft für 200.000 €. Verkauf nach drei Jahren: 600.000 € × 4/7 ≈ 343.000 € werden privat versteuert, der Rest des Gewinns nach § 8b.",
+    inGame: "Früh umhängen lohnt sich: Dann ist der eingefrorene Wertzuwachs klein. Was die Holding selbst kauft, hat keine Sperrfrist.",
+  },
+  {
+    id: "steuertermine",
+    title: "Steuertermine, Bescheid und Zuschläge",
+    summary:
+      "Vorauszahlungen sind am 10. März, 10. Juni, 10. September und 10. Dezember fällig, je ein Viertel der Steuer aus dem letzten Bescheid. Die Erklärung für ein Jahr ist bis 31. Juli des Folgejahres fällig. Danach kommt der Bescheid: Nachzahlung binnen eines Monats oder Erstattung. Wer zu spät zahlt, zahlt Säumniszuschläge, wer zu spät erklärt, einen Verspätungszuschlag.",
+    rule: "Säumniszuschlag: 1 % je angefangenem Monat auf den Rückstand. Verspätungszuschlag: 0,25 % der Steuer je angefangenem Monat, mindestens 25 €.",
+    example:
+      "40.000 € Nachzahlung, drei Monate nicht bezahlt: 1.200 € Säumniszuschläge. Eine Steuerberatung gibt rechtzeitig ab, passt die Vorauszahlungen an und findet Gestaltungen, die die Last senken.",
+    inGame: "Unter Steuern siehst du Termine, offene Beträge und Zuschläge. Die Erklärung machst du selbst (zwei Tage) oder deine Steuerberatung aus dem Netzwerk (Honorar).",
+  },
 ];
 
 /** Order in which "Weiterbildung" unlocks cards. */
@@ -991,6 +1040,11 @@ export const CURRICULUM = [
   "aufsichtsratsvorsitz",
   "dd_ablauf",
   "verhandlung_uebernahme",
+  "abgeltungsteuer",
+  "veraeusserungsgewinn",
+  "steuertermine",
+  "holdingprivileg",
+  "einbringung",
 ];
 
 export function lessonOf(id: string): Lesson {

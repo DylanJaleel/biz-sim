@@ -1,4 +1,6 @@
 import { cockpitRows, type Light } from "./cockpit";
+import { taxDates } from "./tax";
+import { eur } from "./mna-core";
 import { networkTasks } from "./network-views";
 import type { GameState } from "./types";
 
@@ -65,6 +67,9 @@ export function monthOutlook(state: GameState): MonthOutlook {
   const mails = unreadMails.slice(0, MAX_MAILS).map((m) => ({ from: m.from, subject: m.subject, href: `/post?mail=${m.id}` }));
 
   const dates: OutlookDate[] = state.calendar.map((c) => ({ when: `Tag ${c.day + 1}`, text: c.label, note: c.days === 1 ? "1 Tag" : `${c.days} Tage` }));
+  // Tax dates of this month come first: they cost money if the account is short.
+  for (const t of taxDates(state, 0).filter((x) => x.month <= state.month))
+    dates.unshift({ when: t.month < state.month ? "überfällig" : `${t.day}.`, text: t.text, note: t.amount !== undefined ? eur(t.amount) : "Steuer" });
   for (const r of rows) {
     if (r.next && r.next.inMonths <= 0) dates.push({ when: "Monatsende", text: `${r.name}: ${r.next.text}`, note: "Termin" });
   }

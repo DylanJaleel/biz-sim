@@ -1,4 +1,5 @@
 import { monthLabel } from "./config";
+import { bookEstateSale, bookRent, TAX } from "./tax";
 import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
 import { contactOf, netRandom, personOf } from "./network";
 import { officeOf } from "./office";
@@ -529,6 +530,9 @@ export function sellProperty(ctx: Ctx, propertyId: string): void {
   ctx.spend("estate", `Verkauf ${p.name}`, ESTATE_DAYS.sell);
   const sale = saleOf(p, state.month);
   state.cash += sale.proceeds;
+  // § 23 EStG: within ten years the gain is taxed at your personal rate, unless you lived there.
+  const held = state.month - p.bought;
+  const tax = bookEstateSale(state, sale.value - sale.costs - p.price - p.costs, held, p.kind === "penthouse");
   estate.owned = estate.owned.filter((x) => x.id !== p.id);
   estate.record.sold += 1;
   estate.record.gains += sale.gain;
@@ -538,7 +542,14 @@ export function sellProperty(ctx: Ctx, propertyId: string): void {
     subject: `Verkauft: ${p.name}`,
     body:
       `Verkauft für ${eur(sale.value)}. Makler und Notar ${eur(sale.costs)}${sale.debt > 0 ? `, Restschuld ${eur(sale.debt)}` : ""}${sale.fee > 0 ? `, Vorfälligkeitsentschädigung ${eur(sale.fee)} (die Zinsbindung lief noch)` : ""}. ` +
-      `Dir bleiben ${eur(sale.proceeds)}, ${sale.gain >= 0 ? `${eur(sale.gain)} mehr` : `${eur(-sale.gain)} weniger`} als dein eingesetztes Geld.`,
+      `Dir bleiben ${eur(sale.proceeds)}, ${sale.gain >= 0 ? `${eur(sale.gain)} mehr` : `${eur(-sale.gain)} weniger`} als dein eingesetztes Geld.` +
+      (p.kind === "penthouse"
+        ? " Selbst bewohnt: Der Gewinn ist steuerfrei."
+        : held >= TAX.speculation
+          ? " Nach zehn Jahren ist der Gewinn steuerfrei (Spekulationsfrist)."
+          : tax > 0
+            ? ` Innerhalb von zehn Jahren verkauft: rund ${eur(tax)} Steuer auf den Gewinn, fällig mit dem Bescheid.`
+            : ""),
   });
 }
 
@@ -581,6 +592,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
   }
   estate.offers = estate.offers.filter((o) => o.expires >= next);
   let flow = 0;
+  let taxable = 0;
   for (const p of estate.owned) {
     const def = KINDS[p.kind];
     const r = netRandom(state.seed, `estate|${p.id}|${month}`);
@@ -591,12 +603,15 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
     const value = propertyValue(p, month);
     const upkeep = ((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1);
     let pay = 0;
+    let interest = 0;
     if (p.loan) {
-      const interest = (p.loan.balance * p.loan.rate) / 12;
+      interest = (p.loan.balance * p.loan.rate) / 12;
       pay = Math.min(p.loan.payment, p.loan.balance + interest);
       p.loan.balance = Math.max(0, Math.round(p.loan.balance + interest - pay));
     }
     flow += rent - upkeep - pay;
+    // Rental income for the tax return: rent minus interest, upkeep and depreciation (the home you live in does not count).
+    if (p.kind !== "penthouse") taxable += rent - upkeep - interest - (p.price * TAX.afa) / 12;
     p.rent = p.rent * Math.pow(1 + def.growth, 1 / 12);
     if (building && p.renovating === month) {
       p.condition = Math.min(5, p.condition + 1);
@@ -611,6 +626,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
     }
     if (p.loan) refinance(ctx, p, month, notes);
   }
+  if (taxable !== 0) bookRent(state, taxable);
   if (estate.owned.length > 0 || flow !== 0) {
     state.cash += flow;
     income.estate = Math.round((income.estate ?? 0) + flow);

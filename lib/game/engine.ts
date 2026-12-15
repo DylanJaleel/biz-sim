@@ -149,7 +149,8 @@ import { companyValue, creditedValue, saleValue, ventureMonth, ventureRoundClose
 import { VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
-import { dragAlong, foundHoldco, guaranteeClaim, guaranteeText } from "./holdco";
+import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
+import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
@@ -359,7 +360,8 @@ export function daysLeft(state: GameState): number {
 export function netWorth(state: GameState): number {
   const debt = state.loans.reduce((sum, l) => sum + l.balance, 0);
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
-  return state.cash + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state);
+  const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
+  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) - taxLiability(state);
 }
 
 export function portfolioValue(state: GameState): number {
@@ -413,7 +415,10 @@ function requireOpenItem(state: GameState, itemId: string): BoardItem {
 }
 
 export function applyAction(current: GameState, action: GameAction): { state: GameState; result: ActionResult } {
-  const out = playAction(current, action);
+  // Purchases for a company under a holding, or new ones while a holding buys: the holding's money pays first.
+  const payer = payingHolding(current, action);
+  const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
+  attachBought(out.state);
   // New tombstones for the cabinet; the game announces them until seen.
   if (action.type !== "seenTrophies") awardTrophies(out.state, netWorth(out.state));
   return out;
@@ -854,6 +859,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         if (sell <= 0) throw new GameRuleError("Davon hältst du nichts.");
         const fee = Math.max(1, Math.round(sell * TRADE_FEE));
         const share = sell / held;
+        // Abgeltungsteuer on the gain, withheld by the bank; losses go into the loss pot.
+        const tax = withhold(state, "depot", sell - fee - m.invested[asset.id] * share);
+        state.cash -= tax;
+        if (tax > 0) unlockLesson(state, "abgeltungsteuer");
         m.holdings[asset.id] -= m.holdings[asset.id] * share;
         m.invested[asset.id] -= m.invested[asset.id] * share;
         if (m.holdings[asset.id] < 1e-6) {
@@ -987,6 +996,21 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "holdco": {
       foundHoldco(ctxOf(state));
+      return { state, result: { kind: "none" } };
+    }
+    case "holding": {
+      playHolding(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "tax": {
+      const ctx = ctxOf(state);
+      if (action.move === "file") fileTaxes(ctx, "self");
+      else if (action.move === "fileAdvisor") {
+        if (state.tax?.advisor === undefined) throw new GameRuleError("Beauftrage zuerst die Steuerberatung.");
+        fileTaxes(ctx, "advisor");
+      } else if (action.move === "pay") payTaxes(ctx);
+      else if (action.move === "reduce") reducePrepay(ctx);
+      else setAdvisor(ctx, action.move === "advisor", Boolean(state.contacts.find((c) => c.id === "steuer")?.met));
       return { state, result: { kind: "none" } };
     }
     case "raiseFund": {
@@ -1163,13 +1187,17 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
   // Fund proceeds go to the investors through the whole-fund waterfall; carry follows from it.
   const fundCarry = state.fund || state.funds ? fundProceeds(ctxOf(state), result.payouts, s.name, notes) : 0;
   if (fundCarry > 0) offer.carry = (offer.carry ?? 0) + fundCarry;
+  // Tax on the sale (assessed privately, § 8b in a holding); in a holding the money stays there.
+  const owner = holdingOf(state, s.id);
+  const saleTaxed = saleTax(state, s, mine);
   if (offer.ipo) {
     // Listed shares: half now, the rest after the lockup at the market's price.
     const later = own * (1 - IPO_CASH_SHARE);
-    state.cash += mine - later;
-    state.lockups.push({ id: nextId(state, "l"), name: s.name, amount: later, index: state.market.prices.tech, due: state.month + IPO_LOCKUP });
+    state.cash += settleSale(state, s, mine, mine - later);
+    state.lockups.push({ id: nextId(state, "l"), name: s.name, amount: later, index: state.market.prices.tech, due: state.month + IPO_LOCKUP, ...(owner ? { holding: owner.id } : {}) });
     unlockLesson(state, "ipo");
-  } else state.cash += mine;
+  } else state.cash += settleSale(state, s, mine);
+  unlockLesson(state, owner ? "holdingprivileg" : "veraeusserungsgewinn");
   repayLoans(state, s.id, notes);
   state.reputation = Math.min(100, state.reputation + reputationGain(state, 6));
   if (result.carry > 0) unlockLesson(state, "carry");
@@ -1177,10 +1205,11 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
   state.items = state.items.filter((i) => !(i.startupId === s.id && i.status === "open"));
   const text = offer.ipo
     ? `${s.name} geht an die Börse, bewertet mit ${offer.price.toLocaleString("de-DE")} €. Du erhältst ${Math.round(mine).toLocaleString("de-DE")} €; die Hälfte deiner Aktien ist ${IPO_LOCKUP} Monate gesperrt und folgt bis dahin dem Markt.`
-    : `${s.name} ist an ${offer.buyer} verkauft, für ${offer.price.toLocaleString("de-DE")} €. Du erhältst ${Math.round(mine).toLocaleString("de-DE")} €${result.carry > 0 ? `, davon ${Math.round(result.carry).toLocaleString("de-DE")} € Carry` : ""}${fundCarry > 0 ? `, dazu ${Math.round(fundCarry).toLocaleString("de-DE")} € Carry aus deinem Fonds` : ""}.`;
+    : `${s.name} ist an ${offer.buyer} verkauft, für ${offer.price.toLocaleString("de-DE")} €. ${owner ? `Die ${owner.name} erhält` : "Du erhältst"} ${Math.round(mine).toLocaleString("de-DE")} €${result.carry > 0 ? `, davon ${Math.round(result.carry).toLocaleString("de-DE")} € Carry` : ""}${fundCarry > 0 ? `, dazu ${Math.round(fundCarry).toLocaleString("de-DE")} € Carry aus deinem Fonds` : ""}.`;
   const teamText = team.lines.length > 0 ? ` Carry für dein Team: ${team.lines.map((l) => `${l.name} ${Math.round(l.amount).toLocaleString("de-DE")} €`).join(", ")}.` : "";
+  const taxText = saleTaxText(saleTaxed);
   notes.push(text + teamText);
-  mail(state, { kind: "exit", from: s.name, subject: offer.ipo ? "Börsengang geglückt" : `Verkauft an ${offer.buyer}`, body: text + teamText, startupId: s.id, exitId: offer.id });
+  mail(state, { kind: "exit", from: s.name, subject: offer.ipo ? "Börsengang geglückt" : `Verkauft an ${offer.buyer}`, body: text + teamText + taxText, startupId: s.id, exitId: offer.id });
 }
 
 /** A contact helps a company. Career level and a generous trust account make the help stronger. */
@@ -1348,10 +1377,11 @@ function applyFull(state: GameState, s: Startup, input: Delta, texts: string[], 
     const split = waterfall(s, delta.exit);
     const gross = (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry;
     const payout = gross - teamCarry(state, s, gross).amount;
-    state.cash += payout;
+    const owner = holdingOf(state, s.id);
+    state.cash += settleSale(state, s, payout);
     unlockLesson(state, "liquidationspraeferenz");
     state.reputation = Math.min(100, state.reputation + reputationGain(state, 6));
-    texts.push(`Verkauf abgeschlossen. Dein Anteil bringt dir ${Math.round(payout).toLocaleString("de-DE")} €.`);
+    texts.push(`Verkauf abgeschlossen. Dein Anteil bringt ${owner ? `der ${owner.name}` : "dir"} ${Math.round(payout).toLocaleString("de-DE")} € vor Steuer.`);
     return { ...applyDelta(s, delta), status: "exited", exitValue: delta.exit };
   }
   return applyDelta(s, delta);
@@ -1772,9 +1802,9 @@ export function closeMonth(state: GameState): MonthReport {
     if (next.status === "dead") {
       state.reputation = Math.max(0, state.reputation - 3);
       // A bought company: without a holding the bank calls in your personal guarantee.
-      const claim = next.lbo ? guaranteeClaim(state, next.lbo.bank, next.lbo.bank) : 0;
+      const claim = next.lbo ? guaranteeClaim(state, next.lbo.bank, next.lbo.bank, next.id) : 0;
       state.cash -= claim;
-      notes.push(`${s.name} ist insolvent. Dein Anteil ist verloren.${next.lbo ? guaranteeText(state, claim) : ""}`);
+      notes.push(`${s.name} ist insolvent. Dein Anteil ist verloren.${next.lbo ? guaranteeText(state, claim, next.id) : ""}`);
     } else {
       const fee = next.corporate ? corporateFee(state, next).mine : boardFee(next.metrics);
       state.cash += fee;
@@ -1809,10 +1839,16 @@ export function closeMonth(state: GameState): MonthReport {
   holdingMonth(state, month, income, notes, payouts);
   wealthMonth(mna, month, income, notes);
   const regimeBefore = state.market.regime;
+  holdingDepotPayouts(state, month);
   const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`));
   state.market = market.market;
-  state.cash += market.payout;
-  income.payouts = market.payout;
+  // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.
+  const payoutTax = withhold(state, "yield", market.payout);
+  state.cash += market.payout - payoutTax;
+  income.payouts = market.payout - payoutTax;
+  // Holdings close their books in December; then the tax office's month: prepayments, assessments, surcharges.
+  holdingsMonth(state, calIndex(month), notes);
+  taxMonth(mna, month, income, notes);
   if (market.market.regime !== regimeBefore || month % 3 === 0) notes.push(`Börse: ${market.market.headline}.`);
   if (state.cash < 0) {
     const interest = -state.cash * OVERDRAFT_RATE;
@@ -1937,7 +1973,8 @@ function forceLiquidity(state: GameState, notes: string[]): void {
   const m = state.market;
   const depot = holdingsValue(m);
   if (depot > 0) {
-    state.cash += depot;
+    const basis = Object.values(m.invested).reduce((sum, v) => sum + v, 0);
+    state.cash += depot - withhold(state, "depot", depot - basis);
     for (const key of Object.keys(m.holdings) as (keyof typeof m.holdings)[]) {
       m.holdings[key] = 0;
       m.invested[key] = 0;
@@ -1945,14 +1982,23 @@ function forceLiquidity(state: GameState, notes: string[]): void {
     notes.push(`Die Bank hat den Dispo gekündigt. Dein Depot wurde für ${Math.round(depot).toLocaleString("de-DE")} € verkauft.`);
   }
   if (state.cash >= -OVERDRAFT_LIMIT) return;
+  // Your holdings pay out before a stake goes cheap.
+  for (const h of holdingsOf(state)) {
+    const need = Math.min(distributable(h), -state.cash + OVERDRAFT_LIMIT / 2);
+    if (need < 1_000) continue;
+    const r = distribute(state, h.id, need / (1 - TAX.flat));
+    notes.push(`Die ${h.name} schüttet aus, damit dein Konto wieder stimmt: ${Math.round(r.net).toLocaleString("de-DE")} € nach Abgeltungsteuer.`);
+    if (state.cash >= 0) break;
+  }
+  if (state.cash >= -OVERDRAFT_LIMIT) return;
   const stakes = state.startups
-    .filter((s) => s.status === "active" && s.stake > 0)
+    .filter((s) => s.status === "active" && s.stake > 0 && !holdingOf(state, s.id))
     .map((s) => ({ s, value: (s.stake / 100) * valuation(s.metrics) }))
     .sort((a, b) => a.value - b.value);
   const pick = stakes[0];
   if (!pick) return;
   const price = pick.value * FIRE_SALE;
-  state.cash += price;
+  state.cash += settleSale(state, pick.s, price);
   const capTable = [...pick.s.capTable, { id: "buyer", name: "Käufer deines Anteils", kind: "investor" as const, pct: pick.s.stake }];
   replaceStartup(state, { ...pick.s, status: "sold", capTable, stake: 0, exitValue: price });
   state.reputation = Math.max(0, state.reputation - 4);
@@ -2155,8 +2201,14 @@ function holdingMonth(state: GameState, month: number, income: IncomeLines, note
   state.loans = state.loans.filter((l) => l.balance > 1);
   for (const lock of state.lockups.filter((l) => l.due <= month + 1)) {
     const amount = lock.amount * (state.market.prices.tech / lock.index);
-    state.cash += amount;
-    income.lockups = (income.lockups ?? 0) + amount;
+    const h = lock.holding ? state.holdings?.find((x) => x.id === lock.holding) : undefined;
+    if (h) {
+      h.cash += amount;
+      h.profit += amount - lock.amount;
+    } else {
+      state.cash += amount;
+      income.lockups = (income.lockups ?? 0) + amount;
+    }
     notes.push(`${lock.name}: Die Sperrfrist ist vorbei. Deine restlichen Aktien bringen ${Math.round(amount).toLocaleString("de-DE")} €.`);
   }
   state.lockups = state.lockups.filter((l) => l.due > month + 1);
@@ -2175,8 +2227,10 @@ function payDividends(state: GameState, income: IncomeLines, notes: string[], pa
     if (excess < 5_000) continue;
     const total = excess * DIVIDEND_SHARE;
     const mine = (total * s.stake) / 100;
-    state.cash += mine;
-    income.dividends = (income.dividends ?? 0) + mine;
+    const owner = holdingOf(state, s.id);
+    const net = settleDividend(state, s, mine);
+    state.cash += net;
+    income.dividends = (income.dividends ?? 0) + net;
     if (state.fund) {
       // Each fund passes its dividend to its investors through the waterfall; carry comes on top.
       const funds = fundsOf(state);
@@ -2190,7 +2244,9 @@ function payDividends(state: GameState, income: IncomeLines, notes: string[], pa
     }
     replaceStartup(state, applyDelta(s, { cash: -total }));
     payouts?.set(s.id, total);
-    notes.push(`${s.name} schüttet ${Math.round(total).toLocaleString("de-DE")} € aus. Dein Anteil: ${Math.round(mine).toLocaleString("de-DE")} €.`);
+    notes.push(
+      `${s.name} schüttet ${Math.round(total).toLocaleString("de-DE")} € aus. Dein Anteil: ${Math.round(mine).toLocaleString("de-DE")} €${owner ? `, er geht an die ${owner.name}` : `, nach Abgeltungsteuer ${Math.round(net).toLocaleString("de-DE")} €`}.`,
+    );
     unlockLesson(state, "ausschuettung");
   }
 }

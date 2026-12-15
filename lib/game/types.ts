@@ -552,6 +552,8 @@ export interface IncomeLines {
   estate?: number;
   /** Foundation: tax refund on endowment gifts; family council payouts. */
   foundation?: number;
+  /** Taxes paid (prepayments, back payments, surcharges, adviser) or refunded. */
+  taxes?: number;
 }
 
 export type ExitChoice = "accept" | "negotiate" | "reject";
@@ -846,6 +848,8 @@ export interface Lockup {
   /** Tech index when the lockup started: the payout follows the market. */
   index: number;
   due: number;
+  /** The shares belong to this holding: the payout goes to its account. */
+  holding?: string;
 }
 
 /** A loan the player took to buy a company. */
@@ -1029,6 +1033,10 @@ export interface GameState {
   studio?: StudioState;
   /** Intermediate holding for the bought companies (holdco.ts); missing = none. */
   holdco?: { since: number; name: string };
+  /** Holdings (GmbH) of the player and the companies under them (tax.ts, holdco.ts); missing = none or only `holdco`. */
+  holdings?: import("./tax-types").HoldingCo[];
+  /** Taxes: years, prepayments, assessments, debts (tax.ts); missing until the first taxable event. */
+  tax?: import("./tax-types").TaxState;
   /** Property, foundation, dynasty and the legacy score (missing in older games). */
   wealth?: import("./wealth-types").WealthState;
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
@@ -1126,6 +1134,8 @@ export type ActionKind =
   | "studio"
   | "ventureRound"
   | "holdco"
+  | "holding"
+  | "tax"
   | "estate"
   | "foundation"
   | "dynasty";
@@ -1168,6 +1178,8 @@ export type GameAction =
   | { type: "fire"; memberId: string }
   | { type: "assign"; memberId: string; startupId: string | null; from?: string }
   | { type: "holdco" }
+  | { type: "holding"; move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade"; holdingId?: string; startupId?: string; amount?: number; assetId?: AssetId }
+  | { type: "tax"; move: "file" | "fileAdvisor" | "pay" | "reduce" | "advisor" | "dismiss" }
   | { type: "buyout"; startupId: string; leverage: boolean }
   | { type: "raiseFund" }
   | { type: "fund"; move: FundMove; lpId?: string }

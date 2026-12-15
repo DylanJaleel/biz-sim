@@ -30,6 +30,8 @@ export interface NavState {
   funds?: number;
   /** Successful sales so far. */
   exits?: number;
+  /** Fällige oder überfällige Steuerbeträge und offene Erklärungen. */
+  taxTasks?: number;
 }
 
 export type NavGroupId = "start" | "invest" | "company" | "network" | "life" | "knowledge" | "account";
@@ -117,8 +119,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Gesellschaftsstruktur",
     group: "company",
     icon: "layers",
-    description: "Wem was gehört, Zwischenholding, Mitgesellschafter und Banken.",
-    visible: (s) => s.familyOffice,
+    description: "Holdings gründen, Firmen umhängen, Register-Graph: wem was gehört, Mitgesellschafter und Banken.",
   },
   {
     href: "/nachfolge",
@@ -154,6 +155,15 @@ export const NAV_ITEMS: NavItem[] = [
 
   { href: "/fuhrpark", label: "Fuhrpark", group: "life", icon: "car", description: "Fahrzeuge kaufen, fahren und pflegen." },
   { href: "/vitrine", label: "Vitrine", group: "life", icon: "trophy", description: "Auszeichnungen und Trophäen." },
+  {
+    href: "/steuern",
+    label: "Steuern",
+    group: "life",
+    icon: "receipt",
+    description: "Steuern des Jahres, Termine, Bescheide, Säumniszuschläge und Steuerberatung.",
+    badge: (s) => s.taxTasks ?? null,
+    badgeTone: "alert",
+  },
   { href: "/immobilien", label: "Immobilien", group: "life", icon: "house", description: "Wohnungen, Häuser und das Penthouse." },
   {
     href: "/stiftung",

@@ -1,4 +1,5 @@
 import { currentGame } from "@/lib/current-game";
+import { dateText, taxDates } from "@/lib/game/tax";
 import { ACTION_DAYS, monthLabel } from "@/lib/game/config";
 import { daysLeft } from "@/lib/game/engine";
 import { monthDays, officeOf } from "@/lib/game/office";
@@ -35,6 +36,8 @@ const KIND_LABEL: Partial<Record<ActionKind, string>> = {
   estate: "Immobilien",
   foundation: "Stiftung",
   dynasty: "Familie",
+  tax: "Steuern",
+  holding: "Holding",
 };
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
@@ -52,6 +55,7 @@ export async function Calendar() {
   });
   const reports = [...state.reports].reverse();
   const events = calendarEvents(state);
+  const taxes = taxDates(state, 6);
 
   return (
     <div className="page">
@@ -116,6 +120,28 @@ export async function Calendar() {
                   );
                 })}
               </ul>
+            </section>
+          )}
+
+          {taxes.length > 0 && (
+            <section className="page__section" aria-labelledby="cal-tax">
+              <h2 id="cal-tax" className="section-title">
+                Steuertermine
+              </h2>
+              <ul className="st-list">
+                {taxes.map((t, i) => (
+                  <li key={i} className={t.tone === "due" ? "st-item st-item--due" : "st-item"}>
+                    <span>
+                      <b>{t.text}</b>
+                      <small>{dateText(t.month, t.day)}</small>
+                    </span>
+                    {t.amount !== undefined && <b className="st-amount">{eur(t.amount)}</b>}
+                  </li>
+                ))}
+              </ul>
+              <Link className="btn btn--sm" href="/steuern">
+                Zu den Steuern
+              </Link>
             </section>
           )}
 
