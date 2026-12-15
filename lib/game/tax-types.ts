@@ -29,6 +29,8 @@ export type TaxKind =
   | "h8b"
   /** Holding: Dividenden (ab 10 % zu 95 % steuerfrei, darunter voll). */
   | "hdiv"
+  /** Holding: Wertpapiere (Aktienfonds zu 80 % steuerfrei, Zinsen voll). */
+  | "hdepot"
   /** Holding: laufende Kosten. */
   | "hcost";
 
@@ -110,6 +112,8 @@ export interface HoldingCo {
   companies: string[];
   /** Eingebrachte Privatanteile: Monat, Wert und Buchwert beim Umhängen (Sperrfrist). */
   contributed?: Record<string, { month: number; value: number; basis: number }>;
+  /** Wertpapierdepot der Holding: Stück und Einstand je Anlage. */
+  depot?: { units: Partial<Record<import("./types").AssetId, number>>; invested: Partial<Record<import("./types").AssetId, number>> };
   /** Neue Käufe laufen über diese Holding und ihr Geld. */
   buyer?: boolean;
   /** Die Zwischenholding für die gekauften Familienbetriebe (ältere Spielstände). */

@@ -21,7 +21,8 @@ import { networkActions } from "./network-bots";
 import { roundActions, ventureActions } from "./venture-bots";
 import { companyValue } from "./venture";
 import { currentMandates, hireFee, integrationCapacity, leadOf, OP_PROFILES, opTypeOf, profileOf } from "./team";
-import { addonFit, fitKnown, HOLDCO } from "./holdco";
+import { addonFit, assignBlocker, fitKnown, HOLDCO, HOLDING, holdingBlocker } from "./holdco";
+import { distributable, fileable, holdingOf, holdingsOf, rawTax, taxDue, taxLiability, taxTotal, taxYearOf, TAX } from "./tax";
 import { wealthActions } from "./wealth-bots";
 import type { CovenantId, GameAction, GameState, MandateLever, Startup, Vote } from "./types";
 
@@ -35,6 +36,8 @@ export interface Bot {
   month: (state: GameState, random: () => number) => GameAction[];
   /** Optional last actions of the month, planned on the state after `month` (e.g. parking cash in the depot). */
   end?: (state: GameState) => GameAction[];
+  /** Taxes: hand in yourself (default) or through the adviser from the network. */
+  tax?: "self" | "advisor";
 }
 
 function firstAffordable(state: GameState, prefer?: string): string | null {
@@ -402,9 +405,11 @@ export const expertBot = (style: ExpertStyle = {}, name = "Experte"): Bot => {
         ...expertBoard(s, analyst, random),
       ];
     },
+    tax: "advisor",
     end: (s) => {
       if (!depot) return [];
-      const spare = s.cash - (30_000 + fixedCosts(s) * 4);
+      // Tax due next month stays on the account.
+      const spare = s.cash - (30_000 + fixedCosts(s) * 4) - taxDue(s, 1);
       if (spare < 5_000) return [];
       const calm = s.market.regime === "boom" || s.market.regime === "normal";
       return [{ type: "trade", assetId: calm ? "tech" : "tagesgeld", amount: Math.floor(spare * 0.995) }];
@@ -618,9 +623,107 @@ export interface BotRun {
   income: Record<string, number>;
   /** Net worth at the end of each game year. */
   curve: number[];
+  /** All taxes of the game (withheld, assessed, surcharges) and what is still owed at the end. */
+  taxes: number;
+  taxOpen: number;
+  /** Money in holdings at the end. */
+  held: number;
   mna: ReturnType<typeof mnaRead>["record"];
   /** Fund family, studio and venture path at the end (for the balance report). */
   venture?: { unicorn: boolean; paths: string[]; funds: number; studio: number; trust?: number; votes: string[]; fund?: string };
+}
+
+/**
+ * Every player files: yourself in January (two days) or through the adviser,
+ * whom the bigger players hire once there is real tax to pay. Money for a due
+ * payment comes out of the depot if the account is short.
+ */
+export function taxActions(s: GameState, advisor: boolean): GameAction[] {
+  const out: GameAction[] = [];
+  const t = s.tax;
+  if (!t) return out;
+  if (advisor && t.advisor === undefined) {
+    const year = t.years.find((y) => y.year === taxYearOf(s.month) - 1) ?? t.years.find((y) => y.year === taxYearOf(s.month));
+    if (year && rawTax(year, "p") > 20_000) {
+      if (!s.contacts.find((c) => c.id === "steuer")?.met) out.push({ type: "meetContact", contactId: "steuer" });
+      out.push({ type: "tax", move: "advisor" });
+    }
+  }
+  if (fileable(s).length > 0 && (t.advisor === undefined || !advisor)) out.push({ type: "tax", move: "file" });
+  const need = taxDue(s) + 30_000 + fixedCosts(s) - s.cash;
+  if (taxDue(s) > 0 && need > 0) {
+    const tech = s.market.holdings.tech * s.market.prices.tech;
+    const parked = s.market.holdings.tagesgeld * s.market.prices.tagesgeld;
+    if (parked > 0) out.push({ type: "trade", assetId: "tagesgeld", amount: -Math.ceil(Math.min(parked, need)) });
+    if (tech > 0 && need > parked) out.push({ type: "trade", assetId: "tech", amount: -Math.ceil(Math.min(tech, (need - parked) * 1.4)) });
+  }
+  if (taxDue(s) > 0) out.push({ type: "tax", move: "pay" });
+  return out;
+}
+
+/**
+ * A player who buys and sells through a holding: founds one, hangs private
+ * stakes under it early (small locked gain), lets it buy everything new and
+ * takes out only what the account needs. Plans with the holding's money too.
+ */
+export function withHoldings(bot: Bot, name = bot.name): Bot {
+  const actions = (s: GameState): GameAction[] => {
+    const out: GameAction[] = [];
+    const own = holdingsOf(s).filter((h) => !h.zwischen);
+    const reserve = 30_000 + fixedCosts(s) * 4;
+    if (own.length === 0) {
+      if (!holdingBlocker(s) && s.cash > reserve + HOLDING.capital + HOLDING.notary) out.push({ type: "holding", move: "found" });
+      return out;
+    }
+    const h = own[0]!;
+    if (!holdingsOf(s).some((x) => x.buyer)) out.push({ type: "holding", move: "buyer", holdingId: h.id });
+    let left = 2;
+    for (const c of s.startups.filter((x) => x.status === "active" && !holdingOf(s, x.id))) {
+      if (left <= 0 || assignBlocker(s, c)) continue;
+      out.push({ type: "holding", move: "assign", holdingId: h.id, startupId: c.id });
+      left -= 1;
+    }
+    // The account runs low: the holding pays out (contributions first come back tax-free only after profits).
+    const short = reserve + taxDue(s, 1) - s.cash - s.market.holdings.tech * s.market.prices.tech - s.market.holdings.tagesgeld * s.market.prices.tagesgeld;
+    if (short > 0) {
+      for (const x of holdingsOf(s)) {
+        const pay = Math.min(distributable(x), Math.ceil(short / (1 - TAX.flat)));
+        if (pay >= 1_000) {
+          out.push({ type: "holding", move: "distribute", holdingId: x.id, amount: pay });
+          break;
+        }
+      }
+    }
+    return out;
+  };
+  // The bot plans with the buying holding's money as if it were on the account; the engine takes it from the holding.
+  const pooled = (s: GameState): GameState => ({ ...s, cash: s.cash + (holdingsOf(s).find((h) => h.buyer)?.cash ?? 0) });
+  // Like the private depot: in weak markets out of the index, at the start of the month money for purchases, at the end the rest goes in.
+  const depotOut = (s: GameState): GameAction[] => {
+    const out: GameAction[] = [];
+    for (const h of holdingsOf(s).filter((x) => x.depot)) {
+      const tech = (h.depot!.units.tech ?? 0) * s.market.prices.tech;
+      const weak = s.market.regime === "weak" || s.market.regime === "crash";
+      const want = weak ? tech : Math.min(tech, Math.max(0, 0.3 * (tech + h.cash) - h.cash));
+      if (want >= 1_000) out.push({ type: "holding", move: "trade", holdingId: h.id, assetId: "tech", amount: -Math.ceil(want) });
+    }
+    return out;
+  };
+  const depotIn = (s: GameState): GameAction[] => {
+    const calm = s.market.regime === "boom" || s.market.regime === "normal";
+    if (!calm) return [];
+    return holdingsOf(s)
+      .filter((h) => !h.zwischen || h.cash > 0)
+      .map((h) => ({ h, spare: Math.floor((h.cash - 50_000) * 0.995) }))
+      .filter((x) => x.spare >= 10_000)
+      .map((x) => ({ type: "holding", move: "trade", holdingId: x.h.id, assetId: "tech", amount: x.spare }) as GameAction);
+  };
+  return {
+    ...bot,
+    name,
+    month: (s, random) => [...actions(s), ...depotOut(s), ...bot.month(pooled(s), random)],
+    end: (s) => [...(bot.end?.(s) ?? []), ...depotIn(s)],
+  };
 }
 
 export function runBot(bot: Bot, seed: number, months: number): BotRun {
@@ -640,6 +743,7 @@ export function runBot(bot: Bot, seed: number, months: number): BotRun {
   };
   for (let m = 0; m < months; m++) {
     const random = randomFor(seed, `bot|${m}`);
+    play(taxActions(state, bot.tax === "advisor"), false);
     play(bot.month(state, random), true);
     if (bot.end) play(bot.end(state), false);
     const result = applyAction(state, { type: "closeMonth" });
@@ -671,6 +775,9 @@ export function runBot(bot: Bot, seed: number, months: number): BotRun {
     worth,
     income,
     curve,
+    taxes: taxTotal(state),
+    taxOpen: taxLiability(state),
+    held: holdingsOf(state).reduce((a, h) => a + h.cash, 0),
     mna: mnaRead(state).record,
     venture: {
       unicorn: state.startups.some((s) => s.venture?.unicorn !== undefined && (s.venture.unicornStake ?? 0) > 0),

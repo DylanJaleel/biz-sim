@@ -149,7 +149,7 @@ import { companyValue, creditedValue, saleValue, ventureMonth, ventureRoundClose
 import { VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
-import { attachBought, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
+import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
 import { heirBlocks, heirInCharge } from "./dynasty";
@@ -360,7 +360,7 @@ export function daysLeft(state: GameState): number {
 export function netWorth(state: GameState): number {
   const debt = state.loans.reduce((sum, l) => sum + l.balance, 0);
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
-  const held = holdingsOf(state).reduce((sum, h) => sum + h.cash, 0);
+  const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
   return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) - taxLiability(state);
 }
 
@@ -1839,6 +1839,7 @@ export function closeMonth(state: GameState): MonthReport {
   holdingMonth(state, month, income, notes, payouts);
   wealthMonth(mna, month, income, notes);
   const regimeBefore = state.market.regime;
+  holdingDepotPayouts(state, month);
   const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`));
   state.market = market.market;
   // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.

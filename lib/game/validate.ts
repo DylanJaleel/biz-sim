@@ -172,6 +172,11 @@ export function parseAction(input: unknown): GameAction | null {
       if (!id(a.holdingId)) return null;
       if (a.move === "buyer") return { type: "holding", move: "buyer", holdingId: a.holdingId };
       if (a.move === "assign") return id(a.startupId) ? { type: "holding", move: "assign", holdingId: a.holdingId, startupId: a.startupId } : null;
+      if (a.move === "trade") {
+        const amount = Number(a.amount);
+        if (!ASSET_IDS.includes(a.assetId as AssetId) || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 500_000_000) return null;
+        return { type: "holding", move: "trade", holdingId: a.holdingId, assetId: a.assetId as AssetId, amount: Math.round(amount) };
+      }
       if (a.move !== "deposit" && a.move !== "distribute") return null;
       const amount = Number(a.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 500_000_000) return null;

@@ -23,6 +23,8 @@ export const TAX = {
   corp: 0.29825,
   /** § 8b KStG: 5 % gelten als nicht abziehbare Betriebsausgaben. */
   taxable8b: 0.05,
+  /** Aktienfonds in der GmbH: 80 % Teilfreistellung (§ 20 InvStG). */
+  fundFree: 0.8,
   /** Dividenden sind in der GmbH erst ab diesem Anteil (in %) begünstigt. */
   minDividendStake: 10,
   /** Spekulationsfrist für private Immobilien (§ 23 EStG), in Monaten. */
@@ -76,11 +78,12 @@ export const KIND_LABEL: Record<TaxKind, string> = {
   contrib: "Einbringungsgewinn (Sperrfrist)",
   h8b: "Veräußerungsgewinne (§ 8b)",
   hdiv: "Dividenden",
+  hdepot: "Wertpapiere",
   hcost: "Laufende Kosten",
 };
 
 export function rateOf(kind: TaxKind): number {
-  if (kind === "h8b" || kind === "hdiv" || kind === "hcost") return TAX.corp;
+  if (kind === "h8b" || kind === "hdiv" || kind === "hdepot" || kind === "hcost") return TAX.corp;
   if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent") return TAX.top;
   return TAX.flat;
 }
@@ -558,7 +561,19 @@ export function taxMonth(ctx: Ctx, month: number, income: IncomeLines, notes: st
   }
   // Old settled debts are dropped after two years.
   t.debts = t.debts.filter((d) => d.paid === undefined || d.paid > month - 24);
-  if (t.years.length > 6) t.years = t.years.filter((y) => y.year >= now - 5 || y.assessed === undefined);
+}
+
+/** All taxes of the game so far: withheld, assessed (or still to assess), delay surcharges. */
+export function taxTotal(state: GameState): number {
+  const t = state.tax;
+  if (!t) return 0;
+  let sum = 0;
+  for (const y of t.years) {
+    sum += y.lines.filter((l) => isWithheld(l.kind)).reduce((a, l) => a + Math.max(0, l.tax), 0);
+    for (const s of subjectsOf(t, y)) sum += y.result?.[s] ?? rawTax(y, s);
+    sum += y.late ?? 0;
+  }
+  return Math.round(sum);
 }
 
 // ---------------------------------------------------------------------------
@@ -609,4 +624,9 @@ export function saleTaxText(st: SaleTax): string {
   }
   if (st.tax <= 0) return st.gain < 0 ? ` Steuerlich ein Verlust von ${eur(-st.gain)}: Er mindert deine Steuer im Bescheid.` : "";
   return ` Steuer: rund ${eur(st.tax)} (${st.kind === "stake" ? "60 % des Gewinns zum persönlichen Satz, Teileinkünfteverfahren" : "Abgeltungsteuer"}), fällig mit dem Steuerbescheid. Leg das Geld zurück.`;
+}
+
+/** What you owe privately and must pay within `months` (for the account planning of bots and the overview). */
+export function taxDue(state: GameState, months = 0): number {
+  return (state.tax?.debts ?? []).filter((d) => d.subject === "p" && d.due <= state.month + months).reduce((a, d) => a + owed(d), 0);
 }

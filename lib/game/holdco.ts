@@ -3,9 +3,11 @@ import { COVENANT } from "./mna-config";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
 import { leadOf, platformPrep } from "./team";
-import { book, distributable, distribute, holdingList, holdingOf, holdingsOf } from "./tax";
+import { book, distributable, distribute, holdingList, holdingOf, holdingsOf, TAX } from "./tax";
 import type { HoldingCo } from "./tax-types";
-import type { AddonTarget, GameAction, GameState, Holder, Startup } from "./types";
+import { ASSETS } from "./market";
+import { TRADE_FEE } from "./config";
+import type { AddonTarget, AssetId, GameAction, GameState, Holder, Startup } from "./types";
 
 // Holding-Struktur: Zwischenholding als bewusste Entscheidung, Rechte der
 // Mitgesellschafter (Vetorecht, Mitverkaufspflicht) und die Passung von
@@ -394,6 +396,11 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       h.einlage += amount;
       return;
     }
+    case "trade": {
+      tradeInHolding(state, h, action.assetId!, Math.round(action.amount ?? 0), ctx.fail);
+      ctx.lesson("holdingprivileg");
+      return;
+    }
     case "distribute": {
       const amount = Math.round(action.amount ?? 0);
       if (amount <= 0) ctx.fail("Wie viel soll die Holding ausschütten?");
@@ -498,4 +505,62 @@ export function holdingsMonth(state: GameState, calMonth: number, notes: string[
     book(state, h.id, "hcost", -cost);
   }
   if (state.holdings.length > 0) notes.push(`Jahresabschluss deiner Holdings: ${eur(HOLDING.upkeep * state.holdings.length)} für Buchhaltung und Abschluss.`);
+}
+
+// ---------------------------------------------------------------------------
+// Depot der Holding: Aktienfonds zu 80 % steuerfrei, Zinsen voll steuerpflichtig
+// ---------------------------------------------------------------------------
+
+/** Share of a gain or payout taxed in the holding: equity funds 20 %, interest and bonds in full. */
+export const depotShare = (id: AssetId) => (id === "tech" || id === "dividenden" ? 1 - TAX.fundFree : 1);
+
+export function depotValue(state: GameState, h: HoldingCo): number {
+  return ASSETS.reduce((sum, a) => sum + (h.depot?.units[a.id] ?? 0) * state.market.prices[a.id], 0);
+}
+
+/** Buys (amount > 0) or sells (amount < 0) in the holding's depot. */
+export function tradeInHolding(state: GameState, h: HoldingCo, id: AssetId, amount: number, fail: (m: string) => never): void {
+  if (!ASSETS.some((a) => a.id === id) || amount === 0) fail("Diese Anlage gibt es nicht.");
+  const price = state.market.prices[id];
+  const depot = (h.depot ??= { units: {}, invested: {} });
+  if (amount > 0) {
+    const fee = Math.max(1, Math.round(amount * TRADE_FEE));
+    if (h.cash < amount + fee) fail(`So viel Geld hat die ${h.name} nicht.`);
+    h.cash -= amount + fee;
+    h.profit -= fee;
+    depot.units[id] = (depot.units[id] ?? 0) + amount / price;
+    depot.invested[id] = (depot.invested[id] ?? 0) + amount;
+    return;
+  }
+  const units = depot.units[id] ?? 0;
+  const held = units * price;
+  const sell = Math.min(-amount, held);
+  if (sell <= 0) fail(`Davon hält die ${h.name} nichts.`);
+  const fee = Math.max(1, Math.round(sell * TRADE_FEE));
+  const share = sell / held;
+  const gain = sell - fee - (depot.invested[id] ?? 0) * share;
+  const tax = book(state, h.id, "hdepot", gain, depotShare(id));
+  h.cash += sell - fee;
+  h.profit = Math.round(h.profit + gain - tax);
+  depot.units[id] = units * (1 - share);
+  depot.invested[id] = (depot.invested[id] ?? 0) * (1 - share);
+  if ((depot.units[id] ?? 0) < 1e-6) {
+    delete depot.units[id];
+    delete depot.invested[id];
+  }
+}
+
+/** Interest and dividends in the holdings' depots, at the prices before this month's move (like the private depot). */
+export function holdingDepotPayouts(state: GameState, month: number): void {
+  for (const h of state.holdings ?? []) {
+    if (!h.depot) continue;
+    for (const a of ASSETS) {
+      const value = (h.depot.units[a.id] ?? 0) * state.market.prices[a.id];
+      if (a.yield <= 0 || a.payEvery <= 0 || month % a.payEvery !== 0 || value <= 0) continue;
+      const amount = (value * a.yield * a.payEvery) / 12;
+      const tax = book(state, h.id, "hdepot", amount, depotShare(a.id));
+      h.cash += amount;
+      h.profit = Math.round(h.profit + amount - tax);
+    }
+  }
 }

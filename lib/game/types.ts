@@ -1178,7 +1178,7 @@ export type GameAction =
   | { type: "fire"; memberId: string }
   | { type: "assign"; memberId: string; startupId: string | null; from?: string }
   | { type: "holdco" }
-  | { type: "holding"; move: "found" | "assign" | "buyer" | "deposit" | "distribute"; holdingId?: string; startupId?: string; amount?: number }
+  | { type: "holding"; move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade"; holdingId?: string; startupId?: string; amount?: number; assetId?: AssetId }
   | { type: "tax"; move: "file" | "fileAdvisor" | "pay" | "reduce" | "advisor" | "dismiss" }
   | { type: "buyout"; startupId: string; leverage: boolean }
   | { type: "raiseFund" }
