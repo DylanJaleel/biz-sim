@@ -49,6 +49,33 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-15-design",
+    date: "2026-12-15",
+    title: "Neues Design",
+    items: [
+      {
+        title: "Helles Petrol-Design im ganzen Spiel",
+        text: "Kopfzeile mit Verlauf, weiße Karten, eine Schrift und klare Zahlen. Alle Seiten sehen jetzt gleich aus und lassen sich auf dem Handy und am Rechner gut lesen.",
+        where: "Überall, zuerst im Büro",
+        isNew: false,
+      },
+      {
+        title: "Büro als Finanz-Dashboard",
+        text: "Vermögen mit Zusammensetzung und Verlauf, Handlungsbedarf, Post, Termine und deine Immobilie auf einen Blick. Der klassische Schreibtisch bleibt wählbar.",
+        href: "/",
+        where: "Büro",
+        isNew: false,
+      },
+      {
+        title: "Fuhrpark und Immobilien mit großen Fotos",
+        text: "Dein bestes Fahrzeug steht groß im Kopf, Objekte und Wagen kommen als Karten mit Foto und Eckdaten.",
+        href: "/fuhrpark",
+        where: "Menü, dann Fuhrpark oder Immobilien",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-11-02-pruefung",
     date: "2026-11-02",
     title: "Prüfung mit der CFO, Übernahme am Tisch, neue Konzerne",

@@ -1315,3 +1315,30 @@ a.dl-link:hover b {
   border-color: transparent;
   color: var(--ink);
 }
+.cockpit-tools__label {
+  color: var(--ink-2);
+}
+.cockpit-tools {
+  margin-top: 8px;
+}
+.wl-note-warn {
+  background: color-mix(in srgb, var(--maybe) 14%, var(--surface));
+}
+.wl-note-good {
+  background: color-mix(in srgb, var(--agree) 12%, var(--surface));
+}
+.wl-note-warn,
+.wl-note-good {
+  color: var(--ink);
+}
+/* Kopfzone: alles, was im Seitenkopf steht, liegt auf dem Petrol-Verlauf. */
+.page__head .market__summary,
+.page__head .market__summary b {
+  color: var(--hero-ink);
+}
+.page__head .market__summary .pos {
+  color: #8be0bd;
+}
+.page__head .market__summary .neg {
+  color: #ffb4ad;
+}
