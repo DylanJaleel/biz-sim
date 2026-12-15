@@ -14,6 +14,7 @@ import { AwardPopup } from "@/components/vitrine/AwardPopup";
 import { Onboarding } from "./Onboarding";
 import { pendingUnlocks, shouldAutoStartTour } from "@/lib/game/onboarding";
 import { pendingRelease, releaseViews } from "@/lib/changelog";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -41,7 +42,7 @@ export async function TopBar() {
     <>
       <header className="topbar">
         <div className="topbar__brand">
-          <span className="topbar__logo" aria-hidden="true" />
+          <BrandMark className="topbar__logo" size={26} />
           <span className="topbar__name">Boardroom</span>
         </div>
         <NavLinks state={nav} />
@@ -71,7 +72,7 @@ export function TopBarSkeleton() {
   return (
     <header className="topbar" aria-busy="true">
       <div className="topbar__brand">
-        <span className="topbar__logo" aria-hidden="true" />
+        <BrandMark className="topbar__logo" size={26} />
         <span className="topbar__name">Boardroom</span>
       </div>
     </header>

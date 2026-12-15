@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Boardroom">
+  <title>Boardroom</title>
+  <g fill="#0f5a6b">
+    <circle cx="12.98" cy="36.82" r="4.3"/>
+    <circle cx="20.24" cy="26.82" r="4.3"/>
+    <circle cx="43.76" cy="26.82" r="4.3"/>
+    <circle cx="51.02" cy="36.82" r="4.3"/>
+    <rect x="15" y="44" width="34" height="6.5" rx="3.25"/>
+  </g>
+  <circle cx="32" cy="23" r="4.3" fill="#2f8193"/>
+</svg>

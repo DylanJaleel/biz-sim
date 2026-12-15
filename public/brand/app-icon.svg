@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Boardroom">
+  <title>Boardroom</title>
+  <defs>
+    <linearGradient id="bg" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#082c35"/>
+      <stop offset="0.55" stop-color="#11515f"/>
+      <stop offset="1" stop-color="#5f98a4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(51.2 34.6) scale(6.4)" fill="#ffffff">
+    <circle cx="12.98" cy="36.82" r="4.3"/>
+    <circle cx="20.24" cy="26.82" r="4.3"/>
+    <circle cx="43.76" cy="26.82" r="4.3"/>
+    <circle cx="51.02" cy="36.82" r="4.3"/>
+    <rect x="15" y="44" width="34" height="6.5" rx="3.25"/>
+    <circle cx="32" cy="23" r="4.3" fill="#9fd6e0"/>
+  </g>
+</svg>
