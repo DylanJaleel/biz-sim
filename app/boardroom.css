@@ -1,32 +1,29 @@
-/* ---------------------------------------------------------------------------
-   Sitzungsraum: Ratstisch mit runden Avataren, Linien, Live-Halbrund, 3D-Raum.
-   --------------------------------------------------------------------------- */
-
 :root {
-  --room-bg: #eef1f5;
-  --room-floor: #e6eaf0;
-  --room-inlay: #dde2ea;
-  --room-top: #2a3240;
-  --room-plinth: #4b5361;
-  --room-figure: #eceef2;
-  --room-chair: #9aa3b1;
-  --table: #232b3a;
-  --table-edge: #3a4557;
-  --spot: rgba(255, 255, 255, 1);
-  --dot-go: #1c9a5a;
-  --dot-cond: #c98a1c;
-  --dot-no: #d6493c;
-  --dot-abst: #a3abb8;
-  --dot-open: rgba(255, 255, 255, 0.16);
-  --vote-bg: #121722;
-  --vote-bg-2: #1a2030;
-  --vote-line: rgba(255, 255, 255, 0.1);
-  --vote-ink: #f2f4f7;
-  --vote-ink-2: #a5adba;
-  --v-go: #4fd38a;
-  --v-cond: #f0b14a;
-  --v-no: #ff8176;
-  --v-abst: #5d667a;
+  /* 3D-Raum: Materialfarben für three.js (dort nicht per var() lesbar), abgestimmt auf die Petrol-Palette */
+  --room-bg: #eaf0f1;
+  --room-floor: #dfe8ea;
+  --room-inlay: #d3e0e3;
+  --room-top: #0f5a6b;
+  --room-plinth: #08323d;
+  --room-figure: #eef2f3;
+  --room-chair: #6aa9b6;
+  --table: var(--c1);
+  --table-edge: var(--c2);
+  --spot: var(--surface);
+  --dot-go: var(--pos);
+  --dot-cond: var(--warn);
+  --dot-no: var(--neg);
+  --dot-abst: var(--muted);
+  --dot-open: var(--line-strong);
+  --vote-bg: var(--surface);
+  --vote-bg-2: var(--surface-2);
+  --vote-line: var(--line);
+  --vote-ink: var(--ink);
+  --vote-ink-2: var(--muted);
+  --v-go: var(--pos);
+  --v-cond: var(--warn);
+  --v-no: var(--neg);
+  --v-abst: var(--muted);
 }
 
 
@@ -350,7 +347,7 @@
 }
 
 .rt__maj {
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: var(--line-strong);
   stroke-width: 0.4;
   stroke-dasharray: 1 1.4;
 }
@@ -1164,7 +1161,7 @@
 }
 
 .hemi__maj {
-  stroke: rgba(255, 255, 255, 0.32);
+  stroke: var(--line-strong);
   stroke-width: 1.2;
   stroke-dasharray: 3 5;
 }
