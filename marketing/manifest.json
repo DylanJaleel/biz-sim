@@ -1,0 +1,20 @@
+{
+  "_hinweis": "Je Bild: Vorlage, Größe, Screenshot (Format-Seite aus marketing/.cache/shots), Überschrift (t) und Unterzeile (s). Texte hier ändern, dann `npm run marketing:render`.",
+  "images": [
+    { "file": "blog/titelbild-1600x900", "template": "blog", "w": 1600, "h": 900, "shot": "desktop-buero", "t": "Vom Angel zum Family Office.", "s": "Boardroom ist die Lern-Wirtschaftssimulation: Beiräte, Übernahmen, Fonds und ein Vermögen, das du selbst aufbaust." },
+    { "file": "blog/social-og-1200x630", "template": "og", "w": 1200, "h": 630, "shot": "desktop-sitzung", "t": "Wirtschaft verstehen, indem du sie spielst.", "s": "Beirat, Due Diligence, Übernahmen: Boardroom läuft im Browser." },
+    { "file": "blog/social-quadrat-1080x1080", "template": "square", "w": 1080, "h": 1080, "shot": "desktop-tisch", "t": "Prüfen. Verhandeln. Übernehmen.", "s": "So funktionieren Firmen, VC, PE und M&A wirklich." },
+
+    { "file": "store/ipad/1-buero-2752x2064", "template": "store-ipad", "w": 2752, "h": 2064, "shot": "tablet-buero", "t": "Dein Büro. Dein Vermögen.", "s": "Vom Küchentisch bis zum Family Office: Dein Weg beginnt im Büro." },
+    { "file": "store/ipad/2-beirat-2752x2064", "template": "store-ipad", "w": 2752, "h": 2064, "shot": "tablet-sitzung", "t": "Sitz im Beirat. Entscheide mit.", "s": "Hör den Beirat an, wäge ab und stimme ab: Dein Votum bewegt die Firma." },
+    { "file": "store/ipad/3-tisch-2752x2064", "template": "store-ipad", "w": 2752, "h": 2064, "shot": "tablet-tisch", "t": "Verhandle Übernahmen am Tisch.", "s": "Preis, Verkäuferdarlehen, Earn-out: Runde für Runde gegen den Inhaber." },
+    { "file": "store/ipad/4-pruefung-2752x2064", "template": "store-ipad", "w": 2752, "h": 2064, "shot": "tablet-pruefung", "t": "Prüfe Firmen mit deiner CFO.", "s": "Due Diligence Schritt für Schritt: Finde die Risiken, bevor du kaufst." },
+    { "file": "store/ipad/5-portfolio-2752x2064", "template": "store-ipad", "w": 2752, "h": 2064, "shot": "tablet-portfolio", "t": "Vom Angel zum Family Office.", "s": "Portfolio, Fonds, Immobilien, Stiftung: Baue ein Vermögen über Generationen." },
+
+    { "file": "store/iphone/1-buero-2868x1320", "template": "store-iphone", "w": 2868, "h": 1320, "shot": "phone-buero", "t": "Dein Büro.\nDein Vermögen.", "s": "Vom Küchentisch bis zum Family Office." },
+    { "file": "store/iphone/2-beirat-2868x1320", "template": "store-iphone", "w": 2868, "h": 1320, "shot": "phone-sitzung", "t": "Sitz im Beirat.\nEntscheide mit.", "s": "Dein Votum bewegt die Firma." },
+    { "file": "store/iphone/3-tisch-2868x1320", "template": "store-iphone", "w": 2868, "h": 1320, "shot": "phone-tisch", "t": "Verhandle Übernahmen am Tisch.", "s": "Runde für Runde gegen den Inhaber." },
+    { "file": "store/iphone/4-pruefung-2868x1320", "template": "store-iphone", "w": 2868, "h": 1320, "shot": "phone-pruefung", "t": "Prüfe Firmen mit deiner CFO.", "s": "Finde die Risiken, bevor du kaufst." },
+    { "file": "store/iphone/5-portfolio-2868x1320", "template": "store-iphone", "w": 2868, "h": 1320, "shot": "phone-portfolio", "t": "Vom Angel zum Family Office.", "s": "Portfolio, Fonds, Immobilien, Stiftung." }
+  ]
+}
