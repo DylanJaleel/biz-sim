@@ -1311,3 +1311,7 @@ a.dl-link:hover b {
     height: 68px;
   }
 }
+.feature .specs span {
+  border-color: transparent;
+  color: var(--ink);
+}
