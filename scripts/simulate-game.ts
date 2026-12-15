@@ -2,7 +2,7 @@
 //   npm run simulate            (100 seeds, 24 Monate)
 //   npm run simulate -- 200 36
 //   npm run simulate -- 30 24 120 12   (langes Spiel: 120 Monate, 12 Seeds)
-import { analystBot, conditionsBot, consultantBot, expertBot, mogulBot, passiveBot, peBot, proBot, randomBot, runBot, yesBot, type Bot, type BotRun } from "../lib/game/bots";
+import { analystBot, conditionsBot, consultantBot, expertBot, mogulBot, passiveBot, peBot, proBot, randomBot, runBot, withHoldings, yesBot, type Bot, type BotRun } from "../lib/game/bots";
 
 const seeds = Number(process.argv[2] ?? 100);
 const months = Number(process.argv[3] ?? 24);
@@ -62,6 +62,9 @@ for (const bot of [
   mogulBot("pendelwerk"),
   peBot("pendelwerk"),
   expertBot(),
+  withHoldings(mogulBot("pendelwerk"), "Mogul+H"),
+  withHoldings(peBot("pendelwerk"), "PE+H"),
+  withHoldings(expertBot(), "Experte+H"),
 ]) {
   const runs = Array.from({ length: longSeeds }, (_, i) => runBot(bot, i + 1, long));
   longRuns[bot.name] = runs;
@@ -76,6 +79,14 @@ for (const bot of [
       String(median(runs.map((r) => r.mandates))).padStart(8) +
       String(runs.reduce((a, r) => a + r.buyouts, 0)).padStart(12) +
       String(runs.reduce((a, r) => a + r.ipos, 0)).padStart(13),
+  );
+}
+
+// Steuern: was die Spieler zahlen, privat gegen Holding (+H), und ob jemand an Steuern scheitert.
+console.log("\nSteuern im langen Spiel (Median je Spiel): gezahlt / am Ende offen / niedrigstes Vermögen");
+for (const [name, runs] of Object.entries(longRuns)) {
+  console.log(
+    `${name.padEnd(12)}${eur(median(runs.map((r) => r.taxes)))}${eur(median(runs.map((r) => r.taxOpen)))}${eur(Math.min(...runs.flatMap((r) => r.worth)))}`,
   );
 }
 
