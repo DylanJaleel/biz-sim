@@ -21,7 +21,7 @@ import { networkActions } from "./network-bots";
 import { roundActions, ventureActions } from "./venture-bots";
 import { companyValue } from "./venture";
 import { currentMandates, hireFee, integrationCapacity, leadOf, OP_PROFILES, opTypeOf, profileOf } from "./team";
-import { addonFit, assignBlocker, fitKnown, HOLDCO, HOLDING, holdingBlocker } from "./holdco";
+import { addonFit, assignBlocker, depotValue, fitKnown, HOLDCO, HOLDING, holdingBlocker } from "./holdco";
 import { distributable, fileable, holdingOf, holdingsOf, rawTax, taxDue, taxLiability, taxTotal, taxYearOf, TAX } from "./tax";
 import { wealthActions } from "./wealth-bots";
 import type { CovenantId, GameAction, GameState, MandateLever, Startup, Vote } from "./types";
@@ -672,7 +672,8 @@ export function withHoldings(bot: Bot, name = bot.name): Bot {
     const own = holdingsOf(s).filter((h) => !h.zwischen);
     const reserve = 30_000 + fixedCosts(s) * 4;
     if (own.length === 0) {
-      if (!holdingBlocker(s) && s.cash > reserve + HOLDING.capital + HOLDING.notary) out.push({ type: "holding", move: "found" });
+      // Worth it once there is something to sell: early on the share capital is better spent on companies.
+      if (!holdingBlocker(s) && netWorth(s) >= 400_000 && s.cash > reserve + HOLDING.capital + HOLDING.notary) out.push({ type: "holding", move: "found" });
       return out;
     }
     const h = own[0]!;
@@ -698,14 +699,19 @@ export function withHoldings(bot: Bot, name = bot.name): Bot {
     return out;
   };
   // The bot plans with the buying holding's money as if it were on the account; the engine takes it from the holding.
-  const pooled = (s: GameState): GameState => ({ ...s, cash: s.cash + (holdingsOf(s).find((h) => h.buyer)?.cash ?? 0) });
+  // Like the private depot, the holding's depot counts as money for the month's plans.
+  const pooled = (s: GameState): GameState => {
+    const b = holdingsOf(s).find((h) => h.buyer);
+    return b ? { ...s, cash: s.cash + b.cash + depotValue(s, b) } : s;
+  };
   // Like the private depot: in weak markets out of the index, at the start of the month money for purchases, at the end the rest goes in.
   const depotOut = (s: GameState): GameAction[] => {
     const out: GameAction[] = [];
     for (const h of holdingsOf(s).filter((x) => x.depot)) {
       const tech = (h.depot!.units.tech ?? 0) * s.market.prices.tech;
       const weak = s.market.regime === "weak" || s.market.regime === "crash";
-      const want = weak ? tech : Math.min(tech, Math.max(0, 0.3 * (tech + h.cash) - h.cash));
+      // Same rule as the private depot: keep about three months' reserve liquid for purchases.
+      const want = weak ? tech : Math.min(tech, Math.max(0, (30_000 + fixedCosts(s) * 4) * 3 - h.cash));
       if (want >= 1_000) out.push({ type: "holding", move: "trade", holdingId: h.id, assetId: "tech", amount: -Math.ceil(want) });
     }
     return out;
