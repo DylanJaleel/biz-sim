@@ -34,7 +34,7 @@ function Subject({ s }: { s: TaxViewSubject }) {
                 <td className={l.gross < 0 ? "neg" : undefined}>{eur(l.gross)}</td>
                 <td>
                   {eur(l.tax)}
-                  {l.gross > 0 && <small className="st-rate"> · {pct(l.rate)}</small>}
+                  {l.gross > 0 && <small className="st-rate">{pct(l.rate)}</small>}
                 </td>
                 <td>{l.withheld ? "einbehalten" : "mit dem Bescheid"}</td>
               </tr>
