@@ -42,7 +42,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
           <h1 id="trip-result" style={{ margin: 0, fontSize: 28 }}>
             {t ? t.head : "Gebucht"}
           </h1>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "rgba(245,245,247,.86)" }}>{t ? t.text : "Der Auftrag ist gebucht. Bezahlt wird am Monatsende."}</p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "var(--ink-2)" }}>{t ? t.text : "Der Auftrag ist gebucht. Bezahlt wird am Monatsende."}</p>
           <div className="result-stats">
             <div>
               <span className="glbl">Honorar am Monatsende</span>

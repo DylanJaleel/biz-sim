@@ -3,33 +3,30 @@ import { monthLabel, monthName } from "@/lib/game/config";
 import { careerOf } from "@/lib/game/career";
 import { ownsPenthouse } from "@/lib/game/estate";
 import { heirInCharge } from "@/lib/game/dynasty";
-import { daysLeft, netWorth, portfolioValue } from "@/lib/game/engine";
+import { daysLeft, netWorth } from "@/lib/game/engine";
 import { holdingsValue } from "@/lib/game/market";
 import { monthDays, OFFICES, officeOf } from "@/lib/game/office";
 import { LESSONS } from "@/lib/game/lessons";
 import { deskView, nextStepView } from "@/lib/game/views";
-import { mandateLines } from "@/lib/game/mna-views";
-import { cityOf, garageOf } from "@/lib/game/travel";
+import { estatePage } from "@/lib/game/wealth-views";
+import { creditedValue } from "@/lib/game/venture";
+import { calendarEvents } from "@/lib/game/network-views";
+import { garageOf, garageValue } from "@/lib/game/travel";
 import { TROPHIES } from "@/lib/game/trophies";
-import type { PaceKind } from "@/lib/game/types";
+import { cityOf } from "@/lib/game/travel";
 import { currentGame } from "@/lib/current-game";
 import { ActionButton } from "@/components/game/ActionButton";
-import { eur } from "@/components/game/format";
-import { sceneStyle } from "@/components/glass/Tomb";
+import { eur, eurShort, pct } from "@/components/game/format";
+import { DotChart, Gauge, LineChart } from "@/components/ui/Charts";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { dateParts } from "@/components/network/ring";
 import { NextStepCard } from "./NextStepCard";
 
-// Das Glas-Cockpit: Man sitzt am Schreibtisch und sieht durch die Brille auf
-// schwebende Fenster; dahinter das eigene Büro, unscharf. Welches Büro, hängt
-// von der Stufe ab.
+// Das Büro als Finanz-Dashboard: Vermögen und seine Zusammensetzung, der
+// Verlauf, Kennzahlen, was heute zu entscheiden ist, Post, Termine und der
+// Zufluss aufs Privatkonto. Alles aus dem Spielstand, nichts erfunden.
 
-const SCENE = ["buero-stufe1", "buero-stufe1", "buero-stufe2", "buero-stufe3", "buero-stufe3"];
-const PACE: Record<PaceKind, { label: string; cls: string }> = {
-  calm: { label: "Ruhig", cls: "gpill gpill--calm" },
-  normal: { label: "Normal", cls: "gpill gpill--normal" },
-  busy: { label: "Viel los", cls: "gpill gpill--busy" },
-};
-const SENDER_COLORS = ["#0a84ff, #5ac8fa", "#bf5af2, #5e5ce6", "#ff9f0a, #ff6b3d", "#30d158, #0fa47a", "#ff375f, #ff9f0a", "#8e8e93, #48484a"];
+const TONE: Record<"urgent" | "normal" | "calm", string> = { urgent: "k-neg", normal: "k-warn", calm: "k-pos" };
 
 function initials(name: string): string {
   const parts = name
@@ -39,16 +36,13 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-function colorOf(name: string): string {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
-  return `linear-gradient(135deg, ${SENDER_COLORS[h % SENDER_COLORS.length]})`;
-}
-
 function greeting(): string {
   const hour = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hour12: false }).format(new Date()));
-  return hour < 11 ? "Guten Morgen" : hour < 18 ? "Guten Tag" : "Guten Abend";
+  return hour < 11 ? "Guten Morgen." : hour < 18 ? "Guten Tag." : "Guten Abend.";
 }
+
+const shortMonth = (m: number) => monthName(m).slice(0, 3);
+const mio = (v: number) => (Math.abs(v) >= 1_000_000 ? `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.` : Math.abs(v) >= 1000 ? `${Math.round(v / 1000).toLocaleString("de-DE")} Tsd.` : `${Math.round(v)}`);
 
 export async function GlassOffice() {
   const { state, revision } = await currentGame();
@@ -60,295 +54,378 @@ export async function GlassOffice() {
   const free = daysLeft(state);
   const career = careerOf(state);
   const next = career.steps.find((s) => !s.done && !s.side);
-  const yearChange = state.yearWorth > 0 ? (worth - state.yearWorth) / state.yearWorth : 0;
-  const history = state.reports.slice(-11).map((r) => ({ month: r.month, value: r.worth ?? r.playerCash + r.portfolioValue }));
-  history.push({ month: state.month, value: worth });
-  const max = Math.max(1, ...history.map((h) => h.value));
-  const min = Math.min(...history.map((h) => h.value));
-  // Bars start a little below the lowest month, so changes stay visible.
-  const floor = Math.max(0, min - (max - min) * 0.6 - max * 0.05);
-  const agenda = state.startups
-    .filter((s) => s.status === "active" && state.items.some((i) => i.startupId === s.id && i.status === "open"))
-    .map((s) => ({ s, count: state.items.filter((i) => i.startupId === s.id && i.status === "open").length }));
-  const mails = [...state.mails].sort((a, b) => b.month - a.month).slice(0, 5);
-  const gigs = state.gigs.filter((g) => g.month === state.month && g.status !== "expired");
-  const mandates = mandateLines(state);
-  const assistant = office.level >= 2;
-  const garage = garageOf(state);
-  const ride = [...garage].sort((a, b) => b.price - a.price)[0];
-  const earned = state.trophies.length;
   const step = nextStepView(state);
+  const estate = estatePage(state);
+
+  // Zusammensetzung des Vermögens: die Posten ergeben genau das Vermögen aus dem Kopf der Seite.
+  const active = state.startups.filter((s) => s.status === "active" && !s.corporate);
+  const own = active.filter((s) => s.stake >= 50);
+  const minority = active.filter((s) => s.stake < 50);
+  const sum = (xs: typeof active) => xs.reduce((a, s) => a + creditedValue(s), 0);
+  const locked = state.lockups.reduce((a, l) => a + l.amount * (state.market.prices.tech / l.index), 0);
+  const debt = state.loans.reduce((a, l) => a + l.balance, 0);
+  const parts = [
+    { id: "depot", label: "Depot", note: "Wertpapiere im Markt", value: holdingsValue(state.market), color: "var(--c1)" },
+    { id: "firmen", label: "Eigene Firmen", note: own.length === 1 ? "1 Firma, Wert deines Anteils" : `${own.length} Firmen, Wert deiner Anteile`, value: sum(own), color: "var(--c2)" },
+    { id: "immo", label: "Immobilien", note: estate.totals.count === 0 ? "noch kein Objekt" : `${estate.totals.count === 1 ? "1 Objekt" : `${estate.totals.count} Objekte`}, nach Hypothek`, value: estate.totals.equity, color: "var(--c3)" },
+    { id: "konto", label: "Konto", note: "Privatkapital", value: state.cash, color: "var(--c4)" },
+    { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority), color: "var(--c5)" },
+    { id: "sonst", label: "Fuhrpark und Sperrfristen", note: "Fahrzeuge zum Restwert, gesperrte Anteile", value: garageValue(state) + locked, color: "var(--c6)" },
+  ].filter((p) => p.value > 0.5 || p.id === "konto");
+  const gross = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
+
+  // Verlauf: Monatsabschlüsse, älteste zuerst, dazu der Stand von heute.
+  const past = [...state.reports].reverse().filter((r) => r.worth !== undefined);
+  const series = [...past.map((r) => ({ label: shortMonth(r.month), value: r.worth! })), { label: shortMonth(state.month), value: Math.max(0, worth) }];
+  const last = past.at(-1);
+  const delta = last ? worth - last.worth! : null;
+  const yearChange = state.yearWorth > 0 ? (worth - state.yearWorth) / state.yearWorth : null;
+
+  // Zufluss aufs Privatkonto: Einnahmen der letzten Monate, ohne Ausgaben.
+  const inflow = [...state.reports]
+    .reverse()
+    .slice(-12)
+    .map((r) => {
+      const i = r.income;
+      return { label: shortMonth(r.month), value: i ? Math.max(0, i.consulting) + Math.max(0, i.boardFees) + Math.max(0, i.payouts) + Math.max(0, i.dividends ?? 0) + Math.max(0, i.interest) + Math.max(0, i.mandates ?? 0) + Math.max(0, i.estate ?? 0) : 0 };
+    });
+  const flowMax = Math.max(1, ...inflow.map((f) => f.value));
+  const flowStep = (() => {
+    const raw = flowMax / 9;
+    const p = 10 ** Math.floor(Math.log10(raw));
+    return (raw / p <= 1 ? 1 : raw / p <= 2 ? 2 : raw / p <= 5 ? 5 : 10) * p;
+  })();
+
+  const mails = [...state.mails].sort((a, b) => b.month - a.month).slice(0, 4);
+  const events = calendarEvents(state).slice(0, 3);
+  const booked = state.calendar.slice(0, 4);
+  const gigs = state.gigs.filter((g) => g.month === state.month && g.status !== "expired");
+  const ride = [...garageOf(state)].sort((a, b) => b.price - a.price)[0];
+  const showcase = [...estate.owned].sort((a, b) => b.value - a.value)[0];
+  const earned = state.trophies.length;
 
   return (
-    <div className="glass-page">
-      <div className="glass-scene" style={sceneStyle(SCENE[office.level] ?? "buero-stufe1")} aria-hidden="true" />
+    <div className="page buero">
+      <header className="page__head head-split">
+        <div>
+          <p className="eyebrow">{monthLabel(state.month)}</p>
+          <h1 className="page__title" id="buero-title">
+            {greeting()}
+          </h1>
+          <p className="page__lead">
+            {delta !== null && last ? `Dein Vermögen ist seit dem letzten Abschluss um ${eur(Math.abs(delta))} ${delta >= 0 ? "gewachsen" : "gesunken"}. ` : ""}
+            {desk.tasks.length === 0 ? "Heute liegt nichts an." : desk.tasks.length === 1 ? "Eine Sache braucht heute deine Aufmerksamkeit." : `${desk.tasks.length} Dinge brauchen heute deine Aufmerksamkeit.`}
+          </p>
+        </div>
+        <div className="row head-actions">
+          <Link href="/kalender" className="btn btn--hero-ghost">
+            Kalender
+          </Link>
+          <Link href="/post" className="btn btn--hero">
+            {desk.unread > 0 ? `Post (${desk.unread} neu)` : "Zur Post"}
+          </Link>
+        </div>
+      </header>
 
-      <div className="cockpit">
-        <section className="gwin" aria-labelledby="cockpit-title">
-          <header className="cockpit__head">
+      {step && (
+        <div className="card mb">
+          <NextStepCard step={step} revision={revision} />
+        </div>
+      )}
+
+      <div className="g g-buero">
+        <section className="card a-verm" aria-labelledby="verm-t">
+          <div className="ch">
             <div>
-              <div className="glbl">{monthLabel(state.month)}</div>
-              <h1 id="cockpit-title">{greeting()}</h1>
+              <h2 id="verm-t">Vermögen</h2>
+              <small>Stand {monthLabel(state.month)}</small>
             </div>
-            <div className="cockpit__chips">
-              <Link href="/kalender" className="gchip" aria-label={`${free} von ${total} Tagen frei`}>
-                <span className="glbl">Tage im {monthName(state.month)}</span>
-                <span className="daydots" aria-hidden="true">
-                  {Array.from({ length: total }, (_, i) => (
-                    <i key={i} className={i < total - free ? "is-used" : undefined} />
-                  ))}
+          </div>
+          <div className="big">{eur(worth)}</div>
+          <div className={delta !== null && delta < 0 ? "neg" : "pos"}>
+            {delta !== null ? (
+              <>
+                {delta >= 0 ? "+" : "−"}
+                {eur(Math.abs(delta))} zum letzten Abschluss
+              </>
+            ) : yearChange !== null ? (
+              <>
+                {yearChange >= 0 ? "+" : "−"}
+                {pct(Math.abs(yearChange))} im Jahr
+              </>
+            ) : (
+              "Der Verlauf füllt sich mit jedem Monatsabschluss."
+            )}
+          </div>
+          <p className="lbl mt" style={{ margin: "14px 0 0" }}>
+            Zusammensetzung, Balkenlänge = Anteil am Bruttovermögen {eur(gross)}
+          </p>
+          <div className="stack" role="img" aria-label="Zusammensetzung des Vermögens">
+            {parts.map((p) => (
+              <i key={p.id} style={{ width: `${(Math.max(0, p.value) / Math.max(1, gross)) * 100}%`, background: p.color }} />
+            ))}
+          </div>
+          {debt > 0 && (
+            <div className="stack debt" role="img" aria-label="Schulden" style={{ width: `${Math.min(100, (debt / Math.max(1, gross)) * 100)}%` }}>
+              <i style={{ width: "100%" }} />
+            </div>
+          )}
+          <ul className="comp">
+            {parts.map((p) => (
+              <li key={p.id}>
+                <span className="dt" style={{ background: p.color }} aria-hidden="true" />
+                <span>
+                  <b>{p.label}</b>
+                  <small>{p.note}</small>
                 </span>
-                <b>{free} frei</b>
-              </Link>
-              <span className="gchip">
-                <span className="glbl">Ruf</span> <b>{state.reputation}</b>
-              </span>
-              <Link href="/holding" className="gchip">
-                <span className="glbl">Karriere</span> <b>{career.title}</b>
-              </Link>
-            </div>
-          </header>
-
-          {step && <NextStepCard step={step} revision={revision} />}
-
-          <div className="cockpit__grid">
-            <div className="cockpit__col">
-              <div className="gcard worth">
-                <div className="glbl">Vermögen</div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
-                  <b>{eur(worth)}</b>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: yearChange >= 0 ? "var(--g-money)" : "var(--g-bad)" }}>
-                    {yearChange >= 0 ? "+" : "−"}
-                    {Math.abs(yearChange * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % im Jahr
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: 14, marginTop: 6, fontSize: 12, flexWrap: "wrap" }}>
-                  <span>
-                    <span className="glbl">Konto</span> {eur(state.cash)}
-                  </span>
-                  <span>
-                    <span className="glbl">Beteiligungen</span> {eur(portfolioValue(state))}
-                  </span>
-                  {holdingsValue(state.market) > 0 && (
-                    <span>
-                      <span className="glbl">Depot</span> {eur(holdingsValue(state.market))}
-                    </span>
-                  )}
-                </div>
-                {history.length >= 3 ? (
-                  <div className="bars" role="img" aria-label="Konto und Beteiligungen der letzten Monate">
-                    {history.map((h) => (
-                      <div key={h.month}>
-                        <i style={{ height: `${Math.max(4, ((h.value - floor) / Math.max(1, max - floor)) * 100)}%` }} />
-                        <span>{monthName(h.month).slice(0, 1)}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="glbl" style={{ margin: "14px 0 0" }}>
-                    Der Verlauf füllt sich mit jedem Monatsabschluss.
-                  </p>
-                )}
-              </div>
-
-              <div className="gcard">
-                <div className="gcard__head">
-                  <h2>Tagesordnungen</h2>
-                  <span className="glbl">{desk.openItems.length === 1 ? "1 Punkt offen" : `${desk.openItems.length} Punkte offen`}</span>
-                </div>
-                {agenda.length === 0 && <p className="glbl">Gerade liegt in keinem Beirat etwas an.</p>}
-                {agenda.map(({ s, count }) => {
-                  const pace = PACE[s.pace?.kind ?? "normal"];
-                  return (
-                    <Link key={s.id} href={`/firma/${s.id}`} className="grow">
-                      <span className="grow__main">
-                        <b>{s.name}</b>
-                        <span className="glbl">
-                          {s.corporate ? "Aufsichtsrat" : "Beirat"} · {count === 1 ? "1 Punkt" : `${count} Punkte`}
-                        </span>
-                      </span>
-                      <span className={pace.cls}>{pace.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="cockpit__col">
-              <div className="gcard" style={{ flex: 1 }}>
-                <div className="gcard__head">
-                  <h2>Posteingang</h2>
-                  <Link href="/post" className="glbl">
-                    {desk.unread > 0 ? `${desk.unread} neu` : "Alle"}
-                  </Link>
-                </div>
-                {mails.length === 0 && <p className="glbl">Noch keine Post.</p>}
-                {mails.map((m, i) => (
-                  <Link key={m.id} href={`/post?mail=${m.id}`} className={i >= 3 ? "grow grow--mail grow--extra" : "grow grow--mail"} style={{ alignItems: "flex-start" }}>
-                    <span className="gav" style={{ background: colorOf(m.from) }}>
-                      {initials(m.from)}
-                    </span>
-                    <span className="grow__main">
-                      <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                        <b>{m.from}</b>
-                        {!m.read && <span className="gpill gpill--normal">Neu</span>}
-                      </span>
-                      <span style={{ display: "block", fontSize: 13, lineHeight: 1.35, marginTop: 2 }}>{m.subject}</span>
-                    </span>
-                  </Link>
-                ))}
-                {mails.length > 3 && (
-                  <Link href="/post" className="grow grow--more">
-                    Alle Post ansehen
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <div className="cockpit__col">
-              <div className="gcard">
-                <div className="gcard__head">
-                  <h2>Portfolio</h2>
-                  <Link href="/portfolio" className="glbl">
-                    {desk.mandates.length === 1 ? "1 Firma" : `${desk.mandates.length} Firmen`}
-                  </Link>
-                </div>
-                {desk.mandates.length === 0 && <p className="glbl">Noch keine Beteiligung. Angebote liegen in der Post.</p>}
-                {desk.mandates.slice(0, 6).map((m) => (
-                  <Link key={m.id} href={`/firma/${m.id}`} className="grow" style={{ padding: "8px 0" }}>
-                    <span className="grow__main">
-                      <b>{m.name}</b>
-                    </span>
-                    <span className={PACE[m.pace].cls}>{PACE[m.pace].label}</span>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{eur(m.value)}</span>
-                  </Link>
-                ))}
-              </div>
-
-              <div className="gcard" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="gcard__head">
-                  <h2>Aufträge</h2>
-                  {state.reputation >= 35 && (
-                    <Link href="/nachfolge" className="glbl">
-                      M&A
-                    </Link>
-                  )}
-                  <span className="glbl">
-                    {(() => {
-                      const n = gigs.filter((g) => g.status === "offered").length;
-                      return n === 1 ? "1 Anfrage" : `${n} Anfragen`;
-                    })()}
-                  </span>
-                </div>
-                {gigs.length === 0 && mandates.length === 0 && <p className="glbl">Diesen Monat liegen keine Aufträge vor.</p>}
-                {mandates.map((m) => (
-                  <div key={m.id} className="gig-mini">
-                    <span className="glbl gig-mini__client">
-                      M&A-Mandat · {m.side === "sell" ? "Verkauf" : "Kauf"} · {m.label}
-                    </span>
-                    <b className="gig-mini__title">{m.company}</b>
-                    <div className="gig-mini__foot">
-                      <span className="money">{eur(m.ev)}</span>
-                      <Link className={m.status === "offered" || m.status === "bids" ? "gbtn gbtn--go gbtn--sm" : "gbtn gbtn--sm"} href={`/mandat/${m.id}`}>
-                        {m.status === "offered" ? "Ansehen" : "Zum Mandat"}
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-                {gigs.map((g) => (
-                  <div key={g.id} className="gig-mini">
-                    <span className="glbl gig-mini__client">
-                      {g.client} · {cityOf(g).name}
-                    </span>
-                    <b className="gig-mini__title">{g.title}</b>
-                    <div className="gig-mini__foot">
-                      <span className="money">{eur(g.fee)}</span>
-                      {g.status === "booked" ? (
-                        <Link className="gbtn gbtn--sm" href={`/auftrag/${g.id}`}>
-                          {g.trip ? g.trip.head : "Gebucht"}
-                        </Link>
-                      ) : (
-                        <Link className="gbtn gbtn--go gbtn--sm" href={`/auftrag/${g.id}`}>
-                          Reise planen
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <aside className="gwin assist" aria-labelledby="assist-title">
-          <div className="assist__who">
-            <span className="gav assist__face">{assistant ? "LH" : "Du"}</span>
-            <div>
-              <b id="assist-title">{assistant ? "Lena Hoffmann" : "Dein Notizzettel"}</b>
-              <div className="glbl">{assistant ? "Assistenz · ruft an" : "Was heute ansteht"}</div>
-            </div>
-          </div>
-          <div className="assist__bubble">{assistant ? "Ich habe sortiert, was heute ansteht. Das Wichtigste zuerst:" : "Noch ohne Assistenz. Was du dir notiert hast:"}</div>
-          <ul className="assist__tasks">
-            {desk.tasks.slice(0, 6).map((t, i) => (
-              <li key={i}>
-                <Link href={t.href} className={`is-${t.tone}`}>
-                  <i aria-hidden="true" />
-                  <span>{t.text}</span>
-                </Link>
+                <span className="v">{eur(p.value)}</span>
+                <span className="p">{pct(Math.max(0, p.value) / Math.max(1, gross))}</span>
               </li>
             ))}
+            {debt > 0 && (
+              <li>
+                <span className="dt debt-dt" aria-hidden="true" />
+                <span>
+                  <b>Schulden</b>
+                  <small>Kredite aus dem Spiel</small>
+                </span>
+                <span className="v neg">{eur(-debt)}</span>
+                <span className="p">{pct(debt / Math.max(1, gross))}</span>
+              </li>
+            )}
           </ul>
-        </aside>
+        </section>
+
+        <section className="card a-verl" aria-labelledby="verl-t">
+          <div className="ch">
+            <div>
+              <h2 id="verl-t">Vermögensverlauf</h2>
+              <small>Monatsabschlüsse, zuletzt {monthLabel(state.month)}</small>
+            </div>
+          </div>
+          {series.length >= 3 ? (
+            <LineChart x={series.map((s) => s.label)} y={series.map((s) => s.value)} fmt={mio} tipFmt={eur} label={`Vermögen der letzten ${series.length} Monate`} height={260} />
+          ) : (
+            <p className="muted">Der Verlauf füllt sich mit jedem Monatsabschluss.</p>
+          )}
+        </section>
+
+        <div className="kenn a-kenn">
+          <div className="card tile">
+            <div className="lbl">Privatkapital</div>
+            <div className="mid">{eur(state.cash)}</div>
+            <div className="sub">auf dem Konto</div>
+          </div>
+          <div className="card tile">
+            <div className="lbl">Depot</div>
+            <div className="mid">{eur(holdingsValue(state.market))}</div>
+            <div className="sub">
+              <Link href="/boerse">zur Börse</Link>
+            </div>
+          </div>
+          <div className="card tile">
+            <div className="lbl">Ruf</div>
+            <Gauge value={state.reputation} max={100} text={String(state.reputation)} label={`Ruf ${state.reputation} von 100`} />
+          </div>
+          <div className="card tile">
+            <div className="lbl">Tage frei im {monthName(state.month)}</div>
+            <div className="mid">
+              {free} von {total}
+            </div>
+            <div className="prog" role="img" aria-label={`${free} von ${total} Tagen frei`}>
+              <i style={{ width: `${(free / total) * 100}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <section className="card feature a-hand" aria-labelledby="hand-t">
+          <div className="ch">
+            <div>
+              <h2 id="hand-t">Handlungsbedarf</h2>
+              <small>{desk.tasks.length === 1 ? "1 Punkt" : `${desk.tasks.length} Punkte`}</small>
+            </div>
+          </div>
+          {desk.tasks.length === 0 ? (
+            <p className="muted">Gerade liegt nichts an. Schließ den Monat ab, wenn deine Tage verbraucht sind.</p>
+          ) : (
+            <ul className="dl">
+              {desk.tasks.slice(0, 5).map((t, i) => (
+                <li key={i}>
+                  <span className={`dot ${TONE[t.tone]}`} aria-hidden="true" />
+                  <Link href={t.href} className="tx">
+                    <b>{t.text}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card a-post" aria-labelledby="post-t">
+          <div className="ch">
+            <div>
+              <h2 id="post-t">Post</h2>
+              <small>{desk.unread === 0 ? "alles gelesen" : `${desk.unread} ungelesen`}</small>
+            </div>
+            <Link href="/post">Alle</Link>
+          </div>
+          {mails.length === 0 ? (
+            <p className="muted">Noch keine Post.</p>
+          ) : (
+            <ul className="dl">
+              {mails.map((m) => (
+                <li key={m.id}>
+                  <span className="av" aria-hidden="true">
+                    {initials(m.from)}
+                  </span>
+                  <Link href={`/post?mail=${m.id}`} className="tx">
+                    <b>{m.from}</b>
+                    <small>{m.subject}</small>
+                  </Link>
+                  {!m.read && <span className="tag--soft">Neu</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card a-term" aria-labelledby="term-t">
+          <div className="ch">
+            <div>
+              <h2 id="term-t">Termine und Aufträge</h2>
+              <small>{monthName(state.month)}</small>
+            </div>
+            <Link href="/kalender">Kalender</Link>
+          </div>
+          {events.length === 0 && booked.length === 0 && gigs.length === 0 ? (
+            <p className="muted">In diesem Monat steht nichts im Kalender.</p>
+          ) : (
+            <ul className="dl">
+              {events.map((e) => {
+                const d = dateParts(e.month);
+                return (
+                  <li key={e.id}>
+                    <span className="date" aria-hidden="true">
+                      <small>{d.year || "Jahr"}</small>
+                      <b>{d.month}</b>
+                    </span>
+                    <Link href="/netzwerk#termine" className="tx">
+                      <b>{e.name}</b>
+                      <small>{e.status === "invited" ? "Einladung offen" : e.status === "attended" ? "besucht" : "zugesagt"}</small>
+                    </Link>
+                  </li>
+                );
+              })}
+              {booked.map((c, i) => (
+                <li key={`b${i}`}>
+                  <span className="date" aria-hidden="true">
+                    <small>Tag</small>
+                    <b>{c.day}</b>
+                  </span>
+                  <span className="tx">
+                    <b>{c.label}</b>
+                    <small>{c.days === 1 ? "1 Tag" : `${c.days} Tage`}</small>
+                  </span>
+                </li>
+              ))}
+              {gigs.map((g) => (
+                <li key={g.id}>
+                  <span className="date" aria-hidden="true">
+                    <small>Auftrag</small>
+                    <b>{eurShort(g.fee)}</b>
+                  </span>
+                  <Link href={`/auftrag/${g.id}`} className="tx">
+                    <b>{g.title}</b>
+                    <small>
+                      {g.client} · {cityOf(g).name} · {g.status === "booked" ? (g.trip ? g.trip.head : "gebucht") : "Reise planen"}
+                    </small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card a-flow" aria-labelledby="flow-t">
+          <div className="ch">
+            <div>
+              <h2 id="flow-t">Zufluss aufs Privatkonto</h2>
+              <small>Letzte Monate · Aufträge, Beiratshonorare, Ausschüttungen, Mieten · 1 Punkt = {eur(flowStep)}</small>
+            </div>
+          </div>
+          {inflow.length >= 2 ? (
+            <DotChart x={inflow.map((f) => f.label)} y={inflow.map((f) => f.value)} step={flowStep} fmt={mio} tipFmt={eur} label="Einnahmen der letzten Monate" height={250} />
+          ) : (
+            <p className="muted">Sobald du einen Monat abgeschlossen hast, siehst du hier, woher dein Geld kommt.</p>
+          )}
+        </section>
+
+        <section className="card a-immo" aria-labelledby="immo-t">
+          <div className="ph">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+            <img src={`/boardroom/${showcase?.image ?? "buero-stufe2"}.webp`} alt="" loading="lazy" decoding="async" />
+            {showcase && <span className="chipov bl">{showcase.cityName}</span>}
+          </div>
+          <div className="foot">
+            <div>
+              <h2 id="immo-t" className="mid" style={{ fontSize: 18, margin: 0 }}>
+                {estate.totals.count === 0 ? "Immobilien" : estate.totals.count === 1 ? "1 Objekt" : `${estate.totals.count} Objekte`}
+                {estate.totals.count > 0 && ` · ${eur(estate.totals.value)}`}
+              </h2>
+              <small className="muted">
+                {estate.totals.count > 0
+                  ? `Cashflow ${estate.totals.cashflowMonth >= 0 ? "+" : ""}${eur(estate.totals.cashflowMonth)} im Monat`
+                  : estate.unlocked
+                    ? "Noch kein Objekt im Bestand"
+                    : "Noch kein Termin bei der Bank"}
+              </small>
+            </div>
+            <Link href="/immobilien" className="btn">
+              Immobilien
+            </Link>
+          </div>
+        </section>
       </div>
 
-      <nav className="gwin ornament" aria-label="Auf dem Schreibtisch">
-        <Link href="/vitrine" className="gbtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20h16M6 20V9h4v11M14 20V4h4v16" />
-          </svg>
+      <nav className="quick" aria-label="Weitere Bereiche">
+        <Link href="/vitrine" className="qlink">
           Vitrine · {earned} / {TROPHIES.length}
         </Link>
-        <Link href="/fuhrpark" className="gbtn">
-          {ride ? (
+        <Link href="/fuhrpark" className="qlink">
+          {ride && (
             // eslint-disable-next-line @next/next/no-img-element -- small static thumbnail
             <img src={`/boardroom/${ride.key}.webp`} alt="" />
-          ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="8" cy="15" r="4" />
-              <path d="M11 12l9-9M17 6l3 3M15 8l2 2" />
-            </svg>
           )}
-          {ride ? `Schlüssel · ${ride.name}` : "Fuhrpark"}
+          {ride ? `Fuhrpark · ${ride.name}` : "Fuhrpark"}
         </Link>
-        <Link href="/holding" className="gbtn">
+        <Link href="/holding" className="qlink">
           Holding
         </Link>
-        <Link href="/notizbuch" className="gbtn">
+        <Link href="/notizbuch" className="qlink">
           Notizbuch · {desk.lessons} / {desk.lessonsTotal}
         </Link>
-        <Link href="/netzwerk" className="gbtn">
+        <Link href="/netzwerk" className="qlink">
           Netzwerk
         </Link>
-        <Link href="/boerse" className="gbtn ornament__news">
-          <span>{state.news.find((n) => n.month >= state.month - 1)?.title ?? state.market.headline}</span>
+        <Link href="/boerse" className="qlink">
+          {state.news.find((n) => n.month >= state.month - 1)?.title ?? state.market.headline}
         </Link>
       </nav>
 
-      <section className="gwin" aria-label="Büro und Karriere">
-        <Disclosure title="Büro und Karriere" hint={`${office.name} · ${career.title}`} quietOnWide className="gdisc">
+      <section className="card mt" aria-label="Büro und Karriere">
+        <Disclosure title="Büro und Karriere" hint={`${office.name} · ${career.title}`} quietOnWide>
           <div className="buero-grid">
             <div>
-              <div className="glbl">Büro</div>
-              <h2 id="buero-title" style={{ margin: "2px 0 6px", fontSize: 18 }}>
+              <div className="lbl">Büro</div>
+              <h2 id="buero-name" style={{ margin: "2px 0 6px", fontSize: 18 }}>
                 {office.name}
               </h2>
-              <p className="glbl" style={{ margin: 0 }}>
+              <p className="muted" style={{ margin: 0 }}>
                 {ownsPenthouse(state) ? "Du arbeitest aus deinem Penthouse: keine Büromiete. " : office.rent > 0 ? `${eur(office.rent)} Miete im Monat. ` : "Keine Miete. "}
                 {heirInCharge(state) && `Generation 2: ${heirInCharge(state)!.name} führt das Tagesgeschäft. `}
                 {office.perks.join(". ")}.
               </p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+              <div className="row mt">
                 {upgrade && (
                   <ActionButton
                     action={{ type: "moveOffice", level: upgrade.level }}
@@ -366,16 +443,16 @@ export async function GlassOffice() {
                 )}
               </div>
               {upgrade && (
-                <p className="glbl" style={{ marginTop: 8 }}>
+                <p className="muted small" style={{ marginTop: 8 }}>
                   Nächste Stufe braucht {upgrade.reputation} Ruf{upgrade.worth > 0 && ` und ${eur(upgrade.worth)} Vermögen`}. Umzug kostet eine Monatsmiete.
                 </p>
               )}
             </div>
             <div>
-              <div className="glbl">Karriere</div>
+              <div className="lbl">Karriere</div>
               <h2 style={{ margin: "2px 0 6px", fontSize: 18 }}>{career.title}</h2>
               {next && (
-                <p className="glbl" style={{ margin: 0 }}>
+                <p className="muted" style={{ margin: 0 }}>
                   Nächster Schritt: {next.requirement}
                 </p>
               )}

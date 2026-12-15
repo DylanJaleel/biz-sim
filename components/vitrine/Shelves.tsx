@@ -24,7 +24,7 @@ export function Shelves({ shelves }: { shelves: ShelfView[] }) {
   const def = trophyOf(pick.id)!;
   return (
     <div className="cabinet">
-      <div className="gwin shelves" style={{ background: "linear-gradient(#3b2718, #24170e)" }}>
+      <div className="gwin shelves">
         {shelves.map((s) => (
           <div key={s.shelf}>
             <p className="shelf__title">{s.title}</p>
@@ -52,7 +52,7 @@ export function Shelves({ shelves }: { shelves: ShelfView[] }) {
         </div>
         <h2 style={{ margin: 0, fontSize: 22 }}>{def.title}</h2>
         <div className="glbl">{pick.earned ? `Verliehen: ${pick.when}` : `Bedingung: ${def.requirement}`}</div>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "rgba(245,245,247,.86)" }}>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>
           {pick.earned ? def.story : "Noch nicht verdient. Sobald du ihn hast, steht er hier im Licht, und jeder Gast in deinem Büro sieht ihn."}
         </p>
       </aside>
