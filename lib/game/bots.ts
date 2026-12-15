@@ -677,12 +677,13 @@ export function withHoldings(bot: Bot, name = bot.name): Bot {
     }
     const h = own[0]!;
     if (!holdingsOf(s).some((x) => x.buyer)) out.push({ type: "holding", move: "buyer", holdingId: h.id });
-    let left = 2;
-    for (const c of s.startups.filter((x) => x.status === "active" && !holdingOf(s, x.id))) {
-      if (left <= 0 || assignBlocker(s, c)) continue;
-      out.push({ type: "holding", move: "assign", holdingId: h.id, startupId: c.id });
-      left -= 1;
-    }
+    // Hanging a company in costs a day: only where a large hidden gain would be taxed privately, one a month.
+    const worthIt = s.startups
+      .filter((x) => x.status === "active" && !holdingOf(s, x.id) && !assignBlocker(s, x))
+      .map((x) => ({ x, gain: (valuation(x.metrics) * x.stake) / 100 - (x.playerCost ?? 0) }))
+      .filter((c) => c.gain > 250_000)
+      .sort((a, b) => b.gain - a.gain)[0];
+    if (worthIt) out.push({ type: "holding", move: "assign", holdingId: h.id, startupId: worthIt.x.id });
     // The account runs low: the holding pays out (contributions first come back tax-free only after profits).
     const short = reserve + taxDue(s, 1) - s.cash - s.market.holdings.tech * s.market.prices.tech - s.market.holdings.tagesgeld * s.market.prices.tagesgeld;
     if (short > 0) {

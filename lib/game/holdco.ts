@@ -208,6 +208,23 @@ export interface StructureCompany {
   bank?: { amount: number; leverage: number; limit: number };
   addons: number;
   rights: string[];
+  /** Eingebracht in eine Holding: Sperrfrist (§ 22 UmwStG) bis zu diesem Monat, Gewinn, der dann privat nachversteuert würde. */
+  lock?: { until: number; gain: number };
+}
+
+export interface StructureHolding {
+  id: string;
+  name: string;
+  since: number;
+  cash: number;
+  depot: number;
+  capital: number;
+  einlage: number;
+  profit: number;
+  distributable: number;
+  buyer: boolean;
+  zwischen: boolean;
+  companies: StructureCompany[];
 }
 
 export interface StructureView {
@@ -229,6 +246,12 @@ export interface StructureView {
   holdout: number;
   vetoMin: number;
   vetoSize: number;
+  /** Beteiligungsholdings (auch die Zwischenholding) mit ihren Firmen. */
+  holdings: StructureHolding[];
+  /** Firmen, die du privat hältst. */
+  privat: StructureCompany[];
+  assignable: { id: string; name: string; value: number; gain: number }[];
+  holding: { blocker: string | null; notary: number; capital: number; days: number; upkeep: number; assign: number; assignDays: number };
 }
 
 export function structureView(state: GameState, worth: number): StructureView {
@@ -245,7 +268,10 @@ export function structureView(state: GameState, worth: number): StructureView {
           dragAlong(state, s) ? "Mitverkaufspflicht: Beim Verkauf verkaufen alle mit" : `Keine Mitverkaufspflicht: Käufer ziehen ${Math.round(HOLDCO.holdout * 100)} % ab`,
         );
     }
+    const c = holdingOf(state, s.id)?.contributed?.[s.id];
+    const lockLeft = c ? c.month + TAX.lock - state.month : 0;
     return {
+      lock: c && lockLeft > 0 ? { until: c.month + TAX.lock, gain: Math.round(Math.max(0, c.value - c.basis) * (1 - Math.floor((state.month - c.month) / 12) / 7)) } : undefined,
       id: s.id,
       name: s.name,
       kind: s.platform ? "platform" : s.lbo ? "buyout" : "startup",
@@ -283,6 +309,23 @@ export function structureView(state: GameState, worth: number): StructureView {
     holdout: HOLDCO.holdout,
     vetoMin: HOLDCO.vetoMin,
     vetoSize: HOLDCO.vetoSize,
+    holdings: holdingsOf(state).map((h) => ({
+      id: h.id,
+      name: h.name,
+      since: h.since,
+      cash: Math.round(h.cash),
+      depot: Math.round(depotValue(state, h)),
+      capital: h.capital,
+      einlage: Math.round(h.einlage),
+      profit: Math.round(h.profit),
+      distributable: Math.round(distributable(h)),
+      buyer: Boolean(h.buyer),
+      zwischen: Boolean(h.zwischen),
+      companies: active.filter((s) => h.companies.includes(s.id)).map(node),
+    })),
+    privat: companies.filter((s) => s.stake > 0 && !holdingOf(state, s.id)).map(node),
+    assignable: assignable(state).map((s) => ({ id: s.id, name: s.name, value: stakeValue(s), gain: Math.round(stakeValue(s) - (s.playerCost ?? 0)) })),
+    holding: { blocker: holdingBlocker(state), ...HOLDING },
   };
 }
 
