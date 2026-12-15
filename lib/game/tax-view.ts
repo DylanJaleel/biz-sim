@@ -72,7 +72,7 @@ export function taxView(state: GameState): TaxView {
   const contact = contactRead(state, "steuer");
   return {
     year,
-    period: `Oktober bis September, Jahr ${year}`,
+    period: year === 1 ? "Oktober bis Dezember" : "Januar bis Dezember",
     subjects: subjects.filter((s) => s.id === "p" || s.lines.length > 0 || s.prepaid > 0),
     withheld: subjects.reduce((a, s) => a + s.withheld, 0),
     assessed: subjects.reduce((a, s) => a + s.assessed, 0),

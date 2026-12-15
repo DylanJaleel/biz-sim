@@ -62,7 +62,7 @@ export async function TaxPage() {
         <p className="eyebrow">Steuern · Jahr {v.year}</p>
         <h1 className="page__title">Steuern &amp; Termine</h1>
         <p className="page__lead">
-          Das Steuerjahr läuft von Oktober bis September. Auf Depot und Dividenden behält die Bank die Steuer gleich ein. Verkäufe von Beteiligungen, Mieten und Carry kommen mit dem
+          Das Steuerjahr ist das Kalenderjahr. Auf Depot und Dividenden behält die Bank die Steuer gleich ein. Verkäufe von Beteiligungen, Mieten und Carry kommen mit dem
           Bescheid, die Erklärung ist bis 31. Juli des Folgejahres fällig.
         </p>
       </header>

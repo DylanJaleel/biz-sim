@@ -343,9 +343,10 @@ export const owed = (d: TaxDebt) => (d.paid === undefined ? d.open + d.surcharge
 export function taxLiability(state: GameState): number {
   const t = state.tax;
   if (!t) return 0;
-  let sum = t.debts.reduce((a, d) => a + owed(d), 0);
+  // Open prepayments are part of the year's expected tax below (only their surcharges count on top).
+  let sum = t.debts.reduce((a, d) => a + (d.kind === "prepay" && d.paid === undefined ? d.surcharge : owed(d)), 0);
   for (const y of t.years.filter((x) => x.assessed === undefined)) {
-    for (const s of subjectsOf(t, y)) sum += rawTax(y, s) - prepaid(t, y.year, s);
+    for (const s of subjectsOf(t, y)) sum += Math.max(0, rawTax(y, s) - prepaid(t, y.year, s));
     sum += y.late ?? 0;
   }
   return Math.round(sum);
