@@ -270,7 +270,8 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
       if (month >= path.prep.due) ipoTry(ctx, s, path, path.prep, notes);
       continue;
     }
-    if (path.ended !== undefined && month - path.ended >= PATH_REOPEN.months && fulfilment(ventureChecks(state, s)) >= PATH_REOPEN.fulfil) {
+    // The unicorn round stays rare: a path that ended before it does not reopen.
+    if (path.ended !== undefined && path.stage + 1 < UNICORN_STAGE && month - path.ended >= PATH_REOPEN.months && fulfilment(ventureChecks(state, s)) >= PATH_REOPEN.fulfil) {
       // Better numbers open the door again: the investors look at the company anew.
       const reopened: VenturePath = { ...path, next: month + 2 };
       delete reopened.ended;
@@ -299,7 +300,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     const f = fulfilment(checks);
     const chance = preparedChance(state, s, prep);
     if (r() < chance) openVentureRound(ctx, s, path, r, prep, f);
-    else if (monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, r, checks, notes);
+    else if (path.stage + 1 < UNICORN_STAGE && monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, r, checks, notes);
     else if (f >= BRIDGE_FULFIL && !path.log.some((l) => l.bridge && l.stage === path.stage)) bridgeRound(ctx, s, path, checks, notes);
     else downRound(ctx, s, path, r, notes, checks);
   }
@@ -410,8 +411,8 @@ function noRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, check
 
 function downRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, notes: string[], checks: VentureCheck[]): void {
   const state = ctx.state;
-  // Only a company far from its goals loses the investors for good.
-  const ends = r() < DOWN_ROUND_END && fulfilment(checks) < DOWN_ROUND_END_BELOW;
+  // Only a company far from its goals loses the investors for good; before the unicorn round any miss can end the path.
+  const ends = r() < DOWN_ROUND_END && (path.stage + 1 >= UNICORN_STAGE || fulfilment(checks) < DOWN_ROUND_END_BELOW);
   const paper = Math.max(valuation(s.metrics), path.paper * (1 - DOWN_ROUND_CUT));
   const next: VenturePath = {
     ...withoutPrep(path),

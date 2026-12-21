@@ -5,7 +5,7 @@ import { activePushes, growthLeverBlocker, growthLeverViews } from "../lib/game/
 import { goalsMet, prepBlocker } from "../lib/game/round-prep";
 import { stepMonth, valuation } from "../lib/game/sim";
 import { entryStage, ruleOf40, ventureChecks, ventureEligible, ventureEntryReady } from "../lib/game/venture";
-import { GROWTH_LEVER_MAX, GROWTH_LEVERS, LATE_ROUND_REPUTATION, PREP_EXIT_FACTOR, ROUND_PREP_REPUTATION } from "../lib/game/venture-config";
+import { GROWTH_LEVER_MAX, GROWTH_LEVERS, LATE_ROUND_REPUTATION, PREP_EXIT_FACTOR, ROUND_PREP_REPUTATION, UNICORN_STAGE } from "../lib/game/venture-config";
 import { parseAction } from "../lib/game/validate";
 import { lessonOf } from "../lib/game/lessons";
 import type { GameAction, GameState, Startup } from "../lib/game/types";
@@ -182,6 +182,22 @@ describe("starting a round yourself", () => {
       expect(path.ended).toBeUndefined();
       expect(path.log.some((l) => l.down)).toBe(false);
       expect(path.paper).toBe(70_000_000);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("the round to the unicorn stays rare: a miss there is a down round, not a free retry", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { state, s } = onPathReady(70);
+      state.seed = seed;
+      state.market = { ...state.market, regime: "crash" };
+      s.venture = { ...s.venture!, stage: UNICORN_STAGE - 1, paper: 520_000_000, next: state.month + 1 };
+      const next = act(state, { type: "closeMonth" });
+      const path = find(next, s.id).venture!;
+      if (next.rounds.some((r) => r.startupId === s.id && r.status === "open")) continue;
+      checked++;
+      expect(path.log.some((l) => l.down || l.bridge)).toBe(true);
     }
     expect(checked).toBeGreaterThan(0);
   });
