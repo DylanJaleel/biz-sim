@@ -1,4 +1,5 @@
-import { buyProperty, estateMonth, renovateProperty, sellProperty } from "./estate";
+import { altMonth, buyInfra, giveCredit, sellInfra } from "./alternatives";
+import { buyProperty, estateMonth, reletProperty, renovateProperty, sellProperty } from "./estate";
 import { chooseHeir, decideCouncil, dynastyMonth, handover, mentor, setStrategy, signCharter } from "./dynasty";
 import { foundationMonth, foundFoundation, giveFoundation, managedAssets, recordLegacy } from "./legacy";
 import type { Ctx } from "./mna-core";
@@ -13,7 +14,13 @@ export function playWealth(ctx: Ctx, action: WealthAction): void {
     case "estate":
       if (action.move === "buy") buyProperty(ctx, action.offerId, action.ltv, action.binding, action.payer);
       else if (action.move === "sell") sellProperty(ctx, action.propertyId);
+      else if (action.move === "relet") reletProperty(ctx, action.propertyId);
       else renovateProperty(ctx, action.propertyId);
+      return;
+    case "alt":
+      if (action.move === "sellInfra") sellInfra(ctx, action.stakeId);
+      else if (action.move === "infra") buyInfra(ctx, action.offerId, action.payer);
+      else giveCredit(ctx, action.offerId, action.payer);
       return;
     case "foundation":
       if (action.move === "found") foundFoundation(ctx, action.amount, action.purpose);
@@ -37,9 +44,10 @@ export function playWealth(ctx: Ctx, action: WealthAction): void {
   }
 }
 
-/** Property, foundation, family and the legacy chart: once per month close, before the stock market moves. */
+/** Property, infrastructure and private credit, foundation, family and the legacy chart: once per month close, before the stock market moves. */
 export function wealthMonth(ctx: Ctx, month: number, income: IncomeLines, notes: string[]): void {
   estateMonth(ctx, month, income, notes);
+  altMonth(ctx, month, income, notes);
   foundationMonth(ctx, month, income, notes);
   dynastyMonth(ctx, month, income, notes);
   const worth = ctx.worth();

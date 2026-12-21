@@ -1,5 +1,5 @@
 import { BUYOUT_REPUTATION, CORPORATE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION, LIFESTYLE_REPUTATION, REPUTATION_GAIN_STEPS } from "./game/config";
-import { ESTATE_WORTH, KINDS } from "./game/estate";
+import { ESTATE_WORTH, KINDS, PREMIUM_WORTH, premiumUnlocked } from "./game/estate";
 import { netWorth } from "./game/engine";
 import { FOUNDATION } from "./game/legacy";
 import { BIG_MANDATE_REPUTATION } from "./game/mandate-big";
@@ -45,10 +45,42 @@ const unlockOf = (id: string) => {
   return u.reputation;
 };
 const steps = REPUTATION_GAIN_STEPS;
+const anlagenLock = (state: GameState) => (premiumUnlocked(state, netWorth(state)) ? null : `ab ${mio(PREMIUM_WORTH)} Vermögen oder mit Family Office`);
 const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-23-anlagen",
+    date: "2026-12-23",
+    title: "Anlagen für große Vermögen: Ankermieter, Infrastruktur, Private Credit",
+    items: [
+      {
+        title: "Große Objekte mit Ankermieter",
+        text: "Bürotürme, Logistikparks, Hotels, Shoppingcenter und Stadtquartiere für 20 bis 300 Mio. €. Läuft der Vertrag des Ankermieters aus, verlängert er oder geht; dann helfen Makler oder Umbau. Große Kredite haben eine Mindest-Zinsdeckung.",
+        href: "/immobilien",
+        where: "Menü › Besitz & Leben › Immobilien › Marktplatz",
+        unlock: anlagenLock,
+        isNew: true,
+      },
+      {
+        title: "Windpark, Solarpark, Rechenzentrum",
+        text: "Beteiligungen von 10 bis 150 Mio. € mit monatlicher Ausschüttung. Wind- und Sonnenjahre, Strompreis, Technikausfälle und der Großkunde im Rechenzentrum bewegen Ertrag und Wert.",
+        href: "/anlagen",
+        where: "Menü › Investieren › Anlagen",
+        unlock: anlagenLock,
+        isNew: true,
+      },
+      {
+        title: "Private Credit",
+        text: "Darlehen von 2 bis 50 Mio. € zu 7 bis 12 % Zins, mit Sicherheit. Je schlechter die Bonität, desto höher Zins und Ausfallrisiko; fällt ein Darlehen aus, wird die Sicherheit verwertet. Privat Abgeltungsteuer, in der Holding Körperschaftsteuer.",
+        href: "/anlagen",
+        where: "Menü › Investieren › Anlagen",
+        unlock: anlagenLock,
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2026-12-22-lebensstil",
     date: "2026-12-22",

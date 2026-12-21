@@ -81,6 +81,7 @@ export const NAV_ITEMS: NavItem[] = [
     badgeTone: "accent",
   },
   { href: "/boerse", label: "Börse", group: "invest", icon: "candles", description: "Aktien kaufen und verkaufen, Sperrfristen im Blick." },
+  { href: "/anlagen", label: "Anlagen", group: "invest", icon: "chart", description: "Windparks, Solarparks, Rechenzentren und Private Credit für große Vermögen." },
   {
     href: "/fonds",
     label: "Fonds",
@@ -172,7 +173,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.taxTasks ?? null,
     badgeTone: "alert",
   },
-  { href: "/immobilien", label: "Immobilien", group: "life", icon: "house", description: "Wohnungen, Häuser und das Penthouse." },
+  { href: "/immobilien", label: "Immobilien", group: "life", icon: "house", description: "Wohnungen, Häuser, große Objekte mit Ankermieter und das Penthouse." },
   {
     href: "/stiftung",
     label: "Stiftung & Dynastie",

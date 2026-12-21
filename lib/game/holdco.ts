@@ -5,6 +5,7 @@ import { valuation } from "./sim";
 import { leadOf, platformPrep } from "./team";
 import { abroadOf, addEinlage, book, distributable, distribute, holdingList, holdingOf, holdingsOf, rateIn, TAX } from "./tax";
 import { estateRead, propertyValue } from "./estate";
+import { altTotals } from "./alternatives";
 import type { HoldingCo } from "./tax-types";
 import { ASSETS } from "./market";
 import { TRADE_FEE } from "./config";
@@ -429,14 +430,14 @@ export function attachBlocker(state: GameState, h: HoldingCo): string | null {
   return null;
 }
 
-/** What one of your holdings is worth: account, depot, its companies, its property (after loans) and the holdings below it. */
+/** What one of your holdings is worth: account, depot, its companies, its property (after loans), infrastructure and loans, and the holdings below it. */
 export function holdingValue(state: GameState, h: HoldingCo, depth = 0): number {
   const companies = state.startups.filter((s) => s.status === "active" && h.companies.includes(s.id)).reduce((a, s) => a + stakeValue(s), 0);
   const estate = estateRead(state)
     .owned.filter((p) => p.owner === h.id)
     .reduce((a, p) => a + propertyValue(p, state.month) - (p.loan?.balance ?? 0), 0);
   const below = depth > 3 ? 0 : holdingsOf(state).filter((x) => x.parent === h.id).reduce((a, x) => a + holdingValue(state, x, depth + 1), 0);
-  return Math.round(h.cash + depotValue(state, h) + companies + estate + below);
+  return Math.round(h.cash + depotValue(state, h) + companies + estate + altTotals(state, h.id).total + below);
 }
 
 /** Value of your stake today, as the structure shows it. */

@@ -353,6 +353,7 @@ export function parseAction(input: unknown): GameAction | null {
       };
     }
     case "estate":
+    case "alt":
     case "foundation":
     case "dynasty":
       return parseWealth(a);
@@ -415,7 +416,12 @@ function parseWealth(a: Record<string, unknown>): WealthAction | null {
         ? { type: "estate", move: "buy", offerId: a.offerId, ltv, binding, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
         : null;
     }
-    return (a.move === "sell" || a.move === "renovate") && id(a.propertyId) ? { type: "estate", move: a.move, propertyId: a.propertyId } : null;
+    return (a.move === "sell" || a.move === "renovate" || a.move === "relet") && id(a.propertyId) ? { type: "estate", move: a.move, propertyId: a.propertyId } : null;
+  }
+  if (a.type === "alt") {
+    if (a.payer !== undefined && !id(a.payer)) return null;
+    if ((a.move === "infra" || a.move === "credit") && id(a.offerId)) return { type: "alt", move: a.move, offerId: a.offerId, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
+    return a.move === "sellInfra" && id(a.stakeId) ? { type: "alt", move: "sellInfra", stakeId: a.stakeId } : null;
   }
   if (a.type === "foundation") {
     const amount = Number(a.amount);

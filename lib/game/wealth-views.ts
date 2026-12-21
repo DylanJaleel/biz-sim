@@ -2,8 +2,35 @@ import { careerOf } from "./career";
 import { monthLabel } from "./config";
 import { daysLeft, netWorth } from "./engine";
 import {
+  ALT,
+  altRead,
+  altTotals,
+  CREDIT_GRADES,
+  CREDIT_KIND_LABEL,
+  creditValue,
+  expectedLoss,
+  INFRA,
+  infraSale,
+  infraValue,
+  powerIndex,
+  recoveryOf,
+  RETURN_GUIDE,
+  weatherYear,
+} from "./alternatives";
+import {
   announcedTurn,
   bankDiscount,
+  canRenovate,
+  COVENANT_ICR,
+  GRADE_LABEL,
+  isPremium,
+  lettingMonths,
+  payingShare,
+  PREMIUM_WORTH,
+  premiumUnlocked,
+  RELET,
+  reletFee,
+  REPOSITION,
   BINDINGS,
   CONDITION_LABEL,
   ESTATE_DAYS,
@@ -59,7 +86,7 @@ import { officeOf } from "./office";
 import { holdingsOf } from "./tax";
 import type { GameState } from "./types";
 import type { NextStepView, Requirement } from "./views";
-import type { Binding, DynastyState, EstateKind, EstateOffer, FoundationState, LegacyPoint, Property } from "./wealth-types";
+import type { Binding, CreditOffer, DynastyState, EstateKind, EstateOffer, FoundationState, InfraOffer, LegacyPoint, Property } from "./wealth-types";
 
 // Was die Seiten Immobilien und Stiftung & Dynastie anzeigen. Reine Daten,
 // damit Server und Browser dieselben Zahlen sehen.
@@ -82,6 +109,8 @@ export interface OfferView extends EstateOffer {
   rates: Record<Binding, number>;
   /** Every loan the panel offers: loan-to-value in steps of 10 points (and the maximum) × fixed period. */
   options: { ltv: number; binding: Binding; f: Financing }[];
+  /** Große Objekte: Ende des Ankervertrags als Text. */
+  leaseUntil: string | null;
 }
 
 export interface PropertyView {
@@ -116,6 +145,24 @@ export interface PropertyView {
   units: number;
   area: number;
   sale: ReturnType<typeof saleOf>;
+  canRenovate: boolean;
+  /** Große Objekte: Ankermieter, Leerstand, Krise, Zinsdeckung. */
+  premium: {
+    tenant: string | null;
+    grade: string | null;
+    share: number;
+    until: string | null;
+    /** Restlaufzeit des Ankervertrags in Jahren (WALT des Ankers). */
+    walt: number | null;
+    free: string | null;
+    letting: string | null;
+    reletFee: number;
+    lettingMonths: number;
+    shock: string | null;
+    shockUntil: string | null;
+    /** Miete nach Kosten ÷ Zinsen; null ohne Kredit. */
+    icr: number | null;
+  } | null;
 }
 
 export interface RatePoint {
@@ -142,6 +189,8 @@ export interface EstatePageView {
   record: ReturnType<typeof estateRead>["record"];
   /** Wer kaufen kann: du privat oder eine deiner Holdings (mit Steuerhinweis). */
   payers: { id: string; name: string; cash: number; note: string }[];
+  /** Große Objekte: freigeschaltet, Schwelle, Covenant, Tage für Umbau und Makler. */
+  premium: { unlocked: boolean; worth: number; covenant: number; repositionDays: number; reletDays: number; reletFree: number };
 }
 
 /** Loan-to-value steps the purchase panel offers. */
@@ -155,7 +204,7 @@ export function ltvSteps(max: number): number[] {
 function propertyView(state: GameState, p: Property): PropertyView {
   const def = KINDS[p.kind];
   const value = propertyValue(p, state.month);
-  const rentMonth = p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * (p.occupancy ?? 1));
+  const rentMonth = p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * payingShare(p, state.month));
   const upkeepMonth = Math.round(((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1));
   const city = estateCity(p.city);
   const loan = p.loan;
@@ -189,6 +238,23 @@ function propertyView(state: GameState, p: Property): PropertyView {
     units: p.units,
     area: p.area,
     sale: saleOf(p, state.month),
+    canRenovate: canRenovate(p, state.month),
+    premium: isPremium(p.kind)
+      ? {
+          tenant: p.lease?.tenant ?? null,
+          grade: p.lease ? GRADE_LABEL[p.lease.grade] : null,
+          share: p.anchorShare ?? 0,
+          until: p.lease ? monthLabel(p.lease.until) : null,
+          walt: p.lease ? Math.max(0, (p.lease.until - state.month + 1) / 12) : null,
+          free: p.lease?.free !== undefined && p.lease.free >= state.month ? monthLabel(p.lease.free) : null,
+          letting: p.letting !== undefined ? monthLabel(p.letting) : null,
+          reletFee: reletFee(p),
+          lettingMonths: lettingMonths(state, p),
+          shock: p.shock && p.shock.until >= state.month ? p.shock.label : null,
+          shockUntil: p.shock && p.shock.until >= state.month ? monthLabel(p.shock.until) : null,
+          icr: loan && loan.balance > 0 ? ((p.rent / 12) * (p.occupancy ?? 1) - upkeepMonth) / ((loan.balance * loan.rate) / 12) : null,
+        }
+      : null,
   };
 }
 
@@ -216,6 +282,7 @@ export function estatePage(state: GameState): EstatePageView {
         standard: financing(state, o, max, 10),
         rates: Object.fromEntries(BINDINGS.map((b) => [b, financing(state, o, max, b).rate])) as Record<Binding, number>,
         options: ltvSteps(max).flatMap((ltv) => BINDINGS.map((binding) => ({ ltv, binding, f: financing(state, o, ltv, binding) }))),
+        leaseUntil: o.lease ? monthLabel(o.lease.until) : null,
       };
     });
   // The rate path: three years back, and as far ahead as the news reach.
@@ -242,6 +309,7 @@ export function estatePage(state: GameState): EstatePageView {
     magnate: { tier: magnateTier(state), tiers: MAGNATE_TIERS.map((t) => ({ ...t })), value: totals.investValue },
     penthouse: { owned: ownsPenthouse(state), rentSaved: ownsPenthouse(state) ? officeOf(state).rent : 0, office: officeOf(state).name },
     record: estate.record,
+    premium: { unlocked: premiumUnlocked(state, worth), worth: PREMIUM_WORTH, covenant: COVENANT_ICR, repositionDays: REPOSITION.days, reletDays: RELET.days, reletFree: RELET.free },
     payers: [
       { id: "p", name: "Privat", cash: state.cash, note: "Mieten versteuerst du zum persönlichen Satz, ein Verkauf nach zehn Jahren ist steuerfrei. Selbst bewohnt immer steuerfrei." },
       ...holdingsOf(state).map((h) => ({
@@ -254,8 +322,176 @@ export function estatePage(state: GameState): EstatePageView {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Anlagen: Infrastruktur und Private Credit
+// ---------------------------------------------------------------------------
+
+export interface PayerChoice {
+  id: string;
+  name: string;
+  cash: number;
+  blocker: string | null;
+  note: string;
+}
+
+/** Du privat und jede Holding, mit Steuerhinweis für diese Anlageklasse. */
+function altPayers(state: GameState, amount: number, cls: "infra" | "credit"): PayerChoice[] {
+  const priv =
+    cls === "infra"
+      ? "Privat: gewerbliche Einkünfte, nach Abschreibung zum persönlichen Satz (rund 47 %)."
+      : "Privat: Zinsen mit Abgeltungsteuer (rund 26 %), angegeben in der Erklärung.";
+  return [
+    { id: "p", name: "Privat", cash: Math.round(state.cash), blocker: state.cash < amount ? "Dafür reicht dein Konto nicht." : null, note: priv },
+    ...holdingsOf(state).map((h) => ({
+      id: h.id,
+      name: h.name,
+      cash: Math.round(h.cash),
+      blocker: h.cash < amount ? `So viel hat die ${h.name} nicht.` : null,
+      note:
+        cls === "infra"
+          ? "In der Holding: rund 30 % Körperschaft- und Gewerbesteuer. Achtung: Die erweiterte Kürzung für Mieten dieser Holding entfällt."
+          : "In der Holding: rund 30 % Körperschaft- und Gewerbesteuer, das Geld bleibt in der Holding.",
+    })),
+  ];
+}
+
+export interface InfraOfferView extends InfraOffer {
+  label: string;
+  text: string;
+  costs: number;
+  /** Erwartete Ausschüttung im Jahr bei normalem Wetter. */
+  income: number;
+  /** Rechenzentrum: Vertragsende des Großkunden. */
+  customerUntil: string | null;
+  payers: PayerChoice[];
+}
+
+export interface InfraStakeView {
+  id: string;
+  name: string;
+  label: string;
+  owner?: string;
+  value: number;
+  price: number;
+  bought: string;
+  last: number;
+  received: number;
+  /** Wind-/Sonnenjahr dieses Jahres (1 = normal). */
+  weather: number | null;
+  outage: string | null;
+  customer: { name: string; share: number; until: string; vacant: string | null } | null;
+  sale: ReturnType<typeof infraSale>;
+}
+
+export interface CreditOfferView extends CreditOffer {
+  kindLabel: string;
+  gradeLabel: string;
+  recovery: number;
+  /** Erwarteter Verlust im Jahr und was netto bleibt. */
+  loss: number;
+  net: number;
+  payers: PayerChoice[];
+}
+
+export interface CreditLoanView {
+  id: string;
+  borrower: string;
+  purpose: string;
+  kindLabel: string;
+  gradeLabel: string;
+  owner?: string;
+  amount: number;
+  rate: number;
+  until: string;
+  monthsLeft: number;
+  received: number;
+  collateral: string;
+  recovery: number;
+  value: number;
+  workout: string | null;
+}
+
+export interface AltPageView {
+  unlocked: boolean;
+  unlockText: string;
+  daysLeft: number;
+  days: typeof ALT.days;
+  totals: ReturnType<typeof altTotals>;
+  power: number;
+  infraOffers: InfraOfferView[];
+  creditOffers: CreditOfferView[];
+  infra: InfraStakeView[];
+  credits: CreditLoanView[];
+  record: ReturnType<typeof altRead>["record"];
+  guide: typeof RETURN_GUIDE;
+  workout: number;
+}
+
+export function altPage(state: GameState): AltPageView {
+  const worth = netWorth(state);
+  const a = altRead(state);
+  const ownerName = (id?: string) => (id ? holdingsOf(state).find((h) => h.id === id)?.name : undefined);
+  return {
+    unlocked: premiumUnlocked(state, worth),
+    unlockText: `Ab ${PREMIUM_WORTH.toLocaleString("de-DE")} € Vermögen oder mit Family Office bieten dir Fonds und Banken Beteiligungen und Darlehen an. Heute: ${Math.round(worth).toLocaleString("de-DE")} €.`,
+    daysLeft: daysLeft(state),
+    days: ALT.days,
+    totals: altTotals(state),
+    power: powerIndex(state.seed, state.month),
+    infraOffers: a.infraOffers
+      .filter((o) => o.expires >= state.month)
+      .map((o) => {
+        const costs = Math.round(o.price * ALT.costs);
+        return { ...o, label: INFRA[o.kind].label, text: INFRA[o.kind].text, costs, income: Math.round(o.price * o.yield), customerUntil: o.customer ? monthLabel(o.customer.until) : null, payers: altPayers(state, o.price + costs, "infra") };
+      }),
+    creditOffers: a.creditOffers
+      .filter((o) => o.expires >= state.month)
+      .map((o) => {
+        const loss = expectedLoss(o);
+        return { ...o, kindLabel: CREDIT_KIND_LABEL[o.kind], gradeLabel: CREDIT_GRADES[o.grade].label, recovery: recoveryOf(o), loss, net: o.rate - loss, payers: altPayers(state, o.amount, "credit") };
+      }),
+    infra: a.infra.map((s) => ({
+      id: s.id,
+      name: s.name,
+      label: INFRA[s.kind].label,
+      owner: ownerName(s.owner),
+      value: infraValue(state, s),
+      price: s.price,
+      bought: monthLabel(s.bought),
+      last: s.last ?? 0,
+      received: s.received,
+      weather: INFRA[s.kind].weather > 0 ? weatherYear(state.seed, s, state.month) : null,
+      outage: s.outage !== undefined && s.outage >= state.month ? monthLabel(s.outage) : null,
+      customer: s.customer
+        ? { name: s.customer.name, share: s.customer.share, until: monthLabel(s.customer.until), vacant: s.vacantUntil !== undefined && s.vacantUntil >= state.month ? monthLabel(s.vacantUntil) : null }
+        : null,
+      sale: infraSale(state, s),
+    })),
+    credits: a.credits.map((c) => ({
+      id: c.id,
+      borrower: c.borrower,
+      purpose: c.purpose,
+      kindLabel: CREDIT_KIND_LABEL[c.kind],
+      gradeLabel: CREDIT_GRADES[c.grade].label,
+      owner: ownerName(c.owner),
+      amount: c.amount,
+      rate: c.rate,
+      until: monthLabel(c.until),
+      monthsLeft: Math.max(0, c.until - state.month + 1),
+      received: c.received,
+      collateral: c.collateral,
+      recovery: recoveryOf(c),
+      value: creditValue(c),
+      workout: c.workout !== undefined ? monthLabel(c.workout) : null,
+    })),
+    record: a.record,
+    guide: RETURN_GUIDE,
+    workout: ALT.workout,
+  };
+}
+
 /** Financing for the purchase panel, computed again in the browser when the player moves the sliders. */
-export function previewFinancing(state: GameState, offer: Pick<EstateOffer, "kind" | "price" | "rent" | "city" | "condition">, ltv: number, binding: Binding): Financing {
+export function previewFinancing(state: GameState, offer: Pick<EstateOffer, "kind" | "price" | "rent" | "city" | "condition" | "lease">, ltv: number, binding: Binding): Financing {
   return financing(state, offer, ltv, binding);
 }
 

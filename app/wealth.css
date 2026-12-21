@@ -638,3 +638,45 @@
 .wl-grid > .panel + .panel {
   margin-top: 0;
 }
+
+/* Anlagen: schlichte Platzhalter statt Fotos, je Anlageart ein eigenes Muster. */
+article.wl-card {
+  cursor: default;
+}
+
+.wl-cards-wide {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.wl-ph {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--c4) 22%, transparent) 14px 15px),
+    linear-gradient(160deg, var(--c6), var(--surface-3));
+}
+
+.wl-ph[data-kind="wind"],
+.wl-ph[data-kind="Windpark"] {
+  background:
+    radial-gradient(circle at 70% 40%, color-mix(in srgb, var(--c3) 30%, transparent) 0 18%, transparent 19%),
+    linear-gradient(160deg, var(--c5), var(--c6));
+}
+
+.wl-ph[data-kind="solar"],
+.wl-ph[data-kind="Solarpark"] {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--c2) 25%, transparent) 22px 24px),
+    linear-gradient(180deg, var(--c6), var(--c5));
+}
+
+.wl-ph[data-kind="rechenzentrum"],
+.wl-ph[data-kind="Rechenzentrum"] {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--c1) 22%, transparent) 10px 11px),
+    linear-gradient(160deg, var(--c4), var(--c3));
+}
+
+.wl-ph[data-kind^="credit"] {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 10px, color-mix(in srgb, var(--c3) 18%, transparent) 10px 11px),
+    linear-gradient(160deg, var(--surface-3), var(--c6));
+}

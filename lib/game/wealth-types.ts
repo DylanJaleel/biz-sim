@@ -2,7 +2,23 @@
 // der Verlauf des Lebenswerk-Werts. Alles liegt optional unter GameState.wealth,
 // ältere Spielstände haben das Feld nicht.
 
-export type EstateKind = "wohnung" | "mfh" | "gewerbe" | "penthouse";
+export type EstateKind = "wohnung" | "mfh" | "gewerbe" | "penthouse" | PremiumKind;
+/** Große Objekte ab 20 Mio. €: ein Ankermieter trägt den Großteil der Miete. */
+export type PremiumKind = "logistik" | "buero" | "hotel" | "center" | "quartier";
+/** Bonität des Ankermieters: A (Konzern, Staat) bis C (wackelig). */
+export type TenantGrade = "A" | "B" | "C";
+
+/** Der Ankermieter eines großen Objekts: Mietvertrag mit Laufzeit und Indexierung. */
+export interface Lease {
+  tenant: string;
+  grade: TenantGrade;
+  /** Anteil der vollen Miete, den der Ankermieter zahlt; den Rest teilen sich kleine Mieter. */
+  share: number;
+  /** Letzter Monat des Vertrags. */
+  until: number;
+  /** Mietfrei bis Ende dieses Monats (Incentive bei Neuvermietung). */
+  free?: number;
+}
 /** Fixed-rate period of a mortgage, in years. */
 export type Binding = 5 | 10 | 15;
 
@@ -24,6 +40,8 @@ export interface EstateOffer {
   area: number;
   /** Last month the offer stands. */
   expires: number;
+  /** Große Objekte: der Ankermieter, den du mitkaufst. */
+  lease?: Lease;
 }
 
 export interface Mortgage {
@@ -71,6 +89,16 @@ export interface Property {
   invested: number;
   /** Gehört einer deiner Holdings (Id) statt dir privat. */
   owner?: string;
+  /** Große Objekte: der Ankermieter; fehlt er, steht seine Fläche leer. */
+  lease?: Lease;
+  /** Anteil der Fläche, den der Ankermieter hatte (bleibt, wenn er auszieht). */
+  anchorShare?: number;
+  /** Makler sucht einen neuen Ankermieter bis Ende dieses Monats. */
+  letting?: number;
+  /** Branchenkrise (Homeoffice, Einzelhandel): Abschlag auf Wert und Neuvermietung bis Ende dieses Monats. */
+  shock?: { until: number; label: string };
+  /** Die Bank hat den Bruch der Zinsdeckung (Covenant) in diesem Monat schon angemahnt. */
+  breach?: number;
 }
 
 export interface EstateRecord {
@@ -171,11 +199,124 @@ export interface WealthState {
   legacy?: LegacyPoint[];
   /** Highest assets under management at a month end (career step "Fondsfamilie"). */
   aumPeak?: number;
+  /** Infrastruktur und Private Credit (siehe alternatives.ts). */
+  alt?: AltState;
+}
+
+// ---------------------------------------------------------------------------
+// Infrastruktur und Private Credit
+// ---------------------------------------------------------------------------
+
+export type InfraKind = "wind" | "solar" | "rechenzentrum";
+export type CreditKind = "mittelstand" | "projekt";
+/** Bonität eines Kreditnehmers: A (solide) bis D (riskant, hoher Zins). */
+export type CreditGrade = "A" | "B" | "C" | "D";
+
+export interface InfraOffer {
+  id: string;
+  kind: InfraKind;
+  name: string;
+  region: string;
+  /** Preis der Beteiligung. */
+  price: number;
+  /** Ausschüttung im Jahr bei normalem Wind-/Sonnenjahr, Anteil am Preis (nach Betriebskosten). */
+  yield: number;
+  /** Leistung in Megawatt. */
+  mw: number;
+  /** Rechenzentrum: der große Kunde, Anteil am Ertrag und letzter Vertragsmonat. */
+  customer?: { name: string; share: number; until: number };
+  expires: number;
+}
+
+export interface InfraStake {
+  id: string;
+  kind: InfraKind;
+  name: string;
+  region: string;
+  price: number;
+  costs: number;
+  bought: number;
+  yield: number;
+  mw: number;
+  /** Marktzins (10 Jahre) beim Kauf: der Wert bewegt sich gegen ihn. */
+  rate0: number;
+  /** Strompreis-Index beim Kauf: der Wert folgt dem Strompreis von dort aus. */
+  power0: number;
+  customer?: { name: string; share: number; until: number };
+  /** Kunde weg: Fläche leer bis Ende dieses Monats. */
+  vacantUntil?: number;
+  /** Technikausfall bis Ende dieses Monats. */
+  outage?: number;
+  /** Letzte Monatsausschüttung, für die Seite. */
+  last?: number;
+  /** Alle Ausschüttungen seit dem Kauf. */
+  received: number;
+  owner?: string;
+}
+
+export interface CreditOffer {
+  id: string;
+  kind: CreditKind;
+  borrower: string;
+  purpose: string;
+  amount: number;
+  /** Zins im Jahr. */
+  rate: number;
+  months: number;
+  grade: CreditGrade;
+  collateral: string;
+  /** Wert der Sicherheit im Verhältnis zum Darlehen. */
+  cover: number;
+  /** Was bei einer Verwertung von der Sicherheit ankommt (Quote). */
+  quote: number;
+  expires: number;
+}
+
+export interface CreditLoan {
+  id: string;
+  kind: CreditKind;
+  borrower: string;
+  purpose: string;
+  amount: number;
+  rate: number;
+  grade: CreditGrade;
+  collateral: string;
+  cover: number;
+  quote: number;
+  start: number;
+  /** Letzter Monat: dann zahlt der Kreditnehmer zurück. */
+  until: number;
+  /** Ausgefallen: Verwertung der Sicherheit bis Ende dieses Monats. */
+  workout?: number;
+  /** Bisher erhaltene Zinsen. */
+  received: number;
+  owner?: string;
+}
+
+export interface AltRecord {
+  infraBought: number;
+  infraSold: number;
+  loans: number;
+  repaid: number;
+  defaults: number;
+  /** Summe der Verluste aus Verwertungen. */
+  losses: number;
+}
+
+export interface AltState {
+  infraOffers: InfraOffer[];
+  creditOffers: CreditOffer[];
+  offersMonth: number;
+  infra: InfraStake[];
+  credits: CreditLoan[];
+  record: AltRecord;
 }
 
 export type WealthAction =
   | { type: "estate"; move: "buy"; offerId: string; ltv: number; binding: Binding; /** "p" oder die Id einer Holding, die kauft. */ payer?: string }
-  | { type: "estate"; move: "sell" | "renovate"; propertyId: string }
+  | { type: "estate"; move: "sell" | "renovate" | "relet"; propertyId: string }
+  | { type: "alt"; move: "infra" | "credit"; offerId: string; payer?: string }
+  | { type: "alt"; move: "sellInfra"; stakeId: string }
   | { type: "foundation"; move: "found"; amount: number; purpose: FoundationPurpose }
   | { type: "foundation"; move: "give"; amount: number }
   | { type: "dynasty"; move: "choose"; heir: HeirKind }

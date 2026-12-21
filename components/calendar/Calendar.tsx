@@ -34,6 +34,7 @@ const KIND_LABEL: Partial<Record<ActionKind, string>> = {
   event: "Veranstaltung",
   specialist: "Spezialist",
   estate: "Immobilien",
+  alt: "Anlagen",
   foundation: "Stiftung",
   dynasty: "Familie",
   tax: "Steuern",

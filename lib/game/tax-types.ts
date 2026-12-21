@@ -42,7 +42,15 @@ export type TaxKind =
   /** Dienstwagen: privater Nutzungsvorteil nach der 1-%-Regel (veranlagt). */
   | "perk"
   /** Hinzurechnungsbesteuerung: passive Einkünfte einer Auslandsholding ohne Substanz (§§ 7 ff. AStG, veranlagt). */
-  | "cfc";
+  | "cfc"
+  /** Infrastruktur-Beteiligung privat: gewerbliche Einkünfte nach Abschreibung, persönlicher Satz (veranlagt). */
+  | "infra"
+  /** Zinsen aus Privatdarlehen (Private Credit): Abgeltungsteuer, aber nicht einbehalten, sondern veranlagt. */
+  | "loan"
+  /** Holding: Infrastruktur-Beteiligung (Körperschaft- und Gewerbesteuer). */
+  | "hinfra"
+  /** Holding: Zinsen aus Private Credit (Körperschaft- und Gewerbesteuer). */
+  | "hloan";
 
 export interface TaxLine {
   subject: TaxSubject;
