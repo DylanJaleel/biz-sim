@@ -299,7 +299,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     const f = fulfilment(checks);
     const chance = preparedChance(state, s, prep);
     if (r() < chance) openVentureRound(ctx, s, path, r, prep, f);
-    else if (monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, checks, notes);
+    else if (monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, r, checks, notes);
     else if (f >= BRIDGE_FULFIL && !path.log.some((l) => l.bridge && l.stage === path.stage)) bridgeRound(ctx, s, path, checks, notes);
     else downRound(ctx, s, path, r, notes, checks);
   }
@@ -399,11 +399,11 @@ function bridgeRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureChe
  * A company that earns its own money does not have to take a worse price: no
  * investor leads this time, the price stays, the next try comes in half a year.
  */
-function noRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureCheck[], notes: string[]): void {
+function noRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, checks: VentureCheck[], notes: string[]): void {
   const state = ctx.state;
-  ctx.replace({ ...s, venture: { ...withoutPrep(path), next: state.month + VENTURE_GAP[0] - 2 } });
+  ctx.replace({ ...s, venture: { ...withoutPrep(path), next: state.month + gap(r) } });
   const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
-  const text = `${s.name}: Für die ${label} findet sich diesmal kein Lead-Investor. Weil die Firma eigenes Geld verdient, muss niemand zu schlechteren Preisen nachgeben: Bewertung und Weg nach oben bleiben, der nächste Versuch kommt in einem halben Jahr. ${missingText(checks)}`;
+  const text = `${s.name}: Für die ${label} findet sich diesmal kein Lead-Investor. Weil die Firma eigenes Geld verdient, muss niemand zu schlechteren Preisen nachgeben: Bewertung und Weg nach oben bleiben, der nächste Versuch kommt in gut einem Jahr. Du kannst die Runde auch selbst wieder vorbereiten. ${missingText(checks)}`;
   notes.push(text);
   ctx.mail({ kind: "round", from: s.name, subject: `${label}: diesmal kein Lead`, body: text, startupId: s.id });
 }

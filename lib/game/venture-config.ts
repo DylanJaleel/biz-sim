@@ -296,8 +296,8 @@ export const LEAD_PARTNERS = ["Dr. Carola Wendt", "Maximilian Sauer", "Ayşe Kor
 
 /** During a prepared round buyers hold back: exit offers for the company come this much less often. */
 export const PREP_EXIT_FACTOR = 0.25;
-/** A failed round ends the path only when fewer than this share of the goals were met. */
-export const DOWN_ROUND_END_BELOW = 0.6;
+/** A failed round ends the path only when fewer than this share of the goals were met; a company that earns money and met at least this share keeps its price. */
+export const DOWN_ROUND_END_BELOW = 0.75;
 /** An ended path opens again after this many months once the goals of the next round are met this well. */
 export const PATH_REOPEN = { months: 12, fulfil: 0.9 } as const;
 
@@ -343,10 +343,10 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     title: "Vertriebsoffensive",
     text: "Mehr Vertriebler, Messen, bezahlte Kampagnen: neue Kunden kommen schneller.",
     days: 1,
-    cost: { revenue: 0.4, min: 40_000 },
-    opex: 0.06,
+    cost: { revenue: 0.6, min: 50_000 },
+    opex: 0.08,
     months: 6,
-    growth: 0.012,
+    growth: 0.008,
     chance: 0.75,
     axis: "market",
     badShare: 0.4,
@@ -358,10 +358,10 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     title: "Internationalisierung",
     text: "Ein zweites Land mit eigenem Team: großer neuer Markt, aber neue Sprache, Recht und Kunden.",
     days: 2,
-    cost: { revenue: 0.8, min: 100_000 },
-    opex: 0.08,
+    cost: { revenue: 1, min: 120_000 },
+    opex: 0.1,
     months: 12,
-    growth: 0.012,
+    growth: 0.008,
     chance: 0.6,
     axis: "management",
     badShare: 0.3,
@@ -373,10 +373,10 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     title: "Produktlaunch",
     text: "Ein neues Modul oder eine neue Produktlinie für bestehende und neue Kunden.",
     days: 1,
-    cost: { revenue: 0.5, min: 60_000 },
-    opex: 0.03,
+    cost: { revenue: 0.6, min: 60_000 },
+    opex: 0.04,
     months: 6,
-    growth: 0.01,
+    growth: 0.007,
     chance: 0.65,
     axis: "product",
     badShare: 0.3,
@@ -388,11 +388,11 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     title: "Top-Hire (C-Level)",
     text: "Eine erfahrene Vertriebs- oder Technikchefin über einen Headhunter. Teuer, wirkt langsam, aber lange.",
     days: 1,
-    cost: { revenue: 0.15, min: 60_000 },
-    opex: 0.025,
+    cost: { revenue: 0.2, min: 60_000 },
+    opex: 0.03,
     keepOpex: true,
     months: 12,
-    growth: 0.005,
+    growth: 0.004,
     chance: 0.7,
     axis: "management",
     badShare: 0,
@@ -404,11 +404,11 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     title: "Kleiner Zukauf (Acqui-Hire)",
     text: "Ein kleines Team mit passendem Produkt übernehmen: Leute, Technik und ein paar Kunden auf einmal.",
     days: 2,
-    cost: { revenue: 1.5, min: 300_000 },
+    cost: { revenue: 2, min: 300_000 },
     opex: 0.02,
     keepOpex: true,
     months: 9,
-    growth: 0.01,
+    growth: 0.007,
     chance: 0.6,
     axis: "edge",
     badShare: 0.3,

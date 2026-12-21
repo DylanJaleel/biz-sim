@@ -94,10 +94,15 @@ export function growthLeverActions(s: GameState): GameAction[] {
   for (const c of s.startups.filter((x) => x.status === "active" && x.stake > 0 && ventureEligible(x))) {
     const path = c.venture;
     if (path?.unicorn !== undefined || path?.ended !== undefined || path?.prep || activePushes(c).length > 0) continue;
-    if (!path && valuation(c.metrics) < VENTURE_ENTRY.value * 0.5) continue;
-    const growth = ventureChecks(s, c).find((x) => x.id === "growth");
-    if (!growth || growth.score >= 0.999) continue;
-    const lever = (["sales", "launch", "hire"] as const).find((id) => growthLeverBlocker(s, c, id) === null);
+    // Before the path only when the company is worth enough already; on the path only shortly before the next try.
+    if (!path && valuation(c.metrics) < VENTURE_ENTRY.value) continue;
+    if (path && path.next - s.month > 9) continue;
+    const checks = ventureChecks(s, c);
+    const growth = checks.find((x) => x.id === "growth");
+    if (!growth || growth.score >= 0.999 || growth.score < 0.5) continue;
+    // Only when growth is what is missing: the rest of the goals is (almost) there.
+    if (checks.some((x) => x.id !== "growth" && x.score < 0.8)) continue;
+    const lever = (["sales", "launch"] as const).find((id) => growthLeverBlocker(s, c, id) === null);
     if (lever) out.push({ type: "growthLever", startupId: c.id, lever });
   }
   return out;
