@@ -2,6 +2,7 @@ import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { mandateLines, successionView } from "@/lib/game/mna-views";
+import { clubList, CONSORTIUM } from "@/lib/game/consortium";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -12,6 +13,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 
 const SOURCE = { search: "Von deiner Suchenden", market: "Über einen M&A-Berater", referral: "Empfehlung" } as const;
 const STATUS = { ok: "Bank zufrieden", watch: "Covenant gebrochen", cure: "Bank verlangt Geld" } as const;
+const CLUB_STATUS = { teaser: "Einladung", dd: "Prüfung", table: "Verhandlung", signing: "Signing", held: "Im Bestand", exited: "Verkauft", declined: "Abgesagt", lost: "Nicht bekommen", expired: "Abgelaufen" } as const;
 const x = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×`;
 
 export async function Succession() {
@@ -19,6 +21,7 @@ export async function Succession() {
   const v = successionView(state);
   const r = v.record;
   const mandates = mandateLines(state);
+  const clubs = clubList(state);
   return (
     <div className="page mna mna--succession">
       <header className="page__head">
@@ -210,6 +213,32 @@ export async function Succession() {
           </ul>
         </section>
       )}
+
+      <section className="panel" aria-labelledby="konsortien" id="konsortien">
+        <p className="eyebrow">Großdeals · ab Ruf {CONSORTIUM.reputation} und {eur(CONSORTIUM.worth)} Vermögen</p>
+        <h2 id="konsortien" className="panel__title">
+          Konsortien (Club Deals)
+        </h2>
+        {clubs.length === 0 ? (
+          <p className="muted">
+            Noch keine Einladung. Banken und große Fonds laden dich zu Übernahmen von 100 bis 800 Mio. € ein, sobald Ruf und Vermögen reichen. Der Teaser kommt per Post.
+          </p>
+        ) : (
+          <ul className="list mna-rows">
+            {clubs.map((c) => (
+              <li key={c.id} className="list__row">
+                <Link href={`/konsortium/${c.id}`}>{c.name}</Link>
+                <span className="pill">{CLUB_STATUS[c.status]}</span>
+                <span className="muted small">
+                  {c.sector} · {c.sponsor} · {eur(c.ask)}
+                  {c.role ? ` · ${c.role === "lead" ? "Lead" : "Co-Investor"} ${c.share?.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %` : ""}
+                  {c.value > 0 ? ` · ${c.status === "held" ? "Anteil wert" : "Erlös"} ${eur(c.value)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {r.platformExits.length > 0 && (
         <section className="panel" aria-labelledby="exits">

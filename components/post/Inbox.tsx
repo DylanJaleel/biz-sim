@@ -148,6 +148,16 @@ export function Inbox({
             })()}
           {mail.action === "favor" && mail.favorId && <FavorAnswer favor={network?.favors[mail.favorId]} revision={revision} />}
           {mail.action === "event" && mail.eventId && <EventAnswer event={network?.events[mail.eventId]} revision={revision} />}
+          {mail.consortiumId && (
+            <Link className="btn btn--primary" href={`/konsortium/${mail.consortiumId}`}>
+              Zum Konsortium
+            </Link>
+          )}
+          {mail.listedId && (
+            <Link className="btn btn--primary" href={`/boerse#b-${mail.listedId}`}>
+              Zur Beteiligung
+            </Link>
+          )}
           {mail.roundId && (
             <Link className="btn btn--primary" href={`/gv/${mail.roundId}`}>
               Zur Gesellschafterversammlung

@@ -434,6 +434,8 @@ export interface Mail {
   corporateOfferId?: string;
   /** Consortium deal the mail is about (consortium.ts). */
   consortiumId?: string;
+  /** Listed company the mail is about (stakes.ts): links to the stake on the exchange page. */
+  listedId?: string;
   read: boolean;
 }
 

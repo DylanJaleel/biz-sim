@@ -126,7 +126,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Nachfolge & Übernahmen",
     group: "company",
     icon: "handshake",
-    match: ["/mandat", "/uebernahme", "/plattform"],
+    match: ["/mandat", "/uebernahme", "/plattform", "/konsortium"],
     description: `M&A-Mandate, Firmen übernehmen, Plattformen mit Zukäufen (Plattform-Investor ab Ruf ${PLATFORM_REPUTATION}, mit Family Office).`,
     locked: (s) => (s.reputation < Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION) ? `ab Ruf ${Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION)}` : null),
   },

@@ -258,6 +258,7 @@ function report(ctx: Ctx, d: ListedDef, st: ListedStake, before: number, after: 
         from: `${d.ceo}, ${d.name}`,
         subject: `${d.name}: Gesprächsangebot des Vorstands`,
         body: `Wir haben Ihre Meldung gelesen. Mit 10 % sind Sie einer unserer größten Aktionäre; wir würden Sie gern kennenlernen. Auf der Börsen-Seite finden Sie unter „Strategische Beteiligungen“ den Weg zu einem Gespräch.`,
+        listedId: d.id,
       });
     if (c.up && c.t === 25)
       ctx.mail({
@@ -577,6 +578,7 @@ function planHv(ctx: Ctx, d: ListedDef, st: ListedStake, month: number): void {
     from: `${d.name}, Investor Relations`,
     subject: `Einladung zur Hauptversammlung der ${d.name}`,
     body: `Die ordentliche Hauptversammlung findet im nächsten Monat statt. Tagesordnung: ${items.map((i) => i.title).join(", ")}. Abstimmen kannst du per Briefwahl auf der Börsen-Seite unter „Strategische Beteiligungen“.`,
+    listedId: d.id,
   });
 }
 
