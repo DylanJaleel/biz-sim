@@ -1552,6 +1552,11 @@
   color: var(--agree);
 }
 
+.tag--kind-gray {
+  background: var(--ink, #1f1f1f);
+  color: #fff;
+}
+
 /* Büro-Stufen: der Schreibtisch wächst mit */
 .desk__surface.desk__surface--l1 {
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 1px, transparent 1px 19px), linear-gradient(135deg, #e4e1da, #d3cfc6 60%, #c8c3b8);

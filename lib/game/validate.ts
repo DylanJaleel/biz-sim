@@ -4,6 +4,7 @@ import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellIte
 import type { WealthAction } from "./wealth-types";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
+import type { GrayAction } from "./grauzone";
 import type {
   AssetId,
   BuyerFocus,
@@ -367,9 +368,38 @@ export function parseAction(input: unknown): GameAction | null {
       return parseStake(a);
     case "consortium":
       return parseConsortium(a);
+    case "gray":
+      return parseGray(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
+    default:
+      return null;
+  }
+}
+
+const POLITICS = ["foerder", "auftrag", "bau", "kartell"] as const;
+const LAWYER_IDS = ["local", "network", "top"] as const;
+
+/** Grey-zone moves (see grauzone.ts). */
+function parseGray(a: Record<string, unknown>): GrayAction | null {
+  switch (a.move) {
+    case "accept":
+      if (a.size !== undefined && a.size !== "small" && a.size !== "large") return null;
+      return id(a.offerId) ? { type: "gray", move: "accept", offerId: a.offerId, ...(a.size !== undefined ? { size: a.size as "small" | "large" } : {}) } : null;
+    case "decline":
+      return id(a.offerId) ? { type: "gray", move: "decline", offerId: a.offerId } : null;
+    case "politics":
+      return oneOf(POLITICS, a.target) && id(a.ref) ? { type: "gray", move: "politics", target: a.target, ref: a.ref, legal: a.legal === true } : null;
+    case "offshore":
+    case "selfReport":
+      return { type: "gray", move: a.move };
+    case "dossier":
+      return id(a.targetId) ? { type: "gray", move: "dossier", targetId: a.targetId } : null;
+    case "lawyer":
+      return oneOf(LAWYER_IDS, a.lawyer) ? { type: "gray", move: "lawyer", lawyer: a.lawyer } : null;
+    case "compliance":
+      return typeof a.on === "boolean" ? { type: "gray", move: "compliance", on: a.on } : null;
     default:
       return null;
   }

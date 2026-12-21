@@ -30,6 +30,7 @@ import {
 } from "./mna-config";
 import { between, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, roundTo, times, type Ctx } from "./mna-core";
 import { INTERIM, KARTELL } from "./network-config";
+import { cleared } from "./grauzone";
 import { applyDelta, valuation } from "./sim";
 import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
 import { integrationBonus, integrationCapacity, platformPrep } from "./team";
@@ -384,7 +385,8 @@ export function platformMonth(ctx: Ctx, month: number, notes: string[], lines: M
     const s = state.startups.find((x) => x.id === a.platformId);
     const r = mnaRandom(state, `antitrust|${a.id}`);
     // An antitrust lawyer from the network prepared the filing: blocks become rare.
-    const block = (a.spec ?? []).includes("kartell") ? KARTELL.block : ANTITRUST_BLOCK;
+    // A bribed official waves it through (grauzone.ts); r() is drawn either way so the dice stay the same.
+    const block = cleared(state, a.id) ? -1 : (a.spec ?? []).includes("kartell") ? KARTELL.block : ANTITRUST_BLOCK;
     if (!s || s.status !== "active" || !s.platform || r() < block) {
       a.status = "blocked";
       const p = a.pending;

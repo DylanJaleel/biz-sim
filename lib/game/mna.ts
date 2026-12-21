@@ -76,6 +76,8 @@ export function planMandates(ctx: Ctx): void {
       .filter((x) => x.status !== "closed" && x.status !== "failed")
       .concat(m.mandates.filter((x) => x.status === "closed" || x.status === "failed").slice(-12));
   if (state.month < MANDATE_FROM_MONTH || state.reputation < MANDATE_REPUTATION) return;
+  // A ban after a grey-zone verdict: no client hires you (grauzone.ts).
+  if ((state.gray?.banUntil ?? 0) >= state.month) return;
   if (m.mandates.some((x) => x.status === "offered")) return;
   const r = mnaRandom(state, `mandate|${state.month}`);
   const warm = state.contacts.some((c) => c.id === "bank" && c.met && c.warmth >= 40);
