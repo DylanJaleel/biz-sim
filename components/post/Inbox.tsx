@@ -49,6 +49,7 @@ const KIND_LABEL: Record<Mail["kind"], string> = {
   shares: "Anteile",
   network: "Netzwerk",
   exit: "Verkauf",
+  gray: "Grauzone",
 };
 
 export function Inbox({
@@ -148,6 +149,11 @@ export function Inbox({
             })()}
           {mail.action === "favor" && mail.favorId && <FavorAnswer favor={network?.favors[mail.favorId]} revision={revision} />}
           {mail.action === "event" && mail.eventId && <EventAnswer event={network?.events[mail.eventId]} revision={revision} />}
+          {mail.kind === "gray" && (
+            <Link className="btn btn--primary" href="/akte">
+              Zur Akte
+            </Link>
+          )}
           {mail.consortiumId && (
             <Link className="btn btn--primary" href={`/konsortium/${mail.consortiumId}`}>
               Zum Konsortium

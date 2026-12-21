@@ -1135,6 +1135,52 @@ export const LESSONS: Lesson[] = [
     inGame:
       "Die Einladung kommt einen Monat vor der Hauptversammlung per Post. Abstimmen kannst du an der Börse bei der Beteiligung, ab 15 % auch einen Aufsichtsratssitz beantragen.",
   },
+  {
+    id: "korruption",
+    title: "Korruption: Bestechung und Bestechlichkeit",
+    summary:
+      "Wer als Gremiumsmitglied oder Angestellter Geld dafür nimmt, jemanden zu bevorzugen, macht sich strafbar (§ 299 StGB); bei Amtsträgern gelten §§ 331 ff. StGB, für beide Seiten. Neben Haft- oder Geldstrafe schöpft der Staat den Vorteil ab, und gegen die Firma kann eine Verbandsgeldbuße fallen (§ 30 OWiG).",
+    rule: "Strafbar ist schon das Versprechen. Aufgedeckt wird Korruption meist durch Hinweisgeber, Steuerprüfungen und Medien, oft Jahre später.",
+    example: "Ein Lieferant zahlt einem Beirat 80.000 € „Beraterhonorar“ für eine Zustimmung. Eine Mitarbeiterin meldet die Zahlung über das Hinweisgebersystem; Durchsuchung, Abschöpfung der 80.000 €, Geldstrafe, Abberufung.",
+    inGame:
+      "Angebote der Grauzone kommen per Post und stehen in der Akte. Wer annimmt, bekommt sofort Geld und hinterlässt eine Spur. Fliegt es auf: Bußgeld das Zwei- bis Fünffache, Ruf weg, Mandate weg, eine Sperre für Gremien.",
+  },
+  {
+    id: "insiderhandel",
+    title: "Insiderhandel",
+    summary:
+      "Wer mit Wissen, das der Markt noch nicht hat, Aktien kauft oder verkauft, handelt verboten (Art. 14 Marktmissbrauchsverordnung, MAR). Aufsichtsräte sind typische Insider: Sie kennen Übernahmen und Zahlen vor der Pflichtmitteilung (Ad-hoc).",
+    rule: "Die BaFin wertet jedes Geschäft aus. Große Käufe kurz vor einer Meldung fallen fast immer auf.",
+    example: "Ein Aufsichtsrat kauft drei Tage vor dem Übernahmeangebot für 400.000 € Aktien. Die Marktüberwachung meldet den Kauf, die Staatsanwaltschaft ermittelt; der Gewinn wird eingezogen, dazu Strafe.",
+    inGame: "Mit einem Aufsichtsratsmandat kommen Insider-Angebote. Ein großer Kauf bringt viermal so viel und fällt viel eher auf.",
+  },
+  {
+    id: "steuerhinterziehung",
+    title: "Steuerhinterziehung und Selbstanzeige",
+    summary:
+      "Erträge zu verschweigen ist Steuerhinterziehung (§ 370 AO). Briefkastenfirmen ohne Substanz helfen nicht: Banken melden Konten automatisch ins Wohnsitzland, und Datenlecks tauchen immer wieder auf. Wer sich selbst anzeigt, bevor die Ermittler da sind, bleibt straffrei (§ 371 AO), zahlt aber nach, mit Zinsen und ab 25.000 € einem Zuschlag (§ 398a AO).",
+    rule: "Je länger es läuft, desto größer die Summe und desto wahrscheinlicher die Entdeckung. Nach der Durchsuchung ist die Selbstanzeige gesperrt.",
+    example: "300.000 € Steuer verschwiegen. Selbstanzeige: Nachzahlung, 6 % Zinsen im Jahr, 10 % Zuschlag, keine Strafe. Entdeckt: Nachzahlung plus Strafe, oft mehr als das Doppelte.",
+    inGame: "In der Akte kannst du eine Offshore-Gesellschaft gründen. Sie spart jedes Jahr Steuern, die Spur wächst jedes Jahr. Die Selbstanzeige ist der Ausweg, solange kein Verfahren läuft.",
+  },
+  {
+    id: "bilanzdelikte",
+    title: "Bilanzkosmetik und Garantien",
+    summary:
+      "Wer Zahlen vor einem Verkauf schönt, haftet gleich doppelt: zivil aus den Garantien im Kaufvertrag (Rückzahlung und Schadenersatz) und strafrechtlich wegen Betrugs und unrichtiger Darstellung (§ 263 StGB, § 331 HGB). Käufer prüfen nach dem Closing gründlich, weil sie nur dann Ansprüche haben.",
+    rule: "Ein höherer Preis heute ist ein Kredit auf die Ehrlichkeit von morgen.",
+    example: "Ein Verkäufer zeigt 1,2 Mio. € EBITDA statt 1,0 Mio. € und erzielt 1,6 Mio. € mehr. Ein Jahr später findet der Käufer die Lücke: Rückzahlung, Schadenersatz, Strafanzeige.",
+    inGame: "Läuft ein Verkauf einer Firma, die dir mehrheitlich gehört, kann dein Finanzchef „freundlichere“ Zahlen anbieten. Der Käufer prüft danach drei Jahre lang.",
+  },
+  {
+    id: "compliance",
+    title: "Compliance und Kooperation",
+    summary:
+      "Eine Compliance-Abteilung sorgt dafür, dass Regeln in der Gruppe eingehalten werden: Richtlinien, Schulungen, ein Hinweisgebersystem (Pflicht ab 50 Mitarbeitenden), Prüfung von Zahlungen. Wer Aufsicht unterlässt, haftet selbst (§ 130 OWiG). Kommt es doch zu einem Verfahren, senken ein gutes System und Kooperation mit den Behörden die Geldbuße deutlich.",
+    rule: "Bußgelder bemessen sich am Vorteil: Er wird abgeschöpft, dazu kommt die Ahndung. Kooperation senkt den zweiten Teil.",
+    example: "Zwei Firmen, derselbe Verstoß: Die eine hat ein System und arbeitet mit, sie zahlt 2,5-mal den Vorteil. Die andere mauert, sie zahlt 4-mal.",
+    inGame: "In der Akte baust du eine Compliance-Abteilung auf. Sie kostet jeden Monat, fängt die Hälfte der Grauzonen-Angebote und jede Bilanzkosmetik ab und senkt in einem Verfahren Bußgeld und Sperre.",
+  },
 ];
 
 /** Order in which "Weiterbildung" unlocks cards. */
@@ -1258,6 +1304,11 @@ export const CURRICULUM = [
   "meldeschwellen",
   "pflichtangebot",
   "hauptversammlung",
+  "korruption",
+  "insiderhandel",
+  "steuerhinterziehung",
+  "bilanzdelikte",
+  "compliance",
 ];
 
 export function lessonOf(id: string): Lesson {

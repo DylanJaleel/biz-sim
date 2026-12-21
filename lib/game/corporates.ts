@@ -118,6 +118,7 @@ export function corporateFee(state: GameState, s: Startup): { mine: number; tota
 export function offerBlocker(state: GameState): string | null {
   const c = corporatesRead(state);
   if (c.offer) return "Eine Anfrage liegt schon vor.";
+  if ((state.gray?.banUntil ?? 0) >= state.month) return "Nach dem Verfahren fragt kein Konzern an, solange die Sperre läuft.";
   if (activeSeats(state).length >= CORP.maxSeats) return `Mehr als ${CORP.maxSeats} Aufsichtsratsmandate gleichzeitig nimmt niemand ernst. Gib erst eines ab.`;
   if (state.reputation < nextTier(state)) return `Der nächste Konzern fragt ab ${nextTier(state)} Ruf an.`;
   const record = state.ledRounds > 0 || state.startups.some((s) => s.stake > 50) || state.exits.some((e) => e.status === "accepted");
@@ -230,6 +231,17 @@ function endSeat(state: GameState, s: Startup, seat: CorporateSeat, reason: "res
   const i = state.startups.findIndex((x) => x.id === s.id);
   if (i >= 0) state.startups[i] = { ...s, status: "declined", corporateChair: false };
   state.items = state.items.map((x) => (x.startupId === s.id && x.status === "open" ? { ...x, status: "lapsed" } : x));
+}
+
+/** After a verdict with a ban: every seat ends at once; returns the names of the Konzerne. */
+export function dropSeats(state: GameState): string[] {
+  const names: string[] = [];
+  for (const seat of activeSeats(state)) {
+    const s = state.startups.find((x) => x.id === seat.id)!;
+    endSeat(state, s, seat, "resigned");
+    names.push(s.name);
+  }
+  return names;
 }
 
 /** Accept or decline the open offer. */

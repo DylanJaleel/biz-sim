@@ -419,7 +419,7 @@ export interface CalendarEntry {
   label: string;
 }
 
-export type MailKind = "deal" | "news" | "founder" | "system" | "round" | "shares" | "network" | "exit";
+export type MailKind = "deal" | "news" | "founder" | "system" | "round" | "shares" | "network" | "exit" | "gray";
 
 export interface Mail {
   id: string;
@@ -596,6 +596,8 @@ export interface IncomeLines {
   lifestyle?: number;
   /** Infrastruktur und Private Credit (privat): Ausschüttungen und Zinsen. */
   anlagen?: number;
+  /** Grauzone: Compliance-Abteilung, Offshore-Gesellschaft, Bußgelder und Anwälte (grauzone.ts). */
+  gray?: number;
 }
 
 export type ExitChoice = "accept" | "negotiate" | "reject";
@@ -1107,6 +1109,8 @@ export interface GameState {
   whatsNew?: WhatsNewState;
   /** Consortium buyouts (club deals) with banks and large funds (consortium.ts; missing in older games). */
   consortium?: import("./consortium").ClubState;
+  /** The grey zone: offers, traces, cases, bans, compliance (grauzone.ts; missing in older games and for players who never touched it). */
+  gray?: import("./grauzone").GrayState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1200,7 +1204,8 @@ export type ActionKind =
   | "dynasty"
   | "lifestyle"
   | "stake"
-  | "consortium";
+  | "consortium"
+  | "gray";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1300,7 +1305,8 @@ export type GameAction =
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
   | import("./stakes").StakeAction
-  | import("./consortium").ConsortiumAction;
+  | import("./consortium").ConsortiumAction
+  | import("./grauzone").GrayAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

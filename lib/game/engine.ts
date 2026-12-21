@@ -161,6 +161,7 @@ import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
+import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks } from "./onboarding";
 
@@ -381,7 +382,8 @@ export function netWorth(state: GameState): number {
     estateEquity(state) +
     altValue(state) +
     lifestyleValue(state) -
-    taxLiability(state)
+    taxLiability(state) -
+    grayDebt(state)
   );
 }
 
@@ -474,7 +476,13 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
   const state = clone(current);
   const heirMove = heirBlocks(state, action);
   if (heirMove) throw new GameRuleError(heirMove);
+  const grayMove = grayBlocks(state, action);
+  if (grayMove) throw new GameRuleError(grayMove);
   switch (action.type) {
+    case "gray": {
+      playGray(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
     case "estate":
     case "alt":
     case "foundation":
@@ -1974,6 +1982,8 @@ export function closeMonth(state: GameState): MonthReport {
   planRivalHouses(mna);
   leagueMonth(mna);
   planAgenda(state);
+  // The grey zone last: verdicts, traces, detection and new offers on this month's agenda and sales.
+  grayMonth(mna, month, income, notes);
 
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();

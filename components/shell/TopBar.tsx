@@ -16,6 +16,7 @@ import { pendingUnlocks, shouldAutoStartTour } from "@/lib/game/onboarding";
 import { pendingRelease, releaseViews } from "@/lib/changelog";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { taxTasks } from "@/lib/game/tax";
+import { grayTasks } from "@/lib/game/grauzone";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -36,6 +37,7 @@ export async function TopBar() {
     funds: (state.fund ? 1 : 0) + (state.funds?.later.length ?? 0),
     exits: state.exits.filter((e) => e.status === "accepted").length,
     taxTasks: taxTasks(state),
+    grayTasks: grayTasks(state),
   };
   const pendingNews = pendingRelease(state);
   const news = pendingNews ? { latest: pendingNews.latest, releases: releaseViews(pendingNews.releases, state) } : null;
