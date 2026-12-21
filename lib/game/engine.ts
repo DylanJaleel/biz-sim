@@ -106,7 +106,8 @@ import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playF
 import { boardFee, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
 import { cityOf, ensureGigLog, garageUpkeep, garageValue, RESALE, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
-import { assetOf, holdingsValue, initialMarket, sentimentOf, stepMarket } from "./market";
+import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
+import { playStake, stakePush, stakesMonth } from "./stakes";
 import { templateOf, TEMPLATES } from "./content";
 import { judge, bestOf, bestVote, isClose, judgmentWeight, outlook, resolveVote, VOTES } from "./judge";
 import { COVENANTS, covenantOutlook, covenantSetup, optionValues, RISK_QUESTION, type CovenantOutlook } from "./covenants";
@@ -365,7 +366,19 @@ export function netWorth(state: GameState): number {
   const debt = state.loans.reduce((sum, l) => sum + l.balance, 0);
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
   const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
-  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) + lifestyleValue(state) - taxLiability(state);
+  return (
+    state.cash +
+    held +
+    holdingsValue(state.market) +
+    stakesValue(state.market, "p") +
+    portfolioValue(state) +
+    garageValue(state) +
+    locked -
+    debt +
+    estateEquity(state) +
+    lifestyleValue(state) -
+    taxLiability(state)
+  );
 }
 
 export function portfolioValue(state: GameState): number {
@@ -462,6 +475,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "foundation":
     case "dynasty": {
       playWealth(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "stake": {
+      playStake(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "lifestyle": {
@@ -1864,7 +1881,9 @@ export function closeMonth(state: GameState): MonthReport {
   lifestyleMonth(mna, month, income, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
-  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`));
+  // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.
+  stakesMonth(mna, month, income, notes);
+  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), stakePush(state));
   state.market = market.market;
   // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.
   const payoutTax = withhold(state, "yield", market.payout);

@@ -2,6 +2,8 @@ import type { AssetId, MarketState, Regime } from "./types";
 
 // Eine kleine, ausgedachte Börse: vier Anlagen mit unterschiedlichem Risiko.
 // Alle hängen am selben Marktklima, das auch Startup-Runden beeinflusst.
+// Dazu sechs ausgedachte börsennotierte Firmen, an denen du größere Pakete
+// aufbauen kannst (strategische Beteiligungen, siehe stakes.ts).
 
 export interface AssetDef {
   id: AssetId;
@@ -23,6 +25,65 @@ export const ASSETS: AssetDef[] = [
   { id: "dividenden", name: "Dividenden-Aktien", kind: "Aktienfonds", yield: 0.032, payEvery: 3, beta: 0.85, drift: 0.001, vol: 0.015, note: "Etablierte Firmen, die Gewinne ausschütten. Dividende jedes Quartal." },
   { id: "tech", name: "Tech-Index", kind: "Aktienfonds", yield: 0, payEvery: 0, beta: 1.5, drift: 0.001, vol: 0.03, note: "Hohe Chancen, starke Ausschläge, keine Ausschüttung." },
 ];
+
+/** A listed company: prices move with the market climate plus their own noise. */
+export interface ListedDef {
+  id: string;
+  name: string;
+  sector: string;
+  /** Number of shares outstanding. */
+  shares: number;
+  /** Share price at the start of a game. */
+  price0: number;
+  /** Dividend yield per year, paid once after the annual general meeting. */
+  yield: number;
+  beta: number;
+  drift: number;
+  vol: number;
+  /** Calendar month (0 = January) of the annual general meeting. */
+  hvMonth: number;
+  ceo: string;
+  note: string;
+}
+
+export const LISTED: ListedDef[] = [
+  { id: "alpenblick", name: "Alpenblick Hotels AG", sector: "Hotels & Freizeit", shares: 6_000_000, price0: 30, yield: 0.025, beta: 1.1, drift: 0, vol: 0.035, hvMonth: 5, ceo: "Veronika Haller", note: "Zwölf Berghotels, Familie als Ankeraktionär mit 20 %. Klein und eng gehandelt." },
+  { id: "weserstahl", name: "Weserstahl AG", sector: "Stahl & Werkstoffe", shares: 14_000_000, price0: 30, yield: 0.035, beta: 1.3, drift: -0.0005, vol: 0.045, hvMonth: 4, ceo: "Dr. Holger Brandt", note: "Zyklisch, hohe Dividende in guten Jahren. Der Umbau zu grünem Stahl kostet viel Geld." },
+  { id: "brenner", name: "Brenner Maschinenbau AG", sector: "Maschinenbau", shares: 10_000_000, price0: 65, yield: 0.028, beta: 1.1, drift: 0.0005, vol: 0.03, hvMonth: 5, ceo: "Sabine Krüger", note: "Weltmarktführer für Verpackungsmaschinen, Streubesitz fast 90 %. Ein klassisches Ziel für aktive Investoren." },
+  { id: "datavia", name: "Datavia Software SE", sector: "Software", shares: 12_000_000, price0: 75, yield: 0.008, beta: 1.5, drift: 0.001, vol: 0.045, hvMonth: 6, ceo: "Tobias Wendt", note: "Software für Mittelständler, wächst zweistellig. Der Gründer hält noch 12 %." },
+  { id: "nordlicht", name: "Nordlicht Energie SE", sector: "Energie", shares: 40_000_000, price0: 30, yield: 0.045, beta: 0.5, drift: 0, vol: 0.018, hvMonth: 4, ceo: "Jens Petersen", note: "Netze und Windparks, verlässliche Dividende. Große Pakete bewegen den Kurs kaum." },
+  { id: "kessler", name: "Kessler Pharma AG", sector: "Pharma", shares: 30_000_000, price0: 80, yield: 0.02, beta: 0.7, drift: 0.0005, vol: 0.028, hvMonth: 3, ceo: "Prof. Anna Kessler", note: "Generika und zwei neue Wirkstoffe in der Prüfung. Die Gründerfamilie hält 35 %." },
+];
+
+export function listedOf(id: string): ListedDef | undefined {
+  return LISTED.find((l) => l.id === id);
+}
+
+/** Current share price of a listed company (older games start at the issue price). */
+export function listedPrice(market: MarketState, id: string): number {
+  return market.listed?.[id] ?? listedOf(id)?.price0 ?? 0;
+}
+
+/** Market value of all shares (market capitalisation). */
+export function marketCap(market: MarketState, id: string): number {
+  return (listedOf(id)?.shares ?? 0) * listedPrice(market, id);
+}
+
+/** Price history of a listed company from the market history; older months without a price use the issue price. */
+export function listedHistory(market: MarketState, id: string): number[] {
+  const p0 = listedOf(id)?.price0 ?? 0;
+  return market.history.map((h) => h.listed?.[id] ?? p0);
+}
+
+/** Value of the listed shares an owner ("p" or a holding id) holds, minus the bank loans on them. */
+export function stakesValue(market: MarketState, owner: string): number {
+  let sum = 0;
+  for (const [id, st] of Object.entries(market.stakes ?? {})) {
+    if (st.owner !== owner) continue;
+    sum += st.shares * listedPrice(market, id) - (st.loan?.balance ?? 0);
+  }
+  return sum;
+}
 
 export function assetOf(id: AssetId): AssetDef {
   return ASSETS.find((a) => a.id === id)!;
@@ -62,8 +123,19 @@ function gauss(random: () => number): number {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-/** One month of market: new regime, new prices, payouts in euros. */
-export function stepMarket(market: MarketState, month: number, random: () => number): { market: MarketState; payout: number; lines: string[] } {
+/**
+ * One month of market: new regime, new prices, payouts in euros. The listed
+ * companies draw their own noise from `listedRandom`, so the funds and the
+ * climate stay the same as without them.
+ */
+export function stepMarket(
+  market: MarketState,
+  month: number,
+  random: () => number,
+  listedRandom?: () => number,
+  /** Extra monthly drift per listed company (e.g. after a strategy the board took on). */
+  push: Record<string, number> = {},
+): { market: MarketState; payout: number; lines: string[] } {
   const roll = random();
   let acc = 0;
   let regime: Regime = market.regime;
@@ -92,8 +164,19 @@ export function stepMarket(market: MarketState, month: number, random: () => num
   }
   const options = HEADLINES[regime];
   const headline = options[Math.floor(random() * options.length) % options.length]!;
-  const history = [...market.history, { month: month + 1, prices: { ...prices }, regime }].slice(-36);
-  return { market: { ...market, regime, headline, prices, history }, payout, lines };
+  let listed = market.listed;
+  if (listedRandom) {
+    listed = {};
+    for (const l of LISTED) {
+      const change = l.drift + (push[l.id] ?? 0) + l.beta * marketReturn + gauss(listedRandom) * l.vol;
+      listed[l.id] = Math.max(1, Math.round(listedPrice(market, l.id) * (1 + change) * 100) / 100);
+    }
+  }
+  const next: MarketState = { ...market, regime, headline, prices, ...(listed ? { listed } : {}) };
+  const depot = holdingsValue(next) + stakesValue(next, "p");
+  const point = { month: month + 1, prices: { ...prices }, regime, ...(listed ? { listed: { ...listed } } : {}), ...(depot > 0 || market.history.some((h) => h.depot) ? { depot: Math.round(depot) } : {}) };
+  const history = [...market.history, point].slice(-36);
+  return { market: { ...next, history }, payout, lines };
 }
 
 export function holdingsValue(market: MarketState): number {

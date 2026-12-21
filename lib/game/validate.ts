@@ -2,6 +2,7 @@ import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import type { WealthAction } from "./wealth-types";
+import type { StakeAction } from "./stakes";
 import type {
   AssetId,
   BuyerFocus,
@@ -358,9 +359,42 @@ export function parseAction(input: unknown): GameAction | null {
       return parseWealth(a);
     case "lifestyle":
       return parseLifestyle(a);
+    case "stake":
+      return parseStake(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
+    default:
+      return null;
+  }
+}
+
+const TALK_TOPICS = ["dividende", "strategie", "kosten"] as const;
+
+/** Strategic stakes in listed companies (see stakes.ts). */
+function parseStake(a: Record<string, unknown>): StakeAction | null {
+  if (!id(a.listedId)) return null;
+  const listedId = a.listedId;
+  const amount = Number(a.amount);
+  const money = Number.isFinite(amount) && amount > 0 && amount <= 2_000_000_000;
+  switch (a.move) {
+    case "buy":
+      if (!money) return null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return { type: "stake", move: "buy", listedId, amount: Math.round(amount), ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
+    case "sell":
+      return money ? { type: "stake", move: "sell", listedId, amount: Math.round(amount) } : null;
+    case "watch":
+    case "seat":
+      return { type: "stake", move: a.move, listedId };
+    case "talk":
+      return oneOf(TALK_TOPICS, a.topic) ? { type: "stake", move: "talk", listedId, topic: a.topic } : null;
+    case "vote":
+      return id(a.itemId) && (a.vote === "yes" || a.vote === "no") ? { type: "stake", move: "vote", listedId, itemId: a.itemId, vote: a.vote } : null;
+    case "tender": {
+      const premium = share(a.premium, 0.4);
+      return premium === null ? null : { type: "stake", move: "tender", listedId, premium };
+    }
     default:
       return null;
   }
