@@ -57,7 +57,7 @@ export const RELEASES: Release[] = [
     items: [
       {
         title: "Große Objekte mit Ankermieter",
-        text: "Bürotürme, Logistikparks, Hotels, Shoppingcenter und Stadtquartiere für 20 bis 300 Mio. €. Der Ankermieter hat eine Restlaufzeit; läuft sie aus, verlängert er oder geht, und du beauftragst einen Makler oder baust um. Große Kredite haben eine Mindest-Zinsdeckung.",
+        text: "Bürotürme, Logistikparks, Hotels, Shoppingcenter und Stadtquartiere für 20 bis 300 Mio. €. Läuft der Vertrag des Ankermieters aus, verlängert er oder geht; dann helfen Makler oder Umbau. Große Kredite haben eine Mindest-Zinsdeckung.",
         href: "/immobilien",
         where: "Menü › Besitz & Leben › Immobilien › Marktplatz",
         unlock: anlagenLock,
