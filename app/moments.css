@@ -1,0 +1,530 @@
+/* ---------------------------------------------------------------------------
+   Momente im Monat: „Heute“-Leiste im Büro, Anruf mit Countdown, Krise,
+   Pitch Day, Gespräch, Signal im Bietgefecht. Nur Tokens aus globals.css.
+   --------------------------------------------------------------------------- */
+
+/* ---------- Heute-Leiste ---------- */
+
+.today__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.today__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.today.is-hot {
+  box-shadow:
+    inset 4px 0 0 var(--accent),
+    var(--shadow);
+}
+
+.today__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.today__item:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.today__item:focus-visible,
+.mo-option:focus-visible,
+.mo-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.today__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.today__item.is-crisis .today__icon {
+  background: var(--disagree);
+}
+
+.today__item.is-duel .today__icon,
+.today__item.is-market .today__icon {
+  background: var(--maybe);
+}
+
+.today__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.today__text small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.today__text b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.today__go {
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.today__done {
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+
+.today__done summary {
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.today__done ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .today__item.is-call .today__icon,
+  .mo-call.is-ringing .mo-avatar {
+    animation: mo-ring 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes mo-ring {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-10deg);
+  }
+  20%,
+  40% {
+    transform: rotate(10deg);
+  }
+}
+
+/* ---------- Momentseite ---------- */
+
+.moment > .card + .card,
+.moment .mo-pitches + .card {
+  margin-top: 16px;
+}
+
+.moment h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.mo-call__head,
+.mo-pitch header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mo-call__head > div,
+.mo-pitch header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mo-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--feat);
+  color: var(--feat-ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.mo-pitch .mo-avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+
+.mo-bubble {
+  position: relative;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.mo-bubble--alarm {
+  background: var(--disagree-soft);
+}
+
+.mo-clock {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+}
+
+.mo-clock svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.mo-clock__track,
+.mo-clock__bar {
+  fill: none;
+  stroke-width: 6;
+}
+
+.mo-clock__track {
+  stroke: var(--surface-3);
+}
+
+.mo-clock__bar {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear;
+}
+
+.mo-clock span {
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.mo-clock.is-low .mo-clock__bar {
+  stroke: var(--disagree);
+}
+
+.mo-clock.is-low span {
+  color: var(--disagree);
+}
+
+.mo-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mo-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.mo-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mo-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.mo-option.is-default {
+  border-style: dashed;
+}
+
+.mo-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mo-option__text b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mo-option__text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mo-option__text em {
+  color: var(--ink-2);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.mo-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mo-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.mo-foot p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.mo-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mo-result p {
+  margin: 0;
+}
+
+.mo-question {
+  margin: 18px 0 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.mo-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mo-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.mo-history small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.mo-history span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* ---------- Pitch Day ---------- */
+
+.mo-pitches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.mo-pitch h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.mo-answers {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+
+.mo-answers dt {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mo-answers dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mo-signal {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mo-signal.is-plus {
+  background: var(--agree-soft);
+  color: var(--agree);
+}
+
+.mo-signal.is-flag {
+  background: var(--disagree-soft);
+  color: var(--disagree);
+}
+
+.mo-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.mo-questions p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.mo-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mo-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mo-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.mo-quality.is-stark {
+  --k: var(--pos);
+}
+
+.mo-quality.is-gemischt {
+  --k: var(--warn);
+}
+
+.mo-quality.is-schwach {
+  --k: var(--neg);
+}
+
+/* ---------- Bietgefecht: Signal des Rivalen ---------- */
+
+.duel__signal {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.duel__signal-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.duel__signal meter {
+  width: 100%;
+  height: 10px;
+}
+
+.duel__signal p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+}

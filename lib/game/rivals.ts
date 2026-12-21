@@ -165,7 +165,7 @@ export const RIVAL_COUNT = 3;
 export const DUEL_CHANCE = 0.35;
 /** Your moves before the owner decides. */
 export const DUEL_ROUNDS = 3;
-export const DUEL_DAYS = { raise: 1, concept: 2, leave: 0 } as const;
+export const DUEL_DAYS = { raise: 1, concept: 2, hold: 0, leave: 0 } as const;
 /** A raise adds this share of the asked price. */
 export const DUEL_RAISE = { small: 0.04, big: 0.08 } as const;
 /** The rival beats your rating by this much when he counters. */
@@ -263,7 +263,31 @@ export function planRivalHouses(ctx: Ctx): void {
   }
 }
 
-export type DuelMove = "raise" | "concept" | "leave";
+export type DuelMove = "raise" | "concept" | "hold" | "leave";
+
+/** What the rival lets show: calm with room to spare, tense near his limit. Derived from his hidden limit, so it is a real hint. */
+export function rivalSignal(d: Duel): { mood: number; text: string } {
+  const def = rivalDef(d.rivalId);
+  const room = Math.max(0, d.max - d.rival) / Math.max(1, d.you);
+  const mood = Math.max(5, Math.min(95, Math.round(30 + room * 500)));
+  const head = def?.head ?? "Der Rivale";
+  const kind = def?.kind ?? "boutique";
+  if (room <= 0.001) return { mood, text: `${head} ist am Limit: Die Antworten kommen knapp, die Bank sitzt mit am Tisch.` };
+  if (room < 0.03) return { mood, text: kind === "pe" ? `${head} rechnet nach. Das Lächeln ist weg.` : `${head} bittet um Bedenkzeit und klingt angespannt.` };
+  if (room < 0.08)
+    return { mood, text: kind === "konzern" ? `${head} lässt ausrichten, der Vorstand müsse noch einmal beraten.` : `${head} telefoniert auffällig oft mit der Bank.` };
+  return {
+    mood,
+    text:
+      kind === "pe"
+        ? `${head} lehnt sich zurück: Geld ist genug da.`
+        : kind === "family"
+          ? `${head} spricht vom langen Atem der Familie.`
+          : kind === "konzern"
+            ? `${head} wirkt gelassen, der Konzern hat Zeit.`
+            : `${head} schreibt freundlich und ohne Eile.`,
+  };
+}
 
 /** One round of the bidding war: your move, then the rival answers. */
 export function playDuel(ctx: Ctx, targetId: string, move: DuelMove, size: "small" | "big" = "small"): void {
@@ -281,7 +305,10 @@ export function playDuel(ctx: Ctx, targetId: string, move: DuelMove, size: "smal
     return;
   }
   if (duel.round >= duelRounds(duel, ask)) ctx.fail("Alle Runden sind gespielt. Der Inhaber entscheidet.");
-  if (move === "concept") {
+  if (move === "hold") {
+    ctx.spend("acquire", `Bietgefecht ${s!.name}: Gebot halten`, DUEL_DAYS.hold);
+    duel.log.push(`Du hältst dein Gebot von ${mio(duel.you)}.`);
+  } else if (move === "concept") {
     if (duel.concept) ctx.fail("Dein Nachfolge-Konzept liegt schon vor.");
     ctx.spend("acquire", `Bietgefecht ${s!.name}: Nachfolge-Konzept`, DUEL_DAYS.concept);
     duel.concept = true;

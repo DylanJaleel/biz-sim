@@ -42,6 +42,7 @@ import {
   WARMTH_DECAY_RING,
 } from "./network-config";
 import { eventCost, eventDef, eventIn, type EventDef } from "./network-events";
+import { eventTalk } from "./moments";
 import { eventWarmthBonus } from "./lifestyle";
 import { netRandom } from "./network";
 import type { ContactState, Favor, FavorKind, GameState, NetEvent, Startup } from "./types";
@@ -904,5 +905,7 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
     texts.push("Am Rand fragt dich jemand, ob du einen Firmenverkauf begleiten würdest. Die Anfrage liegt bei deinen Aufträgen.");
   }
   defuseRivals(ctx);
+  // One more conversation to choose on the evening (see moments.ts), if the month has room.
+  eventTalk(ctx, def.id);
   ctx.mail({ kind: "network", from: def.name, subject: `Zurück vom ${def.name}`, body: texts.join(" ") });
 }

@@ -406,6 +406,15 @@ export function MonthOverview({ report, outlook, animate, onClose }: { report: M
                 </ul>
               </Card>
             )}
+            {report.moments && report.moments.length > 0 && (
+              <Card title="Momente des Monats" hint={`${report.moments.length}`}>
+                <ul className="report__notes">
+                  {report.moments.map((n, i) => (
+                    <li key={i}>{n}</li>
+                  ))}
+                </ul>
+              </Card>
+            )}
             {report.notes.length > 0 && (
               <Card title="Hinweise">
                 <ul className="report__notes">

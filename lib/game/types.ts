@@ -1023,6 +1023,8 @@ export interface MonthReport {
   worthBefore?: number;
   notes: string[];
   income?: IncomeLines;
+  /** What came of the month's moments: calls, crisis, pitch day, talks, market (moments.ts). */
+  moments?: string[];
 }
 
 export interface GameState {
@@ -1111,6 +1113,8 @@ export interface GameState {
   consortium?: import("./consortium").ClubState;
   /** The grey zone: offers, traces, cases, bans, compliance (grauzone.ts; missing in older games and for players who never touched it). */
   gray?: import("./grauzone").GrayState;
+  /** Calls, crises, pitch days, talks and market moments within the month (moments.ts; missing in older games). */
+  moments?: import("./moments").MomentState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1205,7 +1209,8 @@ export type ActionKind =
   | "lifestyle"
   | "stake"
   | "consortium"
-  | "gray";
+  | "gray"
+  | "moment";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1285,7 +1290,7 @@ export type GameAction =
       bidder?: string;
       lever?: MandateLever;
     }
-  | { type: "duel"; targetId: string; move: "raise" | "concept" | "leave"; size?: "small" | "big" }
+  | { type: "duel"; targetId: string; move: "raise" | "concept" | "hold" | "leave"; size?: "small" | "big" }
   | { type: "search"; move: "start" | "stop"; candidate?: number }
   | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[] }
   | {
@@ -1306,7 +1311,8 @@ export type GameAction =
   | import("./lifestyle").LifestyleAction
   | import("./stakes").StakeAction
   | import("./consortium").ConsortiumAction
-  | import("./grauzone").GrayAction;
+  | import("./grauzone").GrayAction
+  | import("./moments").MomentAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

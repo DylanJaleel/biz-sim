@@ -4,7 +4,8 @@ import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import type { DuelView } from "@/lib/game/rivals-views";
 
 // Das Bietgefecht um einen Familienbetrieb: du gegen einen Rivalen, höchstens
-// drei Runden. Der Inhaber wertet Preis und Bedingungen.
+// drei Runden. Der Inhaber wertet Preis und Bedingungen. Das Signal zeigt,
+// wie viel Luft der Rivale noch hat.
 
 export function DuelPanel({ id, duel, revision, owner }: { id: string; duel: DuelView; revision: number; owner?: string }) {
   const open = duel.status === "open";
@@ -64,6 +65,13 @@ export function DuelPanel({ id, duel, revision, owner }: { id: string; duel: Due
           <i style={{ width: `${(duel.scoreRival / max) * 100}%` }} aria-hidden="true" />
         </div>
       </div>
+      {open && duel.rivalSignal && (
+        <div className="duel__signal" role="status">
+          <span className="duel__signal-label">Signal von {duel.rival.name}</span>
+          <meter min={0} max={100} low={35} high={65} optimum={0} value={duel.rivalMood ?? 50} aria-label={`Gelassenheit von ${duel.rival.head}: ${duel.rivalMood ?? 50} von 100`} />
+          <p>{duel.rivalSignal}</p>
+        </div>
+      )}
       <p className={`notice ${duel.status === "won" ? "notice--good" : duel.status === "open" ? (duel.ahead ? "notice--good" : "notice--warn") : "notice--bad"}`}>
         {duel.status === "won"
           ? `Zuschlag für dich bei ${eur(duel.you)}. Jetzt prüfen und finanzieren.`
@@ -94,6 +102,9 @@ export function DuelPanel({ id, duel, revision, owner }: { id: string; duel: Due
               Nachfolge-Konzept vorlegen
             </ActionButton>
           )}
+          <ActionButton action={{ type: "duel", targetId: id, move: "hold" }} revision={revision} days={duel.days.hold}>
+            Gebot halten
+          </ActionButton>
           <ActionButton action={{ type: "duel", targetId: id, move: "leave" }} revision={revision} variant="ghost">
             Aussteigen
           </ActionButton>
@@ -105,7 +116,11 @@ export function DuelPanel({ id, duel, revision, owner }: { id: string; duel: Due
           {eur(duel.conceptRange[1])} wert. Dich kostet es beim Kauf etwa {eur(duel.conceptCost)}, dafür vertraut dir die Belegschaft.
         </p>
       )}
-      {open && <p className="muted small">Gewinnerfluch: Wer im Bietgefecht gewinnt, hat oft zu viel bezahlt. Jede Erhöhung kostet Rendite. Aussteigen ist kein Fehler.</p>}
+      {open && (
+        <p className="muted small">
+          Gewinnerfluch: Wer im Bietgefecht gewinnt, hat oft zu viel bezahlt. Jede Erhöhung kostet Rendite. Halten zwingt den Rivalen, Farbe zu bekennen; Aussteigen ist kein Fehler.
+        </p>
+      )}
       <ol className="duel__log" aria-label="Verlauf">
         {duel.log.map((l, i) => (
           <li key={i}>{l}</li>

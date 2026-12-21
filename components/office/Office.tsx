@@ -11,6 +11,8 @@ import { eur } from "@/components/game/format";
 import { GigList } from "@/components/game/GigList";
 import { mandateLines } from "@/lib/game/mna-views";
 import { REGIME_LABEL } from "@/lib/game/market";
+import { todayView } from "@/lib/game/moments-views";
+import { TodayBar } from "@/components/moments/TodayBar";
 
 // Dein Schreibtisch von oben. Alles, was zu tun ist, liegt als Gegenstand darauf.
 
@@ -30,6 +32,7 @@ export async function Office() {
 
   return (
     <div className="office">
+      <TodayBar today={todayView(state)} revision={revision} />
       <section className="desk" aria-label="Schreibtisch">
         <div className={`desk__surface desk__surface--l${office.level}`}>
           <Link href="/portfolio" className="desk__item laptop" aria-label={`Laptop: ${desk.mandates.length} Mandate`}>

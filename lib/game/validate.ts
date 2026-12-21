@@ -5,6 +5,7 @@ import type { WealthAction } from "./wealth-types";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
 import type { GrayAction } from "./grauzone";
+import type { MomentAction } from "./moments";
 import type {
   AssetId,
   BuyerFocus,
@@ -274,9 +275,9 @@ export function parseAction(input: unknown): GameAction | null {
       return id(a.targetId) && dd && dd.length > 0 ? { type: "examine", targetId: a.targetId, modules: dd } : null;
     }
     case "duel": {
-      if (!id(a.targetId) || !["raise", "concept", "leave"].includes(a.move as string)) return null;
+      if (!id(a.targetId) || !["raise", "concept", "hold", "leave"].includes(a.move as string)) return null;
       if (a.size !== undefined && a.size !== "small" && a.size !== "big") return null;
-      return { type: "duel", targetId: a.targetId, move: a.move as "raise" | "concept" | "leave", ...(a.size !== undefined ? { size: a.size as "small" | "big" } : {}) };
+      return { type: "duel", targetId: a.targetId, move: a.move as "raise" | "concept" | "hold" | "leave", ...(a.size !== undefined ? { size: a.size as "small" | "big" } : {}) };
     }
     case "acquire": {
       const bank = share(a.bank, 0.6);
@@ -370,6 +371,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseConsortium(a);
     case "gray":
       return parseGray(a);
+    case "moment":
+      return parseMoment(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
@@ -438,6 +441,19 @@ function parseStake(a: Record<string, unknown>): StakeAction | null {
 
 const CLUB_SIMPLE = ["accept", "leave", "decline", "sign", "sell"] as const;
 const CLUB_CHOICES = ["pay", "skip", "block", "yes", "no", "extern", "intern"] as const;
+
+/** Calls, crises, pitch days, talks and market moments (see moments.ts). The server sets the time, never the browser. */
+function parseMoment(a: Record<string, unknown>): MomentAction | null {
+  if (a.move === "relax") return typeof a.on === "boolean" ? { type: "moment", move: "relax", on: a.on } : null;
+  if (!id(a.momentId)) return null;
+  if (a.move === "open" || a.move === "delegate") return { type: "moment", move: a.move, momentId: a.momentId };
+  if (a.move === "ask") {
+    const pitch = Number(a.pitch);
+    return Number.isInteger(pitch) && pitch >= 0 && pitch <= 2 && id(a.choice) ? { type: "moment", move: "ask", momentId: a.momentId, pitch, choice: a.choice } : null;
+  }
+  if (a.move === "answer") return id(a.choice) ? { type: "moment", move: "answer", momentId: a.momentId, choice: a.choice } : null;
+  return null;
+}
 
 /** Consortium buyouts (see consortium.ts). */
 function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {

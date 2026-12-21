@@ -3,7 +3,7 @@ import { leagueRank, leagueTable, LEAGUE_TOP, monthsPlayed, yearOf, type LeagueR
 import { BIG_DAYS, BIG_ROUNDS, bidValue, bigFee, bigPower, bigRoundsFor, bigTableMood, LEVER_TEXT } from "./mandate-big";
 import { mnaRead } from "./mna-core";
 import { duelOwnerMood } from "./negotiation";
-import { CONCEPT_COST, CONCEPT_VALUE, DUEL_DAYS, DUEL_RAISE, duelRounds, duelRecord, duelScores, RIVAL_KIND_LABEL, RIVAL_REPUTATION, rivalDef, rivalsIn, rivalsOf } from "./rivals";
+import { CONCEPT_COST, CONCEPT_VALUE, DUEL_DAYS, DUEL_RAISE, duelRounds, duelRecord, duelScores, RIVAL_KIND_LABEL, RIVAL_REPUTATION, rivalDef, rivalSignal, rivalsIn, rivalsOf } from "./rivals";
 import type { GameState, MandateLever, TeaserFact } from "./types";
 
 // Was die Seiten von Rangliste, Rivalen, Bietgefecht und großen Mandaten
@@ -107,6 +107,9 @@ export interface DuelView {
   log: string[];
   days: typeof DUEL_DAYS;
   daysLeft: number;
+  /** The rival's mood (0 to 100) and what he lets show, while the war is open. */
+  rivalMood: number | null;
+  rivalSignal: string | null;
 }
 
 export function duelView(state: GameState, targetId: string): DuelView | null {
@@ -135,6 +138,8 @@ export function duelView(state: GameState, targetId: string): DuelView | null {
     log: d.log,
     days: DUEL_DAYS,
     daysLeft: daysLeft(state),
+    rivalMood: d.status === "open" ? rivalSignal(d).mood : null,
+    rivalSignal: d.status === "open" ? rivalSignal(d).text : null,
   };
 }
 

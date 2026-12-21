@@ -53,6 +53,35 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27-momente",
+    date: "2026-12-27",
+    title: "Mehr Aktion im Monat",
+    items: [
+      {
+        title: "Das Telefon klingelt",
+        text: "Ein- bis zweimal im Monat rufen Inhaber, Gründerinnen, Banker, Journalisten oder ein Rivale an, öfter mit mehr Ruf und Vermögen. Du hast 60 Sekunden, danach gilt die vorsichtige Antwort. Mit „Zeitdruck aus“ läuft keine Uhr.",
+        href: "/",
+        where: "Büro › Heute",
+        isNew: true,
+      },
+      {
+        title: "Krisen, Pitch Day und Gespräche am Abend",
+        text: "Hackerangriff, Rückruf oder Shitstorm: zwei Entscheidungen oder an den Operating Partner abgeben. Einmal im Quartal pitchen drei Gründer, du stellst je drei Fragen. Nach Gala, Golf oder Davos wählst du noch ein Gespräch.",
+        href: "/",
+        where: "Büro › Heute",
+        isNew: true,
+      },
+      {
+        title: "Börsen-Momente und Bietgefecht live",
+        text: "Heiße IPO-Zuteilungen über deine Kontakte und Kurssprünge am Tag der Quartalszahlen. Im Bietgefecht siehst du jetzt, wie nervös der Rivale ist, und kannst dein Gebot halten. Die Ergebnisse stehen im Monatsüberblick.",
+        href: "/rangliste",
+        where: "Büro › Heute, Übernahme › Bietgefecht",
+        unlock: reputationLock(RIVAL_REPUTATION),
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-26-grauzone",
     date: "2026-12-26",
     title: "Grauzone: schneller Vorteil, lange Spur",

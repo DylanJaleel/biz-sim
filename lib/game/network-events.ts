@@ -44,6 +44,21 @@ export const EVENTS: EventDef[] = [
     deal: { chance: 0.05, kind: "early" },
   },
   {
+    id: "davos",
+    name: "Wirtschaftsforum in Davos",
+    month: 1,
+    city: "davos",
+    days: 2,
+    ticket: 12_000,
+    minReputation: 70,
+    text: "Schnee, Sicherheitsschleusen und mehr Vorstände pro Quadratmeter als irgendwo sonst. Die Panels sind öffentlich, die Abendempfänge nicht.",
+    guests: ["vcpartner", "levfin", "boutique", "kartell", "dealflow", "bank"],
+    traits: ["kultur", "zahlen"],
+    deal: { chance: 0.35, kind: "buyout" },
+    mandate: 0.3,
+    talk: { from: 85, reputation: 2, title: "Podium über Familienunternehmen" },
+  },
+  {
     id: "ma_konferenz",
     name: "M&A-Konferenz",
     month: 2,
@@ -166,6 +181,11 @@ export function eventIn(month: number): EventDef | undefined {
   return EVENTS.find((e) => e.month === calendarMonth(month));
 }
 
+/** Places only events go to (not in the job cities, which count for a tombstone). */
+const EVENT_CITIES: Record<string, City> = {
+  davos: { id: "davos", name: "Davos", distance: "international", km: 640 },
+};
+
 export interface EventTravel {
   city: City;
   days: number;
@@ -178,7 +198,7 @@ export interface EventTravel {
  * one's own saves the day. Two-day events include the night there.
  */
 export function eventTravel(state: GameState, def: EventDef): EventTravel {
-  const city = CITIES[def.city] ?? CITIES.koeln!;
+  const city = CITIES[def.city] ?? EVENT_CITIES[def.city] ?? CITIES.koeln!;
   const far = city.distance !== "local";
   const fast = garageOf(state).find((v) => v.kind === "car" && v.fast);
   const train = { local: 30, national: 120, international: 160 }[city.distance];

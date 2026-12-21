@@ -21,8 +21,10 @@ export interface PlayResult {
  */
 export async function playAction(input: unknown, revision: number): Promise<ActionResult<PlayResult>> {
   const user = await requireUser();
-  const action = parseAction(input);
-  if (!action) return { ok: false, error: "Ungültige Aktion." };
+  const parsed = parseAction(input);
+  if (!parsed) return { ok: false, error: "Ungültige Aktion." };
+  // Calls run against the clock: the server's time counts, not the browser's.
+  const action = parsed.type === "moment" ? { ...parsed, at: Date.now() } : parsed;
   if (!Number.isInteger(revision) || revision < 0) return { ok: false, error: "Ungültiger Spielstand." };
   try {
     const { game, result } = await performAction(user.id!, action, revision);

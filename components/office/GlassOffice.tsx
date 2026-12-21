@@ -25,6 +25,8 @@ import { DotChart, Gauge, LineChart } from "@/components/ui/Charts";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { dateParts } from "@/components/network/ring";
 import { NextStepCard } from "./NextStepCard";
+import { todayView } from "@/lib/game/moments-views";
+import { TodayBar } from "@/components/moments/TodayBar";
 
 // Das Büro als Finanz-Dashboard: Vermögen und seine Zusammensetzung, der
 // Verlauf, Kennzahlen, was heute zu entscheiden ist, Post, Termine und der
@@ -136,6 +138,8 @@ export async function GlassOffice() {
           </Link>
         </div>
       </header>
+
+      <TodayBar today={todayView(state)} revision={revision} />
 
       {step && (
         <div className="card mb">
