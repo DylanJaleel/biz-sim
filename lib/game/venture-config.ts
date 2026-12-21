@@ -15,9 +15,22 @@ export const FUND_INVEST_MONTHS = 60;
 export const FUND_TERM_MONTHS = 120;
 export const FUND_EXTENSION_MONTHS = 12;
 export const FUND_HURDLE = 0.08;
-/** Target size of the next fund: previous size × this factor (more with a good TVPI), within limits. */
-export const FUND_TARGET_FACTOR = 2.5;
-export const FUND_TARGET_LIMITS: Record<number, [number, number]> = { 2: [10_000_000, 60_000_000], 3: [25_000_000, 150_000_000] };
+/**
+ * Target size of the next fund: previous size × a factor between FUND_TARGET_FACTOR[0] and [1].
+ * A fair track record (TVPI 1, no money back yet, 85 reputation) gives FUND_TARGET_BASE; results, cash back and reputation add to it.
+ */
+export const FUND_TARGET_FACTOR: [number, number] = [1.5, 3];
+export const FUND_TARGET_BASE = 2;
+/** Bounds of the target; with the hard cap Fund III can reach about 250 Mio. €. */
+export const FUND_TARGET_LIMITS: Record<number, [number, number]> = { 2: [10_000_000, 50_000_000], 3: [25_000_000, 200_000_000] };
+/** Takeovers: the investing fund takes up to this share of the equity, at the same price as the player. */
+export const FUND_BUYOUT_SHARE = 0.5;
+/** The player keeps at least this stake after the fund came in (the majority stays with you). */
+export const FUND_BUYOUT_KEEP = 51;
+/** Below this amount the fund does not bother. */
+export const FUND_COINVEST_MIN = 50_000;
+/** How many of its investments a fund keeps in its log for the investment committee view. */
+export const FUND_LOG_MAX = 30;
 /** First close from this share of the target; hard cap at this share. */
 export const FUND_FIRST_CLOSE = 0.5;
 export const FUND_HARD_CAP = 1.25;

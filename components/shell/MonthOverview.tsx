@@ -342,6 +342,32 @@ export function MonthOverview({ report, outlook, animate, onClose }: { report: M
                 <LinkList items={outlook.network} onNavigate={onClose} />
               </Card>
             )}
+            {outlook?.fund && (
+              <Card title={`Dein Fonds im ${monthName(report.month)}`} hint={`frei ${eur(outlook.fund.free)}`}>
+                {outlook.fund.deals.length > 0 ? (
+                  <ul className="mbd-list">
+                    {outlook.fund.deals.map((d, i) => (
+                      <li key={i}>
+                        <span className="tag">{d.kind}</span>
+                        <Link href="/fonds" onClick={onClose}>
+                          <b>{d.name}</b>
+                          <small>
+                            {d.fund}: {eur(d.amount)}
+                          </small>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="dialog__muted">Keine neue Investition. Der Fonds steigt bei deinen nächsten Käufen mit ein.</p>
+                )}
+                {outlook.fund.investing && (
+                  <Link className="mbd-more" href="/fonds" onClick={onClose}>
+                    {outlook.fund.investing} zu {Math.round(outlook.fund.investedShare * 100)} % investiert
+                  </Link>
+                )}
+              </Card>
+            )}
             {outlook && outlook.mails.length > 0 && (
               <Card title="Post" hint={`${outlook.unread} ungelesen`}>
                 <ul className="mbd-list">

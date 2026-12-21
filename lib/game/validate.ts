@@ -278,6 +278,7 @@ export function parseAction(input: unknown): GameAction | null {
         vendor,
         earnout,
         ...(a.integration !== undefined ? { integration: a.integration as "fast" | "careful" } : {}),
+        ...(a.noFund === true ? { noFund: true } : {}),
       };
     }
     case "lever":

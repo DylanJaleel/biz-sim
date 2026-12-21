@@ -852,6 +852,9 @@ button.ddc-who:hover {
 .tko-c--equity {
   background: #eceef2;
 }
+.tko-c--fund {
+  background: #2f8f83;
+}
 .tko__legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

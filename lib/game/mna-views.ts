@@ -4,7 +4,8 @@ import { addonFit, addonVeto, FIT_CRITERIA, fitKnown, holdoutDiscount, type Addo
 import { bigFee } from "./mandate-big";
 import { annualEbitda, enterpriseValue, fairMultiple, sizeMultiple } from "./ebitda";
 import { daysLeft, netWorth } from "./engine";
-import { addonEv, activeSearch, lboAllowsDividends, LOW_BID_INFO, netLeverage, searchBlocker, searchCandidates, type PreviewInput } from "./lbo";
+import { addonEv, activeSearch, buyoutKeep, lboAllowsDividends, LOW_BID_INFO, netLeverage, searchBlocker, searchCandidates, type PreviewInput } from "./lbo";
+import { coInvestOfferRead, type CoInvestOffer } from "./funds";
 import { activeMandates, mandateCapacity, mandateFee, MULTIPLE_CHOICES } from "./mna";
 import {
   ACQUIRE_DAYS,
@@ -351,6 +352,8 @@ export interface AcquisitionView {
   expires: number;
   platform?: { id: string; name: string; ebitda: number; multiple: number; bank: number; leverage: number; integrations: number; capacity: number; cash: number };
   searcher?: { name: string; operator: number };
+  /** The player's fund invests alongside (null: no fund with money left, or it does not take part). */
+  fund: CoInvestOffer | null;
   integration: typeof INTEGRATION;
   synergyShare: number;
   /** Add-ons: the fit with the platform, once a commercial due diligence (or a partner) checked it. */
@@ -416,6 +419,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
       blocker: state.reputation < BUYOUT_REPUTATION ? `Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.` : null,
       expires: deal.offer!.expires,
       searcher: search ? { name: search.searcher.name, operator: search.searcher.operator } : undefined,
+      fund: coInvestOfferRead(state, { stake: deal.offer!.stake - (search ? SEARCHER_EARN_IN.closing : 0), keep: buyoutKeep(Boolean(search)) }),
     };
   }
   const a = addon!;
@@ -464,6 +468,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
     blocker,
     expires: a.expires,
     acquireDays: ACQUIRE_DAYS - platformPrep(state, p).days,
+    fund: p.status === "active" ? coInvestOfferRead(state, { stake: p.stake, platform: p }) : null,
     fit: (() => {
       const known = fitKnown(state, a);
       const f = addonFit(state, a);

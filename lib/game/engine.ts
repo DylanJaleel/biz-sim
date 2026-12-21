@@ -143,7 +143,7 @@ import { afterDuelPurchase, duelBlocker, duelsMonth, planRivalHouses, playDuel }
 import { leagueMonth } from "./league";
 import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
 import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, stopSale } from "./platform";
-import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, playFund, playLpac } from "./funds";
+import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
 import { VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
@@ -478,7 +478,12 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       defuseRivals(ctxOf(state));
       const duel = duelBlocker(state, action.targetId, action.bid);
       if (duel) throw new GameRuleError(duel);
-      acquire(ctxOf(state), action.targetId, { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout }, action.integration);
+      acquire(
+        ctxOf(state),
+        action.targetId,
+        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : {}) },
+        action.integration,
+      );
       afterAcquire(state, action.targetId);
       afterDuelPurchase(ctxOf(state), action.targetId);
       return { state, result: { kind: "none" } };
@@ -1112,6 +1117,7 @@ function fundCoInvest(state: GameState, s: Startup, ticket: number, pct: number,
   holder.cost = (holder.cost ?? 0) + used;
   f.cash -= used;
   f.invested += used;
+  logFundDeal(state, f, s, used, secondary ? "takeover" : "startup");
   mail(state, {
     kind: "system",
     from: f.name,
@@ -1377,6 +1383,8 @@ function applyFull(state: GameState, s: Startup, input: Delta, texts: string[], 
     const split = waterfall(s, delta.exit);
     const gross = (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry;
     const payout = gross - teamCarry(state, s, gross).amount;
+    // The fund's part goes to its investors through the whole-fund waterfall (carry is paid out there).
+    if (state.fund || state.funds) fundProceeds(ctxOf(state), split.payouts, s.name, texts);
     const owner = holdingOf(state, s.id);
     state.cash += settleSale(state, s, payout);
     unlockLesson(state, "liquidationspraeferenz");

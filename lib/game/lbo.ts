@@ -52,6 +52,8 @@ import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
 import { settleSale } from "./tax";
 import { handoverFactor } from "./team";
+import { coInvestAmount, coInvestOfferLive, fundDistribute, fundId, fundsOf, fundTakeStake } from "./funds";
+import { FUND_BUYOUT_KEEP } from "./venture-config";
 import type { AddonTarget, Delta, Finding, GameState, IncomeLines, LboState, Metrics, Regime, Searcher, SearchFund, Startup } from "./types";
 
 // Kaufen mit fremdem Geld: Übernahme eines Familienbetriebs mit Bankkredit,
@@ -193,6 +195,8 @@ export interface Terms {
   bank: number;
   vendor: number;
   earnout: number;
+  /** false: the player's fund stays out of this deal (default: it invests alongside). */
+  fund?: boolean;
 }
 
 export interface Structure {
@@ -347,17 +351,38 @@ export function lboAllowsDividends(s: Startup): boolean {
   return s.lbo.status === "ok" && netLeverage(s) <= DIVIDEND_MAX_LEVERAGE;
 }
 
-/** The player buys new shares: everyone else is diluted by the value put in. */
-export function injectEquity(s: Startup, amount: number): Startup {
-  if (amount <= 0) return s;
+/**
+ * The player buys new shares: everyone else is diluted by the value put in.
+ * With `fund`, the player's fund buys new shares at the same price alongside.
+ */
+export function injectEquity(s: Startup, amount: number, fund?: { id: string; name: string; amount: number; cost: number }): Startup {
+  const fundAmount = Math.max(0, fund?.amount ?? 0);
+  const total = Math.max(0, amount) + fundAmount;
+  if (total <= 0) return s;
   const value = Math.max(1, valuation(s.metrics));
-  const keep = value / (value + amount);
-  return { ...s, capTable: s.capTable.map((h) => ({ ...h, pct: h.pct * keep })), stake: s.stake * keep + (amount / (value + amount)) * 100 };
+  const keep = value / (value + total);
+  const capTable = s.capTable.map((h) => ({ ...h, pct: h.pct * keep }));
+  if (fund && fundAmount > 0) {
+    const pct = (fundAmount / (value + total)) * 100;
+    const h = capTable.find((x) => x.id === fund.id);
+    if (h) {
+      h.pct += pct;
+      h.cost = (h.cost ?? 0) + fund.cost;
+    } else capTable.push({ id: fund.id, name: fund.name, kind: "fund", pct, pref: 0, cost: fund.cost });
+  }
+  return { ...s, capTable, stake: s.stake * keep + (Math.max(0, amount) / (value + total)) * 100 };
 }
 
 // ---------------------------------------------------------------------------
 // Übernahme eines Familienbetriebs
 // ---------------------------------------------------------------------------
+
+/** Stake the player keeps when the fund invests alongside; with a searcher, room for her earn-in too. */
+export function buyoutKeep(search: boolean): number {
+  return FUND_BUYOUT_KEEP + (search ? SEARCHER_EARN_IN.max - SEARCHER_EARN_IN.closing : 0);
+}
+
+const pctText = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 
 export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   const state = ctx.state;
@@ -387,7 +412,12 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   const ebitda = annualEbitda(next.metrics);
   const search = offer.searchId ? mnaOf(state).searches.find((x) => x.id === offer.searchId) : undefined;
   const st = structureDeal(price, ebitda, terms, state.market.regime, offer.stake);
-  const need = st.equity + st.fees;
+  const total = st.equity + st.fees;
+  // The player's fund takes part of the equity at the same price; the majority stays with the player.
+  const stakeBefore = offer.stake - (search ? SEARCHER_EARN_IN.closing : 0);
+  const co = terms.fund === false ? null : coInvestOfferLive(state, { stake: stakeBefore, keep: buyoutKeep(Boolean(search)) });
+  const fromFund = co ? coInvestAmount(co.offer, total) : 0;
+  const need = total - fromFund;
   if (state.cash < need) ctx.fail(`Dafür fehlt dir Eigenkapital: ${eur(need)} nötig (Kaufpreisanteil und Nebenkosten).`);
   ctx.spend("acquire", `Übernahme ${s.name}`, ACQUIRE_DAYS);
   state.cash -= need;
@@ -443,6 +473,12 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
     search.startupId = s.id;
     search.ended = state.month;
   }
+  const fundPct = fromFund > 0 ? (stake * fromFund) / total : 0;
+  if (co && fromFund > 0) {
+    stake -= fundPct;
+    capTable = fundTakeStake(state, co.fund, { ...next, capTable }, fromFund, fundPct, "takeover").capTable;
+    ctx.lesson("co_invest");
+  }
   next = syncDebt({
     ...next,
     status: "active",
@@ -473,7 +509,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
     kind: "founder",
     from: search ? search.searcher.name : (s.board.find((b) => b.seat === "ceo")?.name ?? s.name),
     subject: `${s.name}: Kaufvertrag unterschrieben`,
-    body: `Kaufpreis ${mio(price)} (${times(price / Math.max(1, ebitda))} EBITDA). Finanziert mit ${eur(st.bank)} Bankkredit${st.vendor > 0 ? `, ${eur(st.vendor)} Verkäuferdarlehen` : ""}${st.earnout > 0 ? `, ${eur(st.earnout)} Earn-out` : ""} und ${eur(need)} von dir. Die Bank verlangt, dass die Nettoverschuldung höchstens das ${COVENANT.toLocaleString("de-DE")}-Fache des EBITDA beträgt; geprüft wird jedes Quartal.${search ? ` ${search.searcher.name} übernimmt die Geschäftsführung und hält ${SEARCHER_EARN_IN.closing} %, mit guter Arbeit bis zu ${SEARCHER_EARN_IN.max} %.` : " Der Altinhaber begleitet die Übergabe ein Jahr lang."}`,
+    body: `Kaufpreis ${mio(price)} (${times(price / Math.max(1, ebitda))} EBITDA). Finanziert mit ${eur(st.bank)} Bankkredit${st.vendor > 0 ? `, ${eur(st.vendor)} Verkäuferdarlehen` : ""}${st.earnout > 0 ? `, ${eur(st.earnout)} Earn-out` : ""} und ${eur(need)} von dir${co && fromFund > 0 ? `; ${co.fund.name} steigt mit ${eur(fromFund)} zum selben Preis ein und hält ${pctText(fundPct)}, du ${pctText(stake)}` : ""}. Die Bank verlangt, dass die Nettoverschuldung höchstens das ${COVENANT.toLocaleString("de-DE")}-Fache des EBITDA beträgt; geprüft wird jedes Quartal.${search ? ` ${search.searcher.name} übernimmt die Geschäftsführung und hält ${SEARCHER_EARN_IN.closing} %, mit guter Arbeit bis zu ${SEARCHER_EARN_IN.max} %.` : " Der Altinhaber begleitet die Übergabe ein Jahr lang."}`,
     startupId: s.id,
   });
 }
@@ -774,6 +810,14 @@ export function forcedSale(ctx: Ctx, s: Startup, notes: string[]): void {
   const equity = Math.max(0, rest);
   const mine = (equity * s.stake) / 100;
   state.cash += settleSale(state, s, mine);
+  // The fund's part goes to its investors through the waterfall.
+  if (equity > 0 && (state.fund || state.funds)) {
+    const funds = fundsOf(state);
+    for (const h of s.capTable.filter((x) => x.kind === "fund" && x.pct > 0)) {
+      const f = funds.find((x) => fundId(x) === h.id);
+      if (f) fundDistribute(state, f, (equity * h.pct) / 100);
+    }
+  }
   const rec = mnaOf(state).record;
   rec.forcedSales += 1;
   if (s.platform) {

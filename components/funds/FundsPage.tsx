@@ -5,7 +5,9 @@ import { daysLeft } from "@/lib/game/engine";
 import { fundBlocker } from "@/lib/game/engine";
 import {
   committed,
+  committeeView,
   familyRead,
+  FUND_DEAL_LABEL,
   fundCards,
   fundHoldings,
   hasConcession,
@@ -17,12 +19,14 @@ import {
   nextFundBlocker,
   nextFundNo,
   ROMAN,
+  targetFactor,
   targetSize,
   trackRecord,
   voteText,
   type FundCard,
 } from "@/lib/game/funds";
-import { CONCESSION_LABEL, FUND_FIRST_CLOSE, FUND_HARD_CAP, FUND_NEXT_INVESTED, LPAC_DAYS, ROADSHOW_DAYS } from "@/lib/game/venture-config";
+import { FUND_MATCH } from "@/lib/game/config";
+import { CONCESSION_LABEL, FUND_BUYOUT_SHARE, FUND_FIRST_CLOSE, FUND_HARD_CAP, FUND_NEXT_INVESTED, LPAC_DAYS, ROADSHOW_DAYS } from "@/lib/game/venture-config";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -33,6 +37,56 @@ import { Waterfall } from "./Waterfall";
 
 const x = (v: number) => `${v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 const pctOf = (v: number) => `${Math.round(v * 100)} %`;
+
+/** Investitionsausschuss: was die Fonds diesen Monat investiert haben, was frei ist, und wohin das Geld am Ende fließt. */
+function Committee({ state }: { state: Awaited<ReturnType<typeof currentGame>>["state"] }) {
+  const c = committeeView(state);
+  const row = (d: (typeof c.month)[number], i: number) => (
+    <li key={i} className="list__row">
+      <span>
+        <Link href={`/firma/${d.startupId}`}>{d.name}</Link> <span className="muted small">· {FUND_DEAL_LABEL[d.kind]}</span>
+      </span>
+      <span className="muted">
+        {d.fund}: {eur(d.amount)}
+        {d.month < state.month ? ` · ${monthLabel(d.month)}` : ""}
+      </span>
+    </li>
+  );
+  return (
+    <section className="panel committee" aria-labelledby="committee-title">
+      <p className="eyebrow">Investitionsausschuss · {monthLabel(state.month)}</p>
+      <h2 id="committee-title" className="panel__title">
+        {c.month.length === 0 ? "Diesen Monat noch keine Investition" : c.month.length === 1 ? "Diesen Monat: eine Investition" : `Diesen Monat: ${c.month.length} Investitionen`}
+      </h2>
+      {c.month.length > 0 && <ul className="list">{c.month.map(row)}</ul>}
+      <p>
+        {c.investing ? (
+          <>
+            Frei in {c.investing.name}: <b>{eur(c.investing.free)}</b>, je Firma höchstens {eur(c.investing.perDeal)}. Investiert sind {pctOf(c.investing.investedShare)}
+            , ab {Math.round(FUND_NEXT_INVESTED * 100)} % kannst du den nächsten Fonds auflegen.
+          </>
+        ) : (
+          <>Kein Fonds nimmt gerade neue Firmen auf: Die Investitionsphase ist vorbei oder das Geld ist verplant. Frei insgesamt {eur(c.free)}.</>
+        )}
+      </p>
+      <p className="muted small">
+        Der Fonds steigt automatisch mit ein: bei Startups mit dem {FUND_MATCH}-Fachen deines Tickets, bei Übernahmen mit bis zu {Math.round(FUND_BUYOUT_SHARE * 100)} % des Eigenkapitals
+        (die Mehrheit bleibt bei dir), bei Zukäufen deiner Plattform mit seinem Anteil. Auf dem Kaufbildschirm kannst du ihn für einen Deal abwählen.
+      </p>
+      {c.recent.length > 0 && (
+        <Disclosure title={`Zuletzt (${c.recent.length})`}>
+          <ul className="list">{c.recent.map(row)}</ul>
+        </Disclosure>
+      )}
+      <div className="notice committee__explain">
+        <b>Warum liegt so viel Geld in deiner Holding und so wenig im Fonds?</b> Was der Fonds verdient, gehört seinen Investoren: Verkaufserlöse und Ausschüttungen gehen erst an
+        sie zurück, bis sie ihr Kapital und die Hurdle haben. Du bekommst jeden Monat die Gebühr und, sobald der Fonds darüber liegt, 20 % Carry. Gebühr und Carry gehen an dich;
+        deine eigenen Anteile und ihre Erlöse liegen bei dir oder in deiner Holding. Der Fonds selbst wächst nicht durch deine Gewinne, sondern nur, indem er investiert und gut
+        verkauft. Größer wird er erst mit dem nächsten Fonds: Investoren geben dir dann etwa das Zwei- bis Dreifache.
+      </div>
+    </section>
+  );
+}
 
 function FundPanel({ card, state, open }: { card: FundCard; state: Awaited<ReturnType<typeof currentGame>>["state"]; open: boolean }) {
   const { fund, metrics: m, terms, fee } = card;
@@ -158,6 +212,8 @@ export async function FundsPage() {
         </section>
       )}
 
+      {cards.length > 0 && <Committee state={state} />}
+
       {votes.length > 0 && (
         <section className="panel lpac" aria-labelledby="lpac-title">
           <p className="eyebrow">LPAC · Investorenbeirat</p>
@@ -278,7 +334,8 @@ export async function FundsPage() {
             Fonds {ROMAN[no]} auflegen
           </h2>
           <p>
-            Zielgröße heute etwa <b>{eur(targetSize(state, no))}</b>, je nach Ergebnis deiner bisherigen Fonds. Auf der Roadshow sprichst du Pensionskassen, Versicherungen, Family
+            Zielgröße heute etwa <b>{eur(targetSize(state, no))}</b>, das {targetFactor(state).toLocaleString("de-DE", { maximumFractionDigits: 1 })}-Fache von{" "}
+            {cards[cards.length - 1]!.fund.name}: mit fairem Ergebnis das Doppelte, mit gutem TVPI, echten Rückflüssen (DPI) und starkem Ruf bis zum Dreifachen. Auf der Roadshow sprichst du Pensionskassen, Versicherungen, Family
             Offices und Dachfonds an; jeder Termin kostet einen Tag.
           </p>
           <ul className="reqs">
