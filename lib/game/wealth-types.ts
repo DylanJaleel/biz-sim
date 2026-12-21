@@ -240,6 +240,8 @@ export interface InfraStake {
   mw: number;
   /** Marktzins (10 Jahre) beim Kauf: der Wert bewegt sich gegen ihn. */
   rate0: number;
+  /** Strompreis-Index beim Kauf: der Wert folgt dem Strompreis von dort aus. */
+  power0: number;
   customer?: { name: string; share: number; until: number };
   /** Kunde weg: Fläche leer bis Ende dieses Monats. */
   vacantUntil?: number;

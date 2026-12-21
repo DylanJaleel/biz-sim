@@ -224,7 +224,8 @@ export function infraValue(state: GameState, s: InfraStake, month = state.month)
   const index = Math.pow(1 + def.index, years);
   const customer = s.customer && !(s.vacantUntil !== undefined && s.vacantUntil >= month) ? 1 : 1 - (s.customer?.share ?? 0) * 0.6;
   const aging = Math.max(0.3, 1 - def.aging * years);
-  return Math.round(s.price * priceFactor(def, powerIndex(state.seed, month)) * rate * index * customer * aging);
+  const power = priceFactor(def, powerIndex(state.seed, month)) / priceFactor(def, s.power0);
+  return Math.round(s.price * power * rate * index * customer * aging);
 }
 
 /** What a loan is worth: the amount while it is served, the expected recovery after a default. */
@@ -356,6 +357,7 @@ export function buyInfra(ctx: Ctx, offerId: string, payer?: string): void {
     yield: o.yield,
     mw: o.mw,
     rate0: marketRate(state.month),
+    power0: powerIndex(state.seed, state.month),
     received: 0,
     ...(o.customer ? { customer: { ...o.customer } } : {}),
     ...(owner ? { owner } : {}),
