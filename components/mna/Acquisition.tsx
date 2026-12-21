@@ -81,6 +81,24 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         </div>
       </section>
 
+      <section className="panel" aria-labelledby="risk-title">
+        <p className="eyebrow">Vor dem Kauf</p>
+        <h2 id="risk-title" className="panel__title">
+          {v.risk.open.length > 0 ? `Ungeprüftes Risiko: bis zu ${eur(v.risk.amount)} (${pct(v.risk.share, 0)} des Preises)` : "Alle vier Bausteine geprüft"}
+        </h2>
+        {v.risk.open.length > 0 ? (
+          <p className="muted">
+            Offen: {v.risk.open.join(", ")}. Was die Prüfung nicht findet, kostet nach dem Kauf einen Anteil am Preis, bei einer großen Firma also viel Geld.
+            {v.risk.fraud > 0 && ` Ein Bilanzbetrug ist selten, findet sich nur in der Financial DD und kann bis zu ${pct(v.risk.fraud, 0)} des Werts kosten.`}
+          </p>
+        ) : (
+          <p className="muted">Kein ungeprüftes Risiko mehr: Was gefunden wurde, steckt im Preis.</p>
+        )}
+        {v.risk.open.length > 0 && v.risk.flags.length > 0 && (
+          <p className="notice notice--warn">Auffällig: {v.risk.flags.join("; ")}. Das beweist nichts, macht eine gründliche Prüfung aber wichtiger.</p>
+        )}
+      </section>
+
       {addon && v.platform && (
         <p className="notice">
           {v.platform.name} wird heute mit etwa {x(v.platform.multiple)} EBITDA bewertet, dieser Zukauf kostet {x(v.multiple)}. Den Unterschied nennt man Multiple-Arbitrage, aber
@@ -160,9 +178,19 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
               ? `${deal.diligence.log.filter((l) => l.missed).length === 0 ? "Nichts übersehen." : `${deal.diligence.log.filter((l) => l.missed).length} Punkte übersehen.`} Berater ${eur(deal.diligence.cost)}. ${deal.diligence.pain === "exact" ? "Die Schmerzgrenze des Inhabers liegt offen." : deal.diligence.pain === "range" ? "Die Schmerzgrenze ist eingegrenzt." : "Die Schmerzgrenze bleibt verdeckt."}`
               : "Mit Marie Lenz gehst du die neun Schritte durch und holst für jeden die richtigen Leute an den Tisch. Befunde senken den Preis, eine gründliche Prüfung verrät die Schmerzgrenze des Inhabers."}
           </p>
-          <Link className={`btn${deal.diligence?.done ? "" : " btn--primary"}`} href={`/pruefung/${v.id}`}>
-            {deal.diligence?.done ? "Prüfung ansehen" : deal.diligence ? "Prüfung fortsetzen" : "Prüfung starten"}
-          </Link>
+          <div className="panel__actions">
+            <Link className={`btn${deal.diligence?.done ? "" : " btn--primary"}`} href={`/pruefung/${v.id}`}>
+              {deal.diligence?.done ? "Prüfung ansehen" : deal.diligence ? "Prüfung fortsetzen" : "Prüfung starten"}
+            </Link>
+            {v.teamDd && !deal.diligence && v.dd.some((d) => !d.done) && (
+              <ActionButton action={{ type: "examine", targetId: v.id, modules: v.dd.filter((d) => !d.done).map((d) => d.module) }} revision={revision}>
+                {v.teamDd} prüft alles ({eur(v.dd.filter((d) => !d.done).reduce((sum, d) => sum + d.cost, 0))}, keine eigenen Tage)
+              </ActionButton>
+            )}
+          </div>
+          {!v.teamDd && !deal.diligence?.done && (
+            <p className="muted small">Mit einem Operating Partner im Team übernimmt das Team die Prüfung: Berater zahlst du trotzdem, deine Tage bleiben frei.</p>
+          )}
         </section>
       )}
 
@@ -179,6 +207,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           revision={revision}
           blocker={v.blocker}
           fund={v.fund}
+          cover={v.cover}
         />
       )}
 
@@ -199,6 +228,8 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           integration={addon ? v.integration : undefined}
           group={addon ? { bank: v.platform!.bank, ebitda: v.platform!.ebitda } : undefined}
           fund={v.fund}
+          cover={addon ? undefined : v.cover}
+          teamDd={v.teamDd}
         />
       )}
 
@@ -210,7 +241,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         </div>
       )}
       <p className="muted small">
-        Lernkarten im <Link href="/notizbuch">Notizbuch</Link>: Due Diligence, Kauf mit Kredit, Covenant, Verkäuferdarlehen, Earn-out.
+        Lernkarten im <Link href="/notizbuch">Notizbuch</Link>: Due Diligence, Quality of Earnings, Garantien und W&amp;I, Kauf mit Kredit, Covenant, Verkäuferdarlehen, Earn-out.
       </p>
     </div>
   );

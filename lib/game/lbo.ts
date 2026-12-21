@@ -25,6 +25,7 @@ import {
   EBITDA_GROWTH_FLOOR,
   MARGIN_RECOVERY,
   FORCED_SALE,
+  FRAUD,
   HANDOVER_MONTHS,
   HANDOVER_RISK,
   LOW_BID,
@@ -43,15 +44,17 @@ import {
   VENDOR_MONTHS,
   VENDOR_RATE,
   WORKING_CASH_MONTHS,
+  COVER,
+  type CoverKind,
   type DdModule,
 } from "./mna-config";
-import { between, ddCost, eur, generateFindings, mio, mnaOf, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
+import { between, ddCost, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
 import { applyDelta, valuation } from "./sim";
 import { BUYOUT_REPUTATION } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
 import { settleSale } from "./tax";
-import { handoverFactor } from "./team";
+import { handoverFactor, teamReviewer, takeTeamReview } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundDistribute, fundId, fundsOf, fundTakeStake } from "./funds";
 import { FUND_BUYOUT_KEEP } from "./venture-config";
 import type { AddonTarget, Delta, Finding, GameState, IncomeLines, LboState, Metrics, Regime, Searcher, SearchFund, Startup } from "./types";
@@ -132,9 +135,12 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   def.stake = stake;
   def.capTable = rollover > 0 ? [{ id: "ceo", name: owner.name, kind: "founder", pct: rollover }] : [];
   def.mail = mail;
+  // Own generator: the other draws of a seed stay as they were.
+  const rush = rand(state, `rush|${def.id}`)() < FRAUD.rushChance;
   def.diligence = [
     { label: "Ertrag", text: `EBITDA ${eur(ebitda)} im Jahr, ${Math.round(margin * 100)} % vom Umsatz. Keine Bankschulden: Gekauft wird ohne Kasse und Schulden.`, tone: "good" },
     ...def.diligence.slice(1),
+    ...(rush ? [{ label: "Tempo", text: "Der Inhaber will in wenigen Wochen unterschreiben und drängt auf eine kurze Prüfung.", tone: "warn" as const }] : []),
     { label: "Prüfung", text: "Diese Übersicht ersetzt keine Due Diligence. Financial, Legal, Tax und Commercial prüfst du beim Strukturieren der Übernahme.", tone: "warn" },
   ];
   const s = ctx.addDeal(def);
@@ -146,8 +152,9 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
     expires: state.month + 1,
     source: opts.source,
     ...(opts.search ? { searchId: opts.search.id } : {}),
+    ...(rush ? { rush } : {}),
   };
-  s.findings = generateFindings(r, { ev, ebitda: ebitda / 12, topCustomer: metrics.topCustomer, revenue, grossMargin: gm });
+  s.findings = generateFindings(r, { ev, ebitda: ebitda / 12, topCustomer: metrics.topCustomer, revenue, grossMargin: gm, fraud: fraudChance(margin, rush) });
   return s;
 }
 
@@ -172,13 +179,17 @@ export function examine(ctx: Ctx, targetId: string, modules: DdModule[]): void {
   const cost = todo.reduce((sum, m) => sum + ddCost(m, price), 0);
   if (state.cash < cost) ctx.fail(`Die Berater kosten ${eur(cost)}. Dafür reicht dein Konto nicht.`);
   const name = deal ? deal.name : addon!.name;
-  ctx.spend("acquire", `Due Diligence ${name}`, todo.length);
+  // An operating partner runs the review: the team's time, not your days. The advisers still cost.
+  const partner = teamReviewer(state);
+  if (partner) takeTeamReview(state);
+  else ctx.spend("acquire", `Due Diligence ${name}`, todo.length);
   state.cash -= cost;
   const findings = deal ? (deal.findings ?? []) : addon!.findings;
   for (const f of findings) if (todo.includes(f.module)) f.found = true;
   if (deal) deal.offer = { ...deal.offer!, dd: [...done, ...todo] };
   else addon!.dd = [...done, ...todo];
   ctx.lesson("dd_bausteine");
+  if (todo.includes("financial")) ctx.lesson("quality_of_earnings");
 }
 
 export function addonEv(a: AddonTarget): number {
@@ -197,6 +208,17 @@ export interface Terms {
   earnout: number;
   /** false: the player's fund stays out of this deal (default: it invests alongside). */
   fund?: boolean;
+  /** Purchases of a family business: a seller's guarantee (higher price) or a W&I insurance (premium). */
+  cover?: CoverKind;
+}
+
+/** A guarantee asked for at closing raises the price; a W&I insurance costs a premium on top. */
+export function coverPrice(price: number, cover: CoverKind | undefined): number {
+  return cover === "warranty" ? roundTo(price * (1 + COVER.warranty.price), 10_000) : price;
+}
+
+export function wiPremium(price: number): number {
+  return roundTo(price * COVER.wi.premium, 1000);
 }
 
 export interface Structure {
@@ -252,16 +274,19 @@ export interface PreviewInput {
 
 export interface Preview extends Structure {
   fromPlatform: number;
+  /** W&I premium included in `fromPlayer`. */
+  premium: number;
   /** Everything the player pays now: equity part and fees. */
   fromPlayer: number;
 }
 
 /** The financing as the structuring page shows it; the same maths the purchase uses. */
 export function previewStructure(input: PreviewInput, terms: Terms): Preview {
-  const price = roundTo(input.ask * input.cutFactor * (terms.bid === "low" ? 1 - LOW_BID.discount : 1), 10_000);
+  const price = coverPrice(roundTo(input.ask * input.cutFactor * (terms.bid === "low" ? 1 - LOW_BID.discount : 1), 10_000), terms.cover);
   const st = structureDeal(price, input.ebitda, terms, input.regime, input.stake, input.bankRoom);
   const fromPlatform = input.platformCash !== undefined ? roundTo(Math.min(st.equity, Math.max(0, input.platformCash)), 1000) : 0;
-  return { ...st, fromPlatform, fromPlayer: st.equity - fromPlatform + st.fees };
+  const premium = terms.cover === "wi" ? wiPremium(price) : 0;
+  return { ...st, fromPlatform, premium, fromPlayer: st.equity - fromPlatform + st.fees + premium };
 }
 
 /** Price for a target after found problems and a lower bid. */
@@ -297,25 +322,88 @@ function rand(state: GameState, purpose: string): () => number {
 
 export { rand as mnaRandom };
 
-/** Applies the lasting effects of problems (costs, revenue, growth); one-off cash only when `cash` is set. */
+/**
+ * Applies the lasting effects of problems (costs, revenue, growth). With `cash` the problem surfaces
+ * after closing unprepared: the one-off costs more than it would have as a known, priced-in item.
+ */
 export function findingDelta(f: Finding, cash: boolean): Delta {
-  return { opex: f.opex ?? 0, revenuePct: f.revenuePct ?? 0, growth: f.growth ?? 0, cash: cash ? (f.cash ?? 0) : 0 };
+  return { opex: f.opex ?? 0, revenuePct: f.revenuePct ?? 0, growth: f.growth ?? 0, cash: cash ? (f.surprise ?? f.cash ?? 0) : 0 };
 }
 
-/** Missed problems come out a few months after closing. */
-export function scheduleSurprises(ctx: Ctx, s: Startup, findings: Finding[], tag: string): void {
+/** What a missed problem costs the buyer, in money: the one-off cash, or the overpaid share of the price. */
+export function findingDamage(f: Finding, price: number): number {
+  const cash = -(f.surprise ?? f.cash ?? 0);
+  return Math.round(cash > 0 ? cash : f.priceCut * price);
+}
+
+export interface Claim {
+  /** Money back to the company. */
+  refund: number;
+  text: string;
+}
+
+/**
+ * Who pays for a missed problem: a seller's guarantee or a W&I insurance give back a share of the
+ * damage up to a cap of the price; without either, only a fraud is worth a lawsuit, with an open end.
+ */
+export function claimFor(f: Finding, price: number, cover: CoverKind | undefined, room: number, r: () => number): Claim {
+  const damage = findingDamage(f, price);
+  if (cover) {
+    const refund = roundTo(Math.max(0, Math.min(room, damage * COVER.refund)), 1000);
+    if (refund <= 0) return { refund: 0, text: "Die Haftungsgrenze der Garantie ist ausgeschöpft." };
+    return {
+      refund,
+      text:
+        cover === "warranty"
+          ? `Die Garantie im Kaufvertrag greift: Der Verkäufer erstattet ${eur(refund)} von ${eur(damage)} Schaden.`
+          : `Die W&I-Versicherung zahlt ${eur(refund)} von ${eur(damage)} Schaden.`,
+    };
+  }
+  if (f.kind !== "fraud") return { refund: 0, text: `Ohne Garantie im Kaufvertrag trägst du den Schaden von ${eur(damage)} allein.` };
+  if (r() < COVER.suit.chance) {
+    const refund = roundTo(Math.min(room, damage * COVER.suit.share), 1000);
+    return { refund, text: `Deine Anwälte verklagen den Verkäufer wegen arglistiger Täuschung. Er zahlt im Vergleich ${eur(refund)} von ${eur(damage)} Schaden.` };
+  }
+  return {
+    refund: 0,
+    text: `Deine Anwälte verklagen den Verkäufer wegen arglistiger Täuschung, aber ohne Garantien im Vertrag lässt sich der Vorsatz nicht beweisen. Der Schaden von ${eur(damage)} bleibt bei dir.`,
+  };
+}
+
+/** Missed problems come out a few months after closing; a guarantee or an insurance pays part of them back. */
+export function scheduleSurprises(ctx: Ctx, s: Startup, findings: Finding[], tag: string, opts: { price?: number; cover?: CoverKind } = {}): void {
   const r = rand(ctx.state, `surprise|${s.id}|${tag}`);
+  const claims = rand(ctx.state, `claim|${s.id}|${tag}`);
+  const price = opts.price ?? 0;
+  let room = roundTo(price * COVER.cap, 1000);
   findings
     .filter((f) => !f.found)
     .forEach((f, i) => {
       const due = ctx.state.month + 2 + Math.floor(r() * 4);
+      const delta = findingDelta(f, true);
+      const cost = -(delta.cash ?? 0);
+      const claim = price > 0 ? claimFor(f, price, opts.cover, room, claims) : { refund: 0, text: "" };
+      room -= claim.refund;
+      const costText = cost > 0 ? ` Unvorbereitet kostet es mit Zinsen, Anwälten und Zuschlägen ${eur(cost)}${price > 0 ? `, ${Math.round((cost / price) * 100)} % des Kaufpreises` : ""}.` : "";
+      const text = `Nach dem Kauf aufgedeckt: ${f.title}. ${f.text}${costText} ${claim.text}`.trim();
+      // Books that overstated EBITDA: bank and buyers recalculate at once (lboMonth).
+      const restated = f.kind === "fraud" || f.kind === "ebitda";
       ctx.state.effects.push({
         delay: due - ctx.state.month,
-        text: `Nach dem Kauf aufgedeckt: ${f.title}. ${f.text}`,
-        delta: findingDelta(f, true),
+        text,
+        delta: { ...delta, cash: (delta.cash ?? 0) + claim.refund, ...(restated ? { flag: "korrektur" } : {}) },
         startupId: s.id,
         due,
         itemId: `finding-${s.id}-${tag}-${i}`,
+        ...(f.kind === "fraud"
+          ? {
+              mail: {
+                from: "Wirtschaftsprüfer der Hausbank",
+                subject: `${s.name}: Bilanzbetrug aufgedeckt`,
+                body: `Bei der ersten Jahresprüfung nach dem Kauf ist es aufgefallen: ${f.text} Die Bank rechnet ab sofort mit dem bereinigten EBITDA, der Wert der Firma sinkt um etwa ${Math.round(f.priceCut * 100)} %. Liegt die Verschuldung danach über dem Covenant, greift die Bank im nächsten Quartal ein. ${claim.text}`,
+              },
+            }
+          : {}),
       });
     });
 }
@@ -405,14 +493,17 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
     });
     return;
   }
-  const price = agreed ? agreed.price : dealPrice(offer.ev!, findings, terms.bid);
+  // A guarantee agreed at the table is in the price already; asked for at closing it costs extra.
+  const cover: CoverKind | undefined = agreed?.warranty ? "warranty" : terms.cover;
+  const price = agreed ? agreed.price : coverPrice(dealPrice(offer.ev!, findings, terms.bid), cover);
+  const premium = cover === "wi" && !agreed?.warranty ? wiPremium(price) : 0;
   // What the books hide but the buyer knows already: priced in, and it stays.
   let next = s;
   for (const f of findings.filter((x) => x.found)) next = applyDelta(next, findingDelta(f, false));
   const ebitda = annualEbitda(next.metrics);
   const search = offer.searchId ? mnaOf(state).searches.find((x) => x.id === offer.searchId) : undefined;
   const st = structureDeal(price, ebitda, terms, state.market.regime, offer.stake);
-  const total = st.equity + st.fees;
+  const total = st.equity + st.fees + premium;
   // The player's fund takes part of the equity at the same price; the majority stays with the player.
   const stakeBefore = offer.stake - (search ? SEARCHER_EARN_IN.closing : 0);
   const co = terms.fund === false ? null : coInvestOfferLive(state, { stake: stakeBefore, keep: buyoutKeep(Boolean(search)) });
@@ -445,6 +536,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
     grossMargin: next.metrics.grossMargin,
     model: 2,
     ...(search ? { searchId: search.id } : {}),
+    ...(cover ? { cover } : {}),
   };
   let stake = offer.stake;
   let capTable = next.capTable.map((h) => ({ ...h }));
@@ -495,7 +587,8 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   // A site and jobs guarantee: the staff trusts the new owner.
   if (agreed?.pledge) next = applyDelta(next, { morale: 6, trust: 5 });
   ctx.replace(next);
-  scheduleSurprises(ctx, next, findings, "deal");
+  scheduleSurprises(ctx, next, findings, "deal", { price, cover });
+  if (cover) ctx.lesson("garantien_wi");
   ctx.majority(next, 0);
   const rec = mnaOf(state).record;
   rec.acquisitions += 1;
@@ -509,7 +602,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
     kind: "founder",
     from: search ? search.searcher.name : (s.board.find((b) => b.seat === "ceo")?.name ?? s.name),
     subject: `${s.name}: Kaufvertrag unterschrieben`,
-    body: `Kaufpreis ${mio(price)} (${times(price / Math.max(1, ebitda))} EBITDA). Finanziert mit ${eur(st.bank)} Bankkredit${st.vendor > 0 ? `, ${eur(st.vendor)} Verkäuferdarlehen` : ""}${st.earnout > 0 ? `, ${eur(st.earnout)} Earn-out` : ""} und ${eur(need)} von dir${co && fromFund > 0 ? `; ${co.fund.name} steigt mit ${eur(fromFund)} zum selben Preis ein und hält ${pctText(fundPct)}, du ${pctText(stake)}` : ""}. Die Bank verlangt, dass die Nettoverschuldung höchstens das ${COVENANT.toLocaleString("de-DE")}-Fache des EBITDA beträgt; geprüft wird jedes Quartal.${search ? ` ${search.searcher.name} übernimmt die Geschäftsführung und hält ${SEARCHER_EARN_IN.closing} %, mit guter Arbeit bis zu ${SEARCHER_EARN_IN.max} %.` : " Der Altinhaber begleitet die Übergabe ein Jahr lang."}`,
+    body: `Kaufpreis ${mio(price)} (${times(price / Math.max(1, ebitda))} EBITDA). Finanziert mit ${eur(st.bank)} Bankkredit${st.vendor > 0 ? `, ${eur(st.vendor)} Verkäuferdarlehen` : ""}${st.earnout > 0 ? `, ${eur(st.earnout)} Earn-out` : ""} und ${eur(need)} von dir${cover === "warranty" ? ". Der Verkäufer garantiert Bilanz und Verträge" : cover === "wi" ? `. Eine W&I-Versicherung (Prämie ${eur(premium)}) deckt Garantiefälle` : ""}${co && fromFund > 0 ? `; ${co.fund.name} steigt mit ${eur(fromFund)} zum selben Preis ein und hält ${pctText(fundPct)}, du ${pctText(stake)}` : ""}. Die Bank verlangt, dass die Nettoverschuldung höchstens das ${COVENANT.toLocaleString("de-DE")}-Fache des EBITDA beträgt; geprüft wird jedes Quartal.${search ? ` ${search.searcher.name} übernimmt die Geschäftsführung und hält ${SEARCHER_EARN_IN.closing} %, mit guter Arbeit bis zu ${SEARCHER_EARN_IN.max} %.` : " Der Altinhaber begleitet die Übergabe ein Jahr lang."}`,
     startupId: s.id,
   });
 }
@@ -530,6 +623,13 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     const texts = lines.get(s.id) ?? [];
     // Older games ran family businesses on the startup growth path, which shrank big ones every month: corrected once.
     if (s.lbo && (s.lbo.model ?? 1) < 2) s = correctOldValuation(s, texts);
+    // Overstated books came out this month: the margin "at purchase" was never real, and bank and buyers recalculate at once.
+    const restated = s.flags.includes("korrektur");
+    if (restated) {
+      const m = s.metrics;
+      const margin = m.revenue > 0 ? (m.revenue * m.grossMargin - m.opex) / m.revenue : 0;
+      s = { ...s, flags: s.flags.filter((f) => f !== "korrektur"), ...(s.lbo ? { lbo: { ...s.lbo, margin: Math.max(0.03, margin) } } : {}) };
+    }
     // An interim manager on site: the management gets stronger month by month.
     const interimOn = (s.lbo?.interim ?? 0) >= month;
     if (interimOn && s.metrics.axes.management < INTERIM_MANAGEMENT) s = applyDelta(s, { axes: { management: (INTERIM_MANAGEMENT - s.metrics.axes.management) * 0.15 } });
@@ -554,7 +654,7 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     const cycle = CYCLE_REVENUE[regime];
     s = { ...s, metrics: { ...s.metrics, opex, grossMargin, growth: clamp(s.metrics.growth, EBITDA_GROWTH_FLOOR, EBITDA_GROWTH_CAP), revenue: s.metrics.revenue * (1 + cycle) } };
     // Value and covenant look at about the last twelve months, not at one good or bad month.
-    s = { ...s, metrics: { ...s.metrics, ebitdaLtm: Math.round(nextLtm(s.metrics)) } };
+    s = { ...s, metrics: { ...s.metrics, ebitdaLtm: Math.round(restated ? annualEbitda(s.metrics) : nextLtm(s.metrics)) } };
     if (!s.lbo) {
       ctx.replace(s);
       continue;

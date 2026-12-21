@@ -1,4 +1,5 @@
 import { SPECIALIST_WARMTH_MIN } from "./network-config";
+import { COVER } from "./mna-config";
 import { between, mio, priceAfterFindings, roundTo, type Ctx } from "./mna-core";
 import { mnaRandom } from "./lbo";
 import { roundsFor } from "./negotiation";
@@ -43,9 +44,13 @@ export function painOf(state: GameState, s: Startup): number {
   return roundTo(askNow(s) * between(r, TAKEOVER.pain[0], TAKEOVER.pain[1]), 10_000);
 }
 
-/** What an offer is worth to the owner. */
+/** What an offer is worth to the owner. A guarantee for the books and contracts is a liability he would rather not keep. */
 export function ownerValue(t: TakeoverTerms, ask: number): number {
-  return t.price * (1 - TAKEOVER.vendorWeight * t.vendor - TAKEOVER.earnoutWeight * t.earnout) + (t.pledge ? TAKEOVER.pledgeValue * ask : 0);
+  return (
+    t.price * (1 - TAKEOVER.vendorWeight * t.vendor - TAKEOVER.earnoutWeight * t.earnout) +
+    (t.pledge ? TAKEOVER.pledgeValue * ask : 0) -
+    (t.warranty ? COVER.warranty.price * ask : 0)
+  );
 }
 
 export function openingCounter(s: Startup): TakeoverTerms {
@@ -97,6 +102,8 @@ export function ownerAnswer(input: {
   previous?: TakeoverTerms;
   last: boolean;
   pledged: boolean;
+  /** A guarantee was asked for in an earlier round already. */
+  warranted?: boolean;
 }): OwnerAnswer {
   const { ask, pain, offer, counter } = input;
   const v = ownerValue(offer, ask);
@@ -110,6 +117,7 @@ export function ownerAnswer(input: {
     mood += Math.max(-6, Math.min(12, 4 + (40 * (v - before)) / Math.max(1, ask)));
   }
   if (offer.pledge && !input.pledged) mood += 6;
+  if (offer.warranty && !input.warranted) mood -= COVER.warranty.mood;
   if (offer.earnout > TAKEOVER.maxEarnout) mood -= 4;
   mood = Math.round(Math.max(0, Math.min(100, mood)));
   if (mood < TAKEOVER.walkMood) return { accept: false, walk: true, mood, say: "„Das ist nicht ernst gemeint. Ich habe vierzig Jahre in diese Firma gesteckt. Wir sind fertig.“" };
@@ -118,9 +126,9 @@ export function ownerAnswer(input: {
   const value = Math.max(floor, target - give);
   const vendor = Math.min(offer.vendor, TAKEOVER.maxVendor);
   const earnout = Math.min(offer.earnout, TAKEOVER.maxEarnout);
-  const pledgeBonus = offer.pledge ? TAKEOVER.pledgeValue * ask : 0;
+  const pledgeBonus = (offer.pledge ? TAKEOVER.pledgeValue * ask : 0) - (offer.warranty ? COVER.warranty.price * ask : 0);
   const price = roundTo(Math.max(0, value - pledgeBonus) / (1 - TAKEOVER.vendorWeight * vendor - TAKEOVER.earnoutWeight * earnout), 10_000);
-  const next: TakeoverTerms = { price: Math.max(price, roundTo(pain * 0.98, 10_000)), vendor, earnout, pledge: offer.pledge };
+  const next: TakeoverTerms = { price: Math.max(price, roundTo(pain * 0.98, 10_000)), vendor, earnout, pledge: offer.pledge, ...(offer.warranty ? { warranty: true } : {}) };
   const why =
     offer.earnout > TAKEOVER.maxEarnout
       ? `Mit ${pctText(offer.earnout)} Earn-out soll ich Jahre auf mein Geld warten? Nein.`
@@ -128,8 +136,10 @@ export function ownerAnswer(input: {
         ? `Ein Verkäuferdarlehen über ${pctText(offer.vendor)} ist mir zu viel Risiko.`
         : v < pain
           ? "Das liegt weit unter dem, was die Firma wert ist."
-          : "Wir kommen uns näher.";
-  const say = `„${why} ${mio(next.price)}, Verkäuferdarlehen ${pctText(next.vendor)}, Earn-out ${next.earnout > 0 ? `höchstens ${pctText(next.earnout)}` : "keiner"}${next.pledge ? ", mit Standortgarantie" : ""}.${input.last ? " Das ist mein letztes Wort." : " Dann reden wir weiter."}“`;
+          : offer.warranty && !input.warranted
+            ? "Garantien für meine Bilanz? Wenn ich für alles hafte, will ich mehr dafür."
+            : "Wir kommen uns näher.";
+  const say = `„${why} ${mio(next.price)}, Verkäuferdarlehen ${pctText(next.vendor)}, Earn-out ${next.earnout > 0 ? `höchstens ${pctText(next.earnout)}` : "keiner"}${next.pledge ? ", mit Standortgarantie" : ""}${next.warranty ? ", mit Garantien" : ""}.${input.last ? " Das ist mein letztes Wort." : " Dann reden wir weiter."}“`;
   return { accept: false, walk: false, mood, counter: next, say };
 }
 
@@ -171,6 +181,7 @@ export function playTakeover(ctx: Ctx, id: string, move: "offer" | "accept" | "l
     vendor: Math.max(0, Math.min(0.3, Number(terms?.vendor) || 0)),
     earnout: Math.max(0, Math.min(0.3, Number(terms?.earnout) || 0)),
     pledge: Boolean(terms?.pledge),
+    ...(terms?.warranty ? { warranty: true } : {}),
   };
   ctx.spend("acquire", `Verhandlung ${s.name}, Runde ${t.rounds.length + 1}`, TAKEOVER.days);
   const counter = lastCounter(s);
@@ -184,6 +195,7 @@ export function playTakeover(ctx: Ctx, id: string, move: "offer" | "accept" | "l
     previous,
     last: t.rounds.length + 1 >= roundsFor(TAKEOVER.rounds, t.mood),
     pledged: t.rounds.some((r) => r.offer.pledge),
+    warranted: t.rounds.some((r) => r.offer.warranty),
   });
   t.mood = answer.mood;
   t.rounds.push({ offer, counter: answer.counter, mood: answer.mood, say: answer.say });

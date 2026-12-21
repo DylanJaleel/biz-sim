@@ -136,6 +136,8 @@ export interface TakeoverTerms {
   earnout: number;
   /** Site and jobs guaranteed for five years. */
   pledge: boolean;
+  /** The seller guarantees the books and contracts (reps and warranties). */
+  warranty?: boolean;
 }
 
 /** Rounds at the table with the owner over price and terms (takeover.ts). */
@@ -240,6 +242,8 @@ export interface Startup {
     searchId?: string;
     /** Where the target came from: open market (adviser), searcher, referral. */
     source?: "market" | "search" | "referral";
+    /** The owner pushes for a quick close (a red flag for the review). */
+    rush?: boolean;
     /** Modules of the due diligence already done. */
     dd?: import("./mna-config").DdModule[];
     /** A contact bids for the same company (see network-life.ts). */
@@ -345,6 +349,8 @@ export interface PendingEffect extends Effect {
   itemId: string;
   /** Risky effects are rolled when they are due; good/bad replace delta. */
   risk?: { chance: number; good: Delta; bad: Delta; goodText: string; badText: string };
+  /** A letter that comes with the effect (e.g. a fraud found after closing). */
+  mail?: { from: string; subject: string; body: string };
 }
 
 export interface MeetingDecision {
@@ -1063,6 +1069,8 @@ export interface GameState {
   corporateDeclined?: number;
   /** Reviews played with the CFO so far (diligence.ts): the CFO hands over step by step. */
   diligenceRuns?: number;
+  /** Reviews the operating partners took over this month (lbo.ts examine): month and count. */
+  teamDd?: { month: number; used: number };
   /** Konzern mandates: pool, seats, terms, the open offer (corporates.ts; missing in older games). */
   corporates?: CorporatesState;
   /** One-time hints already sent (e.g. "familyOffice", "fund"). */
@@ -1226,7 +1234,7 @@ export type GameAction =
   | { type: "joinCorporate"; accept: boolean }
   | { type: "corporateResign"; startupId: string }
   | { type: "diligence"; startupId: string; picks?: string[]; restart?: boolean }
-  | { type: "takeover"; startupId: string; move: "offer" | "accept" | "leave"; price?: number; vendor?: number; earnout?: number; pledge?: boolean }
+  | { type: "takeover"; startupId: string; move: "offer" | "accept" | "leave"; price?: number; vendor?: number; earnout?: number; pledge?: boolean; warranty?: boolean }
   | { type: "foundFamilyOffice" }
   | { type: "hire"; role: TeamRole; profile?: string }
   | { type: "fire"; memberId: string }
@@ -1275,7 +1283,17 @@ export type GameAction =
   | { type: "duel"; targetId: string; move: "raise" | "concept" | "leave"; size?: "small" | "big" }
   | { type: "search"; move: "start" | "stop"; candidate?: number }
   | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[] }
-  | { type: "acquire"; targetId: string; bid: "ask" | "low"; bank: number; vendor: number; earnout: number; integration?: IntegrationKind; noFund?: boolean }
+  | {
+      type: "acquire";
+      targetId: string;
+      bid: "ask" | "low";
+      bank: number;
+      vendor: number;
+      earnout: number;
+      integration?: IntegrationKind;
+      noFund?: boolean;
+      cover?: import("./mna-config").CoverKind;
+    }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
@@ -1288,7 +1306,7 @@ export type GameAction =
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build
 // ---------------------------------------------------------------------------
 
-export type FindingKind = "ebitda" | "changeOfControl" | "lawsuit" | "taxAudit" | "market" | "pension";
+export type FindingKind = "ebitda" | "changeOfControl" | "lawsuit" | "taxAudit" | "market" | "pension" | "fraud";
 
 /** A problem hidden in a company; the matching due diligence module finds it. */
 export interface Finding {
@@ -1303,6 +1321,8 @@ export interface Finding {
   cash?: number;
   revenuePct?: number;
   growth?: number;
+  /** Cash it costs when it surfaces after closing unprepared (negative); missing: `cash`. */
+  surprise?: number;
   found?: boolean;
 }
 
@@ -1511,6 +1531,8 @@ export interface LboState {
   levers?: Record<string, number>;
   /** Valuation model of this company: 2 after the fix of the startup growth path (old games are corrected once). */
   model?: number;
+  /** Protection bought at closing against what the review missed (mna-config COVER). */
+  cover?: import("./mna-config").CoverKind;
 }
 
 export interface PlatformState {

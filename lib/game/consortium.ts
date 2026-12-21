@@ -864,9 +864,11 @@ function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[]): void 
   if (age === CONSORTIUM.surfaceAfter) {
     for (const f of d.findings.filter((x) => !x.found)) {
       f.found = true;
-      if (f.cash) d.debt = (d.debt ?? 0) - f.cash;
+      // Unprepared it costs more than as a known, priced-in item; it hits the company, so each partner carries his share of the equity.
+      const cost = f.surprise ?? f.cash;
+      if (cost) d.debt = (d.debt ?? 0) - cost;
       else d.ebitdaNow = (d.ebitdaNow ?? d.ebitda) * (1 - f.priceCut);
-      const line = `${d.name}: ${f.title}. ${f.cash ? `Kostet ${mio(-f.cash)}.` : `Das EBITDA sinkt um ${p0(Math.round(f.priceCut * 100))}.`} Eine Prüfung hätte es gefunden.`;
+      const line = `${d.name}: ${f.title}. ${cost ? `Kostet unvorbereitet ${mio(-cost)}, dein Anteil ${mio((-cost * (d.share ?? 0)) / 100)}.` : `Das EBITDA sinkt um ${p0(Math.round(f.priceCut * 100))}.`} Eine Prüfung hätte es gefunden.`;
       d.log.push(`${month}: ${line}`);
       notes.push(line);
     }

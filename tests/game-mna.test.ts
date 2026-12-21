@@ -175,6 +175,8 @@ describe("buying a family business", () => {
 
   it("a covenant breach blocks dividends, and an uncured breach ends in a forced sale", () => {
     const { state: start, id } = withTarget(14);
+    // Only the covenant counts here: no hidden problem that surfaces in the middle.
+    start.startups.find((x) => x.id === id)!.findings = [];
     let state = act(start, { type: "acquire", targetId: id, bid: "ask", bank: 0.6, vendor: 0, earnout: 0 });
     // A collapse in earnings: the bank's ratio blows through the covenant.
     const s = state.startups.find((x) => x.id === id)!;
@@ -197,6 +199,8 @@ describe("buying a family business", () => {
 
   it("a breach that is repaired in time counts as survived", () => {
     const { state: start, id } = withTarget(14);
+    // Only the covenant counts here: no hidden problem that surfaces in the middle.
+    start.startups.find((x) => x.id === id)!.findings = [];
     let state = act(start, { type: "acquire", targetId: id, bid: "ask", bank: 0.6, vendor: 0, earnout: 0 });
     const s = state.startups.find((x) => x.id === id)!;
     const goodOpex = s.metrics.opex;

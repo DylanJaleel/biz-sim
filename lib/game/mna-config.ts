@@ -64,6 +64,31 @@ export const DD_COST: Record<DdModule, { share: number; min: number }> = {
 };
 /** Chance that a family business hides 0, 1 or 2 problems. */
 export const FINDING_COUNT_CHANCE = [0.35, 0.45, 0.2] as const;
+/**
+ * Worst damage a missed problem of a module can do after closing, as a share of the price. Shown before
+ * the purchase for the modules still open, whether or not something hides there (no spoiler).
+ */
+export const DD_RISK: Record<DdModule, number> = { financial: 0.3, legal: 0.25, tax: 0.15, commercial: 0.1 };
+/** A known problem is priced in; a missed one surfaces unprepared: interest, lawyers, penalties (multiple of the priced-in cash). */
+export const SURPRISE_COST = { pension: 2, lawsuit: 3, taxAudit: 3 } as const;
+/**
+ * Balance fraud: base chance per purchase, more with a striking margin or an owner in a hurry.
+ * Only the financial review (quality of earnings) finds it; the books overstate EBITDA by `cut`.
+ */
+export const FRAUD = { chance: 0.05, margin: 0.08, rush: 0.08, marginFrom: 0.18, rushChance: 0.25, cut: [0.3, 0.6] as [number, number] } as const;
+/**
+ * Protection against what the review missed. A guarantee of the seller (reps and warranties) costs a
+ * higher price and his mood; a W&I insurance costs a premium. Either pays back `refund` of the damage,
+ * at most `cap` of the price. Without either, a fraud can still be sued for, with an uncertain outcome.
+ */
+export const COVER = {
+  warranty: { price: 0.03, mood: 6 },
+  wi: { premium: 0.0125 },
+  refund: 0.6,
+  cap: 0.3,
+  suit: { chance: 0.35, share: 0.3 },
+} as const;
+export type CoverKind = "warranty" | "wi";
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate (Investment Banking)

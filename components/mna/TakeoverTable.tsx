@@ -31,6 +31,8 @@ export interface TakeoverTableProps {
   blocker: string | null;
   /** The player's fund invests alongside (null: no fund takes part). */
   fund: CoInvestOffer | null;
+  /** Guarantee and W&I terms (mna-config COVER). */
+  cover?: { warrantyPrice: number; wiPremium: number; refund: number; cap: number };
 }
 
 function paper(title: string, t: TakeoverTerms, ebitda: number, note: string) {
@@ -42,6 +44,7 @@ function paper(title: string, t: TakeoverTerms, ebitda: number, note: string) {
       { label: "Verkäuferdarlehen", value: p0(t.vendor) },
       { label: "Earn-out", value: p0(t.earnout) },
       { label: "Zusagen", value: t.pledge ? "Standort, Jobs" : "keine" },
+      { label: "Garantien", value: t.warranty ? "Verkäufer haftet" : "keine" },
     ],
     note,
   };
@@ -57,15 +60,18 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const [vendor, setVendor] = useState(start.vendor);
   const [earnout, setEarnout] = useState(start.earnout);
   const [pledge, setPledge] = useState(start.pledge);
+  const [warranty, setWarranty] = useState(Boolean(start.warranty));
+  const [wi, setWi] = useState(false);
   const [withFund, setWithFund] = useState(true);
   const { play, pending, error } = usePlay(p.revision);
   const price = agreed ? agreed.price : Math.round((multiple * ebitda) / 10_000) * 10_000;
   const terms = agreed ? { bank, vendor: agreed.vendor, earnout: agreed.earnout } : { bank, vendor, earnout };
   const st = structureDeal(price, ebitda, terms, p.preview.regime, p.preview.stake);
-  const need = st.equity + st.fees;
+  const premium = agreed && !agreed.warranty && wi && p.cover ? Math.round((price * p.cover.wiPremium) / 1000) * 1000 : 0;
+  const need = st.equity + st.fees + premium;
   const fromFund = withFund ? coInvestAmount(p.fund, need) : 0;
   const mine = need - fromFund;
-  const uses = price + st.fees;
+  const uses = price + st.fees + premium;
   const lev = st.bank / ebitda;
   const tight = lev > p.limits.covenant - 0.5;
   const short = mine > p.cash;
@@ -75,7 +81,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const maxMult = Math.ceil(((t.ask * 1.05) / ebitda) * 20) / 20;
   const pain = t.pain.exact !== undefined ? t.pain.exact : null;
   const painText = t.pain.range ? `${mio(t.pain.range[0])} bis ${mio(t.pain.range[1])}` : undefined;
-  const mineTerms: TakeoverTerms = agreed ?? { price, vendor, earnout, pledge };
+  const mineTerms: TakeoverTerms = agreed ?? { price, vendor, earnout, pledge, warranty };
   const bar = (n: number) => `${(n / Math.max(1, uses)) * 100}%`;
   return (
     <section className="tko" aria-label={`Übernahme am Tisch: ${p.name}`}>
@@ -158,6 +164,35 @@ export function TakeoverTable(p: TakeoverTableProps) {
               <small>Kostet dich wenig, ist dem Inhaber viel wert und hebt seine Stimmung.</small>
             </span>
           </label>
+          {p.cover && (
+            <label className="tko__pledge">
+              <input
+                type="checkbox"
+                checked={agreed ? Boolean(agreed.warranty) : warranty}
+                disabled={Boolean(agreed) || !open}
+                onChange={(e) => setWarranty(e.target.checked)}
+              />
+              <span>
+                <b>Garantien verlangen (Reps &amp; Warranties)</b>
+                <small>
+                  Der Inhaber haftet für Bilanz, Verträge und Steuern: {p0(p.cover.refund)} eines übersehenen Schadens kommen zurück, höchstens {p0(p.cover.cap)} des Preises. Er
+                  mag das nicht: Er will rund {pct(p.cover.warrantyPrice, 0)} mehr, und seine Stimmung sinkt.
+                </small>
+              </span>
+            </label>
+          )}
+          {p.cover && agreed && !agreed.warranty && (
+            <label className="tko__pledge">
+              <input type="checkbox" checked={wi} onChange={(e) => setWi(e.target.checked)} />
+              <span>
+                <b>W&amp;I-Versicherung abschließen ({eur(Math.round((price * p.cover.wiPremium) / 1000) * 1000)})</b>
+                <small>
+                  Ohne Garantien des Inhabers: Die Versicherung zahlt {p0(p.cover.refund)} eines übersehenen Schadens, höchstens {p0(p.cover.cap)} des Preises. Prämie{" "}
+                  {pct(p.cover.wiPremium)} des Preises, der Inhaber merkt davon nichts.
+                </small>
+              </span>
+            </label>
+          )}
           {p.fund && <FundCoInvest fund={p.fund} amount={coInvestAmount(p.fund, need)} need={need} on={withFund} onChange={setWithFund} />}
           {error && <p className="notice notice--bad">{error}</p>}
           {p.blocker && agreed && <p className="notice notice--warn">{p.blocker}</p>}
@@ -169,7 +204,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
                   type="button"
                   className="btn btn--primary"
                   disabled={pending || left <= 0 || p.daysLeft < t.days}
-                  onClick={() => play({ type: "takeover", startupId: t.id, move: "offer", price, vendor, earnout, pledge })}
+                  onClick={() => play({ type: "takeover", startupId: t.id, move: "offer", price, vendor, earnout, pledge, ...(warranty ? { warranty } : {}) })}
                 >
                   {left > 0 ? `Angebot hinlegen (${t.days} Tag)` : "Keine Runde mehr"}
                 </button>
@@ -189,7 +224,16 @@ export function TakeoverTable(p: TakeoverTableProps) {
                 className="btn btn--primary"
                 disabled={pending || short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}
                 onClick={() =>
-                  play({ type: "acquire", targetId: t.id, bid: "ask", bank, vendor: agreed.vendor, earnout: agreed.earnout, ...(p.fund && !withFund ? { noFund: true } : {}) })
+                  play({
+                    type: "acquire",
+                    targetId: t.id,
+                    bid: "ask",
+                    bank,
+                    vendor: agreed.vendor,
+                    earnout: agreed.earnout,
+                    ...(p.fund && !withFund ? { noFund: true } : {}),
+                    ...(premium > 0 ? { cover: "wi" as const } : {}),
+                  })
                 }
               >
                 Kaufvertrag unterschreiben ({p.acquireDays} Tage)
@@ -217,7 +261,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
             <span>Verwendung</span>
             <div className="tko__bar">
               <i className="tko-c--price" style={{ width: bar(price) }} />
-              <i className="tko-c--fees" style={{ width: bar(st.fees) }} />
+              <i className="tko-c--fees" style={{ width: bar(st.fees + premium) }} />
             </div>
             <span>Herkunft</span>
             <div className="tko__bar">
@@ -243,9 +287,9 @@ export function TakeoverTable(p: TakeoverTableProps) {
             </div>
             <div>
               <dt>
-                <i className="tko-c--fees" /> Notar, Anwälte, Bank
+                <i className="tko-c--fees" /> Notar, Anwälte, Bank{premium > 0 ? ", W&I" : ""}
               </dt>
-              <dd>{mio(st.fees)}</dd>
+              <dd>{mio(st.fees + premium)}</dd>
             </div>
             <div>
               <dt>
@@ -298,7 +342,8 @@ export function TakeoverTable(p: TakeoverTableProps) {
         <ol className="tko__log" aria-label="Verlauf">
           {t.history.map((h, i) => (
             <li key={i}>
-              <b>Runde {i + 1}:</b> du {mio(h.offer.price)} ({p0(h.offer.vendor)} Darlehen, {p0(h.offer.earnout)} Earn-out{h.offer.pledge ? ", Zusagen" : ""}). {h.say}
+              <b>Runde {i + 1}:</b> du {mio(h.offer.price)} ({p0(h.offer.vendor)} Darlehen, {p0(h.offer.earnout)} Earn-out{h.offer.pledge ? ", Zusagen" : ""}
+              {h.offer.warranty ? ", Garantien" : ""}). {h.say}
             </li>
           ))}
         </ol>
