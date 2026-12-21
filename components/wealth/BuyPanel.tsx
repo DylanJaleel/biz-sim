@@ -18,8 +18,11 @@ export function BuyPanel({
   days,
   revision,
   payers,
+  covenant,
 }: {
   offers: OfferView[];
+  /** Mindest-Zinsdeckung der Bank für große Objekte. */
+  covenant: number;
   daysLeft: number;
   days: number;
   revision: number;
@@ -61,8 +64,13 @@ export function BuyPanel({
             <div className="wl-card-body">
               <b>{o.name}</b>
               <span className="muted small">
-                {o.area.toLocaleString("de-DE")} m²{o.units > 1 ? ` · ${o.units} ${o.kind === "gewerbe" ? "Mieter" : "Wohnungen"}` : ""}
+                {o.area.toLocaleString("de-DE")} m²{o.units > 1 ? ` · ${o.units} ${o.kind === "gewerbe" || o.lease ? "Mieter" : "Wohnungen"}` : ""}
               </span>
+              {o.lease && (
+                <span className="muted small">
+                  Anker {o.lease.tenant} · Bonität {o.lease.grade} · {pct(o.lease.share, 0)} der Miete
+                </span>
+              )}
               <dl className="wl-facts">
                 <div>
                   <dt>Preis</dt>
@@ -104,6 +112,14 @@ export function BuyPanel({
               {pct(f.grossYield, 2)} · {factor(f.factor)}
             </span>
           </div>
+          {offer.lease && (
+            <div>
+              <span>Ankermieter (Bonität {offer.lease.grade})</span>
+              <span>
+                {offer.lease.tenant}, {pct(offer.lease.share, 0)} bis {offer.leaseUntil}
+              </span>
+            </div>
+          )}
           <div>
             <span>Nebenkosten (Steuer, Notar, Makler)</span>
             <span>
@@ -180,6 +196,12 @@ export function BuyPanel({
             <b>Cashflow im Monat</b>
             <b className={f.cashflow < 0 ? "neg" : "pos"}>{eur(f.cashflow)}</b>
           </div>
+          {f.icr !== null && (
+            <div>
+              <span>Zinsdeckung (Miete nach Kosten ÷ Zinsen, Bank: ab {covenant.toLocaleString("de-DE")})</span>
+              <span className={f.icr < covenant ? "neg" : undefined}>{f.icr.toLocaleString("de-DE", { maximumFractionDigits: 2 })}</span>
+            </div>
+          )}
           {f.dscr !== null && offer.kind !== "penthouse" && (
             <div>
               <span>Kapitaldienstdeckung (Miete ÷ Rate)</span>
@@ -191,6 +213,12 @@ export function BuyPanel({
           <p className={f.stressCashflow < 0 ? "wl-stress" : "wl-stress-ok"}>
             <b>Zinswende-Test:</b> Nach {binding} Jahren bleiben {eur(f.rest)} Restschuld. Bei zwei Punkten mehr ({rate(f.stressRate)}) wird der Cashflow zu {eur(f.stressCashflow)}{" "}
             im Monat.
+          </p>
+        )}
+        {offer.lease && (
+          <p className="muted small">
+            Ein großer Mieter trägt das Objekt. Zieht er aus oder wird insolvent, steht seine Fläche leer und der Wert fällt. Mit Kredit prüft die Bank jedes Quartal die Zinsdeckung und
+            verlangt darunter eine Sondertilgung.
           </p>
         )}
         {offer.kind === "penthouse" && (

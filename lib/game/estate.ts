@@ -343,6 +343,8 @@ const NAMES: Record<EstateKind, string[]> = {
 
 /** Vermögen, ab dem die Bank große Objekte anbietet (oder ein Family Office). */
 export const PREMIUM_WORTH = 20_000_000;
+/** Große Objekte wechseln oft als Share Deal den Besitzer (weniger Grunderwerbsteuer), Makler verhandeln die Provision: Anteil der üblichen Nebenkosten. */
+export const PREMIUM_COSTS = { buy: 0.6, sale: 0.5 } as const;
 /** Mindest-Zinsdeckung (Interest Cover): Mieteinnahmen nach Kosten ÷ Zinsen im Jahr. Darunter verlangt die Bank Geld. */
 export const COVENANT_ICR = 1.3;
 /** Höchstens so viel des Darlehens fordert die Bank bei einem Covenant-Bruch auf einmal zurück. */
@@ -574,7 +576,7 @@ export function maxLtv(kind: EstateKind): number {
 export function financing(state: GameState, offer: Pick<EstateOffer, "kind" | "price" | "rent" | "city" | "condition" | "lease">, ltvIn: number, binding: Binding): Financing {
   const def = KINDS[offer.kind];
   const ltv = Math.max(0, Math.min(def.maxLtv, ltvIn));
-  const costs = Math.round(offer.price * estateCity(offer.city).costs);
+  const costs = Math.round(offer.price * estateCity(offer.city).costs * (isPremium(offer.kind) ? PREMIUM_COSTS.buy : 1));
   const loan = roundTo(offer.price * ltv, 1_000);
   const equity = offer.price - loan;
   const rate = rateFor(state, offer.kind, ltv, binding);
@@ -836,7 +838,7 @@ export interface SaleView {
 
 export function saleOf(p: Property, month: number): SaleView {
   const value = propertyValue(p, month);
-  const costs = Math.round(value * SALE_COSTS);
+  const costs = Math.round(value * SALE_COSTS * (isPremium(p.kind) ? PREMIUM_COSTS.sale : 1));
   const fee = prepaymentFee(p, month);
   const debt = p.loan?.balance ?? 0;
   const proceeds = value - costs - fee - debt;

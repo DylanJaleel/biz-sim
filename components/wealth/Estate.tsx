@@ -79,6 +79,11 @@ export async function Estate() {
           <span className="wl-note">Mit {v.rate.bank.name} ab Wärme 50 wird der Zins 0,2 Punkte günstiger.</span>
         )}
         {v.penthouse.owned && <span className="wl-note-good">Du arbeitest aus dem Penthouse: {eur(v.penthouse.rentSaved)} Büromiete gespart.</span>}
+        {v.premium.unlocked ? (
+          <span className="wl-note-good">Große Objekte ab 20 Mio. € mit Ankermieter stehen im Marktplatz. Mehr Anlagen unter <Link href="/anlagen">Anlagen</Link>.</span>
+        ) : (
+          v.unlocked && <span className="wl-note">Ab {eur(v.premium.worth)} Vermögen oder mit Family Office: Logistikparks, Bürotürme, Hotels, Shoppingcenter und Stadtquartiere.</span>
+        )}
       </div>
 
       <div className="kpis">
@@ -130,7 +135,7 @@ export async function Estate() {
             {v.offers.length === 0 ? (
               <p className="muted">Gerade ist nichts auf dem Markt. Neue Angebote kommen zum Quartalsbeginn.</p>
             ) : (
-              <BuyPanel offers={v.offers} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} payers={v.payers} />
+              <BuyPanel offers={v.offers} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} payers={v.payers} covenant={v.premium.covenant} />
             )}
           </section>
 
@@ -151,8 +156,30 @@ export async function Estate() {
                       <small>
                         Zustand {p.conditionLabel}
                         {p.kind !== "penthouse" && ` · ${pct(1 - p.occupancy, 0)} Leerstand`}
-                        {p.renovating && ` · Sanierung bis ${p.renovating}`}
+                        {p.renovating && ` · ${p.premium ? "Umbau" : "Sanierung"} bis ${p.renovating}`}
                       </small>
+                      {p.premium && (
+                        <small>
+                          {p.premium.tenant ? (
+                            <>
+                              Anker {p.premium.tenant}, Bonität {p.premium.grade}, {pct(p.premium.share, 0)} der Miete bis {p.premium.until}
+                              {p.premium.walt !== null && ` (noch ${p.premium.walt.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Jahre)`}
+                              {p.premium.free && ` · mietfrei bis ${p.premium.free}`}
+                            </>
+                          ) : (
+                            <span className="schip k-neg">
+                              Ankerfläche leer ({pct(p.premium.share, 0)}){p.premium.letting ? `, Makler bis ${p.premium.letting}` : ""}
+                            </span>
+                          )}
+                        </small>
+                      )}
+                      {p.premium?.shock && (
+                        <small>
+                          <span className="schip k-warn">
+                            {p.premium.shock} bis {p.premium.shockUntil}
+                          </span>
+                        </small>
+                      )}
                     </div>
                     <div className="wl-cell">
                       <small>Marktwert</small>
@@ -165,6 +192,11 @@ export async function Estate() {
                       {p.ltv !== null && (
                         <small className={p.ltv > p.maxLtv ? "neg" : undefined}>
                           Beleihung {pct(p.ltv, 0)} (Bank: bis {pct(p.maxLtv, 0)})
+                        </small>
+                      )}
+                      {p.premium?.icr != null && (
+                        <small className={p.premium.icr < v.premium.covenant ? "neg" : undefined}>
+                          Zinsdeckung {p.premium.icr.toLocaleString("de-DE", { maximumFractionDigits: 2 })} (Bank: ab {v.premium.covenant.toLocaleString("de-DE")})
                         </small>
                       )}
                     </div>
@@ -186,14 +218,26 @@ export async function Estate() {
                       </small>
                     </div>
                     <div className="wl-row-actions">
+                      {p.premium && !p.premium.tenant && !p.premium.letting && (
+                        <ActionButton
+                          action={{ type: "estate", move: "relet", propertyId: p.id }}
+                          revision={revision}
+                          size="sm"
+                          variant="primary"
+                          days={v.premium.reletDays}
+                          disabled={p.renovating !== null}
+                        >
+                          {`Makler beauftragen (${eur(p.premium.reletFee)}, ca. ${p.premium.lettingMonths} Monate)`}
+                        </ActionButton>
+                      )}
                       <ActionButton
                         action={{ type: "estate", move: "renovate", propertyId: p.id }}
                         revision={revision}
                         size="sm"
-                        days={v.days.renovate}
-                        disabled={p.condition >= 5 || p.renovating !== null || v.cash < p.renovationCost}
+                        days={p.premium ? v.premium.repositionDays : v.days.renovate}
+                        disabled={!p.canRenovate || p.premium?.letting != null}
                       >
-                        {`Sanieren (${eur(p.renovationCost)})`}
+                        {p.premium ? `Umbauen und neu positionieren (${eur(p.renovationCost)})` : `Sanieren (${eur(p.renovationCost)})`}
                       </ActionButton>
                       <ActionButton
                         action={{ type: "estate", move: "sell", propertyId: p.id }}

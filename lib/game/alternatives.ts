@@ -105,6 +105,26 @@ export const INFRA: Record<InfraKind, InfraDef> = {
 };
 
 export const INFRA_KINDS: InfraKind[] = ["wind", "solar", "rechenzentrum"];
+
+/**
+ * Richtwerte für die Seite: Rendite im Jahr über zehn Jahre, ohne Kredit, vor Steuer und nach Steuer
+ * in einer Familienholding (Aktien: privat mit Abgeltungsteuer). Aus einer Rechnung mit den Funktionen
+ * dieses Spiels, 150 Pfade je Klasse, Start an verschiedenen Stellen im Zinszyklus, Marktklima wie im Spiel.
+ * Ändern sich die Parameter, die Rechnung wiederholen.
+ */
+export const RETURN_GUIDE: { label: string; pre: number; post: number; spread: string }[] = [
+  { label: "Logistikpark", pre: 0.048, post: 0.041, spread: "ruhig" },
+  { label: "Büroturm", pre: 0.048, post: 0.041, spread: "ruhig, Ankerrisiko" },
+  { label: "Hotel", pre: 0.054, post: 0.046, spread: "ruhig, Pächterrisiko" },
+  { label: "Shoppingcenter", pre: 0.048, post: 0.041, spread: "Einzelhandelskrisen" },
+  { label: "Stadtquartier", pre: 0.038, post: 0.033, spread: "sehr ruhig" },
+  { label: "Windpark", pre: 0.066, post: 0.049, spread: "Windjahre" },
+  { label: "Solarpark", pre: 0.056, post: 0.041, spread: "ruhig" },
+  { label: "Rechenzentrum", pre: 0.07, post: 0.053, spread: "Großkunde" },
+  { label: "Private Credit (Mix)", pre: 0.075, post: 0.052, spread: "Ausfälle bis Totalverlust" },
+  { label: "Dividenden-Aktien", pre: 0.086, post: 0.066, spread: "starke Schwankung" },
+  { label: "Tech-Index", pre: 0.088, post: 0.069, spread: "sehr starke Schwankung" },
+];
 const DC_CUSTOMERS = ["Wolkenwerk Cloud", "Datenstrom AG", "Nordlicht Computing", "Hyperscale Europa"];
 
 // ---------------------------------------------------------------------------

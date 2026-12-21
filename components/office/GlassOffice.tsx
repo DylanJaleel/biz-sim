@@ -2,6 +2,7 @@ import Link from "next/link";
 import { monthLabel, monthName } from "@/lib/game/config";
 import { careerOf } from "@/lib/game/career";
 import { ownsPenthouse } from "@/lib/game/estate";
+import { altTotals } from "@/lib/game/alternatives";
 import { heirInCharge } from "@/lib/game/dynasty";
 import { daysLeft, netWorth } from "@/lib/game/engine";
 import { holdingsValue } from "@/lib/game/market";
@@ -59,6 +60,7 @@ export async function GlassOffice() {
   const next = career.steps.find((s) => !s.done && !s.side);
   const step = nextStepView(state);
   const estate = estatePage(state);
+  const alt = altTotals(state);
 
   // Zusammensetzung des Vermögens: die Posten ergeben genau das Vermögen aus dem Kopf der Seite.
   const active = state.startups.filter((s) => s.status === "active" && !s.corporate);
@@ -74,6 +76,7 @@ export async function GlassOffice() {
     { id: "depot", label: "Depot", note: "Wertpapiere im Markt", value: holdingsValue(state.market), color: "var(--c1)" },
     { id: "firmen", label: "Eigene Firmen", note: own.length === 1 ? "1 Firma, Wert deines Anteils" : `${own.length} Firmen, Wert deiner Anteile`, value: sum(own), color: "var(--c2)" },
     { id: "immo", label: "Immobilien", note: estate.totals.count === 0 ? "noch kein Objekt" : `${estate.totals.count === 1 ? "1 Objekt" : `${estate.totals.count} Objekte`}, nach Hypothek`, value: estate.totals.equity, color: "var(--c3)" },
+    { id: "anlagen", label: "Anlagen", note: alt.count === 1 ? "1 Beteiligung oder Darlehen" : `${alt.count} Beteiligungen und Darlehen`, value: alt.total, color: "color-mix(in srgb, var(--c3) 50%, var(--c5))" },
     { id: "konto", label: "Konto", note: "Privatkapital", value: state.cash, color: "var(--c4)" },
     { id: "holdings", label: "Geld in Holdings", note: heldDepot > 0 ? "Konten und Depots deiner Holdings" : "Konten deiner Holdings", value: heldCash + heldDepot, color: "color-mix(in srgb, var(--c2) 50%, var(--c4))" },
     { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority), color: "var(--c5)" },
@@ -94,7 +97,7 @@ export async function GlassOffice() {
     .slice(-12)
     .map((r) => {
       const i = r.income;
-      return { label: shortMonth(r.month), value: i ? Math.max(0, i.consulting) + Math.max(0, i.boardFees) + Math.max(0, i.payouts) + Math.max(0, i.dividends ?? 0) + Math.max(0, i.interest) + Math.max(0, i.mandates ?? 0) + Math.max(0, i.estate ?? 0) : 0 };
+      return { label: shortMonth(r.month), value: i ? Math.max(0, i.consulting) + Math.max(0, i.boardFees) + Math.max(0, i.payouts) + Math.max(0, i.dividends ?? 0) + Math.max(0, i.interest) + Math.max(0, i.mandates ?? 0) + Math.max(0, i.estate ?? 0) + Math.max(0, i.anlagen ?? 0) : 0 };
     });
   const flowMax = Math.max(1, ...inflow.map((f) => f.value));
   const flowStep = (() => {
