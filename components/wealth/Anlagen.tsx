@@ -103,7 +103,7 @@ export async function Anlagen() {
                           <dd>{eur(o.price)}</dd>
                         </div>
                         <div>
-                          <dt>Ausschüttung</dt>
+                          <dt>Rendite</dt>
                           <dd>{pct(o.yield)}</dd>
                         </div>
                         <div>

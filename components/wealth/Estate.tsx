@@ -80,7 +80,7 @@ export async function Estate() {
         )}
         {v.penthouse.owned && <span className="wl-note-good">Du arbeitest aus dem Penthouse: {eur(v.penthouse.rentSaved)} Büromiete gespart.</span>}
         {v.premium.unlocked ? (
-          <span className="wl-note-good">Große Objekte ab 20 Mio. € mit Ankermieter stehen im Marktplatz. Mehr Anlagen unter <Link href="/anlagen">Anlagen</Link>.</span>
+          <span className="wl-note-good">Große Objekte ab 20 Mio. € mit Ankermieter stehen im Marktplatz. Windparks, Rechenzentren und Darlehen: <Link href="/anlagen">Anlagen</Link></span>
         ) : (
           v.unlocked && <span className="wl-note">Ab {eur(v.premium.worth)} Vermögen oder mit Family Office: Logistikparks, Bürotürme, Hotels, Shoppingcenter und Stadtquartiere.</span>
         )}
