@@ -62,7 +62,8 @@ describe("the six grey moves each bring an advantage and leave a trace", () => {
   });
 
   it("bribing an official works fully; the legal lobby route costs reputation and leaves no trace", () => {
-    const base = game();
+    const base = structuredClone(game());
+    base.startups.find((x) => x.id === "pendelwerk")!.stake = 60;
     const opt = politicsOptions(base).find((o) => o.target === "foerder")!;
     expect(opt.legal).toBeLessThan(opt.bribe);
     const s = act(base, { type: "gray", move: "politics", target: "foerder", ref: opt.ref });
@@ -74,6 +75,12 @@ describe("the six grey moves each bring an advantage and leave a trace", () => {
     expect(legal.reputation).toBeLessThan(base.reputation);
     // Twelve months the same project cannot be pushed again.
     expect(() => act(s, { type: "gray", move: "politics", target: "foerder", ref: opt.ref })).toThrow(GameRuleError);
+  });
+
+  it("a favour for a company you barely own is not offered", () => {
+    const base = structuredClone(game());
+    base.startups.find((x) => x.id === "pendelwerk")!.stake = 5;
+    expect(politicsOptions(base).filter((o) => o.ref === "pendelwerk")).toHaveLength(0);
   });
 
   it("an offshore company saves tax every December and its trace grows", () => {

@@ -331,6 +331,8 @@ export function politicsOptions(state: GameState): PoliticsOption[] {
   const add = (target: PoliticsTarget, ref: string, label: string, value: number, bribeShare: number, legal: boolean, share = 1) => {
     const bribe = roundTo(value * bribeShare, 1000);
     const gain = value * share;
+    // A favour for a company you barely own costs more than it brings you: not offered.
+    if (gain < bribe) return;
     out.push({
       target,
       ref,
