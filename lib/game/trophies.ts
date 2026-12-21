@@ -50,6 +50,9 @@ const worthStep = (id: string, amount: number, image: string, plate: TrophyPlate
   earned: (_s, worth) => worth >= amount,
 });
 
+/** Months without any grey-zone move for the clean record (grauzone.ts). */
+export const CLEAN_MONTHS = 120;
+
 const accepted = (s: GameState) => s.exits.filter((x) => x.status === "accepted");
 const record = (s: GameState) => mnaRead(s).record;
 const mio = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
@@ -427,6 +430,17 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "25 eigene Beiratsentscheidungen treffen, die als stark bewertet werden",
     story: "Ein guter Beirat sieht Risiken, bevor sie in den Zahlen stehen. Gründer rufen dich an, weil deine Entscheidungen halten.",
     earned: (s) => strongDecisions(s) >= 25,
+  },
+  {
+    id: "weisse-weste",
+    shelf: "career",
+    image: "tombstone-kristall-blank",
+    plate: "kristall",
+    face: "Weiße\nWeste",
+    title: "Weiße Weste",
+    requirement: `${CLEAN_MONTHS / 12} Jahre ohne eine einzige Handlung in der Grauzone`,
+    story: "Kein Beraterhonorar, kein Tipp aus dem Aufsichtsrat, keine Briefkastenfirma. Wer so lange sauber bleibt, bekommt die Mandate, bei denen Vertrauen mehr zählt als der Preis.",
+    earned: (s) => s.month - (s.gray?.last ?? 1) >= CLEAN_MONTHS,
   },
   {
     id: "trips-10",

@@ -235,6 +235,7 @@ export function MonthOverview({ report, outlook, animate, onClose }: { report: M
           ["Kaufkredite", report.income.loans ?? 0],
           ["Aktien nach Sperrfrist", report.income.lockups ?? 0],
           ["Steuern", report.income.taxes ?? 0],
+          ["Grauzone und Verfahren", report.income.gray ?? 0],
           ["Dispozinsen", report.income.interest],
         ] as [string, number][]
       ).filter(([, v]) => v !== 0)

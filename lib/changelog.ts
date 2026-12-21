@@ -6,6 +6,7 @@ import { FOUNDATION } from "./game/legacy";
 import { BIG_MANDATE_REPUTATION } from "./game/mandate-big";
 import { shouldAutoStartTour, UNLOCKS } from "./game/onboarding";
 import { RIVAL_REPUTATION } from "./game/rivals";
+import { GRAY, grayOpen } from "./game/grauzone";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
@@ -51,6 +52,36 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-26-grauzone",
+    date: "2026-12-26",
+    title: "Grauzone: schneller Vorteil, lange Spur",
+    items: [
+      {
+        title: "Unmoralische Angebote",
+        text: "Ein Beraterhonorar für ein Ja im Beirat, ein Tipp aus dem Aufsichtsrat vor der Meldung, geschönte Zahlen vor dem Verkauf: Die Angebote kommen per Post, klar markiert mit Vorteil und Risiko. Ablehnen bringt etwas Ruf.",
+        href: "/akte",
+        where: "Menü › Besitz & Leben › Akte",
+        unlock: (state) => (grayOpen(state) ? null : `ab Monat ${GRAY.fromMonth}`),
+        isNew: true,
+      },
+      {
+        title: "Politik, Offshore und Presse-Dossier",
+        text: "Lobby-Termin und Spende (legal, schwach) oder ein bezahlter Amtsträger für Fördermittel, Aufträge, Baugenehmigungen und Kartellfreigaben. Dazu eine Offshore-Gesellschaft mit Selbstanzeige als Ausweg und ein Dossier gegen Rivalen im Bietgefecht.",
+        href: "/akte",
+        where: "Akte › Politik, Steuern, Dossier",
+        unlock: (state) => (grayOpen(state) ? null : `ab Monat ${GRAY.fromMonth}`),
+        isNew: true,
+      },
+      {
+        title: "Spuren, Verfahren und Weiße Weste",
+        text: "Jede Abkürzung hinterlässt eine Spur, die langsam verblasst. Fliegt etwas auf: Anwalt wählen, dann Vergleich oder Urteil mit dem Zwei- bis Fünffachen des Vorteils, Ruf- und Mandatsverlust und einer Sperre. Kein Game Over. Eine Compliance-Abteilung senkt Bußgeld und Sperre; zehn saubere Jahre bringen die Trophäe „Weiße Weste“.",
+        href: "/akte",
+        where: "Akte · Vitrine",
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2026-12-24-ddrisiko",
     date: "2026-12-24",

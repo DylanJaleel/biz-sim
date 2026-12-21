@@ -245,6 +245,12 @@ function grayMail(state: GameState, data: Omit<Mail, "id" | "month" | "read">): 
 
 export const grayOpen = (state: GameState) => state.month >= GRAY.fromMonth;
 export const banned = (state: GameState) => (state.gray?.banUntil ?? 0) >= state.month;
+/** Offers waiting for an answer and a case without a lawyer: the badge in the menu. */
+export function grayTasks(state: GameState): number {
+  const g = grayRead(state);
+  return g.offers.filter((o) => o.month >= state.month).length + (g.case && !g.case.lawyer ? 1 : 0);
+}
+
 export const traceSum = (g: GrayState) => g.traces.reduce((a, t) => a + t.weight, 0);
 
 /** A vague traffic light, never the exact number. */

@@ -32,6 +32,8 @@ export interface NavState {
   exits?: number;
   /** Fällige oder überfällige Steuerbeträge und offene Erklärungen. */
   taxTasks?: number;
+  /** Offene Grauzonen-Angebote und ein Verfahren ohne Anwalt. */
+  grayTasks?: number;
 }
 
 export type NavGroupId = "start" | "invest" | "company" | "network" | "life" | "knowledge" | "account";
@@ -171,6 +173,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: "receipt",
     description: "Steuern des Jahres, Termine, Bescheide, Säumniszuschläge und Steuerberatung.",
     badge: (s) => s.taxTasks ?? null,
+    badgeTone: "alert",
+  },
+  {
+    href: "/akte",
+    label: "Akte",
+    group: "life",
+    icon: "folder",
+    description: "Grauzone: Angebote mit Risiko, offene Spuren, Verfahren, Sperren und Compliance.",
+    badge: (s) => s.grayTasks ?? null,
     badgeTone: "alert",
   },
   { href: "/immobilien", label: "Immobilien", group: "life", icon: "house", description: "Wohnungen, Häuser, große Objekte mit Ankermieter und das Penthouse." },

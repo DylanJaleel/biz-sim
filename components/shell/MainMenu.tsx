@@ -27,6 +27,7 @@ const P = {
   podium: "M4 20V14h5v6M9 20V8h6v12M15 20v-8h5v8M3 20h18",
   sail: "M3 16h18l-2.5 4h-13zM12 3v12M12 4c3 2 5.5 6 6 10h-6M12 6c-2.5 2-4.5 5-5 8h5",
   receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  folder: "M3 6h6l2 2h10v11H3zM3 10h18",
 } as const;
 
 function Icon({ name }: { name?: string }) {
