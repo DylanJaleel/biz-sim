@@ -164,35 +164,37 @@ export const GRAY = {
   insider: { cash: 0.05, min: 20_000, max: 2_000_000, gain: [0.15, 0.3] as const },
   cosmetics: { stake: 50, uplift: [0.08, 0.12] as const },
   dossier: { cut: 0.1, max: 0.12, gain: 0.06, backlash: 0.3, reputation: 4 },
-  bribe: { share: 0.01, min: 20_000, max: 1_500_000 },
+  bribe: { share: 0.01, worth: 0.06, min: 20_000, max: 1_500_000 },
   /** Politics: illegal effect, bribe as a share of the gain; the legal way costs money and reputation and works sometimes, weaker. */
   politics: { legalChance: 0.35, legalStrength: 0.35, legalCost: 0.5, legalReputation: 1, again: 12 },
   /** Declining an offer: a little reputation (a clean name is noticed). */
   declineReputation: 1,
+  /** Months without new M&A mandates after a verdict with a ban. */
+  shunned: 12,
 } as const;
 
 export const LAWYERS: Record<LawyerId, { label: string; text: string; min: number; share: number; cut: number; settle: number }> = {
   local: {
     label: "Kanzlei vor Ort",
     text: "Solide Strafverteidigung, kein Spezialgebiet. Günstig, aber selten ein Vergleich.",
-    min: 30_000,
-    share: 0.03,
+    min: 10_000,
+    share: 0.15,
     cut: 0.2,
     settle: 0.25,
   },
   network: {
     label: "Anwalt aus dem Netzwerk",
     text: "Dein M&A-Anwalt holt einen Kollegen für Wirtschaftsstrafrecht dazu. Kennt dich und deine Firmen; je wärmer der Draht, desto eher ein Vergleich.",
-    min: 60_000,
-    share: 0.05,
+    min: 20_000,
+    share: 0.25,
     cut: 0.6,
     settle: 0.4,
   },
   top: {
     label: "Boutique für Wirtschaftsstrafrecht",
     text: "Die teuerste Verteidigung im Land. Senkt das Bußgeld am stärksten und verhandelt oft einen Vergleich.",
-    min: 150_000,
-    share: 0.08,
+    min: 40_000,
+    share: 0.4,
     cut: 0.8,
     settle: 0.55,
   },
@@ -253,6 +255,8 @@ function grayMail(state: GameState, data: Omit<Mail, "id" | "month" | "read">): 
 
 export const grayOpen = (state: GameState) => state.month >= GRAY.fromMonth;
 export const banned = (state: GameState) => (state.gray?.banUntil ?? 0) >= state.month;
+/** M&A clients stay away for a year after a verdict that came with a ban. */
+export const shunned = (state: GameState) => (state.gray?.verdicts ?? []).some((v) => v.ban > 0 && state.month < v.month + GRAY.shunned);
 /** Offers waiting for an answer and a case without a lawyer: the badge in the menu. */
 export function grayTasks(state: GameState): number {
   const g = grayRead(state);
@@ -323,8 +327,10 @@ export function politicsOptions(state: GameState): PoliticsOption[] {
   const g = grayRead(state);
   const used = (key: string) => g.used.some((u) => u.key === key && state.month < u.month + GRAY.politics.again);
   const out: PoliticsOption[] = [];
-  const add = (target: PoliticsTarget, ref: string, label: string, gain: number, bribeShare: number, legal: boolean) => {
-    const bribe = roundTo(gain * bribeShare, 1000);
+  // `value` is what the favour is worth in total; `gain` only your share of it.
+  const add = (target: PoliticsTarget, ref: string, label: string, value: number, bribeShare: number, legal: boolean, share = 1) => {
+    const bribe = roundTo(value * bribeShare, 1000);
+    const gain = value * share;
     out.push({
       target,
       ref,
@@ -336,8 +342,9 @@ export function politicsOptions(state: GameState): PoliticsOption[] {
     });
   };
   for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate && x.metrics.revenue > 0)) {
-    add("foerder", s.id, s.name, Math.min(3_000_000, Math.max(100_000, s.metrics.revenue * 4)), 0.2, true);
-    if (s.metrics.revenue >= 50_000) add("auftrag", s.id, s.name, s.metrics.revenue * 0.08 * 12 * Math.max(0.2, s.metrics.grossMargin), 0.25, true);
+    const share = s.stake / 100;
+    add("foerder", s.id, s.name, Math.min(3_000_000, Math.max(100_000, s.metrics.revenue * 4)), 0.2, true, share);
+    if (s.metrics.revenue >= 50_000) add("auftrag", s.id, s.name, s.metrics.revenue * 0.08 * 12 * Math.max(0.2, s.metrics.grossMargin), 0.25, true, share);
   }
   for (const p of state.wealth?.estate?.owned ?? []) {
     if (p.kind === "wohnung" || p.kind === "penthouse") continue;
@@ -379,10 +386,10 @@ export function grayBlocks(state: GameState, action: GameAction): string | null 
   if (!g) return null;
   if (action.type === "meeting" && g.bound.includes(action.itemId) && action.vote !== "go")
     return "Du hast dem Bieter deine Zustimmung zugesagt und das Honorar genommen. Hier stimmst du mit Ja.";
+  if (action.type === "mandate" && action.move === "accept" && shunned(state)) return "So kurz nach dem Verfahren vergibt dir kein Mandant ein Mandat.";
   if (!banned(state)) return null;
   const until = `Die Sperre nach dem Verfahren läuft noch bis ${g.banUntil! - state.month + 1 === 1 ? "Ende dieses Monats" : `in ${g.banUntil! - state.month + 1} Monaten`}.`;
   if (action.type === "joinCorporate" && action.accept) return `Aufsichtsratsmandate sind dir untersagt. ${until}`;
-  if (action.type === "mandate" && action.move === "accept") return `Kein Mandant vergibt jetzt ein Mandat an dich. ${until}`;
   return null;
 }
 
@@ -405,6 +412,7 @@ export function playGray(ctx: Ctx, action: GrayAction): void {
       if (c!.lawyer) ctx.fail("Du hast schon einen Anwalt beauftragt.");
       if (action.lawyer === "network" && !networkLawyer(state)) ctx.fail("Dafür brauchst du einen Draht zum M&A-Anwalt im Netzwerk.");
       const fee = lawyerFee(state, action.lawyer);
+      if (state.cash < fee) ctx.fail(`Die Kanzlei will ${eur(fee)} Vorschuss.`);
       ctx.spend("gray", `Verteidigung: ${LAWYERS[action.lawyer].label}`, 1);
       state.cash -= fee;
       c!.lawyer = action.lawyer;
@@ -714,7 +722,8 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): void {
   const g = grayOf(state);
   const r = rand(state, `verdict|${c.id}`);
   const lawyer = c.lawyer ?? "local";
-  if (!c.lawyer) state.cash -= lawyerFee(state, "local");
+  // Without a choice you get a court-appointed local firm; its bill joins the fine.
+  const unpaid = c.lawyer ? 0 : lawyerFee(state, "local");
   const l = LAWYERS[lawyer];
   const warm = lawyer === "network" ? (networkLawyer(state)?.warmth ?? 0) / 250 : 0;
   const settled = r() < l.settle + warm;
@@ -726,7 +735,7 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): void {
   const kinds = [...new Set(c.traces.map((t) => t.kind))];
   const longest = Math.max(0, ...kinds.map((k) => GRAY.ban[k]));
   const ban = longest === 0 ? 0 : Math.max(6, Math.round((longest - (coop ? GRAY.compliance.ban : 0)) * (settled ? 0.5 : 1)));
-  const open = (g.debt?.open ?? 0) + fine;
+  const open = (g.debt?.open ?? 0) + fine + unpaid;
   g.debt = { open, monthly: roundTo(Math.max(GRAY.minRate, open / GRAY.instalments), 100) };
   const rep = (settled ? GRAY.reputation.settled : GRAY.reputation.judgment) + Math.min(GRAY.reputation.max, Math.round(gain / GRAY.reputation.per));
   state.reputation = Math.max(0, state.reputation - rep);
@@ -755,7 +764,7 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): void {
   const text = settled
     ? `Vergleich im Verfahren wegen ${what}: Geldauflage ${eur(fine)} (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`
     : `Urteil wegen ${what}: ${eur(fine)} Geldstrafe und Abschöpfung (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`;
-  const banText = `${ban > 0 ? ` ${ban} Monate keine Aufsichtsrats- und keine M&A-Mandate.` : ""} Zahlbar in Raten von ${eur(g.debt.monthly)} im Monat.`;
+  const banText = `${ban > 0 ? ` ${ban} Monate keine Aufsichtsratsmandate, ein Jahr lang keine neuen M&A-Mandate.` : ""} Zahlbar in Raten von ${eur(g.debt.monthly)} im Monat.`;
   notes.push(text + banText);
   grayMail(state, {
     kind: "gray",
@@ -797,7 +806,8 @@ function planOffers(ctx: Ctx): void {
   if (kind === "bribe") {
     const item = items[Math.floor(r() * items.length) % items.length]!;
     const s = state.startups.find((x) => x.id === item.startupId)!;
-    const gain = roundTo(Math.min(GRAY.bribe.max, Math.max(GRAY.bribe.min, valuation(s.metrics) * GRAY.bribe.share)), 5000);
+    // Bribes are sized to the company, but nobody offers more than you visibly matter.
+    const gain = roundTo(Math.min(GRAY.bribe.max, Math.max(GRAY.bribe.min, Math.min(valuation(s.metrics) * GRAY.bribe.share, ctx.worth() * GRAY.bribe.worth))), 5000);
     const who = BRIBERS[Math.floor(r() * BRIBERS.length) % BRIBERS.length]!;
     const title = fill(templateOf(item.templateId).title, s);
     g.offers.push({

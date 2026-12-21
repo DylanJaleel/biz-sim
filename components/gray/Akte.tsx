@@ -93,7 +93,7 @@ export async function Akte() {
         <div className={ban > 0 ? "st-kpi st-kpi--warn" : "st-kpi"}>
           <span>Sperre für Mandate</span>
           <b>{ban > 0 ? months(ban) : "Keine"}</b>
-          <small>{ban > 0 ? "Keine Aufsichtsrats- und keine M&A-Mandate" : "Gremien stehen dir offen"}</small>
+          <small>{ban > 0 ? "Keine Aufsichtsratsmandate" : "Gremien stehen dir offen"}</small>
         </div>
       </section>
 
