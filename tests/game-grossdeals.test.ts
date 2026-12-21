@@ -114,6 +114,8 @@ describe("Konsortium: Ablauf", () => {
       s = t.rounds.length >= 3 ? act(s, { type: "consortium", dealId: d.id, move: "accept" }) : act(s, { type: "consortium", dealId: d.id, move: "offer", tone: "softer" });
     }
     d = clubRead(s).deals.find((x) => x.id === d.id)!;
+    // The seller answers on price only: a consortium pays no vendor loan or earn-out.
+    for (const r of d.table!.rounds) expect(r.say).not.toMatch(/Verkäuferdarlehen|Earn-out/);
     if (d.status !== "signing") return; // the seller walked: nothing else to check here
     s = act(s, { type: "consortium", dealId: d.id, move: "sign" });
     d = clubRead(s).deals.find((x) => x.id === d.id)!;

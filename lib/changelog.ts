@@ -58,7 +58,7 @@ export const RELEASES: Release[] = [
       {
         title: "Konsortial-Buyouts",
         text: "Banken und Fonds laden dich zu Übernahmen von 100 bis 800 Mio. € ein. Als Co-Investor zahlst du deinen Anteil, als Lead verhandelst du, bekommst Gebühren und einen Beiratssitz. Dein Fonds kann mitinvestieren, Partner wollen manchmal früher verkaufen.",
-        href: "/nachfolge#konsortien",
+        href: "/nachfolge",
         where: "Post › Teaser, dann Nachfolge › Konsortien",
         unlock: (state) =>
           state.reputation < CONSORTIUM.reputation
@@ -71,15 +71,15 @@ export const RELEASES: Release[] = [
       {
         title: "Strategische Beteiligungen an der Börse",
         text: "Sechs börsennotierte Firmen, an denen du große Pakete aufbauen kannst. Meldeschwellen gehen in die Zeitung, ab 10 % redet der Vorstand mit dir, ab 15 % gibt es einen Aufsichtsratssitz, ab 30 % ein Pflichtangebot. Bei der Hauptversammlung stimmst du mit.",
-        href: "/boerse#beteiligungen",
-        where: "Menü › Börse › Strategische Beteiligungen",
+        href: "/boerse",
+        where: "Menü › Investieren › Börse › Strategische Beteiligungen",
         isNew: true,
       },
       {
         title: "Börse neu gestaltet",
         text: "Depotwert als Kurve, Positionen als Karten mit Kursverlauf und eine Merkliste für Aktien, die du beobachten willst.",
         href: "/boerse",
-        where: "Menü › Börse",
+        where: "Menü › Investieren › Börse",
         isNew: false,
       },
     ],
