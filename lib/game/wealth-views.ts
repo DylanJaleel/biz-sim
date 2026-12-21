@@ -11,6 +11,7 @@ import {
   estateCity,
   estateRead,
   estateTotals,
+  extendedCut,
   financing,
   kindBlocker,
   KINDS,
@@ -55,6 +56,7 @@ import {
   type PurposeDef,
 } from "./legacy";
 import { officeOf } from "./office";
+import { holdingsOf } from "./tax";
 import type { GameState } from "./types";
 import type { NextStepView, Requirement } from "./views";
 import type { Binding, DynastyState, EstateKind, EstateOffer, FoundationState, LegacyPoint, Property } from "./wealth-types";
@@ -83,6 +85,8 @@ export interface OfferView extends EstateOffer {
 }
 
 export interface PropertyView {
+  /** Name der Holding, der das Objekt gehört (sonst dir privat). */
+  owner?: string;
   id: string;
   kind: EstateKind;
   label: string;
@@ -136,6 +140,8 @@ export interface EstatePageView {
   magnate: { tier: number; tiers: { name: string; value: number }[]; value: number };
   penthouse: { owned: boolean; rentSaved: number; office: string };
   record: ReturnType<typeof estateRead>["record"];
+  /** Wer kaufen kann: du privat oder eine deiner Holdings (mit Steuerhinweis). */
+  payers: { id: string; name: string; cash: number; note: string }[];
 }
 
 /** Loan-to-value steps the purchase panel offers. */
@@ -154,6 +160,7 @@ function propertyView(state: GameState, p: Property): PropertyView {
   const city = estateCity(p.city);
   const loan = p.loan;
   return {
+    owner: p.owner ? holdingsOf(state).find((h) => h.id === p.owner)?.name : undefined,
     id: p.id,
     kind: p.kind,
     label: def.label,
@@ -235,6 +242,15 @@ export function estatePage(state: GameState): EstatePageView {
     magnate: { tier: magnateTier(state), tiers: MAGNATE_TIERS.map((t) => ({ ...t })), value: totals.investValue },
     penthouse: { owned: ownsPenthouse(state), rentSaved: ownsPenthouse(state) ? officeOf(state).rent : 0, office: officeOf(state).name },
     record: estate.record,
+    payers: [
+      { id: "p", name: "Privat", cash: state.cash, note: "Mieten versteuerst du zum persönlichen Satz, ein Verkauf nach zehn Jahren ist steuerfrei. Selbst bewohnt immer steuerfrei." },
+      ...holdingsOf(state).map((h) => ({
+        id: h.id,
+        name: h.name,
+        cash: Math.round(h.cash),
+        note: `Mieten kosten in der Holding rund ${extendedCut(state, h.id) ? "16 % (erweiterte Kürzung: nur Grundbesitz und Kapital, keine Gewerbesteuer)" : "30 % (Körperschaft- und Gewerbesteuer)"}, ein Verkaufsgewinn ist immer steuerpflichtig. Ein Penthouse zur Eigennutzung ist zum größten Teil eine verdeckte Gewinnausschüttung.`,
+      })),
+    ],
   };
 }
 

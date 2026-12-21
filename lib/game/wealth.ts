@@ -11,7 +11,7 @@ import type { WealthAction } from "./wealth-types";
 export function playWealth(ctx: Ctx, action: WealthAction): void {
   switch (action.type) {
     case "estate":
-      if (action.move === "buy") buyProperty(ctx, action.offerId, action.ltv, action.binding);
+      if (action.move === "buy") buyProperty(ctx, action.offerId, action.ltv, action.binding, action.payer);
       else if (action.move === "sell") sellProperty(ctx, action.propertyId);
       else renovateProperty(ctx, action.propertyId);
       return;

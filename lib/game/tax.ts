@@ -1,6 +1,6 @@
 import { MONTH_NAMES, START_MONTH_INDEX } from "./config";
 import type { Ctx } from "./mna-core";
-import type { HoldingCo, TaxDebt, TaxKind, TaxLine, TaxState, TaxSubject, TaxYear } from "./tax-types";
+import type { AbroadCountry, HoldingCo, TaxDebt, TaxDebtKind, TaxKind, TaxLine, TaxState, TaxSubject, TaxYear } from "./tax-types";
 import type { GameState, IncomeLines, Startup } from "./types";
 
 // Steuern nach deutschem Vorbild, vereinfacht, aber mit echter Logik:
@@ -21,6 +21,14 @@ export const TAX = {
   material: 1,
   /** Körperschaftsteuer 15 % plus Soli plus Gewerbesteuer 14 % (Hebesatz 400). */
   corp: 0.29825,
+  /** Nur Körperschaftsteuer 15 % plus Soli (erweiterte Kürzung: keine Gewerbesteuer). */
+  kst: 0.15825,
+  /** Luxemburg: Körperschaftsteuer, Solidaritätsfonds und Gewerbesteuer der Stadt Luxemburg. */
+  lux: 0.2494,
+  /** Dienstwagen: 1 % des Listenpreises je Monat als privater Vorteil. */
+  carPerk: 0.01,
+  /** Zinsen auf Nachzahlungen nach einer Betriebsprüfung, je Jahr. */
+  auditInterest: 0.06,
   /** § 8b KStG: 5 % gelten als nicht abziehbare Betriebsausgaben. */
   taxable8b: 0.05,
   /** Aktienfonds in der GmbH: 80 % Teilfreistellung (§ 20 InvStG). */
@@ -80,12 +88,67 @@ export const KIND_LABEL: Record<TaxKind, string> = {
   hdiv: "Dividenden",
   hdepot: "Wertpapiere",
   hcost: "Laufende Kosten",
+  hrent: "Vermietung (mit Gewerbesteuer)",
+  hrentk: "Vermietung (erweiterte Kürzung, ohne Gewerbesteuer)",
+  hestate: "Immobilienverkauf (ohne Zehnjahresfrist)",
+  perk: "Dienstwagen (1-%-Regel)",
+  cfc: "Hinzurechnung Luxemburg (keine Substanz)",
 };
 
+/** Debts as the pages name them. */
+export const DEBT_LABEL: Record<TaxDebtKind, string> = {
+  prepay: "Vorauszahlung",
+  assessment: "Nachzahlung",
+  late: "Verspätungszuschlag",
+  exit: "Wegzugsteuer (Rate)",
+  audit: "Nachzahlung Betriebsprüfung",
+};
+
+/** After moving abroad: what private income still costs (statt der deutschen Sätze). Vereinfacht. */
+export const ABROAD: Record<AbroadCountry, { name: string; short: string; rates: Partial<Record<TaxKind, number>>; text: string }> = {
+  ch: {
+    name: "Schweiz (Zug)",
+    short: "Zug",
+    // DBA Deutschland–Schweiz: 15 % Quellensteuer auf Dividenden; private Kursgewinne sind in der Schweiz steuerfrei.
+    rates: { payout: 0.15, dividend: 0.15, yield: 0.15, depot: 0, small: 0, stake: 0 },
+    text: "Ausschüttungen deutscher Holdings kosten nach dem Doppelbesteuerungsabkommen nur noch 15 % Quellensteuer, private Kursgewinne sind steuerfrei.",
+  },
+  ae: {
+    name: "Dubai",
+    short: "Dubai",
+    // Kein DBA mit Deutschland seit 2022: Deutschland behält die Kapitalertragsteuer auf deutsche Dividenden voll ein.
+    rates: { yield: 0, depot: 0, small: 0 },
+    text: "Keine Einkommensteuer, aber kein Doppelbesteuerungsabkommen mit Deutschland: Ausschüttungen deutscher Holdings kosten weiter die volle Kapitalertragsteuer. Steuerfrei sind sie nur aus einer Luxemburger Holding mit Substanz.",
+  },
+};
+
+const CORP_KINDS: readonly TaxKind[] = ["h8b", "hdiv", "hdepot", "hcost", "hrent", "hestate"];
+/** Passive income of a holding: added to your own income if a foreign holding has no substance. */
+const PASSIVE: readonly TaxKind[] = ["hdepot", "hrent", "hrentk", "hestate"];
+
 export function rateOf(kind: TaxKind): number {
-  if (kind === "h8b" || kind === "hdiv" || kind === "hdepot" || kind === "hcost") return TAX.corp;
-  if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent") return TAX.top;
+  if (CORP_KINDS.includes(kind)) return TAX.corp;
+  if (kind === "hrentk") return TAX.kst;
+  if (kind === "cfc") return TAX.top - TAX.lux;
+  if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent" || kind === "perk") return TAX.top;
   return TAX.flat;
+}
+
+/** Where you live for tax: Germany unless you moved abroad. */
+export const abroadOf = (state: GameState): AbroadCountry | null => state.tax?.abroad?.country ?? null;
+
+/** The rate a subject pays on a kind of income: abroad for you privately, Luxembourg for a holding there. */
+export function rateIn(state: GameState, subject: TaxSubject, kind: TaxKind): number {
+  if (subject === "p") {
+    const c = abroadOf(state);
+    const r = c ? ABROAD[c].rates[kind] : undefined;
+    if (r === undefined) return rateOf(kind);
+    // The kinds booked with the partial-income share keep that share: compare on the same base.
+    return kind === "stake" ? r / TAX.partial : r;
+  }
+  const h = holdingsOf(state).find((x) => x.id === subject);
+  if (h?.lux && (CORP_KINDS.includes(kind) || kind === "hrentk")) return TAX.lux;
+  return rateOf(kind);
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +235,9 @@ export function book(state: GameState, subject: TaxSubject, kind: TaxKind, gross
   if (!Number.isFinite(gross) || gross === 0) return 0;
   const y = yearEntry(taxOf(state), taxYearOf(state.month));
   const base = gross * share;
-  const tax = base * rateOf(kind);
+  const tax = base * rateIn(state, subject, kind);
+  // Hinzurechnungsbesteuerung (§§ 7 ff. AStG): passive income of a foreign holding without substance counts as yours, the tax there is credited.
+  if (subject !== "p" && PASSIVE.includes(kind) && !abroadOf(state) && holdingsOf(state).find((h) => h.id === subject)?.lux?.substance === false) book(state, "p", "cfc", base);
   let line: TaxLine | undefined = y.lines.find((l) => l.subject === subject && l.kind === kind);
   if (!line) {
     line = { subject, kind, gross: 0, base: 0, tax: 0 };
@@ -240,15 +305,15 @@ export interface SaleTax {
   privateTax: number;
 }
 
-function privateSaleTax(s: Startup, gain: number): { kind: TaxKind; tax: number } {
+function privateSaleTax(state: GameState, s: Startup, gain: number): { kind: TaxKind; tax: number } {
   const kind: TaxKind = s.stake >= TAX.material ? "stake" : "small";
-  return { kind, tax: Math.round(gain * (kind === "stake" ? TAX.partial : 1) * rateOf(kind)) };
+  return { kind, tax: Math.round(gain * (kind === "stake" ? TAX.partial : 1) * rateIn(state, "p", kind)) };
 }
 
 /** What a sale of your stake costs in tax, without booking it (for the sale pages). */
 export function saleTax(state: GameState, s: Startup, proceeds: number): SaleTax {
   const basis = Math.max(0, Math.round(s.playerCost ?? 0));
-  const priv = privateSaleTax(s, proceeds - basis);
+  const priv = privateSaleTax(state, s, proceeds - basis);
   const h = holdingOf(state, s.id);
   if (!h) return { proceeds, basis, gain: proceeds - basis, kind: priv.kind, subject: "p", tax: priv.tax, lockGain: 0, lockTax: 0, net: proceeds - priv.tax, privateTax: priv.tax };
   const c = h.contributed?.[s.id];
@@ -258,7 +323,7 @@ export function saleTax(state: GameState, s: Startup, proceeds: number): SaleTax
   // The taxed contribution gain counts as later acquisition cost of the holding.
   const gain = proceeds - basis - lockGain;
   // § 8b Abs. 3 KStG: losses on shares do not count either.
-  const tax = gain > 0 ? Math.round(gain * TAX.taxable8b * TAX.corp) : 0;
+  const tax = gain > 0 ? Math.round(gain * TAX.taxable8b * rateIn(state, h.id, "h8b")) : 0;
   return { proceeds, basis, gain, kind: "h8b", subject: h.id, holding: h.name, tax, lockGain, lockTax, net: proceeds - tax - lockTax, privateTax: priv.tax };
 }
 
@@ -298,15 +363,42 @@ export function distributable(h: HoldingCo): number {
   return Math.max(0, Math.min(h.cash, Math.max(0, h.profit) + h.einlage));
 }
 
-/** Holding pays out to you: from retained profit with withholding tax, then your contributions back tax-free. */
-export function distribute(state: GameState, holdingId: string, amount: number): { tax: number; net: number; taxable: number } {
+/** Adds a contribution to a holding and to the holdings above it (the money came from you through them). */
+export function addEinlage(state: GameState, h: HoldingCo, amount: number): void {
+  let cur: HoldingCo | undefined = h;
+  const list = holdingList(state);
+  for (let guard = 0; cur && guard < 5; guard++) {
+    cur.einlage += amount;
+    cur = cur.parent ? list.find((x) => x.id === cur!.parent) : undefined;
+  }
+}
+
+/** Who receives a holding's payout: its parent holding, or you. */
+export function ownerOf(state: GameState, h: HoldingCo): HoldingCo | undefined {
+  return h.parent ? holdingsOf(state).find((x) => x.id === h.parent) : undefined;
+}
+
+/**
+ * Holding pays out to its owner: from retained profit first, then contributions back tax-free.
+ * To you privately with withholding tax; to the family holding above it 95 % tax-free (§ 8b KStG).
+ */
+export function distribute(state: GameState, holdingId: string, amount: number): { tax: number; net: number; taxable: number; to?: string } {
   const h = holdingList(state).find((x) => x.id === holdingId)!;
   const pay = Math.min(Math.round(amount), distributable(h));
   const taxable = Math.min(pay, Math.max(0, h.profit));
-  const tax = withhold(state, "payout", taxable);
   h.profit -= taxable;
   h.einlage -= pay - taxable;
   h.cash -= pay;
+  const parent = h.parent ? holdingList(state).find((x) => x.id === h.parent) : undefined;
+  if (parent) {
+    // Its contributions are already in the parent's account (they came from you through it).
+    const tax = book(state, parent.id, "hdiv", taxable, TAX.taxable8b);
+    parent.cash += pay;
+    parent.profit = Math.round(parent.profit + taxable - tax);
+    return { tax, net: pay, taxable, to: parent.name };
+  }
+  // Living in Dubai: a Luxembourg holding with substance pays out without withholding tax (DBA Luxemburg–VAE).
+  const tax = abroadOf(state) === "ae" && h.lux?.substance ? (book(state, "p", "payout", taxable, 0), 0) : withhold(state, "payout", taxable);
   state.cash += pay - tax;
   return { tax, net: pay - tax, taxable };
 }
@@ -516,7 +608,7 @@ export function taxMonth(ctx: Ctx, month: number, income: IncomeLines, notes: st
         kind: "system",
         from: "Finanzamt",
         subject: "Mahnung: Steuer nicht bezahlt",
-        body: `${who} reicht nicht für ${eur(d.open)} (${d.kind === "prepay" ? "Vorauszahlung" : d.kind === "late" ? "Verspätungszuschlag" : "Nachzahlung"} für Jahr ${d.year}, fällig seit ${dateText(d.due, 10)}). Für jeden angefangenen Monat kommt 1 % Säumniszuschlag dazu. Bezahle unter Steuern, sobald das Geld da ist.`,
+        body: `${who} reicht nicht für ${eur(d.open)} (${DEBT_LABEL[d.kind]} für Jahr ${d.year}, fällig seit ${dateText(d.due, 10)}). Für jeden angefangenen Monat kommt 1 % Säumniszuschlag dazu. Bezahle unter Steuern, sobald das Geld da ist.`,
       });
       notes.push(`Steuer offen: ${eur(d.open)}. Säumniszuschläge laufen.`);
     }
@@ -595,7 +687,7 @@ export function taxDates(state: GameState, ahead = 12): TaxDate[] {
   const out: TaxDate[] = [];
   const m = state.month;
   for (const d of t.debts.filter((x) => owed(x) > 0)) {
-    const label = d.kind === "prepay" ? `Vorauszahlung ${subjectName(state, d.subject)}` : d.kind === "late" ? "Verspätungszuschlag" : `Nachzahlung ${subjectName(state, d.subject)} (Jahr ${d.year})`;
+    const label = d.kind === "prepay" ? `Vorauszahlung ${subjectName(state, d.subject)}` : d.kind === "late" ? "Verspätungszuschlag" : d.kind === "assessment" ? `Nachzahlung ${subjectName(state, d.subject)} (Jahr ${d.year})` : `${DEBT_LABEL[d.kind]} ${subjectName(state, d.subject)}`;
     out.push({ month: d.due, day: 10, text: d.surcharge > 0 ? `${label}, überfällig, mit Säumniszuschlag` : label, amount: owed(d), tone: d.due <= m ? "due" : "soon" });
   }
   const until = m + ahead;

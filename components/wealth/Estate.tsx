@@ -130,7 +130,7 @@ export async function Estate() {
             {v.offers.length === 0 ? (
               <p className="muted">Gerade ist nichts auf dem Markt. Neue Angebote kommen zum Quartalsbeginn.</p>
             ) : (
-              <BuyPanel offers={v.offers} cash={v.cash} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} />
+              <BuyPanel offers={v.offers} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} payers={v.payers} />
             )}
           </section>
 
@@ -146,6 +146,7 @@ export async function Estate() {
                       <b>{p.name}</b>
                       <small>
                         {p.label} · {p.cityName} · seit {p.bought}
+                        {p.owner ? ` · gehört der ${p.owner}` : ""}
                       </small>
                       <small>
                         Zustand {p.conditionLabel}

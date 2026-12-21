@@ -76,6 +76,9 @@ export function officeOf(state: GameState): OfficeLevel {
   return OFFICES[Math.max(0, Math.min(OFFICES.length - 1, state.office ?? 0))]!;
 }
 
+/** Living abroad: flights to meetings in Germany cost working days (see abroad.ts). */
+const ABROAD_DAYS = 2;
+
 export function monthDays(state: GameState): number {
-  return DAYS_PER_MONTH + officeOf(state).extraDays + teamDays(state);
+  return DAYS_PER_MONTH + officeOf(state).extraDays + teamDays(state) - (state.tax?.abroad ? ABROAD_DAYS : 0);
 }

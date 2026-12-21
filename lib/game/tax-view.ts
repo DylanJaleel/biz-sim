@@ -1,6 +1,6 @@
 import type { GameState } from "./types";
 import type { TaxKind, TaxSubject } from "./tax-types";
-import { ADVISOR, KIND_LABEL, TAX, advisorFee, dateText, deadlineOf, fileable, holdingsOf, isWithheld, owed, prepaid, rateOf, rawTax, subjectName, taxDates, taxRead, taxTotal, taxYearOf } from "./tax";
+import { ABROAD, ADVISOR, DEBT_LABEL, KIND_LABEL, TAX, advisorFee, dateText, deadlineOf, fileable, holdingsOf, isWithheld, owed, prepaid, rateOf, rawTax, subjectName, taxDates, taxRead, taxTotal, taxYearOf } from "./tax";
 import { contactRead, personOf } from "./network";
 
 // Die Seite „Steuern“: was dieses Jahr anfällt, was offen ist, was als Nächstes kommt.
@@ -45,6 +45,8 @@ export interface TaxView {
   total: number;
   lossPot: number;
   holdings: number;
+  /** Wohnsitz im Ausland nach einem Wegzug. */
+  abroad: { name: string; text: string } | null;
 }
 
 const BY: Record<string, string> = { self: "selbst erklärt", advisor: "Steuerberatung", estimate: "geschätzt" };
@@ -81,7 +83,7 @@ export function taxView(state: GameState): TaxView {
     dates: taxDates(state, 12).map((d) => ({ when: dateText(d.month, d.day), text: d.text, amount: d.amount, tone: d.tone })),
     debts: open.map((d) => ({
       id: d.id,
-      label: `${d.kind === "prepay" ? "Vorauszahlung" : d.kind === "late" ? "Verspätungszuschlag" : "Nachzahlung"} Jahr ${d.year} · ${subjectName(state, d.subject)}`,
+      label: `${DEBT_LABEL[d.kind]} Jahr ${d.year} · ${subjectName(state, d.subject)}`,
       open: Math.round(d.open),
       surcharge: Math.round(d.surcharge),
       due: dateText(d.due, 10),
@@ -106,6 +108,7 @@ export function taxView(state: GameState): TaxView {
     total: taxTotal(state),
     lossPot: Math.round(t.lossPot ?? 0),
     holdings: holdingsOf(state).length,
+    abroad: t.abroad ? { name: ABROAD[t.abroad.country].name, text: ABROAD[t.abroad.country].text } : null,
   };
 }
 
@@ -115,4 +118,5 @@ export const TAX_RATES = {
   stake: TAX.partial * TAX.top * 100,
   holding: TAX.taxable8b * TAX.corp * 100,
   corp: TAX.corp * 100,
+  kst: TAX.kst * 100,
 };

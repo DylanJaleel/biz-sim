@@ -153,6 +153,8 @@ import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDeal
 import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
+import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consumption";
+import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
@@ -832,16 +834,18 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "buyVehicle": {
       const v = vehicleOf(action.vehicleId);
       if (!v) throw new GameRuleError("Dieses Fahrzeug gibt es nicht.");
-      const blocker = vehicleBlocker(state, v);
+      // A driver is employed privately; cars and jets can go through a holding (company car, 1-%-rule; jet: hidden distribution risk).
+      const payer = v.price > 0 ? (action.payer ?? "p") : "p";
+      const blocker = vehicleBlocker(state, v, payerCash(state, payer));
       if (blocker) throw new GameRuleError(blocker);
-      state.cash -= v.price;
+      payConsumption(ctxOf(state), payer, v.price, v.kind === "car" ? "car" : v.kind === "jet" ? "jet" : "luxury", v.name, v.id);
       state.garage = [...state.garage, v.id];
       return { state, result: { kind: "none" } };
     }
     case "sellVehicle": {
       const v = vehicleOf(action.vehicleId);
       if (!v || !state.garage.includes(v.id)) throw new GameRuleError("Das hast du nicht.");
-      state.cash += Math.round(v.price * RESALE);
+      sellConsumption(state, v.id, Math.round(v.price * RESALE));
       state.garage = state.garage.filter((id) => id !== v.id);
       return { state, result: { kind: "none" } };
     }
@@ -1020,6 +1024,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         fileTaxes(ctx, "advisor");
       } else if (action.move === "pay") payTaxes(ctx);
       else if (action.move === "reduce") reducePrepay(ctx);
+      else if (action.move === "moveCH" || action.move === "moveAE") moveAbroad(ctx, action.move === "moveCH" ? "ch" : "ae");
       else setAdvisor(ctx, action.move === "advisor", Boolean(state.contacts.find((c) => c.id === "steuer")?.met));
       return { state, result: { kind: "none" } };
     }
@@ -1861,6 +1866,8 @@ export function closeMonth(state: GameState): MonthReport {
   income.payouts = market.payout - payoutTax;
   // Holdings close their books in December; then the tax office's month: prepayments, assessments, surcharges.
   holdingsMonth(state, calIndex(month), notes);
+  perksMonth(mna, month, notes);
+  abroadMonth(mna, month, notes);
   taxMonth(mna, month, income, notes);
   if (market.market.regime !== regimeBefore || month % 3 === 0) notes.push(`Börse: ${market.market.headline}.`);
   if (state.cash < 0) {

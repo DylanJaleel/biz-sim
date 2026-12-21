@@ -6,7 +6,10 @@ import { holdingMna } from "@/lib/game/mna-views";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { netWorth } from "@/lib/game/engine";
+import { structureView } from "@/lib/game/holdco";
 import { HoldingTabs } from "./HoldingTabs";
+import { HoldingMoney } from "./HoldingControls";
 
 // Die Holding: Family Office, Team, eigener Fonds, Kaufkredite und Aktien in
 // der Sperrfrist. Hier wird aus dem Angel ein Investor mit Organisation.
@@ -17,6 +20,9 @@ export async function Holding() {
   const mna = holdingMna(state);
   const rec = mna.record;
   const fund = view.fund;
+  const structure = structureView(state, netWorth(state));
+  const money = structure.holdings.filter((h) => h.cash > 0 || h.distributable > 0);
+  const held = structure.holdings.reduce((a, h) => a + h.cash, 0);
   return (
     <div className="page holding">
       <header className="page__head">
@@ -41,6 +47,61 @@ export async function Holding() {
           )}
         </div>
       </header>
+
+      {money.length > 0 && (
+        <section className="panel" aria-labelledby="hmoney-title">
+          <p className="eyebrow">Holdings</p>
+          <h2 id="hmoney-title" className="panel__title">
+            Geld in deinen Holdings: {eur(held)}
+          </h2>
+          <p className="muted">
+            Verkaufserlöse bleiben in der Holding, fast steuerfrei. Privat kommt das Geld nur über eine Ausschüttung an: Gewinne kosten dann 26,375 % Abgeltungsteuer, deine Einlagen
+            kommen steuerfrei zurück. Willst du es nicht privat ausgeben, lass es arbeiten:{" "}
+            {structure.family ? (
+              <>schütte an die {structure.family.name} aus (95 % steuerfrei) und kaufe dort Immobilien oder lege es im Depot an.</>
+            ) : (
+              <>
+                gründe unter <Link href="/holding/struktur">Struktur</Link> eine Familienholding, hänge diese Holding darunter und schütte an sie aus: 95 % steuerfrei, dort kaufst du
+                Immobilien oder legst es an.
+              </>
+            )}
+          </p>
+          <ul className="list">
+            {money.map((h) => (
+              <li key={h.id} className="list__row hmoney">
+                <span>
+                  <b>{h.name}</b>
+                  <small className="muted">
+                    {" "}
+                    · Konto {eur(h.cash)} · Gewinnrücklage {eur(h.profit)} · Einlagen {eur(h.einlage)}
+                  </small>
+                </span>
+                <HoldingMoney
+                  holdingId={h.id}
+                  holdingName={h.name}
+                  cash={h.cash}
+                  depot={h.depot}
+                  privateCash={structure.cash}
+                  distributable={h.distributable}
+                  profit={h.profit}
+                  einlage={h.einlage}
+                  revision={revision}
+                  payout={h.payout}
+                  compact
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="panel__actions">
+            <Link href="/holding/struktur" className="btn btn--sm">
+              Struktur, Familienholding und Ausland
+            </Link>
+            <Link href="/immobilien" className="btn btn--sm btn--ghost">
+              Immobilien über die Holding kaufen
+            </Link>
+          </div>
+        </section>
+      )}
 
       {!view.founded ? (
         <section className="panel holding__found" aria-labelledby="found-title">
