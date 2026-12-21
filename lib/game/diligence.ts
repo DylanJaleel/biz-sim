@@ -221,6 +221,7 @@ export function playDiligence(ctx: Ctx, id: string, picks: string[]): void {
     const findings = s.findings ?? [];
     for (const f of findings) if (f.module === step.module) f.found = true;
     s.offer = { ...s.offer!, dd: Array.from(new Set([...(s.offer!.dd ?? []), step.module])) };
+    if (step.module === "financial") ctx.lesson("quality_of_earnings");
   }
   run.step += 1;
   if (run.step >= steps.length) finish(ctx, s, run, steps);

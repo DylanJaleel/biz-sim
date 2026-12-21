@@ -515,7 +515,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       acquire(
         ctxOf(state),
         action.targetId,
-        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : {}) },
+        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : {}), ...(action.cover ? { cover: action.cover } : {}) },
         action.integration,
       );
       afterAcquire(state, action.targetId);
@@ -1084,7 +1084,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     }
     case "takeover": {
-      playTakeover(ctxOf(state), action.startupId, action.move, { price: action.price, vendor: action.vendor, earnout: action.earnout, pledge: action.pledge });
+      playTakeover(ctxOf(state), action.startupId, action.move, { price: action.price, vendor: action.vendor, earnout: action.earnout, pledge: action.pledge, warranty: action.warranty });
       return { state, result: { kind: "none" } };
     }
     case "corporateResign": {
@@ -1642,6 +1642,10 @@ function resolveEffects(state: GameState, month: number, lines: Map<string, stri
       s = applyFull(state, s, part, texts, `Ohne Nachprüfung verpufft die Auflage zum Teil: Statt ${eurText(effect.delta.cash ?? 0)} bleiben rund ${eurText(part.cash ?? 0)}.`);
     } else {
       s = applyFull(state, s, effect.delta, texts, effect.text);
+    }
+    if (effect.mail) {
+      mail(state, { kind: "system", ...effect.mail, startupId: s.id });
+      if (effect.itemId.startsWith("finding-")) unlockLesson(state, "quality_of_earnings");
     }
     replaceStartup(state, s);
     lines.set(s.id, texts);

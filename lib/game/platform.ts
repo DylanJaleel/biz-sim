@@ -28,7 +28,7 @@ import {
   VENDOR_MONTHS,
   WORKING_CASH_MONTHS,
 } from "./mna-config";
-import { between, eur, generateFindings, mio, mnaOf, pickOf, roundTo, times, type Ctx } from "./mna-core";
+import { between, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, roundTo, times, type Ctx } from "./mna-core";
 import { INTERIM, KARTELL } from "./network-config";
 import { applyDelta, valuation } from "./sim";
 import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
@@ -127,7 +127,7 @@ export function planAddons(ctx: Ctx): void {
     growth: Math.round(between(r, -0.004, 0.008) * 1000) / 1000,
     topCustomer,
     multiple,
-    findings: generateFindings(r, { ev, ebitda: ea / 12, topCustomer, revenue, grossMargin: gm }),
+    findings: generateFindings(r, { ev, ebitda: ea / 12, topCustomer, revenue, grossMargin: gm, fraud: fraudChance(margin, false) }),
     dd: [],
     status: "open",
   };
@@ -355,7 +355,7 @@ function closeAddon(ctx: Ctx, platform: Startup, a: AddonTarget, p: NonNullable<
   // Problems nobody found surface in the group, in proportion to its size.
   const scale = adj.revenue / Math.max(1, s.metrics.revenue);
   const missed: Finding[] = a.findings.filter((f) => !f.found).map((f) => ({ ...f, revenuePct: (f.revenuePct ?? 0) * scale }));
-  scheduleSurprises(ctx, s, missed, a.id);
+  scheduleSurprises(ctx, s, missed, a.id, { price: p.ev });
   a.status = "bought";
   delete a.pending;
   mnaOf(state).record.addons += 1;

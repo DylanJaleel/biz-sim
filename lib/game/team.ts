@@ -250,6 +250,18 @@ export function integrationBonus(state: GameState, s: Startup): { synergy: numbe
   return lead ? { synergy: OP.synergy[lead.fit], churn: OP.churn[lead.fit] } : { synergy: 0, churn: 0 };
 }
 
+/** An operating partner takes a due diligence off you (one per partner and month): the team's time instead of your days. */
+export function teamReviewer(state: GameState): TeamMember | undefined {
+  const team = state.team ?? [];
+  const used = state.teamDd?.month === state.month ? state.teamDd.used : 0;
+  return used < team.length ? team[used] : undefined;
+}
+
+export function useTeamReview(state: GameState): void {
+  const used = state.teamDd?.month === state.month ? state.teamDd.used : 0;
+  state.teamDd = { month: state.month, used: used + 1 };
+}
+
 /** The team's network brings one more deal a month. */
 export function teamDealFlow(state: GameState): number {
   return (state.team ?? []).length > 0 ? 1 : 0;

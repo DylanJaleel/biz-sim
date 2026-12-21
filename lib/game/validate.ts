@@ -157,6 +157,7 @@ export function parseAction(input: unknown): GameAction | null {
         vendor: num(a.vendor, 0, 1),
         earnout: num(a.earnout, 0, 1),
         pledge: a.pledge === true,
+        ...(a.warranty === true ? { warranty: true } : {}),
       };
     }
     case "corporateResign":
@@ -291,6 +292,7 @@ export function parseAction(input: unknown): GameAction | null {
         earnout,
         ...(a.integration !== undefined ? { integration: a.integration as "fast" | "careful" } : {}),
         ...(a.noFund === true ? { noFund: true } : {}),
+        ...(a.cover === "warranty" || a.cover === "wi" ? { cover: a.cover } : {}),
       };
     }
     case "lever":
