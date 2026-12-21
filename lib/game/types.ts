@@ -569,6 +569,8 @@ export interface IncomeLines {
   foundation?: number;
   /** Taxes paid (prepayments, back payments, surcharges, adviser) or refunded. */
   taxes?: number;
+  /** Lebensstil: upkeep of yacht, art, club, winery and racing team minus prizes and the harvest. */
+  lifestyle?: number;
 }
 
 export type ExitChoice = "accept" | "negotiate" | "reject";
@@ -1064,6 +1066,8 @@ export interface GameState {
   tax?: import("./tax-types").TaxState;
   /** Property, foundation, dynasty and the legacy score (missing in older games). */
   wealth?: import("./wealth-types").WealthState;
+  /** Yacht, art, club, winery, racing team and the press about them (lifestyle.ts; missing in older games). */
+  lifestyle?: import("./lifestyle").LifestyleState;
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
   reputationRest?: number;
   /** Reputation won in this month so far (the monthly cap of reputationGain). */
@@ -1163,7 +1167,8 @@ export type ActionKind =
   | "tax"
   | "estate"
   | "foundation"
-  | "dynasty";
+  | "dynasty"
+  | "lifestyle";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1250,7 +1255,8 @@ export type GameAction =
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
-  | import("./wealth-types").WealthAction;
+  | import("./wealth-types").WealthAction
+  | import("./lifestyle").LifestyleAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

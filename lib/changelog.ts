@@ -1,4 +1,4 @@
-import { BUYOUT_REPUTATION, CORPORATE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION, REPUTATION_GAIN_STEPS } from "./game/config";
+import { BUYOUT_REPUTATION, CORPORATE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION, LIFESTYLE_REPUTATION, REPUTATION_GAIN_STEPS } from "./game/config";
 import { ESTATE_WORTH, KINDS } from "./game/estate";
 import { netWorth } from "./game/engine";
 import { FOUNDATION } from "./game/legacy";
@@ -49,6 +49,28 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-22-lebensstil",
+    date: "2026-12-22",
+    title: "Lebensstil: Geld ausgeben, das etwas bewirkt",
+    items: [
+      {
+        title: "Neue Seite Lebensstil",
+        text: "Yacht mit Dinner an Bord, Kunstsammlung mit Marktindex und Live-Auktion, Fußballclub mit Saison, Weingut, Rennstall und Charity-Gala. Jeder Kauf hat einen Nutzen und laufende Kosten; die Werte zählen zum Vermögen.",
+        href: "/lebensstil",
+        where: "Menü › Besitz & Leben › Lebensstil",
+        unlock: (state) => (state.reputation >= LIFESTYLE_REPUTATION ? null : `ab Ruf ${LIFESTYLE_REPUTATION}`),
+        isNew: true,
+      },
+      {
+        title: "Protz-Effekt",
+        text: "Wer im Jahr mehr als etwa 6 % seines Vermögens in sichtbaren Luxus steckt, steht als „Protz-Investor“ in der Zeitung: Ruf sinkt, in der Familie wird es unruhig. Maßvoller Genuss wird dagegen einmal im Jahr gelobt.",
+        href: "/lebensstil",
+        where: "Lebensstil › Überblick",
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2026-12-21-vermoegen",
     date: "2026-12-21",

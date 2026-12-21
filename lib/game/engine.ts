@@ -157,6 +157,7 @@ import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consum
 import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
+import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks } from "./onboarding";
 
@@ -364,7 +365,7 @@ export function netWorth(state: GameState): number {
   const debt = state.loans.reduce((sum, l) => sum + l.balance, 0);
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
   const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
-  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) - taxLiability(state);
+  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) + lifestyleValue(state) - taxLiability(state);
 }
 
 export function portfolioValue(state: GameState): number {
@@ -461,6 +462,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "foundation":
     case "dynasty": {
       playWealth(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "lifestyle": {
+      playLifestyle(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "mandate": {
@@ -1856,6 +1861,7 @@ export function closeMonth(state: GameState): MonthReport {
   income.vehicles = -upkeep;
   holdingMonth(state, month, income, notes, payouts);
   wealthMonth(mna, month, income, notes);
+  lifestyleMonth(mna, month, income, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
   const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`));

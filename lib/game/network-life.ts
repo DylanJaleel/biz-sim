@@ -42,6 +42,7 @@ import {
   WARMTH_DECAY_RING,
 } from "./network-config";
 import { eventCost, eventDef, eventIn, type EventDef } from "./network-events";
+import { eventWarmthBonus } from "./lifestyle";
 import { netRandom } from "./network";
 import type { ContactState, Favor, FavorKind, GameState, NetEvent, Startup } from "./types";
 
@@ -871,7 +872,7 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
     if (!c || !ringOpen(state, contactDef(id).ring)) continue;
     const fits = def.traits.includes(personOf(state, c).trait);
     if (c.met) {
-      warm(c, EVENT_WARMTH + (fits ? EVENT_TRAIT_WARMTH : 0));
+      warm(c, EVENT_WARMTH + (fits ? EVENT_TRAIT_WARMTH : 0) + eventWarmthBonus(state));
       met.push(personOf(state, c).name);
     } else if (r() < EVENT_MEET_CHANCE + (fits ? 0.2 : 0)) {
       c.met = true;

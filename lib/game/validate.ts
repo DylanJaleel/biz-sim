@@ -1,5 +1,6 @@
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
+import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import type { WealthAction } from "./wealth-types";
 import type {
   AssetId,
@@ -355,9 +356,42 @@ export function parseAction(input: unknown): GameAction | null {
     case "foundation":
     case "dynasty":
       return parseWealth(a);
+    case "lifestyle":
+      return parseLifestyle(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
+    default:
+      return null;
+  }
+}
+
+const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk", ...CLUBS.map((c) => `club-${c.id}`)];
+const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
+
+/** Yacht, art, club, winery, racing team and gala moves (see lifestyle.ts). */
+function parseLifestyle(a: Record<string, unknown>): LifestyleAction | null {
+  if (a.payer !== undefined && !id(a.payer)) return null;
+  const payer = a.payer !== undefined ? { payer: a.payer as string } : {};
+  switch (a.move) {
+    case "buy":
+      return typeof a.item === "string" && BUY_ITEMS.includes(a.item) ? { type: "lifestyle", move: "buy", item: a.item as BuyItem, ...payer } : null;
+    case "sell":
+      return oneOf(SELL_ITEMS, a.item) ? { type: "lifestyle", move: "sell", item: a.item } : null;
+    case "art":
+      return id(a.workId) ? { type: "lifestyle", move: "art", workId: a.workId, ...payer } : null;
+    case "artSell":
+      return id(a.workId) ? { type: "lifestyle", move: "artSell", workId: a.workId } : null;
+    case "bid":
+      return { type: "lifestyle", move: "bid", ...payer };
+    case "leave":
+      return { type: "lifestyle", move: "leave" };
+    case "host":
+      return (a.place === "yacht" || a.place === "winery") && id(a.contactId) ? { type: "lifestyle", move: "host", place: a.place, contactId: a.contactId } : null;
+    case "budget":
+      return typeof a.level === "string" && a.level in BUDGETS ? { type: "lifestyle", move: "budget", level: a.level as keyof typeof BUDGETS } : null;
+    case "gala":
+      return typeof a.tier === "string" && a.tier in GALAS ? { type: "lifestyle", move: "gala", tier: a.tier as keyof typeof GALAS, ...payer } : null;
     default:
       return null;
   }

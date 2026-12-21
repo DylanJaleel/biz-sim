@@ -45,6 +45,8 @@ export const CHAIR_WEIGHT = 1.5;
 export const NEWS_FROM_MONTH = 3;
 // Phase 4: family office, team, buyouts, fund, IPO
 export const FAMILY_OFFICE_REPUTATION = 75;
+/** From this reputation the Lebensstil page opens (the first charity evening). */
+export const LIFESTYLE_REPUTATION = 30;
 export const FAMILY_OFFICE_WORTH = 2_000_000;
 export const FAMILY_OFFICE_COST = 40_000;
 // Team (Operating Partner): profiles, contracts and effects live in team.ts.

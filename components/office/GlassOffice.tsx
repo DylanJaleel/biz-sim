@@ -11,6 +11,7 @@ import { deskView, nextStepView } from "@/lib/game/views";
 import { estatePage } from "@/lib/game/wealth-views";
 import { creditedValue } from "@/lib/game/venture";
 import { calendarEvents } from "@/lib/game/network-views";
+import { lifestyleValue } from "@/lib/game/lifestyle";
 import { garageOf, garageValue } from "@/lib/game/travel";
 import { depotValue } from "@/lib/game/holdco";
 import { holdingsOf } from "@/lib/game/tax";
@@ -76,7 +77,7 @@ export async function GlassOffice() {
     { id: "konto", label: "Konto", note: "Privatkapital", value: state.cash, color: "var(--c4)" },
     { id: "holdings", label: "Geld in Holdings", note: heldDepot > 0 ? "Konten und Depots deiner Holdings" : "Konten deiner Holdings", value: heldCash + heldDepot, color: "color-mix(in srgb, var(--c2) 50%, var(--c4))" },
     { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority), color: "var(--c5)" },
-    { id: "sonst", label: "Fuhrpark und Sperrfristen", note: "Fahrzeuge zum Restwert, gesperrte Anteile", value: garageValue(state) + locked, color: "var(--c6)" },
+    { id: "sonst", label: "Fuhrpark, Lebensstil, Sperrfristen", note: "Fahrzeuge, Kunst, Verein, Yacht zum Restwert; gesperrte Anteile", value: garageValue(state) + lifestyleValue(state) + locked, color: "var(--c6)" },
   ].filter((p) => p.value > 0.5 || p.id === "konto");
   const gross = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
 

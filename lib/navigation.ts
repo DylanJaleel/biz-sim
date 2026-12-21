@@ -1,4 +1,4 @@
-import { BUYOUT_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION } from "./game/config";
+import { BUYOUT_REPUTATION, LIFESTYLE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION } from "./game/config";
 import { STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
 import { MANDATE_REPUTATION, PLATFORM_REPUTATION } from "./game/mna-config";
 
@@ -154,6 +154,14 @@ export const NAV_ITEMS: NavItem[] = [
   },
 
   { href: "/fuhrpark", label: "Fuhrpark", group: "life", icon: "car", description: "Fahrzeuge kaufen, fahren und pflegen." },
+  {
+    href: "/lebensstil",
+    label: "Lebensstil",
+    group: "life",
+    icon: "sail",
+    description: "Yacht, Kunst, Fußballclub, Weingut, Rennstall und Gala: Geld ausgeben mit Wirkung.",
+    locked: (s) => (s.reputation < LIFESTYLE_REPUTATION ? `ab Ruf ${LIFESTYLE_REPUTATION}` : null),
+  },
   { href: "/vitrine", label: "Vitrine", group: "life", icon: "trophy", description: "Auszeichnungen und Trophäen." },
   {
     href: "/steuern",

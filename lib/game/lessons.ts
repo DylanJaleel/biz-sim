@@ -983,6 +983,25 @@ export const LESSONS: Lesson[] = [
     inGame: "Unter Steuern siehst du Termine, offene Beträge und Zuschläge. Die Erklärung machst du selbst (zwei Tage) oder deine Steuerberatung aus dem Netzwerk (Honorar).",
   },
   {
+    id: "kunst_anlage",
+    title: "Kunst als Anlage",
+    summary:
+      "Ein Gemälde zahlt keine Zinsen und keine Miete. Sein Wert hängt allein davon ab, was ein anderer Sammler später dafür zahlt. Dazu kommen Käuferaufgeld, Provision beim Verkauf, Versicherung und Lagerung. Junge Kunst schwankt stark, etablierte Meister weniger. Kunst ist ein Markt für Geduld und Kenner, kein Ersatz für ein Depot.",
+    rule: "Rendite = Wertzuwachs − Aufgeld − Provision − laufende Kosten; ohne Verkauf bleibt der Gewinn nur auf dem Papier",
+    example:
+      "Du kaufst ein Werk für 1,0 Mio. € plus 10 % Aufgeld und zahlst 1,1 Mio. €. Beim Verkauf bleiben nach 12 % Provision 88 % des Marktwerts: Erst über 1,25 Mio. € Marktwert machst du Gewinn.",
+    inGame: "Der Kunstmarkt-Index bewegt jedes Werk, junge Kunst stärker. Bei der Live-Auktion treibt Bieterfieber den Preis: Steig aus, bevor du über dem Marktwert zahlst.",
+  },
+  {
+    id: "vereinsfinanzen",
+    title: "Vereinsfinanzen im Profifußball",
+    summary:
+      "Ein Profiverein lebt von Fernsehgeld, Eintritt, Sponsoren und Transfers. Die größten Kosten sind Spielergehälter. Wer ihn besitzt, schießt Verluste nach, denn Mehrheit heißt Haftung für das Defizit. Auf- und Abstieg verändern die Einnahmen stärker als jede Einzelentscheidung, deshalb ist ein Verein ein Geschäft mit sehr breitem Ergebnisband.",
+    rule: "Ergebnis = Fernseh-, Spieltags- und Sponsorenerlöse − Personal- und Spielbetriebskosten ± Transfersaldo",
+    example: "Ein Zweitligist mit 22 Mio. € Erlösen und 25 Mio. € Kosten braucht jedes Jahr rund 3 Mio. € vom Eigentümer. Der Aufstieg bringt höhere Erlöse, aber auch höhere Gehälter.",
+    inGame: "Das Transferbudget bestimmt, ob die Mannschaft stärker wird oder verfällt. Am Saisonende entscheiden Tabellenplatz, Auf- und Abstieg über Prämien, Fanstimmung und deinen Ruf.",
+  },
+  {
     id: "familienholding",
     title: "Familienholding: Geld arbeiten lassen statt ausschütten",
     summary:
@@ -1129,6 +1148,8 @@ export const CURRICULUM = [
   "steuertermine",
   "holdingprivileg",
   "einbringung",
+  "kunst_anlage",
+  "vereinsfinanzen",
   "familienholding",
   "vga",
   "wegzugsteuer",
