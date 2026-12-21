@@ -12,6 +12,8 @@ import { estatePage } from "@/lib/game/wealth-views";
 import { creditedValue } from "@/lib/game/venture";
 import { calendarEvents } from "@/lib/game/network-views";
 import { garageOf, garageValue } from "@/lib/game/travel";
+import { depotValue } from "@/lib/game/holdco";
+import { holdingsOf } from "@/lib/game/tax";
 import { TROPHIES } from "@/lib/game/trophies";
 import { cityOf } from "@/lib/game/travel";
 import { currentGame } from "@/lib/current-game";
@@ -64,11 +66,15 @@ export async function GlassOffice() {
   const sum = (xs: typeof active) => xs.reduce((a, s) => a + creditedValue(s), 0);
   const locked = state.lockups.reduce((a, l) => a + l.amount * (state.market.prices.tech / l.index), 0);
   const debt = state.loans.reduce((a, l) => a + l.balance, 0);
+  const holdings = holdingsOf(state);
+  const heldCash = holdings.reduce((a, h) => a + h.cash, 0);
+  const heldDepot = holdings.reduce((a, h) => a + depotValue(state, h), 0);
   const parts = [
     { id: "depot", label: "Depot", note: "Wertpapiere im Markt", value: holdingsValue(state.market), color: "var(--c1)" },
     { id: "firmen", label: "Eigene Firmen", note: own.length === 1 ? "1 Firma, Wert deines Anteils" : `${own.length} Firmen, Wert deiner Anteile`, value: sum(own), color: "var(--c2)" },
     { id: "immo", label: "Immobilien", note: estate.totals.count === 0 ? "noch kein Objekt" : `${estate.totals.count === 1 ? "1 Objekt" : `${estate.totals.count} Objekte`}, nach Hypothek`, value: estate.totals.equity, color: "var(--c3)" },
     { id: "konto", label: "Konto", note: "Privatkapital", value: state.cash, color: "var(--c4)" },
+    { id: "holdings", label: "Geld in Holdings", note: heldDepot > 0 ? "Konten und Depots deiner Holdings" : "Konten deiner Holdings", value: heldCash + heldDepot, color: "color-mix(in srgb, var(--c2) 50%, var(--c4))" },
     { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority), color: "var(--c5)" },
     { id: "sonst", label: "Fuhrpark und Sperrfristen", note: "Fahrzeuge zum Restwert, gesperrte Anteile", value: garageValue(state) + locked, color: "var(--c6)" },
   ].filter((p) => p.value > 0.5 || p.id === "konto");
@@ -131,6 +137,13 @@ export async function GlassOffice() {
         <div className="card mb">
           <NextStepCard step={step} revision={revision} />
         </div>
+      )}
+
+      {heldCash >= 1_000_000 && (
+        <p className="card mb notice">
+          <b>Geld in der Holding: {eur(heldCash)}.</b> Ausschütten oder dort investieren, etwa über eine Familienholding in Immobilien.{" "}
+          <Link href="/holding">Zur Holding</Link>
+        </p>
       )}
 
       <div className="g g-buero">

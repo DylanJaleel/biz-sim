@@ -131,7 +131,7 @@ describe("Konsum über die Holding", () => {
   it("Jet über die Holding: Privatanteil wird bei der Prüfung nachversteuert, mit Zinsen und Ruf-Delle", () => {
     const s = rich();
     s.holdings = [holding({ cash: 1_000_000 })];
-    let next = act(s, { type: "buyVehicle", vehicleId: "jetkarte", payer: "zh" });
+    const next = act(s, { type: "buyVehicle", vehicleId: "jetkarte", payer: "zh" });
     const h = () => holdingsOf(next)[0]!;
     expect(h().perks?.[0]?.business).toBe(0.3);
     expect(auditChance(h())).toBeGreaterThan(0.2);
