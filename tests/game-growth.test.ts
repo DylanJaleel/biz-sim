@@ -121,6 +121,8 @@ describe("growth levers", () => {
     const { state, s } = bigFirm();
     s.metrics.cash = 10_000;
     expect(growthLeverBlocker(state, s, "international")).toMatch(/Kasse/);
+    // Family businesses (succession, valued on EBITDA) have no venture ladder and no growth levers.
+    expect(ventureEligible({ ...s, metrics: { ...s.metrics, valuedOn: "ebitda" } })).toBe(false);
     s.flags = [...s.flags, "mittelstand"];
     expect(ventureEligible(s)).toBe(false);
     expect(growthLeverViews(state, s)).toEqual([]);
