@@ -83,7 +83,7 @@ export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[
       text: def.text,
       days: def.days,
       cost: `einmalig ${eur(growthLeverCost(def, m))} aus der Kasse der Firma, dazu ${eur(opex)} im Monat ${def.keepOpex ? "auf Dauer" : `für ${def.months} Monate`}`,
-      effect: `Hebt das Wachstumspotenzial ${def.months} Monate lang um ${points(def.growth)} im Monat. Das Wachstum zieht über einige Monate nach und läuft danach wieder aus; große Firmen reagieren schneller.`,
+      effect: `+${points(def.growth)} Wachstumspotenzial im Monat, ${def.months} Monate lang. Das Wachstum zieht nach und läuft danach wieder aus.`,
       risk: `Gelingt in etwa ${Math.round(chance * 100)} % der Fälle (besser mit ${AXIS_LABEL[def.axis]}). Sonst ${def.badShare > 0 ? `nur ${Math.round(def.badShare * 100)} % der Wirkung` : "keine Wirkung aufs Wachstum"} und Unruhe im Team. Ob es geklappt hat, zeigt sich nach ${GROWTH_LEVER_REVEAL} Monaten.`,
       chance,
       blocker: growthLeverBlocker(state, s, id),

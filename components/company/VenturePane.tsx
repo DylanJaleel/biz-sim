@@ -4,7 +4,7 @@ import { ventureView } from "@/lib/game/venture";
 import { daysLeft } from "@/lib/game/engine";
 import { roundPrepView } from "@/lib/game/round-prep";
 import { growthLeverViews } from "@/lib/game/growth-levers";
-import { RoundPrep } from "./RoundPrep";
+import { GoalProgress, RoundPrep } from "./RoundPrep";
 import { GrowthLevers } from "./GrowthLevers";
 import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40 } from "@/lib/game/venture-config";
 import { eur, pct } from "@/components/game/format";
@@ -35,7 +35,9 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
             ? v.ended !== undefined
               ? "Der Weg nach oben ist vorerst zu Ende"
               : `Nächste Stufe: ${v.stages[v.stage + 1]?.label ?? "–"}`
-            : "Noch nicht auf dem Radar"}
+            : v.entryReady
+              ? "Bereit für die Wachstumsinvestoren"
+              : "Noch nicht auf dem Radar"}
       </h2>
       {unicorn && (
         <p className="venture__banner" role="status">
@@ -97,24 +99,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       ) : (
         !unicorn &&
         v.ended === undefined && (
-          <>
-            <h3 className="venture__sub">Was die Investoren sehen wollen</h3>
-            <ul className="venture__checks">
-              {v.checks.map((c) => (
-                <li key={c.id}>
-                  <span>
-                    <b>{c.label}</b>{" "}
-                    <small className="muted">
-                      {c.value} · Ziel {c.target}
-                    </small>
-                  </span>
-                  <span className="meter" aria-hidden="true">
-                    <i style={{ width: `${Math.round(c.score * 100)}%` }} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
+          <GoalProgress checks={v.checks} title="Was die Investoren sehen wollen" />
         )
       )}
       {onPath && !unicorn && v.ended === undefined && !prep?.prep && (

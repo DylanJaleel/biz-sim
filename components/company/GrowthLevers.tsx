@@ -17,7 +17,8 @@ export function GrowthLevers({ levers, startupId, revision, daysLeft }: { levers
         </small>
       </h3>
       <p className="small muted">
-        Wachstum kommt nicht von allein: Mit diesen Hebeln treibst du es selbst an. Sie kosten Geld aus der Kasse der Firma und Marge, wirken über Monate und können misslingen.
+        Wachstum kommt nicht von allein: Mit diesen Hebeln treibst du es selbst an. Sie kosten Geld aus der Kasse der Firma und Marge, wirken über Monate (große Firmen
+        reagieren schneller) und können misslingen.
       </p>
       <ul className="mna-cards">
         {levers.map((l) => (
