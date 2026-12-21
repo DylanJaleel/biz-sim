@@ -52,6 +52,35 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24-ddrisiko",
+    date: "2026-12-24",
+    title: "Due Diligence, die auch für Reiche zählt",
+    items: [
+      {
+        title: "Risiko wächst mit dem Preis",
+        text: "Was die Prüfung übersieht, kostet nach dem Kauf einen Anteil am Kaufpreis: Steuern, Klagen und Altlasten unvorbereitet zwei- bis dreimal so viel wie bekannt. Die Übernahme zeigt vorher, wie viel ungeprüftes Risiko noch offen ist.",
+        href: "/nachfolge",
+        where: "Post › Übernahmeangebot › Übernahme",
+        unlock: reputationLock(BUYOUT_REPUTATION),
+        isNew: false,
+      },
+      {
+        title: "Bilanzbetrug",
+        text: "Etwa jeder zehnte Verkäufer schönt die Bücher, öfter bei auffälliger Marge oder großer Eile. Nur die Financial DD findet es; danach rechnet die Bank neu, und der Covenant wackelt.",
+        where: "Übernahme › Prüfung mit der CFO › Finanzen prüfen",
+        unlock: reputationLock(BUYOUT_REPUTATION),
+        isNew: true,
+      },
+      {
+        title: "Garantien, W&I und Prüfung durchs Team",
+        text: "Am Tisch kannst du Garantien verlangen (der Inhaber will mehr), beim Kaufvertrag eine W&I-Versicherung abschließen. Ein Operating Partner übernimmt die Prüfung, ohne deine Tage zu kosten.",
+        where: "Übernahme › Verhandlung und Kaufvertrag",
+        unlock: reputationLock(BUYOUT_REPUTATION),
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2026-12-23-grossdeals",
     date: "2026-12-23",
     title: "Großdeals: Konsortien und strategische Börsenbeteiligungen",
