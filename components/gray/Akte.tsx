@@ -256,7 +256,7 @@ export async function Akte() {
           ) : (
             <ul className="st-list">
               {duels.map((s) => (
-                <li key={s.id} className="st-item">
+                <li key={s.id} className="st-item st-item--wrap">
                   <span>
                     <b>Bietgefecht um {s.name}</b>
                     <small>Risiko mittel. Gegenreaktion möglich.</small>

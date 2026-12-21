@@ -1552,7 +1552,7 @@
   color: var(--agree);
 }
 
-.tag--kind-gray {
+.tag.tag--kind-gray {
   background: var(--ink, #1f1f1f);
   color: #fff;
 }
@@ -2095,4 +2095,9 @@
   .choice__group .choice__sub {
     display: none;
   }
+}
+
+/* Akte: rows whose button needs the room of a narrow card. */
+.st-item--wrap {
+  flex-wrap: wrap;
 }
