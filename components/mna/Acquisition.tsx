@@ -81,24 +81,23 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         </div>
       </section>
 
-      <div className={`notice${v.risk.open.length > 0 ? " notice--warn" : " notice--good"}`} role="note" aria-label="Ungeprüftes Risiko">
+      <section className="panel" aria-labelledby="risk-title">
+        <p className="eyebrow">Vor dem Kauf</p>
+        <h2 id="risk-title" className="panel__title">
+          {v.risk.open.length > 0 ? `Ungeprüftes Risiko: bis zu ${eur(v.risk.amount)} (${pct(v.risk.share, 0)} des Preises)` : "Alle vier Bausteine geprüft"}
+        </h2>
         {v.risk.open.length > 0 ? (
-          <>
-            <p>
-              <b>
-                Ungeprüftes Risiko: bis zu {eur(v.risk.amount)} ({pct(v.risk.share, 0)} des Preises).
-              </b>{" "}
-              Offen: {v.risk.open.join(", ")}. Was die Prüfung nicht findet, kostet nach dem Kauf einen Anteil am Preis, bei einer großen Firma also viel Geld.
-              {v.risk.fraud > 0 && ` Ein Bilanzbetrug ist selten, findet sich nur in der Financial DD und kann bis zu ${pct(v.risk.fraud, 0)} des Werts kosten.`}
-            </p>
-            {v.risk.flags.length > 0 && <p className="small">Auffällig: {v.risk.flags.join("; ")}. Das beweist nichts, macht eine gründliche Prüfung aber wichtiger.</p>}
-          </>
-        ) : (
-          <p>
-            <b>Alle vier Bausteine geprüft.</b> Kein ungeprüftes Risiko mehr: Was gefunden wurde, steckt im Preis.
+          <p className="muted">
+            Offen: {v.risk.open.join(", ")}. Was die Prüfung nicht findet, kostet nach dem Kauf einen Anteil am Preis, bei einer großen Firma also viel Geld.
+            {v.risk.fraud > 0 && ` Ein Bilanzbetrug ist selten, findet sich nur in der Financial DD und kann bis zu ${pct(v.risk.fraud, 0)} des Werts kosten.`}
           </p>
+        ) : (
+          <p className="muted">Kein ungeprüftes Risiko mehr: Was gefunden wurde, steckt im Preis.</p>
         )}
-      </div>
+        {v.risk.open.length > 0 && v.risk.flags.length > 0 && (
+          <p className="notice notice--warn">Auffällig: {v.risk.flags.join("; ")}. Das beweist nichts, macht eine gründliche Prüfung aber wichtiger.</p>
+        )}
+      </section>
 
       {addon && v.platform && (
         <p className="notice">
