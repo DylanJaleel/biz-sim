@@ -5,7 +5,10 @@ import { FUND_FIRST_CLOSE, STUDIO_MAX, STUDIO_TRANCHES } from "./venture-config"
 import type { GameAction, GameState } from "./types";
 import { prepBlocker } from "./round-prep";
 import { leverOpen } from "./rounds";
-import { fulfilment, ipoChance, ventureChecks } from "./venture";
+import { fulfilment, ipoChance, ventureChecks, ventureEligible } from "./venture";
+import { activePushes, growthLeverBlocker } from "./growth-levers";
+import { valuation } from "./sim";
+import { VENTURE_ENTRY } from "./venture-config";
 
 // Skript-Spieler für Fondsfamilie, LPAC und Venture Studio: so, wie ein
 // umsichtiger Mensch es spielen würde (faire Vorschläge an den LPAC,
@@ -54,7 +57,7 @@ export function ventureActions(s: GameState, money: number): GameAction[] {
  * sheet in hand, prepare the listing once the banks are likely to say yes.
  */
 export function roundActions(s: GameState): GameAction[] {
-  const out: GameAction[] = [];
+  const out: GameAction[] = growthLeverActions(s);
   for (const c of s.startups.filter((x) => x.status === "active" && x.venture && x.stake > 0)) {
     const path = c.venture!;
     const open = s.rounds.find((r) => r.startupId === c.id && r.status === "open");
@@ -77,6 +80,25 @@ export function roundActions(s: GameState): GameAction[] {
       const f = fulfilment(ventureChecks(s, c));
       out.push({ type: "ventureRound", startupId: c.id, move: "prepare", months: f >= 0.9 ? 3 : 6, ambition: f >= 0.95 ? "market" : "cautious" });
     }
+  }
+  return out;
+}
+
+/**
+ * Growth levers the way a careful board member pulls them: one at a time, only
+ * when growth is what the next round (or the entry to the path) still lacks,
+ * and only in companies close to the growth investors.
+ */
+export function growthLeverActions(s: GameState): GameAction[] {
+  const out: GameAction[] = [];
+  for (const c of s.startups.filter((x) => x.status === "active" && x.stake > 0 && ventureEligible(x))) {
+    const path = c.venture;
+    if (path?.unicorn !== undefined || path?.ended !== undefined || path?.prep || activePushes(c).length > 0) continue;
+    if (!path && valuation(c.metrics) < VENTURE_ENTRY.value * 0.5) continue;
+    const growth = ventureChecks(s, c).find((x) => x.id === "growth");
+    if (!growth || growth.score >= 0.999) continue;
+    const lever = (["sales", "launch", "hire"] as const).find((id) => growthLeverBlocker(s, c, id) === null);
+    if (lever) out.push({ type: "growthLever", startupId: c.id, lever });
   }
   return out;
 }

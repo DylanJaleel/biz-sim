@@ -563,6 +563,8 @@ export interface VentureView {
   unicorn?: number;
   log: VenturePath["log"];
   entry: typeof VENTURE_ENTRY;
+  /** Not on the path yet, but every entry goal is met: it joins at the end of the month. */
+  entryReady: boolean;
 }
 
 export function ventureView(state: GameState, s: Startup): VentureView {
@@ -591,5 +593,6 @@ export function ventureView(state: GameState, s: Startup): VentureView {
     unicorn: path?.unicorn,
     log: path?.log ?? [],
     entry: VENTURE_ENTRY,
+    entryReady: !path && s.status === "active" && ventureEntryReady(state, s),
   };
 }

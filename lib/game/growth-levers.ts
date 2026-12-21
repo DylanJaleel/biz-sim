@@ -65,8 +65,8 @@ export interface GrowthLeverView {
   risk: string;
   chance: number;
   blocker: string | null;
-  /** Running: months left and the extra growth potential it brings. */
-  running?: { left: number; growth: number };
+  /** Running: months left (the outcome stays hidden until it shows). */
+  running?: { left: number };
 }
 
 export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[] {
@@ -87,7 +87,7 @@ export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[
       risk: `Gelingt in etwa ${Math.round(chance * 100)} % der Fälle (besser mit ${AXIS_LABEL[def.axis]}). Sonst ${def.badShare > 0 ? `nur ${Math.round(def.badShare * 100)} % der Wirkung` : "keine Wirkung aufs Wachstum"} und Unruhe im Team. Ob es geklappt hat, zeigt sich nach ${GROWTH_LEVER_REVEAL} Monaten.`,
       chance,
       blocker: growthLeverBlocker(state, s, id),
-      ...(push ? { running: { left: push.left, growth: push.growth } } : {}),
+      ...(push ? { running: { left: push.left } } : {}),
     };
   });
 }

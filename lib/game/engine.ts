@@ -2092,9 +2092,7 @@ function planExits(state: GameState): void {
     if (openItems(state).some((i) => i.startupId === s.id && i.templateId === "acquisition")) continue;
     if (planIpo(state, s, companyValue(s), mood)) continue;
     const random = randomFor(state.seed, `exit|${s.id}|${state.month}`);
-    // While a round is being prepared, buyers hold back: the company is busy with investors.
-    const chance = EXIT_CHANCE * (1 + mood * 0.6) * (s.metrics.growth > 0.03 ? 1.4 : 1) * (s.venture?.prep ? PREP_EXIT_FACTOR : 1);
-    if (random() > chance) continue;
+    if (random() > exitOfferChance(s, mood)) continue;
     const buyers = [s.names.acquirer, ...BUYERS];
     const buyer = buyers[Math.floor(random() * buyers.length) % buyers.length]!;
     // Buyers pay a premium for growth; for a company that barely grows the offers stay close to its value.
@@ -2112,6 +2110,11 @@ function planExits(state: GameState): void {
       exitId: offer.id,
     });
   }
+}
+
+/** Monthly chance of a trade buyer's offer. While a round is being prepared, buyers hold back: the company is busy with investors. */
+export function exitOfferChance(s: Startup, mood: number): number {
+  return EXIT_CHANCE * (1 + mood * 0.6) * (s.metrics.growth > 0.03 ? 1.4 : 1) * (s.venture?.prep ? PREP_EXIT_FACTOR : 1);
 }
 
 /** Big, growing companies can list on the stock exchange instead of being sold. */
