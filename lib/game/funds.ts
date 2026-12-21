@@ -1078,3 +1078,37 @@ export function fundHoldings(state: GameState, f: FundState): { id: string; name
     .filter((x) => x.h && (x.s.status === "active" || x.s.status === "exited"))
     .map(({ s, h }) => ({ id: s.id, name: s.name, pct: h!.pct, cost: h!.cost ?? 0, value: s.status === "active" ? (h!.pct / 100) * companyValue(s) : 0, status: s.status }));
 }
+
+// ---------------------------------------------------------------------------
+// Investitionsausschuss: Was die Fonds wann investiert haben und was noch frei ist
+// ---------------------------------------------------------------------------
+
+export const FUND_DEAL_LABEL: Record<FundDeal["kind"], string> = {
+  startup: "Einstieg",
+  takeover: "Übernahme",
+  addon: "Zukauf der Plattform",
+  followon: "Folgerunde",
+  secondary: "Kauf von Fonds zu Fonds",
+};
+
+export interface CommitteeView {
+  /** The fund that takes new companies, with its free money and the limit per company. */
+  investing: { name: string; free: number; perDeal: number; investedShare: number } | null;
+  /** Investments of all funds in the given month. */
+  month: (FundDeal & { fund: string })[];
+  /** The latest investments before that month, newest first. */
+  recent: (FundDeal & { fund: string })[];
+  free: number;
+}
+
+export function committeeView(state: GameState, month = state.month): CommitteeView {
+  const funds = fundsRead(state);
+  const all = funds.flatMap((f) => (f.log ?? []).map((d) => ({ ...d, fund: f.name }))).sort((a, b) => b.month - a.month);
+  const f = newDealFund(state, funds);
+  return {
+    investing: f ? { name: f.name, free: f.cash, perDeal: Math.min(f.cash, f.size * FUND_MAX_DEAL), investedShare: f.size > 0 ? f.invested / f.size : 0 } : null,
+    month: all.filter((d) => d.month === month),
+    recent: all.filter((d) => d.month < month).slice(0, 6),
+    free: funds.filter((x) => x.closed === undefined).reduce((sum, x) => sum + x.cash, 0),
+  };
+}

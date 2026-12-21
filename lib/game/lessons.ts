@@ -582,6 +582,17 @@ export const LESSONS: Lesson[] = [
     inGame: "Fragen an den LPAC stehen auf der Fonds-Seite. Faires Vorgehen stärkt das Vertrauen der Investoren, und das hilft beim nächsten Fonds.",
   },
   {
+    id: "co_invest",
+    title: "Co-Investment: Fonds und Manager kaufen gemeinsam",
+    summary:
+      "Kauft ein Fondsmanager eine Firma, steigt sein Fonds oft mit ein, zu genau demselben Preis und denselben Bedingungen. So ist der Fonds investiert, und der Manager braucht weniger eigenes Geld. Was der Fonds verdient, gehört aber den Investoren: Erst bekommen sie Kapital und Hurdle zurück, dann teilt der Wasserfall den Gewinn 80 zu 20.",
+    rule: "Gleicher Preis für alle; Fonds-Erlöse gehen an die Investoren, an dich gehen Gebühr und Carry.",
+    example:
+      "Eine Übernahme braucht 4 Mio. € Eigenkapital. Dein Fonds zahlt 2 Mio. €, du 2 Mio. €. Wird die Firma für das Doppelte verkauft, gehen 4 Mio. € an dich und 4 Mio. € in den Fonds, also an die Investoren. Liegt der Fonds insgesamt über Kapital und Hurdle, bekommst du davon 20 % Carry.",
+    inGame:
+      "Bei Übernahmen im Nachfolge-Programm, am Verhandlungstisch und bei Zukäufen deiner Plattform beteiligt sich der investierende Fonds automatisch. Auf dem Kaufbildschirm siehst du seinen Teil und kannst ihn für einen Deal abwählen. Ab 70 % investiert kannst du den nächsten, größeren Fonds auflegen.",
+  },
+  {
     id: "venture_studio",
     title: "Venture Studio",
     summary:
@@ -1008,6 +1019,7 @@ export const CURRICULUM = [
   "hurdle",
   "catch_up",
   "lpac",
+  "co_invest",
   "venture_studio",
   "venture_path",
   "unicorn",

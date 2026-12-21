@@ -7,6 +7,7 @@ import { definitionIn } from "@/lib/game/engine";
 import { Inbox, type DealView, type MailView } from "./Inbox";
 import { postNetwork } from "@/lib/game/network-views";
 import { activeSeats, CORP, corporatesRead } from "@/lib/game/corporates";
+import { coInvestOfferRead } from "@/lib/game/funds";
 
 export async function Post({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
@@ -19,6 +20,8 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
   for (const s of state.startups) {
     if (!s.offer) continue;
     const def = definitionIn(state, s.id);
+    // Takeovers valued by EBITDA: the fund takes part of the equity, the majority stays with the player.
+    const co = s.offer.ev ? coInvestOfferRead(state, { stake: s.offer.stake }) : null;
     deals[s.id] = {
       id: s.id,
       name: s.name,
@@ -28,7 +31,13 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
       structured: Boolean(s.offer.ev),
       loan: s.offer.buyout ? Math.round((s.offer.ticket * BUYOUT_LOAN_SHARE) / 1000) * 1000 : 0,
       canBuyout: state.reputation >= BUYOUT_REPUTATION,
-      fundMatch: state.fund ? Math.min(state.fund.cash, state.fund.size * FUND_MAX_DEAL, s.offer.ticket * FUND_MATCH) : 0,
+      fundMatch: s.offer.ev
+        ? co
+          ? Math.round(Math.min(co.cap, s.offer.ticket * co.share) / 1000) * 1000
+          : 0
+        : state.fund
+          ? Math.min(state.fund.cash, state.fund.size * FUND_MAX_DEAL, s.offer.ticket * FUND_MATCH)
+          : 0,
       sector: s.sector,
       status: s.status,
       ticket: s.offer.ticket,

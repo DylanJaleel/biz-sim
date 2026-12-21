@@ -7,6 +7,8 @@ import type { IntegrationKind } from "@/lib/game/types";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import { FundCoInvest } from "./FundCoInvest";
 
 // Der Strukturierungs-Tisch: erst prüfen, dann Preis und Finanzierung wählen.
 // Die Rechnung im Browser ist dieselbe, die der Kauf danach verwendet.
@@ -38,6 +40,8 @@ export interface DealDeskProps {
   integration?: { fast: { months: number; synergy: number; churn: number }; careful: { months: number; synergy: number; churn: number } };
   /** Add-ons: net debt and EBITDA of the group before the deal. */
   group?: { bank: number; ebitda: number };
+  /** The player's fund invests alongside (null: no fund takes part). */
+  fund: CoInvestOffer | null;
 }
 
 const x = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×`;
@@ -49,14 +53,17 @@ export function DealDesk(p: DealDeskProps) {
   const [vendor, setVendor] = useState(0.1);
   const [earnout, setEarnout] = useState(0);
   const [integration, setIntegration] = useState<IntegrationKind>("careful");
+  const [withFund, setWithFund] = useState(true);
   const terms = { bid, bank, vendor, earnout };
   const s = previewStructure(p.preview, terms);
+  const fromFund = withFund ? coInvestAmount(p.fund, s.fromPlayer) : 0;
+  const fromPlayer = s.fromPlayer - fromFund;
   const ddTodo = p.dd.filter((d) => !d.done && checks.includes(d.module));
   const ddCost = ddTodo.reduce((sum, d) => sum + d.cost, 0);
   const monthly = annuityOf(s.bank, s.rate, 84) + (s.vendor * p.limits.vendorRate) / 12;
   const groupLeverage = p.group ? (p.group.bank + s.bank) / Math.max(1, p.group.ebitda + p.preview.ebitda) : s.leverage;
   const tight = groupLeverage > p.limits.covenant - 0.5;
-  const short = s.fromPlayer > p.cash;
+  const short = fromPlayer > p.cash;
   const lowChance = Math.min(1, p.lowBid.chance + 0.1 * p.found);
   return (
     <div className="mna-desk">
@@ -186,9 +193,15 @@ export function DealDesk(p: DealDeskProps) {
               <th>Nebenkosten (Notar, Anwälte, Bank)</th>
               <td>{eur(s.fees)}</td>
             </tr>
+            {fromFund > 0 && (
+              <tr>
+                <th>{p.fund!.name} (zum selben Preis)</th>
+                <td>{eur(fromFund)}</td>
+              </tr>
+            )}
             <tr className="mna-table__sum">
               <th>Dein Geld jetzt</th>
-              <td>{eur(s.fromPlayer)}</td>
+              <td>{eur(fromPlayer)}</td>
             </tr>
             <tr>
               <th>{p.kind === "addon" ? "Verschuldung der Gruppe danach" : "Bankkredit ÷ EBITDA"}</th>
@@ -202,12 +215,13 @@ export function DealDesk(p: DealDeskProps) {
             </tr>
           </tbody>
         </table>
+        {p.fund && <FundCoInvest fund={p.fund} amount={coInvestAmount(p.fund, s.fromPlayer)} need={s.fromPlayer} on={withFund} onChange={setWithFund} addon={p.kind === "addon"} />}
         {tight && <p className="notice notice--warn">Wenig Luft bis zum Covenant. Ein schwaches Quartal, ein verlorener Kunde, und die Bank greift ein.</p>}
-        {short && <p className="notice notice--bad">Dafür fehlen dir {eur(s.fromPlayer - p.cash)}.</p>}
+        {short && <p className="notice notice--bad">Dafür fehlen dir {eur(fromPlayer - p.cash)}.</p>}
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}
         <div className="mna-bar">
           <ActionButton
-            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}) }}
+            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}) }}
             revision={p.revision}
             days={p.acquireDays}
             variant="primary"
@@ -215,7 +229,10 @@ export function DealDesk(p: DealDeskProps) {
           >
             {p.kind === "addon" ? "Zukauf unterschreiben" : "Kaufvertrag unterschreiben"}
           </ActionButton>
-          <span className={`mna-bar__text${short ? " neg" : ""}`}>Dein Geld jetzt {eur(s.fromPlayer)}</span>
+          <span className={`mna-bar__text${short ? " neg" : ""}`}>
+            Dein Geld jetzt {eur(fromPlayer)}
+            {fromFund > 0 ? ` · Fonds ${eur(fromFund)}` : ""}
+          </span>
         </div>
       </section>
     </div>

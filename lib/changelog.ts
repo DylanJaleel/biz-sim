@@ -49,6 +49,29 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21-fonds",
+    date: "2026-12-21",
+    title: "Dein Fonds kauft mit: Übernahmen, Zukäufe und größere Folgefonds",
+    items: [
+      {
+        title: "Fonds investiert bei Übernahmen mit",
+        text: "Bei Übernahmen im Nachfolge-Programm und am Verhandlungstisch steigt dein Fonds mit bis zur Hälfte des Eigenkapitals ein, zum selben Preis; die Mehrheit bleibt bei dir. Bei Zukäufen zahlt er seinen Anteil an der Plattform. Abwählen geht je Deal.",
+        href: "/nachfolge",
+        where: "Übernahme strukturieren › Preis und Finanzierung",
+        unlock: (state) => (state.fund ? null : `mit eigenem Fonds (ab Ruf ${FUND_REPUTATION})`),
+        isNew: true,
+      },
+      {
+        title: "Investitionsausschuss und Folgefonds",
+        text: `Fonds-Seite und Monatsüberblick zeigen, wo der Fonds investiert hat, was frei ist und warum Gebühr und Carry bei dir landen, die Erlöse bei den Investoren. Ab ${percent(FUND_NEXT_INVESTED)} investiert wird der nächste Fonds zwei- bis dreimal so groß, Fonds III bis rund 250 Mio. €.`,
+        href: "/fonds",
+        where: "Menü › Investieren › Fonds",
+        unlock: (state) => (state.fund ? null : `mit eigenem Fonds (ab Ruf ${FUND_REPUTATION})`),
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-16-steuern",
     date: "2026-12-16",
     title: "Steuern mit Terminen, Holdings als Register-Graph, Steuerberatung",

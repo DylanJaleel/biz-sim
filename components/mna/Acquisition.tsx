@@ -178,6 +178,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           acquireDays={v.acquireDays}
           revision={revision}
           blocker={v.blocker}
+          fund={v.fund}
         />
       )}
 
@@ -197,6 +198,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           blocker={duel?.status === "open" ? "Erst das Bietgefecht entscheiden: erhöhen, Konzept vorlegen oder aussteigen." : v.blocker}
           integration={addon ? v.integration : undefined}
           group={addon ? { bank: v.platform!.bank, ebitda: v.platform!.ebitda } : undefined}
+          fund={v.fund}
         />
       )}
 

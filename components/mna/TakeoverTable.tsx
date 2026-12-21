@@ -7,6 +7,8 @@ import type { TakeoverView } from "@/lib/game/takeover";
 import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
+import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import { FundCoInvest } from "./FundCoInvest";
 
 // Übernahme am Tisch: oben die Szene mit dem Inhaber und den Papieren, darunter dein Angebot
 // mit Schiebereglern und rechts Mittelherkunft und -verwendung mit dem Covenant der Bank.
@@ -27,6 +29,8 @@ export interface TakeoverTableProps {
   acquireDays: number;
   revision: number;
   blocker: string | null;
+  /** The player's fund invests alongside (null: no fund takes part). */
+  fund: CoInvestOffer | null;
 }
 
 function paper(title: string, t: TakeoverTerms, ebitda: number, note: string) {
@@ -53,11 +57,14 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const [vendor, setVendor] = useState(start.vendor);
   const [earnout, setEarnout] = useState(start.earnout);
   const [pledge, setPledge] = useState(start.pledge);
+  const [withFund, setWithFund] = useState(true);
   const { play, pending, error } = usePlay(p.revision);
   const price = agreed ? agreed.price : Math.round((multiple * ebitda) / 10_000) * 10_000;
   const terms = agreed ? { bank, vendor: agreed.vendor, earnout: agreed.earnout } : { bank, vendor, earnout };
   const st = structureDeal(price, ebitda, terms, p.preview.regime, p.preview.stake);
-  const mine = st.equity + st.fees;
+  const need = st.equity + st.fees;
+  const fromFund = withFund ? coInvestAmount(p.fund, need) : 0;
+  const mine = need - fromFund;
   const uses = price + st.fees;
   const lev = st.bank / ebitda;
   const tight = lev > p.limits.covenant - 0.5;
@@ -151,6 +158,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
               <small>Kostet dich wenig, ist dem Inhaber viel wert und hebt seine Stimmung.</small>
             </span>
           </label>
+          {p.fund && <FundCoInvest fund={p.fund} amount={coInvestAmount(p.fund, need)} need={need} on={withFund} onChange={setWithFund} />}
           {error && <p className="notice notice--bad">{error}</p>}
           {p.blocker && agreed && <p className="notice notice--warn">{p.blocker}</p>}
           {short && <p className="notice notice--bad">Dafür fehlen dir {eur(mine - p.cash)} Eigenkapital.</p>}
@@ -180,7 +188,9 @@ export function TakeoverTable(p: TakeoverTableProps) {
                 type="button"
                 className="btn btn--primary"
                 disabled={pending || short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}
-                onClick={() => play({ type: "acquire", targetId: t.id, bid: "ask", bank, vendor: agreed.vendor, earnout: agreed.earnout })}
+                onClick={() =>
+                  play({ type: "acquire", targetId: t.id, bid: "ask", bank, vendor: agreed.vendor, earnout: agreed.earnout, ...(p.fund && !withFund ? { noFund: true } : {}) })
+                }
               >
                 Kaufvertrag unterschreiben ({p.acquireDays} Tage)
               </button>
@@ -202,7 +212,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
           <div
             className="tko__bars"
             role="img"
-            aria-label={`Verwendung ${mio(uses)}; Herkunft: Bank ${mio(st.bank)}, Verkäuferdarlehen ${mio(st.vendor)}, Earn-out ${mio(st.earnout)}, dein Geld ${mio(mine)}`}
+            aria-label={`Verwendung ${mio(uses)}; Herkunft: Bank ${mio(st.bank)}, Verkäuferdarlehen ${mio(st.vendor)}, Earn-out ${mio(st.earnout)}, dein Geld ${mio(mine)}${fromFund > 0 ? `, Fonds ${mio(fromFund)}` : ""}`}
           >
             <span>Verwendung</span>
             <div className="tko__bar">
@@ -214,6 +224,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
               <i className="tko-c--bank" style={{ width: bar(st.bank) }} />
               <i className="tko-c--vendor" style={{ width: bar(st.vendor) }} />
               <i className="tko-c--earnout" style={{ width: bar(st.earnout) }} />
+              <i className="tko-c--fund" style={{ width: bar(fromFund) }} />
               <i className="tko-c--equity" style={{ width: bar(mine) }} />
             </div>
           </div>
@@ -256,6 +267,17 @@ export function TakeoverTable(p: TakeoverTableProps) {
               </dt>
               <dd className={short ? "neg" : undefined}>{mio(mine)}</dd>
             </div>
+            {fromFund > 0 && (
+              <>
+                <div />
+                <div>
+                  <dt>
+                    <i className="tko-c--fund" /> {p.fund!.name}
+                  </dt>
+                  <dd>{mio(fromFund)}</dd>
+                </div>
+              </>
+            )}
           </dl>
           <div className="tko__cov">
             <div className="tko__head">
