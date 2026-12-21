@@ -1,7 +1,7 @@
 import { CFO_NAME } from "./diligence";
 import { fundDistribute, fundId, fundsOf, investing, investingFund, investingFundRead, logFundDeal } from "./funds";
 import { bankRate, mnaRandom, structureDeal } from "./lbo";
-import { DD_COST, DD_MODULES, TRANSACTION_COST, type DdModule } from "./mna-config";
+import { DD_COST, DD_MODULES, type DdModule } from "./mna-config";
 import { between, DD_LABEL, eur, generateFindings, mio, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
 import { ownerAnswer, TAKEOVER } from "./takeover";
 import { roundsFor } from "./negotiation";
@@ -508,7 +508,6 @@ export function sponsorProposal(d: ClubDeal): number {
 const TONE: Record<ClubTone, number> = { follow: 1, harder: 0.97, softer: 1.03 };
 
 function offer(ctx: Ctx, d: ClubDeal, priceIn: number | undefined, tone: ClubTone): void {
-  const state = ctx.state;
   const t = d.table;
   if (d.status !== "table" || !t || t.status !== "open") ctx.fail("Die Verhandlung ist beendet.");
   if (t!.rounds.length >= clubRounds(d)) ctx.fail("Alle Runden sind gespielt. Nimm das letzte Gegenangebot an oder steh auf.");

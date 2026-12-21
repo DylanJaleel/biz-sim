@@ -1088,6 +1088,119 @@ a.dl-link:hover b {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.b-wide {
+  grid-column: span 2;
+}
+
+.pos-card .ch b,
+.stake__price b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pos-card p {
+  margin: 0;
+}
+
+.stake {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.stake .ch {
+  margin-bottom: 0;
+}
+
+.stake p {
+  margin: 0;
+}
+
+.stake__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+}
+
+.stake__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stake__chips:empty {
+  display: none;
+}
+
+.stake__gov,
+.stake__hv {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.stake__hv .list__row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Meldeschwellen: Balken bis 50 %, Striche an den Schwellen, 30 % (Kontrolle) hervorgehoben. */
+.thr {
+  padding-bottom: 16px;
+}
+
+.thr__track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--dim);
+}
+
+.thr__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.thr__tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+
+.thr__tick.is-on {
+  background: var(--surface);
+}
+
+.thr__tick.is-ctrl {
+  background: var(--warn);
+}
+
+.thr__labels {
+  position: relative;
+  height: 0;
+}
+
+.thr__labels span {
+  position: absolute;
+  top: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  transform: translateX(-50%);
+}
+
+.thr__labels span.is-ctrl {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 /* ---------- Verhandlungstisch ---------- */
 
 .hebel {
@@ -1202,6 +1315,10 @@ a.dl-link:hover b {
   .ocards {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: none;
+  }
+
+  .b-wide {
+    grid-column: auto;
   }
 
   .g-buero > *,

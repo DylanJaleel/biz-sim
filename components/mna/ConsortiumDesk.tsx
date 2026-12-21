@@ -99,8 +99,8 @@ function JoinForm({ d, play, pending, err }: Part) {
             <h2>Deine Rolle</h2>
             <span>Zusage kostet {d.limits.days.join} Tag</span>
           </div>
-          <div className="hebel" role="radiogroup" aria-label="Rolle im Konsortium">
-            <button type="button" role="radio" aria-checked={role === "co"} aria-pressed={role === "co"} onClick={() => setRole("co")}>
+          <div className="hebel" role="group" aria-label="Rolle im Konsortium">
+            <button type="button" aria-pressed={role === "co"} onClick={() => setRole("co")}>
               <span>
                 <b>Co-Investor</b>
                 <br />
@@ -109,7 +109,7 @@ function JoinForm({ d, play, pending, err }: Part) {
                 </small>
               </span>
             </button>
-            <button type="button" role="radio" aria-checked={role === "lead"} aria-pressed={role === "lead"} disabled={!d.canLead} onClick={() => setRole("lead")}>
+            <button type="button" aria-pressed={role === "lead"} disabled={!d.canLead} onClick={() => setRole("lead")}>
               <span>
                 <b>Lead</b>
                 <br />
@@ -297,9 +297,9 @@ function Table({ d, play, pending, err }: Part) {
             </label>
           )}
           {open && !lead && (
-            <div className="hebel" role="radiogroup" aria-label="Deine Linie">
+            <div className="hebel" role="group" aria-label="Deine Linie">
               {TONES.map((t) => (
-                <button key={t.id} type="button" role="radio" aria-checked={tone === t.id} aria-pressed={tone === t.id} onClick={() => setTone(t.id)}>
+                <button key={t.id} type="button" aria-pressed={tone === t.id} onClick={() => setTone(t.id)}>
                   <span>
                     <b>{t.label}</b>
                     <br />
