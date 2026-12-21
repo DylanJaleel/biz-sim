@@ -85,18 +85,6 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
         {h.buyer && <span className="hg-badge">kauft neue Beteiligungen</span>}
         {h.lux && !h.lux.substance && <span className="hg-badge hg-badge--lock">Ohne Substanz: Erträge werden dir zugerechnet</span>}
       </div>
-      {!empty ? (
-        <ul className="hg-kids" aria-label={`Beteiligungen der ${h.name}`}>
-          {subs.map((x) => (
-            <HoldingBranch key={x.id} h={x} v={v} revision={revision} month={month} />
-          ))}
-          {h.companies.map((c) => (
-            <CompanyNode key={c.id} c={c} month={month} />
-          ))}
-        </ul>
-      ) : (
-        <p className="hg-empty">{h.family ? "Hänge deine anderen Holdings hierunter." : "Noch keine Beteiligung."}</p>
-      )}
       <div className="hg-tools">
         <AssignCompany holdingId={h.id} holdingName={h.name} options={v.assignable} revision={revision} cost={v.holding.assign} days={v.holding.assignDays} />
         {v.family && !h.family && !h.parent && (
@@ -135,6 +123,18 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
           />
         </details>
       </div>
+      {!empty ? (
+        <ul className="hg-kids" aria-label={`Beteiligungen der ${h.name}`}>
+          {subs.map((x) => (
+            <HoldingBranch key={x.id} h={x} v={v} revision={revision} month={month} />
+          ))}
+          {h.companies.map((c) => (
+            <CompanyNode key={c.id} c={c} month={month} />
+          ))}
+        </ul>
+      ) : (
+        <p className="hg-empty">{h.family ? "Hänge deine anderen Holdings hierunter." : "Noch keine Beteiligung."}</p>
+      )}
     </li>
   );
 }
