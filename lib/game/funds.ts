@@ -4,20 +4,25 @@ import { mnaRandom } from "./lbo";
 import { applyDelta } from "./sim";
 import { companyValue } from "./venture";
 import type { Ctx } from "./mna-core";
-import type { FundFamily, FundRaising, FundState, FundTerms, GameState, IncomeLines, LpacKind, LpacVote, LpConcession, LpKind, LpProspect, Round, Startup } from "./types";
+import type { FundDeal, FundFamily, FundRaising, FundState, FundTerms, GameState, IncomeLines, LpacKind, LpacVote, LpConcession, LpKind, LpProspect, Round, Startup } from "./types";
 import {
   CONCESSION_COST,
   CROSS_FUND_AGE,
   FAIRNESS_OPINION_COST,
   FEE_CUT,
   FUND_ADMIN_COST,
+  FUND_BUYOUT_KEEP,
+  FUND_BUYOUT_SHARE,
+  FUND_COINVEST_MIN,
   FUND_EXTENSION_MONTHS,
   FUND_FAMILY_MAX,
   FUND_FIRST_CLOSE,
   FUND_HARD_CAP,
   FUND_HURDLE,
   FUND_INVEST_MONTHS,
+  FUND_LOG_MAX,
   FUND_NEXT_INVESTED,
+  FUND_TARGET_BASE,
   FUND_TARGET_FACTOR,
   FUND_TARGET_LIMITS,
   FUND_TERM_MONTHS,
@@ -134,6 +139,97 @@ export function investingFund(state: GameState): FundState | undefined {
 /** Same as investingFund, for pages and bots (never writes). */
 export function investingFundRead(state: GameState): FundState | undefined {
   return pickInvesting(state, fundsRead(state));
+}
+
+/** Notes an investment for the investment committee view (fund page, month overview). */
+export function logFundDeal(state: GameState, f: FundState, s: { id: string; name: string }, amount: number, kind: FundDeal["kind"]): void {
+  if (amount <= 0) return;
+  const log = (f.log ??= []);
+  log.push({ month: state.month, startupId: s.id, name: s.name, amount: Math.round(amount), kind });
+  if (log.length > FUND_LOG_MAX) log.splice(0, log.length - FUND_LOG_MAX);
+}
+
+// ---------------------------------------------------------------------------
+// Mitinvestieren bei Übernahmen (Nachfolge, Übernahme am Tisch, Zukäufe der Plattform)
+// ---------------------------------------------------------------------------
+
+/** What a fund can put into one takeover: its free money up to the per-company limit, and the share of the equity it takes. */
+export interface CoInvestOffer {
+  fundId: string;
+  name: string;
+  /** Most the fund can put in (free money, per-company limit). */
+  cap: number;
+  /** Share of the equity (purchase price part and fees) the fund takes, 0..1. */
+  share: number;
+}
+
+/** The fund's money for a given equity need: same price as the player, rounded to 1.000 €, nothing below the minimum. */
+export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number): number {
+  if (!o || need <= 0) return 0;
+  const amount = Math.floor(Math.min(o.cap, need * o.share) / 1000) * 1000;
+  return amount >= FUND_COINVEST_MIN ? amount : 0;
+}
+
+/** The newest fund still in its investment period with money left: it takes new companies. */
+function newDealFund(state: GameState, funds: FundState[]): FundState | undefined {
+  return [...funds].reverse().find((f) => f.closed === undefined && investing(state, f) && f.cash >= FUND_COINVEST_MIN);
+}
+
+/**
+ * A new takeover: the investing fund buys part of the equity next to the player,
+ * at most FUND_BUYOUT_SHARE and so much that the player keeps `keep` percent.
+ */
+function takeoverOffer(state: GameState, funds: FundState[], stake: number, keep: number): CoInvestOffer | null {
+  const f = newDealFund(state, funds);
+  if (!f || stake <= 0) return null;
+  const share = Math.min(FUND_BUYOUT_SHARE, Math.max(0, (stake - keep) / stake));
+  if (share <= 0) return null;
+  return { fundId: fundId(f), name: f.name, cap: Math.min(f.cash, f.size * FUND_MAX_DEAL), share };
+}
+
+/**
+ * An add-on of the platform: a fund that holds the platform pays its pro-rata
+ * part of the new equity, so its stake (and the player's majority) stays as it is.
+ */
+function addonOffer(state: GameState, funds: FundState[], platform: Startup): CoInvestOffer | null {
+  for (const f of funds) {
+    const h = platform.capTable.find((x) => x.id === fundId(f) && x.kind === "fund" && x.pct > 0);
+    if (!h || f.closed !== undefined || state.month >= endsOf(f) - 24) continue;
+    const cap = Math.min(f.cash, f.size * FUND_MAX_DEAL - (h.cost ?? 0));
+    if (cap < FUND_COINVEST_MIN) continue;
+    return { fundId: fundId(f), name: f.name, cap, share: h.pct / Math.max(1, h.pct + platform.stake) };
+  }
+  return null;
+}
+
+/** The fund's offer for a takeover (deal) or an add-on (platform given); for pages, never writes. */
+export function coInvestOfferRead(state: GameState, opts: { stake: number; keep?: number; platform?: Startup }): CoInvestOffer | null {
+  const funds = fundsRead(state);
+  return opts.platform ? addonOffer(state, funds, opts.platform) : takeoverOffer(state, funds, opts.stake, opts.keep ?? FUND_BUYOUT_KEEP);
+}
+
+/** Same as coInvestOfferRead, with the live funds the purchase writes to. */
+export function coInvestOfferLive(state: GameState, opts: { stake: number; keep?: number; platform?: Startup }): { offer: CoInvestOffer; fund: FundState } | null {
+  if (!state.fund && !state.funds) return null;
+  const funds = fundsOf(state);
+  const offer = opts.platform ? addonOffer(state, funds, opts.platform) : takeoverOffer(state, funds, opts.stake, opts.keep ?? FUND_BUYOUT_KEEP);
+  const fund = offer ? funds.find((f) => fundId(f) === offer.fundId) : undefined;
+  return offer && fund ? { offer, fund } : null;
+}
+
+/** The fund takes its part of a takeover: money out of the fund, the stake goes into the cap table at cost (no preference, like the player). */
+export function fundTakeStake(state: GameState, f: FundState, s: Startup, amount: number, pct: number, kind: FundDeal["kind"]): Startup {
+  const id = fundId(f);
+  const capTable = s.capTable.map((h) => ({ ...h }));
+  const h = capTable.find((x) => x.id === id);
+  if (h) {
+    h.pct += pct;
+    h.cost = (h.cost ?? 0) + amount;
+  } else capTable.push({ id, name: f.name, kind: "fund", pct, pref: 0, cost: amount });
+  f.cash -= amount;
+  f.invested += amount;
+  logFundDeal(state, f, s, amount, kind);
+  return { ...s, capTable };
 }
 
 // ---------------------------------------------------------------------------
@@ -562,6 +658,7 @@ function decideLpac(ctx: Ctx, v: LpacVote, choice: string, notes: string[], laps
         break;
       }
       ctx.replace(fundInvest(f, s, amount, Math.max(pre, 100_000)));
+      logFundDeal(state, f, s, amount, "startup");
       trust(option.id === "direct" ? -4 : 3);
       result = `Zugestimmt. ${f.name} investiert ${mio(amount)} in ${s.name}${option.id === "direct" ? " zum Studio-Preis. Die Investoren murren" : " zum geprüften Preis"}.`;
       break;
@@ -600,6 +697,7 @@ function decideLpac(ctx: Ctx, v: LpacVote, choice: string, notes: string[], laps
       ctx.replace({ ...s, capTable });
       other.cash -= price;
       other.invested += price;
+      logFundDeal(state, other, s, price, "secondary");
       const carry = fundDistribute(state, f, price);
       trust(option.id === "premium" ? -5 : 3);
       result = `Zugestimmt. ${other.name} kauft für ${mio(price)} von ${f.name}${carry > 0 ? `; dein Carry aus ${f.name}: ${eur(carry)}` : ""}.`;
@@ -691,6 +789,7 @@ export function fundFollowOn(ctx: Ctx, round: Round, notes: string[]): void {
     );
     f.cash -= amount;
     f.invested += amount;
+    logFundDeal(state, f, s, amount, "followon");
     notes.push(`${f.name} zieht bei ${s.name} anteilig mit: ${eur(amount)}.`);
   }
   if (capTable !== s.capTable) ctx.replace({ ...s, capTable });
@@ -776,10 +875,18 @@ export function nextFundBlocker(state: GameState): string | null {
 export function targetSize(state: GameState, no = nextFundNo(state)): number {
   const funds = fundsRead(state);
   const prev = funds[funds.length - 1];
-  const limits = FUND_TARGET_LIMITS[no] ?? [10_000_000, 60_000_000];
+  const limits = FUND_TARGET_LIMITS[no] ?? FUND_TARGET_LIMITS[2]!;
+  return Math.round(Math.max(limits[0], Math.min(limits[1], (prev?.size ?? 0) * targetFactor(state))) / 1_000_000) * 1_000_000;
+}
+
+/**
+ * How much bigger the next fund gets: twice the last one with a fair record,
+ * up to three times with good results, real money back and a strong reputation.
+ */
+export function targetFactor(state: GameState): number {
   const tr = trackRecord(state);
-  const factor = Math.max(1.5, Math.min(3.5, FUND_TARGET_FACTOR + (tr.tvpi - 1) * 1.5));
-  return Math.round(Math.max(limits[0], Math.min(limits[1], (prev?.size ?? 0) * factor)) / 1_000_000) * 1_000_000;
+  const raw = FUND_TARGET_BASE + (tr.tvpi - 1) + tr.dpi * 0.25 + (state.reputation - 85) / 60;
+  return Math.max(FUND_TARGET_FACTOR[0], Math.min(FUND_TARGET_FACTOR[1], raw));
 }
 
 export function committed(r: FundRaising): number {

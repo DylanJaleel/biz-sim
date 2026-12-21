@@ -648,6 +648,16 @@ export interface FundState {
   ends?: number;
   /** Month the fund sold what was left and was wound up. */
   closed?: number;
+  /** Recent investments, newest last (investment committee view). */
+  log?: FundDeal[];
+}
+
+export interface FundDeal {
+  month: number;
+  startupId: string;
+  name: string;
+  amount: number;
+  kind: "startup" | "takeover" | "addon" | "followon" | "secondary";
 }
 
 export type LpConcession = "esg" | "fee" | "lpacSeat" | "keyPerson";
@@ -1212,7 +1222,7 @@ export type GameAction =
   | { type: "duel"; targetId: string; move: "raise" | "concept" | "leave"; size?: "small" | "big" }
   | { type: "search"; move: "start" | "stop"; candidate?: number }
   | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[] }
-  | { type: "acquire"; targetId: string; bid: "ask" | "low"; bank: number; vendor: number; earnout: number; integration?: IntegrationKind }
+  | { type: "acquire"; targetId: string; bid: "ask" | "low"; bank: number; vendor: number; earnout: number; integration?: IntegrationKind; noFund?: boolean }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | import("./wealth-types").WealthAction;
@@ -1396,7 +1406,18 @@ export interface AddonTarget {
   /** Competition authority: closing waits until this month. */
   reviewDue?: number;
   /** Signed terms while the authority reviews; the player's money sits in escrow. */
-  pending?: { ev: number; bank: number; vendor: number; earnout: number; fromPlatform: number; fromPlayer: number; integration: IntegrationKind };
+  pending?: {
+    ev: number;
+    bank: number;
+    vendor: number;
+    earnout: number;
+    fromPlatform: number;
+    fromPlayer: number;
+    integration: IntegrationKind;
+    /** The fund's part of the equity, held in escrow with the player's (missing = none). */
+    fromFund?: number;
+    fundId?: string;
+  };
 }
 
 export interface LboState {

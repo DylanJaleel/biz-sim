@@ -33,6 +33,7 @@ import { INTERIM, KARTELL } from "./network-config";
 import { applyDelta, valuation } from "./sim";
 import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
 import { integrationBonus, integrationCapacity, platformPrep } from "./team";
+import { coInvestAmount, coInvestOfferLive, fundId, fundsOf, logFundDeal } from "./funds";
 import type { AddonTarget, ExitOffer, Finding, GameState, IntegrationKind, Integration, ProcessKind, Startup } from "./types";
 
 // Buy-and-Build: Eine Firma wird Plattform, kleinere Firmen derselben Branche
@@ -226,10 +227,28 @@ export function acquire(ctx: Ctx, targetId: string, terms: Terms, integration: I
     return;
   }
   const plan = planAddon(state, s!, a!, terms);
-  if (state.cash < plan.fromPlayer) ctx.fail(`Dafür fehlen dir ${eur(plan.fromPlayer - state.cash)} Eigenkapital.`);
+  // A fund that holds the platform pays its pro-rata part of the new equity.
+  const co = terms.fund === false ? null : coInvestOfferLive(state, { stake: s!.stake, platform: s! });
+  const fromFund = co ? coInvestAmount(co.offer, plan.fromPlayer) : 0;
+  const fromPlayer = plan.fromPlayer - fromFund;
+  if (state.cash < fromPlayer) ctx.fail(`Dafür fehlen dir ${eur(fromPlayer - state.cash)} Eigenkapital.`);
   ctx.spend("acquire", `Zukauf ${a!.name}`, ACQUIRE_DAYS - platformPrep(state, s!).days);
-  state.cash -= plan.fromPlayer;
-  const pending = { ev: plan.price, bank: plan.bank, vendor: plan.vendor, earnout: plan.earnout, fromPlatform: plan.fromPlatform, fromPlayer: plan.fromPlayer, integration };
+  state.cash -= fromPlayer;
+  if (co && fromFund > 0) {
+    // Held in escrow until closing, like the player's money.
+    co.fund.cash -= fromFund;
+    co.fund.invested += fromFund;
+  }
+  const pending = {
+    ev: plan.price,
+    bank: plan.bank,
+    vendor: plan.vendor,
+    earnout: plan.earnout,
+    fromPlatform: plan.fromPlatform,
+    fromPlayer,
+    integration,
+    ...(co && fromFund > 0 ? { fromFund, fundId: co.offer.fundId } : {}),
+  };
   if (plan.review) {
     a!.status = "review";
     a!.reviewDue = state.month + ANTITRUST_MONTHS;
@@ -249,8 +268,18 @@ export function acquire(ctx: Ctx, targetId: string, terms: Terms, integration: I
 function closeAddon(ctx: Ctx, platform: Startup, a: AddonTarget, p: NonNullable<AddonTarget["pending"]>): void {
   const state = ctx.state;
   const adj = adjusted(a);
-  const fees = Math.max(0, p.fromPlayer - Math.max(0, p.ev - p.bank - p.vendor - p.earnout - p.fromPlatform));
-  let s = injectEquity(platform, p.fromPlayer - fees);
+  const fromFund = p.fromFund ?? 0;
+  const paid = p.fromPlayer + fromFund;
+  const fees = Math.max(0, paid - Math.max(0, p.ev - p.bank - p.vendor - p.earnout - p.fromPlatform));
+  const fund = fromFund > 0 && p.fundId ? fundsOf(state).find((x) => fundId(x) === p.fundId) : undefined;
+  // New shares at the same price for the player and the fund; each carries its part of the fees.
+  const equity = paid - fees;
+  const fundEquity = fund ? (equity * fromFund) / Math.max(1, paid) : 0;
+  let s = injectEquity(platform, equity - fundEquity, fund ? { id: fundId(fund), name: fund.name, amount: fundEquity, cost: fromFund } : undefined);
+  if (fund) {
+    logFundDeal(state, fund, { id: platform.id, name: `${platform.name} (Zukauf ${a.name})` }, fromFund, "addon");
+    ctx.lesson("co_invest");
+  }
   const m = s.metrics;
   const revenue = m.revenue + adj.revenue;
   s = {
@@ -339,7 +368,7 @@ function closeAddon(ctx: Ctx, platform: Startup, a: AddonTarget, p: NonNullable<
     kind: "founder",
     from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
     subject: `${a.name} gehört jetzt zu ${s.name}`,
-    body: `Kaufpreis ${mio(p.ev)} (${times(p.ev / Math.max(1, adj.ebitda))} EBITDA), davon ${eur(p.bank)} Bank, ${eur(p.fromPlatform)} aus unserer Kasse und ${eur(p.fromPlayer)} von dir${p.vendor > 0 ? `, ${eur(p.vendor)} Verkäuferdarlehen` : ""}${p.earnout > 0 ? `, ${eur(p.earnout)} Earn-out` : ""}. Die Integration läuft ${def.months} Monate (${p.integration === "fast" ? "schnell und hart" : "behutsam"}) und kostet rund ${eur(integration.cost)} im Monat. Ob die Einsparungen kommen, wissen wir erst am Ende.`,
+    body: `Kaufpreis ${mio(p.ev)} (${times(p.ev / Math.max(1, adj.ebitda))} EBITDA), davon ${eur(p.bank)} Bank, ${eur(p.fromPlatform)} aus unserer Kasse und ${eur(p.fromPlayer)} von dir${fund ? `, ${eur(fromFund)} von ${fund.name}` : ""}${p.vendor > 0 ? `, ${eur(p.vendor)} Verkäuferdarlehen` : ""}${p.earnout > 0 ? `, ${eur(p.earnout)} Earn-out` : ""}. Die Integration läuft ${def.months} Monate (${p.integration === "fast" ? "schnell und hart" : "behutsam"}) und kostet rund ${eur(integration.cost)} im Monat. Ob die Einsparungen kommen, wissen wir erst am Ende.`,
     startupId: s.id,
   });
 }
@@ -358,8 +387,17 @@ export function platformMonth(ctx: Ctx, month: number, notes: string[], lines: M
     const block = (a.spec ?? []).includes("kartell") ? KARTELL.block : ANTITRUST_BLOCK;
     if (!s || s.status !== "active" || !s.platform || r() < block) {
       a.status = "blocked";
-      const refund = a.pending ? a.pending.fromPlayer - Math.round(a.pending.ev * TRANSACTION_COST) : 0;
-      state.cash += Math.max(0, refund);
+      const p = a.pending;
+      const paid = p ? p.fromPlayer + (p.fromFund ?? 0) : 0;
+      const refund = p ? paid - Math.round(p.ev * TRANSACTION_COST) : 0;
+      // Player and fund carry the advisers' costs pro rata.
+      const fundBack = p?.fromFund ? Math.max(0, (refund * p.fromFund) / Math.max(1, paid)) : 0;
+      state.cash += Math.max(0, refund - fundBack);
+      const f = p?.fundId ? fundsOf(state).find((x) => fundId(x) === p.fundId) : undefined;
+      if (f && p?.fromFund) {
+        f.cash += fundBack;
+        f.invested -= p.fromFund;
+      }
       m.record.antitrustBlocks += 1;
       ctx.reputation(-1);
       notes.push(`Das Kartellamt untersagt den Zukauf von ${a.name}. Dein Geld kommt zurück, die Kosten der Beratung nicht.`);
