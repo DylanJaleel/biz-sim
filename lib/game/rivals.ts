@@ -310,6 +310,11 @@ export function playDuel(ctx: Ctx, targetId: string, move: DuelMove, size: "smal
   if (duel.round >= duelRounds(duel, ask)) lose(ctx, s!, duel, "lost");
 }
 
+/** The bidding record against one rival (also used by the consortium deals). */
+export function rivalRecord(state: GameState, id: string): { won: number; lost: number } {
+  return record(state, id);
+}
+
 function record(state: GameState, id: string): { won: number; lost: number } {
   const rs = rivalState(state);
   rs.duels[id] = rs.duels[id] ?? { won: 0, lost: 0 };

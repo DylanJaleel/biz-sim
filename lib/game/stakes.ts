@@ -15,7 +15,7 @@ export const THRESHOLDS = [3, 5, 10, 15, 20, 25, 30, 50] as const;
 
 export const STAKE = {
   /** Most of a company's shares you can buy or sell in one month (trading volume). */
-  volume: 0.02,
+  volume: 0.03,
   /** Price impact: buying 1 % of the company moves the price by this many percent. */
   impact: 1.5,
   /** Talk to the management board from this stake (percent). */

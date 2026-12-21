@@ -286,6 +286,8 @@ export function fundNav(state: GameState, f: FundState): number {
     const h = s.capTable.find((x) => x.id === id && x.kind === "fund");
     if (h) nav += (h.pct / 100) * companyValue(s);
   }
+  // Consortium deals the fund went into next to you (consortium.ts keeps the company's equity value).
+  for (const d of state.consortium?.deals ?? []) if (d.status === "held" && d.fundId === id) nav += ((d.value ?? 0) * (d.fundShare ?? 0)) / 100;
   return nav;
 }
 
@@ -1089,6 +1091,7 @@ export const FUND_DEAL_LABEL: Record<FundDeal["kind"], string> = {
   addon: "Zukauf der Plattform",
   followon: "Folgerunde",
   secondary: "Kauf von Fonds zu Fonds",
+  club: "Konsortium",
 };
 
 export interface CommitteeView {

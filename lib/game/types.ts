@@ -432,6 +432,8 @@ export interface Mail {
   eventId?: string;
   /** Konzern offer this mail carries (corporates.ts). */
   corporateOfferId?: string;
+  /** Consortium deal the mail is about (consortium.ts). */
+  consortiumId?: string;
   read: boolean;
 }
 
@@ -687,7 +689,7 @@ export interface FundDeal {
   startupId: string;
   name: string;
   amount: number;
-  kind: "startup" | "takeover" | "addon" | "followon" | "secondary";
+  kind: "startup" | "takeover" | "addon" | "followon" | "secondary" | "club";
 }
 
 export type LpConcession = "esg" | "fee" | "lpacSeat" | "keyPerson";
@@ -1091,6 +1093,8 @@ export interface GameState {
   onboarding?: OnboardingState;
   /** The "what's new" popup: the newest release the player has seen (missing in older games; see lib/changelog.ts). */
   whatsNew?: WhatsNewState;
+  /** Consortium buyouts (club deals) with banks and large funds (consortium.ts; missing in older games). */
+  consortium?: import("./consortium").ClubState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1272,7 +1276,8 @@ export type GameAction =
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
-  | import("./stakes").StakeAction;
+  | import("./stakes").StakeAction
+  | import("./consortium").ConsortiumAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

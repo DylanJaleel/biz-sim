@@ -108,6 +108,7 @@ import { awardTrophies } from "./trophies";
 import { cityOf, ensureGigLog, garageUpkeep, garageValue, RESALE, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { playStake, stakePush, stakesMonth } from "./stakes";
+import { consortiumMonth, consortiumValue, playConsortium } from "./consortium";
 import { templateOf, TEMPLATES } from "./content";
 import { judge, bestOf, bestVote, isClose, judgmentWeight, outlook, resolveVote, VOTES } from "./judge";
 import { COVENANTS, covenantOutlook, covenantSetup, optionValues, RISK_QUESTION, type CovenantOutlook } from "./covenants";
@@ -371,6 +372,7 @@ export function netWorth(state: GameState): number {
     held +
     holdingsValue(state.market) +
     stakesValue(state.market, "p") +
+    consortiumValue(state) +
     portfolioValue(state) +
     garageValue(state) +
     locked -
@@ -479,6 +481,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "stake": {
       playStake(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "consortium": {
+      playConsortium(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "lifestyle": {
@@ -1860,6 +1866,7 @@ export function closeMonth(state: GameState): MonthReport {
   // Succession programme and buy-and-build: business cycle, debt, covenants, integrations, mandates.
   const mna = ctxOf(state);
   lboMonth(mna, month, notes, lines);
+  consortiumMonth(mna, month, notes);
   platformMonth(mna, month, notes, lines);
   mandatesMonth(mna, month, notes, income);
   duelsMonth(mna, month, notes);

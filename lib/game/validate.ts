@@ -3,6 +3,7 @@ import { PREP_MONTHS } from "./venture-config";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import type { WealthAction } from "./wealth-types";
 import type { StakeAction } from "./stakes";
+import type { ConsortiumAction } from "./consortium";
 import type {
   AssetId,
   BuyerFocus,
@@ -361,6 +362,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseLifestyle(a);
     case "stake":
       return parseStake(a);
+    case "consortium":
+      return parseConsortium(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
@@ -397,6 +400,41 @@ function parseStake(a: Record<string, unknown>): StakeAction | null {
     }
     default:
       return null;
+  }
+}
+
+const CLUB_SIMPLE = ["accept", "leave", "decline", "sign", "sell"] as const;
+const CLUB_CHOICES = ["pay", "skip", "block", "yes", "no", "extern", "intern"] as const;
+
+/** Consortium buyouts (see consortium.ts). */
+function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
+  if (!id(a.dealId)) return null;
+  const dealId = a.dealId;
+  switch (a.move) {
+    case "join": {
+      const share = Number(a.share);
+      if (!(a.role === "lead" || a.role === "co") || !Number.isInteger(share) || share < 1 || share > 60) return null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return { type: "consortium", dealId, move: "join", role: a.role, share, fund: a.fund === true, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
+    }
+    case "dd": {
+      const list = modules(a.modules);
+      return list === null ? null : { type: "consortium", dealId, move: "dd", modules: list };
+    }
+    case "offer": {
+      const price = a.price === undefined ? undefined : Number(a.price);
+      if (price !== undefined && !(Number.isFinite(price) && price > 0 && price <= 2_000_000_000)) return null;
+      if (a.tone !== undefined && !["follow", "harder", "softer"].includes(a.tone as string)) return null;
+      return { type: "consortium", dealId, move: "offer", ...(price !== undefined ? { price: Math.round(price) } : {}), ...(a.tone !== undefined ? { tone: a.tone as "follow" | "harder" | "softer" } : {}) };
+    }
+    case "decide":
+      return oneOf(CLUB_CHOICES, a.choice) ? { type: "consortium", dealId, move: "decide", choice: a.choice } : null;
+    case "conflict":
+      return a.choice === "tag" || a.choice === "buy" || a.choice === "block" ? { type: "consortium", dealId, move: "conflict", choice: a.choice } : null;
+    case "exit":
+      return a.kind === "sale" || a.kind === "ipo" ? { type: "consortium", dealId, move: "exit", kind: a.kind } : null;
+    default:
+      return oneOf(CLUB_SIMPLE, a.move) ? { type: "consortium", dealId, move: a.move } : null;
   }
 }
 
