@@ -214,9 +214,9 @@ export async function Succession() {
         </section>
       )}
 
-      <section className="panel" aria-labelledby="konsortien" id="konsortien">
+      <section className="panel" aria-labelledby="konsortien-t" id="konsortien">
         <p className="eyebrow">Großdeals · ab Ruf {CONSORTIUM.reputation} und {eur(CONSORTIUM.worth)} Vermögen</p>
-        <h2 id="konsortien" className="panel__title">
+        <h2 id="konsortien-t" className="panel__title">
           Konsortien (Club Deals)
         </h2>
         {clubs.length === 0 ? (

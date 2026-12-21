@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentGame } from "@/lib/current-game";
-import { monthLabel } from "@/lib/game/config";
+import { monthLabel, monthName } from "@/lib/game/config";
 import { clubFundAmount, clubView, CONSORTIUM, knownEbitda, type ClubExitKind, type ClubStatus } from "@/lib/game/consortium";
 import { daysLeft } from "@/lib/game/engine";
 import { eur } from "@/components/game/format";
@@ -43,7 +43,8 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
   const share = d.share ?? 0;
   const found = d.findings.filter((f) => f.found);
   const fundCap = clubFundAmount(state, Number.MAX_SAFE_INTEGER, true);
-  const history = (d.history ?? []).map((h) => ({ label: monthLabel(h.month), value: Math.round((h.value * share) / 100) }));
+  const headline = v.ev ?? d.price ?? (d.status === "table" || d.status === "signing" ? (d.table?.agreed ?? v.counter) : v.ask);
+  const history = (d.history ?? []).map((h) => ({ label: monthName(h.month).slice(0, 3), value: Math.round((h.value * share) / 100) }));
   const lead =
     d.status === "teaser"
       ? `${d.sponsor} bietet dir einen Platz im Konsortium. Verkäufer: ${d.seller}. Die Einladung gilt bis Ende ${monthLabel(d.due)}.`
@@ -51,7 +52,7 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
         ? `Seit ${monthLabel(d.since ?? state.month)} im Bestand. ${d.role === "lead" ? "Du führst das Konsortium." : `${d.sponsor} führt, du bist Co-Investor.`}${d.seat ? " Du sitzt im Beirat." : ""}`
         : d.status === "exited" && d.exit
           ? `${EXIT[d.exit.kind]} in ${monthLabel(d.exit.month)}.`
-          : `${d.sponsor} führt das Konsortium. Verkäufer: ${d.seller}.`;
+          : `${d.role === "lead" ? "Du führst das Konsortium" : `${d.sponsor} führt das Konsortium`}. Verkäufer: ${d.seller}.`;
   return (
     <div className="page mna mna--acq">
       <header className="page__head">
@@ -69,9 +70,9 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
 
       <section className="kpis" aria-label="Eckdaten">
         <div>
-          <small>{d.status === "held" ? "Unternehmenswert heute" : d.price ? "Kaufpreis" : "Gefordert"}</small>
-          <b>{eur(v.ev ?? d.price ?? v.ask)}</b>
-          <span>{x((v.ev ?? d.price ?? v.ask) / Math.max(1, ebitda))} EBITDA</span>
+          <small>{d.status === "held" ? "Unternehmenswert heute" : d.price ? "Kaufpreis" : d.table?.agreed ? "Vereinbart" : "Gefordert"}</small>
+          <b>{eur(headline)}</b>
+          <span>{x(headline / Math.max(1, ebitda))} EBITDA</span>
         </div>
         <div>
           <small>EBITDA im Jahr</small>

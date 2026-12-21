@@ -1,5 +1,5 @@
 import { currentGame } from "@/lib/current-game";
-import { monthLabel } from "@/lib/game/config";
+import { monthLabel, monthName } from "@/lib/game/config";
 import { ASSETS, holdingsValue, REGIME_LABEL } from "@/lib/game/market";
 import { stakeCards, STAKE } from "@/lib/game/stakes";
 import { holdingsOf } from "@/lib/game/tax";
@@ -82,13 +82,13 @@ export async function Market() {
             </div>
           </div>
           {series.length >= 3 ? (
-            <LineChart x={series.map((h) => monthLabel(h.month))} y={series.map((h) => h.depot ?? 0)} fmt={mio} tipFmt={eur} label={`Depotwert der letzten ${series.length} Monate`} height={240} />
+            <LineChart x={series.map((h) => monthName(h.month).slice(0, 3))} y={series.map((h) => h.depot ?? 0)} fmt={mio} tipFmt={eur} label={`Depotwert der letzten ${series.length} Monate`} height={300} />
           ) : (
             <p className="muted">Der Verlauf füllt sich mit jedem Monatsabschluss, sobald du etwas im Depot hast.</p>
           )}
         </section>
 
-        <section className="card" aria-labelledby="news-title">
+        <section className="card b-news" aria-labelledby="news-title">
           <div className="ch">
             <div>
               <h2 id="news-title">Wirtschaftsblatt</h2>
@@ -99,7 +99,7 @@ export async function Market() {
             <p className="muted">Noch keine Meldungen.</p>
           ) : (
             <ul className="news__list">
-              {state.news.slice(0, 4).map((n, i) => {
+              {state.news.slice(0, 3).map((n, i) => {
                 const about = n.startupIds.map((id) => state.startups.find((s) => s.id === id)?.name ?? id);
                 return (
                   <li key={`${n.month}-${i}`} className="news__item">

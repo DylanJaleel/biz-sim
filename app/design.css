@@ -1273,6 +1273,10 @@ a.dl-link:hover b {
   .g-port {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .g-boerse > .b-news {
+    grid-column: 1 / -1;
+  }
 }
 
 @container app (max-width: 900px) {
@@ -1317,7 +1321,8 @@ a.dl-link:hover b {
     grid-template-areas: none;
   }
 
-  .b-wide {
+  .b-wide,
+  .g-boerse > .b-news {
     grid-column: auto;
   }
 

@@ -529,7 +529,9 @@ function offer(ctx: Ctx, d: ClubDeal, priceIn: number | undefined, tone: ClubTon
     pledged: false,
   });
   t!.mood = answer.mood;
-  const say = d.rival && !answer.accept && !answer.walk ? `${answer.say} Ein anderer Bieter ist noch im Rennen.` : answer.say;
+  // Ein Konsortium kauft ohne Verkäuferdarlehen und Earn-out: diese Teile der Antwort fallen weg.
+  const plain = answer.say.replace(/, Verkäuferdarlehen [^,]*, Earn-out (höchstens [^.,]*|keiner)/, "");
+  const say = d.rival && !answer.accept && !answer.walk ? `${plain} Ein anderer Bieter ist noch im Rennen.` : plain;
   t!.rounds.push({ offer: price, ...(answer.counter ? { counter: answer.counter.price } : {}), say });
   ctx.lesson("verhandlung_uebernahme");
   if (answer.accept) agree(ctx, d, price);
