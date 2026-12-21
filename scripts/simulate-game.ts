@@ -110,3 +110,15 @@ for (const name of ["Mogul", "PE-Profi", "Experte"]) {
   );
   console.log(`  Vermögen je Jahr (Median): ${curve.map((v) => eur(v).trim()).join(" → ")}`);
 }
+
+// Wachstumspfad: welche Stufe erreichen die Firmen auf dem Pfad, wie oft ein Unicorn.
+console.log("\nWachstumspfad im langen Spiel: Firmen je höchster Stufe (Seed/A/B/C/D/Unicorn), Börsengänge, Spiele mit Unicorn");
+const STAGE_NAMES = ["Seed", "A", "B", "C", "D", "U"];
+for (const [name, runs] of Object.entries(longRuns)) {
+  const counts = STAGE_NAMES.map(() => 0);
+  for (const r of runs) for (const p of r.venture?.paths ?? []) counts[Math.min(5, Number.parseInt(p, 10) || 0)]!++;
+  const unicornGames = runs.filter((r) => r.venture?.unicorn).length;
+  console.log(
+    `${name.padEnd(12)}${counts.map((c, i) => `${STAGE_NAMES[i]} ${c}`).join(" / ").padEnd(44)}Börsengänge ${String(runs.reduce((a, r) => a + r.ipos, 0)).padStart(3)}   Unicorn ${unicornGames} von ${runs.length}`,
+  );
+}
