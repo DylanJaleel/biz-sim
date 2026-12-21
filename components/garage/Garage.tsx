@@ -7,7 +7,10 @@ import {
   garageUpkeep,
   type VehicleDef,
 } from "@/lib/game/travel";
+import { holdingsOf } from "@/lib/game/tax";
+import { consumptionPayer, payerChoices } from "@/lib/game/consumption";
 import { ActionButton } from "@/components/game/ActionButton";
+import { PayerBuy } from "@/components/holding/HoldingControls";
 import { eur } from "@/components/game/format";
 import { Expander } from "@/components/ui/Expander";
 
@@ -52,6 +55,8 @@ export async function Garage() {
     items: VEHICLES.filter((v) => v.kind === kind),
   }));
   const mine = VEHICLES.filter((v) => owned.has(v.id));
+  // With a holding you choose who pays: privately, or the holding (company car, 1-%-rule; jet: hidden distribution risk).
+  const withHolding = holdingsOf(state).length > 0;
   const star =
     [...mine].sort((a, b) => b.impress - a.impress || b.price - a.price)[0] ??
     VEHICLES.find((v) => v.kind === "car") ??
@@ -172,30 +177,48 @@ export async function Garage() {
                       <Specs v={v} />
                       <div className="row">
                         {has ? (
-                          <ActionButton
-                            action={{ type: "sellVehicle", vehicleId: v.id }}
-                            revision={revision}
-                            size="sm"
-                            variant="ghost"
-                          >
-                            {v.price > 0
-                              ? `Verkaufen für ${eur(Math.round(v.price * RESALE))}`
-                              : "Kündigen"}
-                          </ActionButton>
-                        ) : (
                           <>
                             <ActionButton
-                              action={{ type: "buyVehicle", vehicleId: v.id }}
+                              action={{ type: "sellVehicle", vehicleId: v.id }}
                               revision={revision}
                               size="sm"
-                              disabled={blocker !== null}
+                              variant="ghost"
                             >
-                              {v.price > 0 ? "Kaufen" : "Fahrer anstellen"}
+                              {v.price > 0
+                                ? `Verkaufen für ${eur(Math.round(v.price * RESALE))}`
+                                : "Kündigen"}
                             </ActionButton>
-                            {blocker && (
-                              <span className="muted small">{blocker}</span>
+                            {consumptionPayer(state, v.id) !== "p" && (
+                              <span className="muted small">
+                                {v.kind === "car"
+                                  ? "Dienstwagen deiner Holding: 1 % im Monat versteuerst du privat"
+                                  : "Bezahlt von deiner Holding: Privatanteil ist eine verdeckte Gewinnausschüttung"}
+                              </span>
                             )}
                           </>
+                        ) : (
+                          withHolding && v.price > 0 && vehicleBlocker(state, v, Infinity) === null ? (
+                            <PayerBuy
+                              action={{ type: "buyVehicle", vehicleId: v.id }}
+                              payers={payerChoices(state, v.price, v.kind === "car" ? "car" : "jet")}
+                              revision={revision}
+                              label="Kaufen"
+                            />
+                          ) : (
+                            <>
+                              <ActionButton
+                                action={{ type: "buyVehicle", vehicleId: v.id }}
+                                revision={revision}
+                                size="sm"
+                                disabled={blocker !== null}
+                              >
+                                {v.price > 0 ? "Kaufen" : "Fahrer anstellen"}
+                              </ActionButton>
+                              {blocker && (
+                                <span className="muted small">{blocker}</span>
+                              )}
+                            </>
+                          )
                         )}
                       </div>
                     </div>

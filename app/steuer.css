@@ -338,6 +338,45 @@ a.hg-node:focus-visible {
   border-width: 2px;
 }
 
+/* Familienholding oben: kräftiger Rahmen; Auslandsholding gestrichelt. */
+.hg-node--family {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+
+.hg-node--lux {
+  border-style: dashed;
+}
+
+/* Wer zahlt: Auswahl beim Kauf (Fuhrpark). */
+.payer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.payer__label {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.payer select {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.payer__note {
+  flex-basis: 100%;
+}
+
 .hg-node--group,
 .hg-node--seat {
   background: var(--surface-2);

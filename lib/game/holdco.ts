@@ -3,7 +3,7 @@ import { COVENANT } from "./mna-config";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
 import { leadOf, platformPrep } from "./team";
-import { addEinlage, book, distributable, distribute, holdingList, holdingOf, holdingsOf, TAX } from "./tax";
+import { abroadOf, addEinlage, book, distributable, distribute, holdingList, holdingOf, holdingsOf, rateIn, TAX } from "./tax";
 import { estateRead, propertyValue } from "./estate";
 import type { HoldingCo } from "./tax-types";
 import { ASSETS } from "./market";
@@ -237,6 +237,8 @@ export interface StructureHolding {
   /** Konsum über die Holding (Dienstwagen, Jet …). */
   perks: { label: string; price: number }[];
   attach: string | null;
+  /** Wohin eine Ausschüttung geht und was sie auf den Gewinnanteil kostet (0..1). */
+  payout: { to: string; parent: boolean; rate: number };
   companies: StructureCompany[];
 }
 
@@ -336,6 +338,9 @@ export function structureView(state: GameState, worth: number): StructureView {
       })(),
       perks: (h.perks ?? []).map((p) => ({ label: p.label, price: p.price })),
       attach: h.family || h.parent ? null : attachBlocker(state, h),
+      payout: h.parent
+        ? { to: holdingsOf(state).find((x) => x.id === h.parent)?.name ?? "Familienholding", parent: true, rate: TAX.taxable8b * rateIn(state, h.parent, "hdiv") }
+        : { to: "dich privat", parent: false, rate: abroadOf(state) === "ae" && h.lux?.substance ? 0 : rateIn(state, "p", "payout") },
       id: h.id,
       name: h.name,
       since: h.since,

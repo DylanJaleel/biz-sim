@@ -54,69 +54,93 @@ interface GraphProps {
   month: number;
 }
 
+function kindLabel(h: StructureHolding): string {
+  if (h.family) return "Familienholding (vermögensverwaltend)";
+  if (h.lux) return h.lux.substance ? "Luxemburg, mit Substanz" : "Luxemburg, ohne Substanz";
+  return h.zwischen ? "Zwischenholding" : "Beteiligungsholding";
+}
+
 function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & GraphProps) {
+  const subs = v.holdings.filter((x) => x.parent?.id === h.id);
+  const empty = h.companies.length === 0 && subs.length === 0;
   return (
     <li className="hg-branch">
       <span className="hg-edge" aria-label="Anteil 100 %">
         100 %
       </span>
-      <div className={`hg-node hg-node--holding${h.buyer ? " hg-node--buyer" : ""}`}>
+      <div className={`hg-node hg-node--holding${h.buyer ? " hg-node--buyer" : ""}${h.family ? " hg-node--family" : ""}${h.lux ? " hg-node--lux" : ""}`}>
         <b className="hg-node__name">{h.name}</b>
         <small>
-          {h.zwischen ? "Zwischenholding" : "Beteiligungsholding"} · seit {monthLabel(h.since)}
+          {kindLabel(h)} · seit {monthLabel(h.since)}
         </small>
-        {!h.zwischen || h.cash > 0 || h.depot > 0 ? (
-          <small>
-            Konto {eur(h.cash)}
-            {h.depot > 0 ? ` · Depot ${eur(h.depot)}` : ""}
-          </small>
-        ) : null}
+        <small>
+          Konto {eur(h.cash)}
+          {h.depot > 0 ? ` · Depot ${eur(h.depot)}` : ""}
+          {h.estate.count > 0 ? ` · ${h.estate.count === 1 ? "1 Immobilie" : `${h.estate.count} Immobilien`} ${eur(h.estate.equity)}` : ""}
+        </small>
         <small>
           Gewinnrücklage {eur(h.profit)} · Einlagen {eur(h.einlage)}
         </small>
+        {h.perks.length > 0 && <small>Konsum: {h.perks.map((p) => p.label).join(", ")}</small>}
         {h.buyer && <span className="hg-badge">kauft neue Beteiligungen</span>}
+        {h.lux && !h.lux.substance && <span className="hg-badge hg-badge--lock">Ohne Substanz: Erträge werden dir zugerechnet</span>}
       </div>
-      {h.companies.length > 0 ? (
+      {!empty ? (
         <ul className="hg-kids" aria-label={`Beteiligungen der ${h.name}`}>
+          {subs.map((x) => (
+            <HoldingBranch key={x.id} h={x} v={v} revision={revision} month={month} />
+          ))}
           {h.companies.map((c) => (
             <CompanyNode key={c.id} c={c} month={month} />
           ))}
         </ul>
       ) : (
-        <p className="hg-empty">Noch keine Beteiligung.</p>
+        <p className="hg-empty">{h.family ? "Hänge deine anderen Holdings hierunter." : "Noch keine Beteiligung."}</p>
       )}
       <div className="hg-tools">
         <AssignCompany holdingId={h.id} holdingName={h.name} options={v.assignable} revision={revision} cost={v.holding.assign} days={v.holding.assignDays} />
-        {!h.zwischen && (
-          <>
-            {!h.buyer && (
-              <ActionButton action={{ type: "holding", move: "buyer", holdingId: h.id }} revision={revision} size="sm" variant="ghost">
-                Neue Käufe über diese Holding
-              </ActionButton>
-            )}
-            <details className="hg-more">
-              <summary>Geld und Depot</summary>
-              <HoldingMoney
-                holdingId={h.id}
-                holdingName={h.name}
-                cash={h.cash}
-                depot={h.depot}
-                privateCash={v.cash}
-                distributable={h.distributable}
-                profit={h.profit}
-                einlage={h.einlage}
-                revision={revision}
-              />
-            </details>
-          </>
+        {v.family && !h.family && !h.parent && (
+          <ActionButton action={{ type: "holding", move: "attach", holdingId: h.id }} revision={revision} size="sm" days={v.holding.assignDays} disabled={Boolean(h.attach)}>
+            {`Unter die ${v.family.name} hängen`}
+          </ActionButton>
         )}
+        {!v.family && !h.zwischen && !h.parent && (
+          <ActionButton action={{ type: "holding", move: "family", holdingId: h.id }} revision={revision} size="sm" variant="ghost">
+            Zur Familienholding machen
+          </ActionButton>
+        )}
+        {h.lux && (
+          <ActionButton action={{ type: "holding", move: "substance", holdingId: h.id }} revision={revision} size="sm" variant={h.lux.substance ? "ghost" : "primary"}>
+            {h.lux.substance ? "Substanz aufgeben" : `Substanz aufbauen (${eur(v.lux.substance)} im Monat)`}
+          </ActionButton>
+        )}
+        {!h.zwischen && !h.buyer && !h.lux && (
+          <ActionButton action={{ type: "holding", move: "buyer", holdingId: h.id }} revision={revision} size="sm" variant="ghost">
+            Neue Käufe über diese Holding
+          </ActionButton>
+        )}
+        <details className="hg-more" open={h.distributable >= 1_000_000}>
+          <summary>Ausschütten, Geld und Depot</summary>
+          <HoldingMoney
+            holdingId={h.id}
+            holdingName={h.name}
+            cash={h.cash}
+            depot={h.depot}
+            privateCash={v.cash}
+            distributable={h.distributable}
+            profit={h.profit}
+            einlage={h.einlage}
+            revision={revision}
+            payout={h.payout}
+          />
+        </details>
       </div>
     </li>
   );
 }
 
 export function RegisterGraph({ v, revision, month }: GraphProps) {
-  const branches = v.holdings.length + (v.privat.length > 0 ? 1 : 0) + (v.fund ? 1 : 0) + (v.corporate ? 1 : 0) + 1;
+  const branches = v.holdings.filter((h) => !h.parent).length + (v.privat.length > 0 ? 1 : 0) + (v.fund ? 1 : 0) + (v.corporate ? 1 : 0) + 1;
   return (
     <div className={`hg hg--n${branches > 5 ? "many" : branches}`}>
       <ul className="hg-tree" aria-label="Register-Graph deiner Gesellschaften">
@@ -128,9 +152,11 @@ export function RegisterGraph({ v, revision, month }: GraphProps) {
             {v.founded && <span className="hg-badge">Family Office</span>}
           </div>
           <ul className="hg-branches">
-            {v.holdings.map((h) => (
-              <HoldingBranch key={h.id} h={h} v={v} revision={revision} month={month} />
-            ))}
+            {v.holdings
+              .filter((h) => !h.parent)
+              .map((h) => (
+                <HoldingBranch key={h.id} h={h} v={v} revision={revision} month={month} />
+              ))}
             {v.privat.length > 0 && (
               <li className="hg-branch hg-branch--private">
                 <span className="hg-edge hg-edge--plain">direkt</span>
@@ -188,9 +214,21 @@ export function RegisterGraph({ v, revision, month }: GraphProps) {
                 {v.holding.blocker ? (
                   <small className="neg">{v.holding.blocker}</small>
                 ) : (
-                  <ActionButton action={{ type: "holding", move: "found" }} revision={revision} days={v.holding.days} size="sm" variant="primary">
-                    Holding gründen
-                  </ActionButton>
+                  <>
+                    {!v.family && (
+                      <ActionButton action={{ type: "holding", move: "found", variant: "family" }} revision={revision} days={v.holding.days} size="sm" variant="primary">
+                        Familienholding gründen
+                      </ActionButton>
+                    )}
+                    <ActionButton action={{ type: "holding", move: "found" }} revision={revision} days={v.holding.days} size="sm" variant={v.family ? "primary" : "ghost"}>
+                      Holding gründen
+                    </ActionButton>
+                    {!v.lux.blocker && (
+                      <ActionButton action={{ type: "holding", move: "found", variant: "lu" }} revision={revision} days={v.lux.days} size="sm" variant="ghost">
+                        {`In Luxemburg gründen (${eur(v.lux.notary + v.lux.capital)})`}
+                      </ActionButton>
+                    )}
+                  </>
                 )}
               </div>
             </li>
