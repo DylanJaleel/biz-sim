@@ -620,6 +620,36 @@ export const LESSONS: Lesson[] = [
     inGame: "Firmenseite, Bereich „Wachstum“: Runde vorbereiten, Fortschritt zu den Zielen, Investoren ansprechen.",
   },
   {
+    id: "rule_of_40",
+    title: "Rule of 40",
+    summary:
+      "Junge Firmen müssen schnell wachsen. Ab einer gewissen Größe schauen Wachstumsinvestoren auf eine einfachere Faustregel: Wachstum pro Jahr plus EBITDA-Marge sollen zusammen mindestens 40 % ergeben. Wer langsamer wächst, aber gut verdient, ist genauso interessant wie eine Firma, die schnell wächst und Geld verbrennt.",
+    rule: "Rule of 40 = Umsatzwachstum pro Jahr in % + EBITDA-Marge in % ≥ 40",
+    example:
+      "943.000 € Umsatz im Monat, 1,8 % Wachstum im Monat (gut 24 % im Jahr) und 18 % EBITDA-Marge: 24 + 18 = 42. Die Firma besteht den Test, obwohl sie die 4 % Wachstum im Monat einer Seed-Firma nie schafft.",
+    inGame:
+      "Firmenseite, Bereich „Wachstum“: Ab der Serie B und bei Firmen ab 200.000 € Umsatz im Monat zählt beim Ziel „Wachstum“ auch die Rule of 40. So kommen große, profitable Firmen auf den Wachstumspfad.",
+  },
+  {
+    id: "runden_kriterien",
+    title: "Was Investoren je Runde sehen wollen",
+    summary:
+      "Frühe Runden kaufen Wachstum: Umsatz, Wachstum im Monat und erste Kundentreue. Ab der Serie B zählt, ob Wachstum und Marge zusammen tragen (Rule of 40) und ob der Vertrieb wiederholbar ist. Späte Runden wollen Größe, prüfbare Zahlen und einen Weg zum Gewinn. Sind alle Ziele erfüllt, gehst du selbst auf die Investoren zu, statt zu warten.",
+    rule: "Erst die Ziele der Runde erfüllen, dann zwei bis drei Monate Vorbereitung: Investoren treffen, Intro holen, Term Sheet verhandeln",
+    example: "Eine Firma erfüllt alle Ziele der Serie B. Ihr Beirat startet die Runde mit zwei Monaten Vorlauf; in der Zeit kommen kaum Kaufangebote, weil alle auf die Runde schauen.",
+    inGame: "Firmenseite, Bereich „Wachstum“: Ziele mit Fortschritt, „Runde vorbereiten“. Mit allen Zielen erfüllt geht es auch ohne großen Ruf.",
+  },
+  {
+    id: "wachstumshebel",
+    title: "Wachstumshebel",
+    summary:
+      "Wachstum lässt sich kaufen, aber nicht garantieren: Vertriebsoffensive, neues Land, neues Produkt, eine starke Führungskraft oder ein kleiner Zukauf. Jeder Hebel kostet Geld und Marge und braucht Monate, bis er wirkt. Zu viele gleichzeitig überfordern das Team.",
+    rule: "Ein Hebel lohnt sich, wenn das zusätzliche Wachstum mehr Firmenwert schafft, als er an Geld und Runway kostet",
+    example:
+      "Eine Vertriebsoffensive kostet 400.000 € und 60.000 € im Monat. Gelingt sie, wächst die Firma ein halbes Jahr lang gut einen Punkt schneller im Monat. Misslingt sie, bleibt nur ein Teil davon, und das Team ist frustriert.",
+    inGame: "Firmenseite, Bereich „Wachstum“: fünf Hebel mit Kosten, Wirkung und Risiko. Höchstens zwei laufen gleichzeitig, jeder hat eine Abklingzeit.",
+  },
+  {
     id: "term_sheet",
     title: "Term Sheet",
     summary:
@@ -1012,6 +1042,9 @@ export const CURRICULUM = [
   "venture_path",
   "unicorn",
   "meilensteine",
+  "rule_of_40",
+  "runden_kriterien",
+  "wachstumshebel",
   "term_sheet",
   "spaete_runden",
   "bridge",

@@ -260,6 +260,8 @@ function holderExitVote(h: Holder, offer: ExitOffer, s: Startup, payout: number)
   switch (h.kind) {
     case "founder":
     case "cofounder":
+      // In the middle of a round the founders want to see where it goes.
+      if (s.venture?.prep && ratio < 1.5 && runway >= 3) return { vote: "no", reason: "Wir sind mitten in der Finanzierungsrunde. Erst sehen wir, was die Investoren bieten." };
       if (ratio >= 1.25) return { vote: "go", reason: "Ein Preis, der unsere Arbeit würdigt. Ich verkaufe." };
       if (runway < 3 && ratio >= 0.8) return { vote: "go", reason: "Lieber jetzt verkaufen als in ein paar Monaten ohne Geld dastehen." };
       return { vote: "no", reason: "Wir sind mehr wert. Ich will das selbst zu Ende bringen." };

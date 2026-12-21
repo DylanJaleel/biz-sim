@@ -1,4 +1,5 @@
 import { DD_MODULES, type DdModule } from "./mna-config";
+import { PREP_MONTHS } from "./venture-config";
 import type { WealthAction } from "./wealth-types";
 import type {
   AssetId,
@@ -8,6 +9,7 @@ import type {
   FundMove,
   GameAction,
   GigApproach,
+  GrowthLeverId,
   GvVote,
   LeverId,
   MandateLever,
@@ -71,6 +73,7 @@ const MANDATE_LEVERS: readonly MandateLever[] = ["bnf", "exclusive", "earnout", 
 const BUYER_FOCUS: readonly BuyerFocus[] = ["strategic", "financial", "mixed"];
 const PROCESSES: readonly ProcessKind[] = ["exclusive", "auction"];
 const LEVER_IDS: readonly LeverId[] = ["interim", "costs", "pricing", "workingCapital", "refinance"];
+const GROWTH_LEVER_IDS: readonly GrowthLeverId[] = ["sales", "international", "launch", "hire", "acquihire"];
 
 /** A share between 0 and max, or null. */
 function share(value: unknown, max: number): number | null {
@@ -282,6 +285,8 @@ export function parseAction(input: unknown): GameAction | null {
     }
     case "lever":
       return id(a.startupId) && LEVER_IDS.includes(a.lever as LeverId) ? { type: "lever", startupId: a.startupId, lever: a.lever as LeverId } : null;
+    case "growthLever":
+      return id(a.startupId) && GROWTH_LEVER_IDS.includes(a.lever as GrowthLeverId) ? { type: "growthLever", startupId: a.startupId, lever: a.lever as GrowthLeverId } : null;
     case "platform": {
       if (!id(a.startupId) || !["make", "sell", "cure", "stopSale"].includes(a.move as string)) return null;
       if (a.process !== undefined && !PROCESSES.includes(a.process as ProcessKind)) return null;
@@ -304,7 +309,7 @@ export function parseAction(input: unknown): GameAction | null {
       if (!id(a.startupId) || !["prepare", "pitch", "intro", "cancel", "negotiate"].includes(a.move as string)) return null;
       const months = a.months === undefined ? undefined : Number(a.months);
       const investor = a.investor === undefined ? undefined : Number(a.investor);
-      if (months !== undefined && ![3, 6, 9].includes(months)) return null;
+      if (months !== undefined && !(PREP_MONTHS as readonly number[]).includes(months)) return null;
       if (investor !== undefined && !(Number.isInteger(investor) && investor >= 0 && investor < 10)) return null;
       if (a.ambition !== undefined && !["cautious", "market", "bold"].includes(a.ambition as string)) return null;
       if (a.lever !== undefined && !["price", "pref", "seat"].includes(a.lever as string)) return null;

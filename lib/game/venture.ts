@@ -1,7 +1,7 @@
 import { mnaRandom } from "./lbo";
 import { monthlyCashFlow, valuation } from "./sim";
 import type { Ctx } from "./mna-core";
-import type { ExitOffer, GameState, Round, RoundPrep, Startup, VenturePath } from "./types";
+import type { ExitOffer, GameState, Metrics, Round, RoundPrep, Startup, VenturePath } from "./types";
 import { initialTerms, prepBonus } from "./rounds";
 import {
   AMBITION,
@@ -9,13 +9,17 @@ import {
   BRIDGE_MONTHS,
   DOWN_ROUND_CUT,
   DOWN_ROUND_END,
+  DOWN_ROUND_END_BELOW,
+  ENTRY_MAX_STAGE,
   IPO_GOALS,
   LEAD_PARTNERS,
   PAPER_CAP,
   PAPER_CREDIT,
   PAPER_FADE,
+  PATH_REOPEN,
   PREP_CHANCE_MAX,
   ROUND_INVESTORS,
+  RULE_OF_40,
   SALE_PAPER_SHARE,
   STAGE_GOALS,
   UNICORN_ROUND_FACTOR,
@@ -100,13 +104,40 @@ export function boardQuality(state: GameState, s: Startup): number {
   return points / decided.length;
 }
 
-function goalCheck(state: GameState, s: Startup, id: GoalId, target: number): VentureCheck {
+/** EBITDA margin of this month: gross profit minus running costs, per euro of revenue. */
+export function ebitdaMargin(m: Metrics): number {
+  return m.revenue > 0 ? (m.revenue * m.grossMargin - m.opex) / m.revenue : 0;
+}
+
+/** Rule of 40 in percent: growth per year (from this month's growth) plus EBITDA margin. */
+export function ruleOf40(m: Metrics): number {
+  return (Math.pow(1 + Math.max(-0.5, m.growth), 12) - 1 + ebitdaMargin(m)) * 100;
+}
+
+/** From Serie B on, and for big companies, investors accept the Rule of 40 instead of the monthly growth target. */
+export function ruleOf40Counts(m: Metrics, stage: number): boolean {
+  return stage >= RULE_OF_40.fromStage || m.revenue >= RULE_OF_40.minRevenue;
+}
+
+function goalCheck(state: GameState, s: Startup, id: GoalId, target: number, stage: number): VentureCheck {
   const m = s.metrics;
   switch (id) {
     case "revenue":
       return { id, label: "Umsatz", value: `${euro(m.revenue)} im Monat`, target: euro(target), score: clamp01(m.revenue / target) };
-    case "growth":
-      return { id, label: "Wachstum", value: `${pctText(m.growth * 100)} im Monat`, target: pctText(target * 100), score: clamp01(m.growth / target) };
+    case "value":
+      return { id, label: "Bewertung nach Zahlen", value: mio(valuation(m)), target: mio(target), score: clamp01(valuation(m) / target) };
+    case "growth": {
+      const plain = clamp01(m.growth / target);
+      if (!ruleOf40Counts(m, stage)) return { id, label: "Wachstum", value: `${pctText(m.growth * 100)} im Monat`, target: pctText(target * 100), score: plain };
+      const r40 = ruleOf40(m);
+      return {
+        id,
+        label: "Wachstum oder Rule of 40",
+        value: `${pctText(m.growth * 100)} im Monat · Rule of 40: ${Math.round(r40)} %`,
+        target: `${pctText(target * 100)} im Monat oder Rule of 40 ab ${RULE_OF_40.target} %`,
+        score: Math.max(plain, clamp01(r40 / RULE_OF_40.target)),
+      };
+    }
     case "product":
       return { id, label: "Produkt & Kundenbindung", value: `${Math.round(m.axes.product)} von 100`, target: String(target), score: clamp01(m.axes.product / target) };
     case "customers":
@@ -152,8 +183,8 @@ function goalCheck(state: GameState, s: Startup, id: GoalId, target: number): Ve
 
 /** The milestones investors of a round look at (default: the next round; "ipo" for the listing). */
 export function ventureChecks(state: GameState, s: Startup, stage: number | "ipo" = (s.venture?.stage ?? -1) + 1): VentureCheck[] {
-  const goals = STAGE_GOALS[stage === "ipo" ? IPO_GOALS : Math.min(UNICORN_STAGE, Math.max(0, stage))]!;
-  return goals.goals.map(([id, target]) => goalCheck(state, s, id, target));
+  const index = stage === "ipo" ? IPO_GOALS : Math.min(UNICORN_STAGE, Math.max(0, stage));
+  return STAGE_GOALS[index]!.goals.map(([id, target]) => goalCheck(state, s, id, target, index));
 }
 
 /** The milestones still missing, as one readable line (for refusals). */
@@ -185,6 +216,19 @@ export function unicornOdds(state: GameState, s: Startup): number {
   return Math.pow(p, steps);
 }
 
+/** Ready for the growth investors: old enough, worth enough, growing fast (or, when big, the Rule of 40). */
+export function ventureEntryReady(state: GameState, s: Startup): boolean {
+  if (s.stake <= 0 || state.month - s.joined < VENTURE_ENTRY.age) return false;
+  return ventureChecks(state, s, 0).every((c) => c.score >= 0.999);
+}
+
+/** The level a company enters the path at: Seed, or the stage its value already has (at most ENTRY_MAX_STAGE). */
+export function entryStage(value: number): number {
+  let stage = 0;
+  for (let i = 1; i <= ENTRY_MAX_STAGE; i++) if (value >= VENTURE_STAGES[i]!.post) stage = i;
+  return stage;
+}
+
 function gap(r: () => number): number {
   return VENTURE_GAP[0] + Math.floor(r() * (VENTURE_GAP[1] - VENTURE_GAP[0] + 1));
 }
@@ -200,23 +244,45 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     if (s.status !== "active" || !ventureEligible(s)) continue;
     const path = s.venture;
     if (!path) {
-      if (s.stake <= 0 || month - s.joined < VENTURE_ENTRY.age) continue;
+      if (!ventureEntryReady(state, s)) continue;
       const value = valuation(s.metrics);
-      if (value < VENTURE_ENTRY.value || s.metrics.growth < VENTURE_ENTRY.growth) continue;
+      const stage = entryStage(value);
       const r = mnaRandom(state, `venture|enter|${s.id}`);
-      ctx.replace({ ...s, venture: { stage: 0, paper: value, since: month, next: month + gap(r), log: [{ stage: 0, month, lead: "", amount: 0, post: value }] } });
+      ctx.replace({ ...s, venture: { stage, paper: value, since: month, next: month + gap(r), log: [{ stage, month, lead: "", amount: 0, post: value }] } });
       ctx.lesson("venture_path");
+      const level = VENTURE_STAGES[stage]!.label;
+      const next = VENTURE_STAGES[stage + 1]!.label;
+      const why =
+        s.metrics.growth >= VENTURE_ENTRY.growth
+          ? `${pctText(s.metrics.growth * 100)} Wachstum im Monat`
+          : `einer Rule of 40 von ${Math.round(ruleOf40(s.metrics))} % (Wachstum im Jahr plus EBITDA-Marge)`;
       ctx.mail({
         kind: "round",
         from: s.name,
         subject: `${s.name} ist auf dem Radar der Wachstumsinvestoren`,
-        body: `Mit ${mio(value)} Bewertung und ${pctText(s.metrics.growth * 100)} Wachstum im Monat hat ${s.name} Seed-Niveau erreicht. Ab jetzt schauen Wachstumsinvestoren hin: Wachstum, Marge, Markt, Team und gute Beiratsentscheidungen entscheiden, ob eine Serie A kommt. Den Weg zeigt die Firmenseite unter „Wachstum“.`,
+        body: `Mit ${mio(value)} Bewertung und ${why} hat ${s.name} ${level}-Niveau erreicht. Ab jetzt schauen Wachstumsinvestoren hin: Wachstum, Marge, Markt, Team und gute Beiratsentscheidungen entscheiden, ob eine ${next} kommt. Den Weg, die Ziele und die Wachstumshebel zeigt die Firmenseite unter „Wachstum“.`,
         startupId: s.id,
       });
+      if (s.metrics.growth < VENTURE_ENTRY.growth) ctx.lesson("rule_of_40");
       continue;
     }
     if (path.prep?.target === "ipo") {
       if (month >= path.prep.due) ipoTry(ctx, s, path, path.prep, notes);
+      continue;
+    }
+    if (path.ended !== undefined && month - path.ended >= PATH_REOPEN.months && fulfilment(ventureChecks(state, s)) >= PATH_REOPEN.fulfil) {
+      // Better numbers open the door again: the investors look at the company anew.
+      const reopened: VenturePath = { ...path, next: month + 2 };
+      delete reopened.ended;
+      ctx.replace({ ...s, venture: reopened });
+      const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+      ctx.mail({
+        kind: "round",
+        from: s.name,
+        subject: `${s.name}: Die Investoren schauen wieder hin`,
+        body: `Die Zahlen haben sich erholt: Fast alle Ziele für die ${label} sind erfüllt. Der Weg nach oben ist wieder offen. Du kannst die Runde selbst vorbereiten, sonst klopfen die Investoren in ein paar Monaten von allein an.`,
+        startupId: s.id,
+      });
       continue;
     }
     if (path.ended !== undefined || path.unicorn !== undefined) {
@@ -230,9 +296,11 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) continue;
     const r = mnaRandom(state, `venture|${s.id}|${path.stage}|${month}`);
     const checks = ventureChecks(state, s);
+    const f = fulfilment(checks);
     const chance = preparedChance(state, s, prep);
-    if (r() < chance) openVentureRound(ctx, s, path, r, prep, fulfilment(checks));
-    else if (fulfilment(checks) >= BRIDGE_FULFIL && !path.log.some((l) => l.bridge && l.stage === path.stage)) bridgeRound(ctx, s, path, checks, notes);
+    if (r() < chance) openVentureRound(ctx, s, path, r, prep, f);
+    else if (monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, checks, notes);
+    else if (f >= BRIDGE_FULFIL && !path.log.some((l) => l.bridge && l.stage === path.stage)) bridgeRound(ctx, s, path, checks, notes);
     else downRound(ctx, s, path, r, notes, checks);
   }
 }
@@ -327,9 +395,23 @@ function bridgeRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureChe
   ctx.mail({ kind: "round", from: s.name, subject: `Bridge statt ${label}`, body: text, startupId: s.id });
 }
 
+/**
+ * A company that earns its own money does not have to take a worse price: no
+ * investor leads this time, the price stays, the next try comes in half a year.
+ */
+function noRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureCheck[], notes: string[]): void {
+  const state = ctx.state;
+  ctx.replace({ ...s, venture: { ...withoutPrep(path), next: state.month + VENTURE_GAP[0] - 2 } });
+  const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+  const text = `${s.name}: Für die ${label} findet sich diesmal kein Lead-Investor. Weil die Firma eigenes Geld verdient, muss niemand zu schlechteren Preisen nachgeben: Bewertung und Weg nach oben bleiben, der nächste Versuch kommt in einem halben Jahr. ${missingText(checks)}`;
+  notes.push(text);
+  ctx.mail({ kind: "round", from: s.name, subject: `${label}: diesmal kein Lead`, body: text, startupId: s.id });
+}
+
 function downRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, notes: string[], checks: VentureCheck[]): void {
   const state = ctx.state;
-  const ends = r() < DOWN_ROUND_END;
+  // Only a company far from its goals loses the investors for good.
+  const ends = r() < DOWN_ROUND_END && fulfilment(checks) < DOWN_ROUND_END_BELOW;
   const paper = Math.max(valuation(s.metrics), path.paper * (1 - DOWN_ROUND_CUT));
   const next: VenturePath = {
     ...withoutPrep(path),

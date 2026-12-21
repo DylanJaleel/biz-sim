@@ -280,6 +280,21 @@ export interface Startup {
   venture?: VenturePath;
   /** Founded by the player's venture studio: tranches and milestones (see studio.ts). */
   studio?: StudioCompany;
+  /** Growth levers pulled by the player (growth-levers.ts): the latest pull of each lever. */
+  push?: GrowthPush[];
+}
+
+export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acquihire";
+
+/** A growth lever at work: extra growth potential for the months left. */
+export interface GrowthPush {
+  id: GrowthLeverId;
+  /** Month it was pulled (for the cooldown). */
+  month: number;
+  /** Months of extra growth potential still to come; counted down each month. */
+  left: number;
+  /** Extra monthly growth potential while it works (smaller when it went wrong). */
+  growth: number;
 }
 
 export interface StartupNames {
@@ -1215,6 +1230,7 @@ export type GameAction =
   | { type: "acquire"; targetId: string; bid: "ask" | "low"; bank: number; vendor: number; earnout: number; integration?: IntegrationKind }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
+  | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction;
 
 // ---------------------------------------------------------------------------
