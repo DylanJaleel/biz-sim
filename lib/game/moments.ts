@@ -12,6 +12,9 @@ import { withhold } from "./tax";
 import { applyDelta } from "./sim";
 import type { GameState, Startup } from "./types";
 
+/** Names like "ein Klinikverbund" start a sentence here. */
+const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 // Momente: was zwischen zwei Monatsabschlüssen passiert. Das Telefon klingelt,
 // eine Firma gerät in eine Krise, Gründer pitchen, auf einer Gala ergibt sich
 // ein Gespräch, an der Börse tut sich etwas. Alles ist aus dem Seed bestimmt;
@@ -490,7 +493,7 @@ export const CRISES: CrisisTpl[] = [
     id: "customer",
     title: "Großkunde kündigt",
     axis: "market",
-    intro: (s) => `${s.names.customer} kündigt bei ${s.name} zum Quartalsende. Das ist ein großer Teil des Umsatzes.`,
+    intro: (s) => `${upper(s.names.customer)} kündigt bei ${s.name} zum Quartalsende. Das ist ein großer Teil des Umsatzes.`,
     steps: [
       {
         question: () => "Wie reagierst du?",
@@ -691,7 +694,7 @@ export function pitchAnswer(p: PitchEntry, q: string): string {
       return pick(
         `„Kein Kunde macht mehr als ${Math.round(m.topCustomer * 100)} % aus. Wir sind breit aufgestellt.“`,
         `„Der größte Kunde ist ${d.names.customer} mit etwa ${Math.round(m.topCustomer * 100)} %.“`,
-        `„${d.names.customer} ist unser Anker, etwa ${Math.round(m.topCustomer * 100)} %. Die sind sehr zufrieden.“ Ein einziger Kunde trägt die Firma.`,
+        `„${upper(d.names.customer)} ist unser Anker, etwa ${Math.round(m.topCustomer * 100)} %. Die sind sehr zufrieden.“ Ein einziger Kunde trägt die Firma.`,
       );
     case "geld": {
       const months = Math.round(Math.min(99, runwayOf(d)));
