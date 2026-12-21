@@ -153,6 +153,7 @@ import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDeal
 import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
+import { altValue } from "./alternatives";
 import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consumption";
 import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
@@ -365,7 +366,7 @@ export function netWorth(state: GameState): number {
   const debt = state.loans.reduce((sum, l) => sum + l.balance, 0);
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
   const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
-  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) + lifestyleValue(state) - taxLiability(state);
+  return state.cash + held + holdingsValue(state.market) + portfolioValue(state) + garageValue(state) + locked - debt + estateEquity(state) + altValue(state) + lifestyleValue(state) - taxLiability(state);
 }
 
 export function portfolioValue(state: GameState): number {
@@ -459,6 +460,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
   if (heirMove) throw new GameRuleError(heirMove);
   switch (action.type) {
     case "estate":
+    case "alt":
     case "foundation":
     case "dynasty": {
       playWealth(ctxOf(state), action);

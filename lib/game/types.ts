@@ -571,6 +571,8 @@ export interface IncomeLines {
   taxes?: number;
   /** Lebensstil: upkeep of yacht, art, club, winery and racing team minus prizes and the harvest. */
   lifestyle?: number;
+  /** Infrastruktur und Private Credit (privat): Ausschüttungen und Zinsen. */
+  anlagen?: number;
 }
 
 export type ExitChoice = "accept" | "negotiate" | "reject";
@@ -1166,6 +1168,7 @@ export type ActionKind =
   | "holding"
   | "tax"
   | "estate"
+  | "alt"
   | "foundation"
   | "dynasty"
   | "lifestyle";

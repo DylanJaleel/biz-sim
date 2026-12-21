@@ -93,6 +93,10 @@ export const KIND_LABEL: Record<TaxKind, string> = {
   hestate: "Immobilienverkauf (ohne Zehnjahresfrist)",
   perk: "Dienstwagen (1-%-Regel)",
   cfc: "Hinzurechnung Luxemburg (keine Substanz)",
+  infra: "Infrastruktur-Beteiligungen (nach Abschreibung)",
+  loan: "Zinsen aus Private Credit",
+  hinfra: "Infrastruktur-Beteiligungen",
+  hloan: "Zinsen aus Private Credit",
 };
 
 /** Debts as the pages name them. */
@@ -110,27 +114,27 @@ export const ABROAD: Record<AbroadCountry, { name: string; short: string; rates:
     name: "Schweiz (Zug)",
     short: "Zug",
     // DBA Deutschland–Schweiz: 15 % Quellensteuer auf Dividenden; private Kursgewinne sind in der Schweiz steuerfrei.
-    rates: { payout: 0.15, dividend: 0.15, yield: 0.15, depot: 0, small: 0, stake: 0 },
+    rates: { payout: 0.15, dividend: 0.15, yield: 0.15, loan: 0.15, depot: 0, small: 0, stake: 0 },
     text: "Ausschüttungen deutscher Holdings kosten nach dem Doppelbesteuerungsabkommen nur noch 15 % Quellensteuer, private Kursgewinne sind steuerfrei.",
   },
   ae: {
     name: "Dubai",
     short: "Dubai",
     // Kein DBA mit Deutschland seit 2022: Deutschland behält die Kapitalertragsteuer auf deutsche Dividenden voll ein.
-    rates: { yield: 0, depot: 0, small: 0 },
+    rates: { yield: 0, loan: 0, depot: 0, small: 0 },
     text: "Keine Einkommensteuer, aber kein Doppelbesteuerungsabkommen mit Deutschland: Ausschüttungen deutscher Holdings kosten weiter die volle Kapitalertragsteuer. Steuerfrei sind sie nur aus einer Luxemburger Holding mit Substanz.",
   },
 };
 
-const CORP_KINDS: readonly TaxKind[] = ["h8b", "hdiv", "hdepot", "hcost", "hrent", "hestate"];
+const CORP_KINDS: readonly TaxKind[] = ["h8b", "hdiv", "hdepot", "hcost", "hrent", "hestate", "hinfra", "hloan"];
 /** Passive income of a holding: added to your own income if a foreign holding has no substance. */
-const PASSIVE: readonly TaxKind[] = ["hdepot", "hrent", "hrentk", "hestate"];
+const PASSIVE: readonly TaxKind[] = ["hdepot", "hrent", "hrentk", "hestate", "hloan"];
 
 export function rateOf(kind: TaxKind): number {
   if (CORP_KINDS.includes(kind)) return TAX.corp;
   if (kind === "hrentk") return TAX.kst;
   if (kind === "cfc") return TAX.top - TAX.lux;
-  if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent" || kind === "perk") return TAX.top;
+  if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent" || kind === "perk" || kind === "infra") return TAX.top;
   return TAX.flat;
 }
 

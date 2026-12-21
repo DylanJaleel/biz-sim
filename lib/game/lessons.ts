@@ -1040,6 +1040,39 @@ export const LESSONS: Lesson[] = [
     example: "Eine Luxemburger Holding mit 60 Mio. € im Depot verdient 3 Mio. € im Jahr. Mit Substanz spart sie gut 140.000 € gegenüber Deutschland, ihr Büro kostet 180.000 €. Richtig rechnet es sich erst nach einem Wegzug nach Dubai: Ausschüttungen aus Luxemburg sind dort steuerfrei.",
     inGame: "Unter Holding › Struktur gründest du eine Luxemburger Holding und schaltest Substanz ein oder aus.",
   },
+  {
+    id: "ankermieter",
+    title: "Ankermieter und WALT",
+    summary:
+      "Große Gewerbeobjekte leben von wenigen großen Mietern. Der Ankermieter trägt oft mehr als die Hälfte der Miete. Wie lange die Verträge im Schnitt noch laufen, heißt WALT (gewichtete Restlaufzeit). Je kürzer der WALT und je schwächer die Bonität des Mieters, desto mehr rechnet ein Käufer vom Wert ab.",
+    rule: "WALT = Σ (Restlaufzeit × Jahresmiete) ÷ Σ Jahresmiete. Zinsdeckung (ICR) = Miete nach Kosten ÷ Zinsen; die Bank verlangt meist mindestens 1,3 bis 2.",
+    example:
+      "Ein Büroturm für 120 Mio. € bringt 6 Mio. € Miete, 60 % davon zahlt eine Bank bis in zwei Jahren. Zieht sie aus, fehlen 3,6 Mio. € im Jahr, ein Makler kostet drei Monatsmieten und der Neue will sechs Monate mietfrei. Mit 70 Mio. € Kredit zu 4,5 % fällt die Zinsdeckung von 1,7 auf 0,6: Die Bank verlangt Geld.",
+    inGame:
+      "Im Immobilienmarkt erscheinen ab 20 Mio. € Vermögen oder mit Family Office Logistikparks, Bürotürme, Hotels, Shoppingcenter und Stadtquartiere. Im Bestand siehst du Ankermieter, Bonität und Restlaufzeit; bei Leerstand hilft ein Makler oder ein Umbau.",
+  },
+  {
+    id: "infrastruktur",
+    title: "Infrastruktur als Anlage",
+    summary:
+      "Windparks, Solarparks und Rechenzentren bringen lange, planbare Erträge aus Einspeisevergütung oder Mietverträgen. Sie schwanken weniger als Aktien, sind aber nicht risikolos: Wind- und Sonnenjahre, Strompreis, Technikausfälle und große Kunden bewegen den Ertrag, und die Anlagen altern.",
+    rule: "Gesamtrendite ≈ Ausschüttungsrendite + Indexierung − Wertverlust durch Alterung. Realistisch: 5 bis 8 % im Jahr vor Steuern.",
+    example:
+      "Ein Windpark für 40 Mio. € schüttet bei normalem Wind 8 % aus, 3,2 Mio. €. In einem schwachen Windjahr sind es 2,7 Mio. €. Der Wert sinkt jedes Jahr um etwa 1,5 %, weil die Restlaufzeit kürzer wird: Unterm Strich bleiben rund 6,5 %.",
+    inGame:
+      "Unter Anlagen kaufst du Beteiligungen ab 10 Mio. €, privat oder über eine Holding. Privat sind die Erträge gewerblich: Nach Abschreibung zahlst du den persönlichen Satz. In einer Holding endet damit die erweiterte Kürzung für Mieten.",
+  },
+  {
+    id: "private_credit",
+    title: "Private Credit",
+    summary:
+      "Statt einer Bank leihst du einer Firma oder einem Projektentwickler direkt Geld, gegen Zins und Sicherheit. Der Zins ist höher als bei Anleihen, weil das Darlehen nicht handelbar ist und Ausfälle vorkommen. Fällt ein Kreditnehmer aus, wird die Sicherheit verwertet; was sie bringt, hängt von ihrer Art ab.",
+    rule: "Erwarteter Verlust im Jahr = Ausfallwahrscheinlichkeit × (1 − Verwertungsquote). Nettorendite ≈ Zins − erwarteter Verlust.",
+    example:
+      "10 Mio. € zu 11 % an einen Maschinenbauer mit Bonität D: 8 % Ausfallrisiko im Jahr, die Maschinen bringen bei Verwertung etwa 50 %. Erwarteter Verlust 4 %, netto bleiben rund 7 %, vor Steuer. Ein solides A-Darlehen mit Grundschuld bringt 7,5 % fast ohne Verlust.",
+    inGame:
+      "Unter Anlagen vergibst du Darlehen von 2 bis 50 Mio. € mit Laufzeit, Zins und Sicherheit. Privat kostet der Zins Abgeltungsteuer, in der Holding Körperschaft- und Gewerbesteuer. Verluste mindern die Steuer. In Krisen fallen mehr Kredite aus.",
+  },
 ];
 
 /** Order in which "Weiterbildung" unlocks cards. */
@@ -1154,6 +1187,9 @@ export const CURRICULUM = [
   "vga",
   "wegzugsteuer",
   "hinzurechnung",
+  "ankermieter",
+  "infrastruktur",
+  "private_credit",
 ];
 
 export function lessonOf(id: string): Lesson {
