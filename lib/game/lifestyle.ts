@@ -1,6 +1,8 @@
 import { monthName } from "./config";
 import { addBal, CONTACTS, contactDef, contactOf, isContact, netRandom, personOf, ringOpen } from "./network";
 import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
+import { payConsumption, payerCash, sellConsumption, type Payer } from "./consumption";
+import type { ConsumptionKind } from "./tax-types";
 import { calIndex } from "./tax";
 import { garageUpkeep } from "./travel";
 import type { GameState, IncomeLines } from "./types";
@@ -125,13 +127,15 @@ export interface LifestyleState {
 }
 
 export type LifestyleAction =
-  | { type: "lifestyle"; move: "buy"; item: BuyItem }
+  | { type: "lifestyle"; move: "buy"; item: BuyItem; payer?: string }
   | { type: "lifestyle"; move: "sell"; item: SellItem }
-  | { type: "lifestyle"; move: "art" | "artSell"; workId: string }
-  | { type: "lifestyle"; move: "bid" | "leave" }
+  | { type: "lifestyle"; move: "art"; workId: string; payer?: string }
+  | { type: "lifestyle"; move: "artSell"; workId: string }
+  | { type: "lifestyle"; move: "bid"; payer?: string }
+  | { type: "lifestyle"; move: "leave" }
   | { type: "lifestyle"; move: "host"; place: HostPlace; contactId: string }
   | { type: "lifestyle"; move: "budget"; level: ClubBudget }
-  | { type: "lifestyle"; move: "gala"; tier: GalaTier };
+  | { type: "lifestyle"; move: "gala"; tier: GalaTier; payer?: string };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const rand = (state: GameState, purpose: string) => netRandom(state.seed, `lifestyle|${purpose}`);
@@ -160,16 +164,19 @@ function noteLuxury(state: GameState, amount: number, month = state.month): void
   ls.lux = ls.lux.filter((l) => l.m > month - 12);
 }
 
+/** True when the payer ("p" or a holding id) cannot cover the amount. A null payer skips the check (the UI offers the choice). */
+const short = (state: GameState, payer: Payer | null, amount: number) => payer !== null && payerCash(state, payer) < amount;
+
 /**
- * Pays a purchase of the Lebensstil page from the private account.
+ * Pays a purchase of the Lebensstil page: privately ("p") or through a holding (see consumption.ts).
  * `show` is the share that counts as visible luxury for the press (default all of it).
- * Throws a rule error when the account is too small.
+ * `ref` ties the purchase to the item so a later sale pays the proceeds back to the same payer.
+ * Throws a rule error when the payer's money is too little.
  */
-export function payLifestyle(ctx: Ctx, amount: number, label: string, show = 1): void {
+export function payLifestyle(ctx: Ctx, amount: number, label: string, show = 1, kind: ConsumptionKind = "luxury", payer: Payer = "p", ref = `lux-${kind}-${ctx.state.month}`): void {
   const sum = Math.round(amount);
   if (sum <= 0) return;
-  if (ctx.state.cash < sum) ctx.fail(`${label}: Dafür reicht das Privatkonto nicht (${eur(sum)} nötig).`);
-  ctx.state.cash -= sum;
+  payConsumption(ctx, payer, sum, kind, label, ref);
   noteLuxury(ctx.state, sum * show);
 }
 
@@ -346,22 +353,24 @@ export function artPrice(state: GameState, w: WorkDef): number {
   return Math.round(workValue(state.seed, state.month, w) * (1 + ART_PREMIUM));
 }
 
-export function artBlocker(state: GameState, workId: string): string | null {
+export function artBlocker(state: GameState, workId: string, payer: Payer | null = "p"): string | null {
   const w = workOf(workId);
   if (!w) return "Dieses Werk gibt es nicht.";
   if (state.lifestyle?.art?.owned.some((o) => o.id === workId)) return "Das Werk hängt schon bei dir.";
   if (state.reputation < ART_REPUTATION) return `Galerien nehmen dich ab ${ART_REPUTATION} Ruf ernst.`;
-  if (state.cash < artPrice(state, w)) return "Dafür reicht das Konto nicht.";
+  if (short(state, payer, artPrice(state, w))) return "Dafür reicht das Konto nicht.";
   return null;
 }
 
-function buyArt(ctx: Ctx, workId: string): void {
+const artRef = (workId: string, bought: number) => `lux-art-${workId}-${bought}`;
+
+function buyArt(ctx: Ctx, workId: string, payer: Payer): void {
   const state = ctx.state;
-  const why = artBlocker(state, workId);
+  const why = artBlocker(state, workId, payer);
   if (why) ctx.fail(why);
   const art = (lifestyleOf(state).art ??= { owned: [], sold: 0, gains: 0 });
   const price = artPrice(state, workOf(workId)!);
-  payLifestyle(ctx, price, "Kunstkauf", 0.1);
+  payLifestyle(ctx, price, "Kunstkauf", 0.1, "luxury", payer, artRef(workId, state.month));
   art.owned.push({ id: workId, paid: price, bought: state.month });
   ctx.lesson("kunst_anlage");
 }
@@ -371,7 +380,7 @@ function sellArt(ctx: Ctx, workId: string): void {
   const own = art?.owned.find((o) => o.id === workId);
   if (!art || !own) ctx.fail("Dieses Werk hast du nicht.");
   const proceeds = artProceeds(workValue(ctx.state.seed, ctx.state.month, workOf(workId)!));
-  ctx.state.cash += proceeds;
+  sellConsumption(ctx.state, artRef(workId, own!.bought), proceeds);
   art.gains += proceeds - own!.paid;
   art.sold += 1;
   art.owned = art.owned.filter((o) => o.id !== workId);
@@ -410,14 +419,14 @@ export function openAuction(state: GameState): Auction | undefined {
   return a && a.status === "open" && a.month === state.month ? a : undefined;
 }
 
-function bid(ctx: Ctx): void {
+function bid(ctx: Ctx, payer: Payer): void {
   const state = ctx.state;
   const a = openAuction(state);
   if (!a) ctx.fail("Im Moment läuft keine Auktion für dich.");
   const auction = a!;
   if (auction.top === "you") ctx.fail("Du hältst bereits das höchste Gebot. Warte, ob jemand überbietet.");
   const next = auction.bid + auction.step;
-  if (state.cash < Math.round(next * (1 + ART_PREMIUM))) ctx.fail(`Für ${eur(next)} plus Aufgeld reicht dein Konto nicht.`);
+  if (short(state, payer, Math.round(next * (1 + ART_PREMIUM)))) ctx.fail(`Für ${eur(next)} plus Aufgeld reicht dein Konto nicht.`);
   if (auction.round === 0) ctx.spend("lifestyle", "Kunstauktion", 1);
   auction.bid = next;
   auction.top = "you";
@@ -432,7 +441,7 @@ function bid(ctx: Ctx): void {
   }
   if (auction.top === "you") {
     const price = Math.round(auction.bid * (1 + ART_PREMIUM));
-    payLifestyle(ctx, price, "Kunstkauf", 0.1);
+    payLifestyle(ctx, price, "Kunstkauf", 0.1, "luxury", payer, artRef(auction.workId, state.month));
     const art = state.lifestyle!.art!;
     art.owned.push({ id: auction.workId, paid: price, bought: state.month });
     auction.status = "won";
@@ -527,14 +536,14 @@ export function ppg(strength: number): number {
   return clamp(0.55 + (1.6 * strength) / 100, 0.5, 2.2);
 }
 
-function buyClub(ctx: Ctx, id: string): void {
+function buyClub(ctx: Ctx, id: string, payer: Payer): void {
   const state = ctx.state;
   const def = clubOf(id);
   if (!def) ctx.fail("Diesen Verein gibt es nicht.");
-  const why = buyBlocker(state, `club-${id}`);
+  const why = buyBlocker(state, `club-${id}`, payer);
   if (why) ctx.fail(why);
   const ls = lifestyleOf(state);
-  payLifestyle(ctx, clubPrice(def!), `Mehrheit an ${def!.name}`, 0.1);
+  payLifestyle(ctx, clubPrice(def!), `Mehrheit an ${def!.name}`, 0.1, "luxury", payer, `lux-club-${state.month}`);
   const k = seasonMonth(state.month);
   const done = MATCHES.slice(0, Math.min(k, 10)).reduce((a, b) => a + b, 0);
   const played = k >= 10 ? 0 : done;
@@ -563,7 +572,7 @@ function sellClub(ctx: Ctx): void {
   const ls = lifestyleOf(ctx.state);
   const club = ls.club;
   if (!club) ctx.fail("Du besitzt keinen Verein.");
-  ctx.state.cash += clubStake(club!);
+  sellConsumption(ctx.state, `lux-club-${club!.since}`, clubStake(club!));
   if (club!.fans >= 70) ctx.reputation(-1);
   delete ls.club;
 }
@@ -863,24 +872,24 @@ export function galaWait(state: GameState, tier: GalaTier): number {
   return Math.max(0, GALAS[tier].cooldown - (state.month - last));
 }
 
-export function galaBlocker(state: GameState, tier: GalaTier): string | null {
+export function galaBlocker(state: GameState, tier: GalaTier, payer: Payer | null = "p"): string | null {
   const def = GALAS[tier];
   if (state.reputation < def.reputationNeeded) return `Dafür kennt dich die Stadt noch nicht gut genug (ab ${def.reputationNeeded} Ruf).`;
   const wait = galaWait(state, tier);
   if (wait > 0) return `Frühestens in ${wait} ${wait === 1 ? "Monat" : "Monaten"} wieder, sonst wirkt es bestellt.`;
-  if (state.cash < def.cost) return "Dafür reicht das Konto nicht.";
+  if (short(state, payer, def.cost)) return "Dafür reicht das Konto nicht.";
   return null;
 }
 
-function gala(ctx: Ctx, tier: GalaTier): void {
+function gala(ctx: Ctx, tier: GalaTier, payer: Payer): void {
   const state = ctx.state;
   const def = GALAS[tier];
-  const why = galaBlocker(state, tier);
+  const why = galaBlocker(state, tier, payer);
   if (why) ctx.fail(`${def.name}: ${why}`);
   const g = (lifestyleOf(state).gala ??= { last: -99, count: 0 });
   ctx.spend("lifestyle", def.name, def.days);
   // Charity is not counted as show-off spending.
-  payLifestyle(ctx, def.cost, def.name, 0);
+  payLifestyle(ctx, def.cost, def.name, 0, "event", payer, `lux-gala-${state.month}-${tier}`);
   if (tier === "maezen") g.patron = state.month;
   else g.last = state.month;
   g.count += 1;
@@ -915,50 +924,50 @@ function gala(ctx: Ctx, tier: GalaTier): void {
 // ---------------------------------------------------------------------------
 
 /** Why something cannot be bought right now, or null. */
-export function buyBlocker(state: GameState, item: BuyItem): string | null {
+export function buyBlocker(state: GameState, item: BuyItem, payer: Payer | null = "p"): string | null {
   const ls = state.lifestyle;
   const need = (reputation: number, who: string) => (state.reputation < reputation ? `${who} nimmt dich ab ${reputation} Ruf.` : null);
   if (item.startsWith("club-")) {
     const def = clubOf(item.slice(5));
     if (!def) return "Diesen Verein gibt es nicht.";
     if (ls?.club) return "Du hast schon einen Verein.";
-    return need(LEAGUES[def.league].reputation, "Der Verein") ?? (state.cash < clubPrice(def) ? "Dafür reicht das Konto nicht." : null);
+    return need(LEAGUES[def.league].reputation, "Der Verein") ?? (short(state, payer, clubPrice(def)) ? "Dafür reicht das Konto nicht." : null);
   }
   if (item === "yacht-motor" || item === "yacht-super") {
     const def = YACHTS[item === "yacht-motor" ? "motor" : "super"];
     if (ls?.yacht) return "Du hast schon eine Yacht. Verkaufe sie, bevor du tauschst.";
-    return need(def.reputation, "Die Marina") ?? (state.cash < def.price ? "Dafür reicht das Konto nicht." : null);
+    return need(def.reputation, "Die Marina") ?? (short(state, payer, def.price) ? "Dafür reicht das Konto nicht." : null);
   }
   if (item === "winery") {
     if (ls?.winery) return "Du hast schon ein Weingut.";
-    return need(WINERY.reputation, "Der Winzerverband") ?? (state.cash < WINERY.price ? "Dafür reicht das Konto nicht." : null);
+    return need(WINERY.reputation, "Der Winzerverband") ?? (short(state, payer, WINERY.price) ? "Dafür reicht das Konto nicht." : null);
   }
   const def = RACING[item === "racing-kunden" ? "kunden" : "werk"];
   if (ls?.racing) return "Du hast schon einen Rennstall.";
-  return need(def.reputation, "Das Fahrerlager") ?? (state.cash < def.price ? "Dafür reicht das Konto nicht." : null);
+  return need(def.reputation, "Das Fahrerlager") ?? (short(state, payer, def.price) ? "Dafür reicht das Konto nicht." : null);
 }
 
-function buy(ctx: Ctx, item: BuyItem): void {
+function buy(ctx: Ctx, item: BuyItem, payer: Payer): void {
   const state = ctx.state;
-  if (item.startsWith("club-")) return buyClub(ctx, item.slice(5));
-  const why = buyBlocker(state, item);
+  if (item.startsWith("club-")) return buyClub(ctx, item.slice(5), payer);
+  const why = buyBlocker(state, item, payer);
   if (why) ctx.fail(why);
   const ls = lifestyleOf(state);
   if (item === "yacht-motor" || item === "yacht-super") {
     const def = YACHTS[item === "yacht-motor" ? "motor" : "super"];
-    payLifestyle(ctx, def.price, def.name, 1 - def.resale);
+    payLifestyle(ctx, def.price, def.name, 1 - def.resale, "yacht", payer, `lux-yacht-${state.month}`);
     ls.yacht = { id: def.id, bought: state.month };
     if (def.id === "super") ctx.reputation(2);
     return;
   }
   if (item === "winery") {
-    payLifestyle(ctx, WINERY.price, WINERY.name, 0.15);
+    payLifestyle(ctx, WINERY.price, WINERY.name, 0.15, "luxury", payer, `lux-winery-${state.month}`);
     ls.winery = { bought: state.month, value: Math.round(WINERY.price * WINERY.hold), vintages: 0, tops: 0 };
     return;
   }
   const tier = item === "racing-kunden" ? "kunden" : "werk";
   const def = RACING[tier];
-  payLifestyle(ctx, def.price, def.name, 1 - def.resale);
+  payLifestyle(ctx, def.price, def.name, 1 - def.resale, "luxury", payer, `lux-racing-${state.month}`);
   ls.racing = { tier, bought: state.month, races: 0, wins: 0, podiums: 0, seasonWins: 0, titles: 0 };
   ctx.reputation(1);
 }
@@ -969,15 +978,15 @@ function sell(ctx: Ctx, item: SellItem): void {
   if (item === "club") return sellClub(ctx);
   if (item === "yacht") {
     if (!ls.yacht) ctx.fail("Du besitzt keine Yacht.");
-    state.cash += Math.round(YACHTS[ls.yacht!.id].price * YACHTS[ls.yacht!.id].resale);
+    sellConsumption(state, `lux-yacht-${ls.yacht!.bought}`, Math.round(YACHTS[ls.yacht!.id].price * YACHTS[ls.yacht!.id].resale));
     delete ls.yacht;
   } else if (item === "winery") {
     if (!ls.winery) ctx.fail("Du besitzt kein Weingut.");
-    state.cash += ls.winery!.value;
+    sellConsumption(state, `lux-winery-${ls.winery!.bought}`, ls.winery!.value);
     delete ls.winery;
   } else {
     if (!ls.racing) ctx.fail("Du besitzt keinen Rennstall.");
-    state.cash += Math.round(RACING[ls.racing!.tier].price * RACING[ls.racing!.tier].resale);
+    sellConsumption(state, `lux-racing-${ls.racing!.bought}`, Math.round(RACING[ls.racing!.tier].price * RACING[ls.racing!.tier].resale));
     delete ls.racing;
   }
 }
@@ -985,15 +994,15 @@ function sell(ctx: Ctx, item: SellItem): void {
 export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
   switch (action.move) {
     case "buy":
-      return buy(ctx, action.item);
+      return buy(ctx, action.item, action.payer ?? "p");
     case "sell":
       return sell(ctx, action.item);
     case "art":
-      return buyArt(ctx, action.workId);
+      return buyArt(ctx, action.workId, action.payer ?? "p");
     case "artSell":
       return sellArt(ctx, action.workId);
     case "bid":
-      return bid(ctx);
+      return bid(ctx, action.payer ?? "p");
     case "leave":
       return leaveAuction(ctx);
     case "host":
@@ -1005,7 +1014,7 @@ export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
       return;
     }
     case "gala":
-      return gala(ctx, action.tier);
+      return gala(ctx, action.tier, action.payer ?? "p");
   }
 }
 

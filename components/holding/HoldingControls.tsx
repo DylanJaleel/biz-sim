@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { usePlay } from "@/components/game/usePlay";
 import { eur } from "@/components/game/format";
+import type { GameAction } from "@/lib/game/types";
 
 // Bedienung einer Holding im Register-Graph: Firma zuordnen, Geld rein und raus, Depot.
 
@@ -191,7 +192,7 @@ interface PayerOption {
 }
 
 /** Kaufen mit Wahl, wer zahlt: du privat oder eine deiner Holdings. */
-export function PayerBuy({ action, payers, revision, label, disabled }: { action: { type: "buyVehicle"; vehicleId: string }; payers: PayerOption[]; revision: number; label: string; disabled?: boolean }) {
+export function PayerBuy({ action, payers, revision, label, disabled }: { action: GameAction; payers: PayerOption[]; revision: number; label: string; disabled?: boolean }) {
   const { play, pending, error } = usePlay(revision);
   const [payer, setPayer] = useState(payers.find((p) => !p.blocker)?.id ?? "p");
   const id = useId();
@@ -208,7 +209,7 @@ export function PayerBuy({ action, payers, revision, label, disabled }: { action
           </option>
         ))}
       </select>
-      <button type="button" className="btn btn--sm" disabled={disabled || pending || Boolean(chosen.blocker)} onClick={() => play({ ...action, ...(chosen.id !== "p" ? { payer: chosen.id } : {}) })}>
+      <button type="button" className="btn btn--sm" disabled={disabled || pending || Boolean(chosen.blocker)} onClick={() => play({ ...action, ...(chosen.id !== "p" ? { payer: chosen.id } : {}) } as GameAction)}>
         {label}
       </button>
       <small id={`${id}-n`} className="muted payer__note">

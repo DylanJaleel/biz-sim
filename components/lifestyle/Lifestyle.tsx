@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { monthName } from "@/lib/game/config";
+import { payerChoices } from "@/lib/game/consumption";
 import { netWorth } from "@/lib/game/engine";
+import { holdingsOf } from "@/lib/game/tax";
+import type { ConsumptionKind } from "@/lib/game/tax-types";
+import type { GameAction } from "@/lib/game/types";
 import {
   artBlocker,
   artIndex,
@@ -42,6 +46,7 @@ import {
 import { garageUpkeep } from "@/lib/game/travel";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
+import { PayerBuy } from "@/components/holding/HoldingControls";
 import { WealthTabs } from "@/components/wealth/WealthTabs";
 import { HostForm } from "./HostForm";
 
@@ -131,7 +136,18 @@ export async function Lifestyle() {
   const garage = garageUpkeep(state);
   const costSum = costs.reduce((a, c) => a + c.amount, 0) + garage;
   const owned = lifestyleValue(state);
-  const buy = (item: BuyItem) => buyBlocker(state, item);
+  // With a holding, the payer is chosen per purchase; the cash check then sits in the choice.
+  const withHolding = holdingsOf(state).length > 0;
+  const pay = withHolding ? null : "p";
+  const buy = (item: BuyItem) => buyBlocker(state, item, pay);
+  const buyBtn = (action: GameAction, kind: ConsumptionKind, amount: number, label: string, why: string | null, days?: number) =>
+    withHolding && why === null ? (
+      <PayerBuy action={action} payers={payerChoices(state, amount, kind)} revision={revision} label={label} />
+    ) : (
+      <ActionButton action={action} revision={revision} days={days} size="sm" disabled={why !== null}>
+        {label}
+      </ActionButton>
+    );
 
   const meterTop = PROTZ_SHARE * 1.6;
   const at = (v: number) => `${Math.min(100, (v / meterTop) * 100)}%`;
@@ -296,9 +312,7 @@ export async function Lifestyle() {
                         </ActionButton>
                       ) : (
                         <>
-                          <ActionButton action={{ type: "lifestyle", move: "buy", item: y.id === "motor" ? "yacht-motor" : "yacht-super" }} revision={revision} size="sm" disabled={why !== null}>
-                            Kaufen
-                          </ActionButton>
+                          {buyBtn({ type: "lifestyle", move: "buy", item: y.id === "motor" ? "yacht-motor" : "yacht-super" }, "yacht", y.price, "Kaufen", why)}
                           {why && <span className="muted small">{why}</span>}
                         </>
                       )}
@@ -374,14 +388,14 @@ export async function Lifestyle() {
                   </ul>
                   {auction.status === "open" ? (
                     <div className="row">
-                      <ActionButton
-                        action={{ type: "lifestyle", move: "bid" }}
-                        revision={revision}
-                        days={auction.round === 0 ? 1 : undefined}
-                        disabled={auction.top === "you" || state.cash < Math.round((auction.bid + auction.step) * (1 + ART_PREMIUM))}
-                      >
-                        Bieten: {eur(auction.bid + auction.step)}
-                      </ActionButton>
+                      {buyBtn(
+                        { type: "lifestyle", move: "bid" },
+                        "luxury",
+                        Math.round((auction.bid + auction.step) * (1 + ART_PREMIUM)),
+                        `Bieten: ${eur(auction.bid + auction.step)}`,
+                        auction.top === "you" ? "Du hältst bereits das höchste Gebot." : pay === "p" && state.cash < Math.round((auction.bid + auction.step) * (1 + ART_PREMIUM)) ? "Dafür reicht das Konto nicht." : null,
+                        auction.round === 0 ? 1 : undefined,
+                      )}
                       <ActionButton action={{ type: "lifestyle", move: "leave" }} revision={revision} variant="ghost">
                         Aussteigen
                       </ActionButton>
@@ -439,7 +453,7 @@ export async function Lifestyle() {
           <h2 className="panel__title">Galerie</h2>
           <div className="ocards">
             {WORKS.filter((w) => !collection.some((c) => c.w.id === w.id)).map((w) => {
-              const why = artBlocker(state, w.id);
+              const why = artBlocker(state, w.id, pay);
               return (
                 <article key={w.id} className={`card ocard${why !== null ? " is-secondary" : ""}`}>
                   <Canvas work={w} />
@@ -452,9 +466,7 @@ export async function Lifestyle() {
                       {w.artist}, {w.year} · {w.beta >= 1.4 ? "junge Kunst, schwankt stark" : w.beta >= 1.1 ? "etabliert, mittleres Risiko" : "Klassiker, ruhiger Wert"}
                     </p>
                     <div className="row">
-                      <ActionButton action={{ type: "lifestyle", move: "art", workId: w.id }} revision={revision} size="sm" disabled={why !== null}>
-                        Kaufen
-                      </ActionButton>
+                      {buyBtn({ type: "lifestyle", move: "art", workId: w.id }, "luxury", artPrice(state, w), "Kaufen", why)}
                       {why && <span className="muted small">{why}</span>}
                     </div>
                   </div>
@@ -578,9 +590,7 @@ export async function Lifestyle() {
                           </span>
                         </div>
                         <div className="row">
-                          <ActionButton action={{ type: "lifestyle", move: "buy", item: `club-${c.id}` }} revision={revision} size="sm" disabled={why !== null}>
-                            Mehrheit kaufen
-                          </ActionButton>
+                          {buyBtn({ type: "lifestyle", move: "buy", item: `club-${c.id}` }, "luxury", clubPrice(c), "Mehrheit kaufen", why)}
                           {why && <span className="muted small">{why}</span>}
                         </div>
                       </div>
@@ -623,9 +633,7 @@ export async function Lifestyle() {
                     </ActionButton>
                   ) : (
                     <>
-                      <ActionButton action={{ type: "lifestyle", move: "buy", item: "winery" }} revision={revision} size="sm" disabled={buy("winery") !== null}>
-                        Kaufen
-                      </ActionButton>
+                      {buyBtn({ type: "lifestyle", move: "buy", item: "winery" }, "luxury", WINERY.price, "Kaufen", buy("winery"))}
                       {buy("winery") && <span className="muted small">{buy("winery")}</span>}
                     </>
                   )}
@@ -696,9 +704,7 @@ export async function Lifestyle() {
                         </ActionButton>
                       ) : (
                         <>
-                          <ActionButton action={{ type: "lifestyle", move: "buy", item }} revision={revision} size="sm" disabled={why !== null}>
-                            Kaufen
-                          </ActionButton>
+                          {buyBtn({ type: "lifestyle", move: "buy", item }, "luxury", r.price, "Kaufen", why)}
                           {why && <span className="muted small">{why}</span>}
                         </>
                       )}
@@ -717,7 +723,7 @@ export async function Lifestyle() {
           </p>
           <div className="ocards">
             {Object.values(GALAS).map((g) => {
-              const why = galaBlocker(state, g.tier);
+              const why = galaBlocker(state, g.tier, pay);
               return (
                 <article key={g.tier} className={`card ocard${why !== null ? " is-secondary" : ""}`}>
                   <Pic kind="gala" />
@@ -741,9 +747,7 @@ export async function Lifestyle() {
                       </span>
                     </div>
                     <div className="row">
-                      <ActionButton action={{ type: "lifestyle", move: "gala", tier: g.tier }} revision={revision} days={g.days} size="sm" disabled={why !== null}>
-                        Ausrichten
-                      </ActionButton>
+                      {buyBtn({ type: "lifestyle", move: "gala", tier: g.tier }, "event", g.cost, "Ausrichten", why, g.days)}
                       {why && <span className="muted small">{why}</span>}
                     </div>
                   </div>

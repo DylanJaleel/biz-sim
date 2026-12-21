@@ -332,6 +332,34 @@ describe("Bezahlen", () => {
   });
 });
 
+describe("Bezahlen über die Holding", () => {
+  const withHolding = () => {
+    const s = rich(3, 1_000_000);
+    s.holdings = [{ id: "zh", name: "Mittelstand Holding GmbH", since: 1, cash: 20_000_000, capital: 25_000, einlage: 0, profit: 0, companies: [] }];
+    return s;
+  };
+
+  it("kauft die Yacht von der Holding, merkt sie als Perk und zahlt den Verkaufserlös zurück", () => {
+    let s = withHolding();
+    s = move(s, { move: "buy", item: "yacht-motor", payer: "zh" });
+    expect(s.cash).toBe(1_000_000);
+    expect(s.holdings![0]!.cash).toBe(20_000_000 - YACHTS.motor.price);
+    expect(s.holdings![0]!.perks?.some((p) => p.kind === "yacht")).toBe(true);
+    const back = Math.round(YACHTS.motor.price * YACHTS.motor.resale);
+    s = move(s, { move: "sell", item: "yacht" });
+    expect(s.cash).toBe(1_000_000);
+    expect(s.holdings![0]!.cash).toBe(20_000_000 - YACHTS.motor.price + back);
+  });
+
+  it("lehnt ab, wenn die Holding zu wenig hat, und prüft die Zahler-Id", () => {
+    const s = withHolding();
+    s.holdings![0]!.cash = 1_000;
+    expect(() => move(s, { move: "buy", item: "yacht-motor", payer: "zh" })).toThrow(GameRuleError);
+    expect(parseAction({ type: "lifestyle", move: "gala", tier: "abend", payer: "zh" })).toMatchObject({ payer: "zh" });
+    expect(parseAction({ type: "lifestyle", move: "gala", tier: "abend", payer: 5 })).toBeNull();
+  });
+});
+
 describe("Spielstände und Eingaben", () => {
   it("lädt alte Spielstände ohne Lebensstil und schließt den Monat ohne Änderung", () => {
     const old = newGame(11);
