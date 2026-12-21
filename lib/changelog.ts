@@ -58,14 +58,14 @@ export const RELEASES: Release[] = [
     items: [
       {
         title: "Das Telefon klingelt",
-        text: "Ein- bis zweimal im Monat rufen Inhaber, Gründerinnen, Banker, Journalisten oder ein Rivale an, öfter mit mehr Ruf und Vermögen. Du hast 60 Sekunden für eine Antwort; danach gilt die vorsichtige. Exklusive Deals, Rabatte, Kontakte. Unter „Zeitdruck aus“ läuft keine Uhr.",
+        text: "Ein- bis zweimal im Monat rufen Inhaber, Gründerinnen, Banker, Journalisten oder ein Rivale an, öfter mit mehr Ruf und Vermögen. Du hast 60 Sekunden, danach gilt die vorsichtige Antwort. Mit „Zeitdruck aus“ läuft keine Uhr.",
         href: "/",
         where: "Büro › Heute",
         isNew: true,
       },
       {
         title: "Krisen, Pitch Day und Gespräche am Abend",
-        text: "Hackerangriff, Rückruf oder Shitstorm in einer Portfoliofirma: zwei Entscheidungen oder an den Operating Partner abgeben. Einmal im Quartal pitchen drei Gründer, du stellst je drei Fragen und findest die gute Firma. Nach Gala, Golf oder Davos wählst du noch ein Gespräch.",
+        text: "Hackerangriff, Rückruf oder Shitstorm: zwei Entscheidungen oder an den Operating Partner abgeben. Einmal im Quartal pitchen drei Gründer, du stellst je drei Fragen. Nach Gala, Golf oder Davos wählst du noch ein Gespräch.",
         href: "/",
         where: "Büro › Heute",
         isNew: true,

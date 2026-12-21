@@ -159,10 +159,11 @@ interface CallTpl {
 
 const buyoutReady = (state: GameState, worth: number) => state.reputation >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH;
 
-function warmContact(state: GameState, id: string, warmth: number): string | null {
+/** A call that went unanswered warms a little but is no meeting. */
+function warmContact(state: GameState, id: string, warmth: number, meet = true): string | null {
   const c = contactOf(state, id);
   if (!c) return null;
-  c.met = true;
+  if (meet) c.met = true;
   c.warmth = Math.min(100, c.warmth + warmth);
   return personOf(state, c).name;
 }
@@ -221,7 +222,7 @@ const CALLS: CallTpl[] = [
     kind: "call",
     role: "Gründerin",
     eligible: () => true,
-    title: (m) => `${m.who} schließt ihre Runde`,
+    title: (m) => `${m.who} schließt die Runde`,
     text: (m) =>
       `„Hi, hier ist ${m.who}. Wir schließen unsere Runde am Freitag, ein Platz ist noch frei. Für dich zehn Prozent unter dem Preis der anderen, weil wir dich im Beirat wollen. Ich brauche nur heute ein Ja, dass du dir das ansiehst.“`,
     options: () => [
@@ -259,7 +260,7 @@ const CALLS: CallTpl[] = [
     ],
     resolve: (ctx, m, choice) => {
       if (choice !== "lunch") {
-        warmContact(ctx.state, "bank", 3);
+        warmContact(ctx.state, "bank", 3, false);
         return `${m.who} schickt eine Mail mit zwei Namen. Freundlich, aber ohne Folgen.`;
       }
       ctx.spend("moment", `Mittagessen mit ${m.who}`, 1);
@@ -594,11 +595,11 @@ export function crisisTpl(id: string): CrisisTpl | undefined {
 export type CrisisTier = "excellent" | "good" | "ok" | "poor" | "bad";
 
 export const CRISIS_TIER: Record<CrisisTier, { label: string; revenuePct: number; trust: number; morale: number; reputation: number; axis: number }> = {
-  excellent: { label: "souverän gelöst", revenuePct: -0.01, trust: 4, morale: 2, reputation: 1, axis: 0 },
-  good: { label: "gut gelöst", revenuePct: -0.03, trust: 2, morale: 0, reputation: 1, axis: 0 },
-  ok: { label: "ordentlich gelöst", revenuePct: -0.05, trust: 0, morale: 0, reputation: 0, axis: 0 },
-  poor: { label: "mit Schrammen überstanden", revenuePct: -0.08, trust: -4, morale: -4, reputation: 0, axis: -2 },
-  bad: { label: "schlecht gelaufen", revenuePct: -0.12, trust: -8, morale: -6, reputation: -2, axis: -4 },
+  excellent: { label: "souverän gelöst", revenuePct: 0, trust: 4, morale: 2, reputation: 1, axis: 0 },
+  good: { label: "gut gelöst", revenuePct: -0.01, trust: 2, morale: 0, reputation: 1, axis: 0 },
+  ok: { label: "ordentlich gelöst", revenuePct: -0.02, trust: 0, morale: 0, reputation: 0, axis: 0 },
+  poor: { label: "mit Schrammen überstanden", revenuePct: -0.04, trust: -2, morale: -2, reputation: 0, axis: -1 },
+  bad: { label: "schlecht gelaufen", revenuePct: -0.08, trust: -6, morale: -5, reputation: -2, axis: -3 },
 };
 
 export function crisisTier(score: number): CrisisTier {
