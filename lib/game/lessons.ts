@@ -912,6 +912,42 @@ export const LESSONS: Lesson[] = [
     inGame: "Ab Ruf 50 bieten drei Rivalen um Familienbetriebe mit. Du erhöhst, legst ein Nachfolge-Konzept vor oder steigst aus, höchstens drei Runden.",
   },
   {
+    id: "bietstrategie",
+    title: "Bietstrategie: Grenzpreis, Signale, keine Absprachen",
+    summary:
+      "Wer bietet, legt vorher seinen Grenzpreis fest: den höchsten Preis, bei dem sich der Kauf noch rechnet. Im Gefecht zählen dann Signale: Wird die Gegenseite nervös, ist sie nah an ihrer Grenze. Halten statt erhöhen zwingt sie, Farbe zu bekennen. Absprachen unter Bietern sind dagegen verboten.",
+    rule: "Grenzpreis vorher festlegen und nie im Eifer überschreiten. Bieterabsprachen sind ein Kartell (§ 1 GWB) und kosten Bußgeld und Ruf.",
+    example: "Dein Grenzpreis liegt bei 9 Mio. €. Der Rivale steht bei 8,6 Mio. € und telefoniert auffällig oft mit seiner Bank: Du hältst bei 8,8 Mio. € statt auf 9,2 Mio. € zu gehen, und er steigt aus.",
+    inGame: "Im Bietgefecht siehst du das Signal des Rivalen und kannst dein Gebot halten. Ein Rivale ruft manchmal an und schlägt eine Absprache vor.",
+  },
+  {
+    id: "krisenkommunikation",
+    title: "Krisenkommunikation",
+    summary:
+      "In einer Krise entscheidet die erste Stunde. Wer schnell eindämmt, offen informiert und eine Person sprechen lässt, verliert weniger Kunden und Vertrauen als wer schweigt oder vertuscht. Bei Datenpannen gilt in der EU eine Meldefrist von 72 Stunden.",
+    rule: "Erst eindämmen, dann informieren: Fakten, Verantwortung, nächster Schritt. Nie löschen, nie lügen, kein „Kein Kommentar“.",
+    example: "Nach einem Hackerangriff gehen die Systeme vom Netz, die Polizei kommt, Kunden und Datenschutzbehörde erfahren es binnen 72 Stunden. Der Umsatz sinkt kaum, das Vertrauen steigt sogar.",
+    inGame: "Gerät eine Portfoliofirma in eine Krise (Hackerangriff, Großkunde kündigt, Rückruf, Shitstorm, Schlüsselperson geht), entscheidest du in zwei Schritten oder gibst an deinen Operating Partner ab.",
+  },
+  {
+    id: "pitch_bewertung",
+    title: "Pitches bewerten",
+    summary:
+      "Ein guter Pitch klingt immer gut. Unterschiede zeigen sich bei konkreten Fragen: Wachstum, Kundenkonzentration, Reichweite des Geldes, Erfahrung im Team, Kündigungen, Wettbewerb, Anteile der Gründer und der größte Fehler bisher. Ausweichen ist ein Warnsignal.",
+    rule: "Warnsignale: Marktgröße statt Zahlen, ein Kunde trägt die Firma, weniger als ein halbes Jahr Geld, „keine Konkurrenz“, kein Fehler. Stärken: ehrliche Zahlen, breite Kunden, erfahrenes Team.",
+    example: "Gründerin A nennt 8 % Wachstum im Monat und drei Prozent Kündigungen im Jahr. Gründer B spricht vom Milliardenmarkt und sagt, Konkurrenz gebe es nicht. A ist das bessere Investment.",
+    inGame: "Einmal im Quartal ist Pitch Day: Drei Gründer pitchen, du stellst jedem drei von acht Fragen und lädst höchstens eine Firma ein.",
+  },
+  {
+    id: "ipo_zuteilung",
+    title: "IPO-Zuteilung und Kurssprünge",
+    summary:
+      "Bei einem begehrten Börsengang ist das Buch überzeichnet: Es gibt mehr Nachfrage als Aktien. Die Banken teilen dann vor allem guten Kunden zu. Oft steigt der Kurs am ersten Tag, aber nicht immer. Springt ein Kurs nach Quartalszahlen, ist die Nachricht meist schon eingepreist.",
+    rule: "Zuteilung nur über Kontakte und nur so viel, wie man verlieren kann. Nach einem Kurssprung hinterherkaufen ist Glücksspiel; Gewinne mitnehmen ist nie falsch.",
+    example: "Du bekommst 50.000 € eines achtfach überzeichneten Börsengangs. Am ersten Handelstag +18 %: 9.000 € Gewinn vor Steuern. Beim nächsten Börsengang fällt der Kurs um 10 %.",
+    inGame: "Manchmal ruft deine Bank mit einer IPO-Zuteilung an, oder Quartalszahlen lassen einen Kurs springen. Du entscheidest in einer Minute.",
+  },
+  {
     id: "wiederwahl",
     title: "Amtszeit und Wiederwahl im Aufsichtsrat",
     summary:
@@ -1236,6 +1272,10 @@ export const CURRICULUM = [
   "batna",
   "league_table",
   "bietgefecht",
+  "bietstrategie",
+  "krisenkommunikation",
+  "pitch_bewertung",
+  "ipo_zuteilung",
   "wiederwahl",
   "aufsichtsratsvorsitz",
   "dd_ablauf",
