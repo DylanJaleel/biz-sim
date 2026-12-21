@@ -1073,6 +1073,50 @@ export const LESSONS: Lesson[] = [
     inGame:
       "Unter Anlagen vergibst du Darlehen von 2 bis 50 Mio. € mit Laufzeit, Zins und Sicherheit. Privat kostet der Zins Abgeltungsteuer, in der Holding Körperschaft- und Gewerbesteuer. Verluste mindern die Steuer. In Krisen fallen mehr Kredite aus.",
   },
+  {
+    id: "club_deal",
+    title: "Konsortium und Club Deal",
+    summary:
+      "Große Übernahmen ab 100 Mio. € stemmt selten ein Käufer allein. Mehrere Investoren legen ihr Eigenkapital zusammen, eine Bank leiht den Rest. Der Lead führt die Verhandlung, stellt den Aufsichtsrat und bekommt Gebühren; Co-Investoren zahlen ihren Anteil und reden weniger mit.",
+    rule: "Erlös und Nachschüsse laufen nach Anteil. Der Lead bekommt beim Abschluss rund 1 % des Kaufpreises und laufend eine kleine Monitoring-Gebühr.",
+    example:
+      "Kaufpreis 400 Mio. €, davon 220 Mio. € Bankkredit. Du nimmst 30 % des Eigenkapitals: rund 55 Mio. €. Verkauft das Konsortium nach fünf Jahren für 650 Mio. € und sind noch 150 Mio. € Schulden offen, gehen dir 30 % von rund 490 Mio. €.",
+    inGame:
+      "Ab Ruf 75 und 25 Mio. € Vermögen schicken dir Banken und Fonds Teaser für Konsortien. Unter Nachfolge › Konsortien wählst du Rolle und Anteil, prüfst, verhandelst und entscheidest im Beirat mit.",
+  },
+  {
+    id: "meldeschwellen",
+    title: "Meldeschwellen (WpHG)",
+    summary:
+      "Wer Aktien einer börsennotierten Firma kauft, muss melden, sobald sein Anteil 3, 5, 10, 15, 20, 25, 30 oder 50 % über- oder unterschreitet. Die Meldung ist öffentlich: Der Markt sieht, dass jemand einsteigt, und der Kurs reagiert.",
+    rule: "Jede überschrittene Schwelle wird veröffentlicht. Großes Kaufvolumen treibt den Kurs gegen dich.",
+    example:
+      "Du hältst 4,8 % an einer Firma mit 600 Mio. € Börsenwert und kaufst für 2 Mio. € nach. Damit überschreitest du 5 %, die Meldung erscheint, der Kurs steigt um rund 1,5 %. Der Rest deines Pakets wird teurer.",
+    inGame:
+      "An der Börse unter Strategische Beteiligungen. Pro Monat kannst du nur einen Teil des Handelsvolumens kaufen, jeder Kauf hebt den Kurs.",
+  },
+  {
+    id: "pflichtangebot",
+    title: "Pflichtangebot (WpÜG)",
+    summary:
+      "Wer 30 % der Stimmrechte erreicht, hat die Kontrolle und muss allen anderen Aktionären ein Angebot machen. Der Preis darf nicht unter dem Durchschnittskurs der letzten drei Monate und nicht unter dem höchsten Preis liegen, den der Bieter zuletzt selbst gezahlt hat.",
+    rule: "Unter 30 % bleiben oder ein Übernahmeangebot mit Prämie machen und genug Geld für alle Aktien nachweisen.",
+    example:
+      "Eine Firma ist an der Börse 900 Mio. € wert, du hältst 22 %. Ein Angebot mit 20 % Prämie kostet für die restlichen 78 % bis zu 840 Mio. €. Nimmt nur die Hälfte an, zahlst du rund 420 Mio. € und hältst 61 %.",
+    inGame:
+      "An der Börse: Über 29,9 % kaufst du nicht, solange du kein Angebot machst. Ab 20 % kannst du ein Übernahmeangebot mit Prämie abgeben; es läuft bis zum Monatsende.",
+  },
+  {
+    id: "hauptversammlung",
+    title: "Hauptversammlung",
+    summary:
+      "Einmal im Jahr stimmen die Aktionäre über Dividende, Entlastung von Vorstand und Aufsichtsrat und manchmal über Strategie oder Wahlen ab. Weil oft nur gut die Hälfte des Kapitals anwesend ist, reicht ein Paket von 20 bis 25 % häufig, um Abstimmungen zu kippen. Ab 25 % hast du eine Sperrminorität.",
+    rule: "Deine Stimmen zählen gegen das anwesende Kapital, nicht gegen alle Aktien.",
+    example:
+      "Bei 55 % Präsenz macht ein Paket von 15 % schon gut ein Viertel der Stimmen aus. Stimmen 40 % der übrigen Anwesenden mit dir, hast du die Mehrheit.",
+    inGame:
+      "Die Einladung kommt einen Monat vor der Hauptversammlung per Post. Abstimmen kannst du an der Börse bei der Beteiligung, ab 15 % auch einen Aufsichtsratssitz beantragen.",
+  },
 ];
 
 /** Order in which "Weiterbildung" unlocks cards. */
@@ -1190,6 +1234,10 @@ export const CURRICULUM = [
   "ankermieter",
   "infrastruktur",
   "private_credit",
+  "club_deal",
+  "meldeschwellen",
+  "pflichtangebot",
+  "hauptversammlung",
 ];
 
 export function lessonOf(id: string): Lesson {

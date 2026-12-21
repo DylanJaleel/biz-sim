@@ -1,4 +1,5 @@
 import { BUYOUT_REPUTATION, CORPORATE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION, LIFESTYLE_REPUTATION, REPUTATION_GAIN_STEPS } from "./game/config";
+import { CONSORTIUM } from "./game/consortium";
 import { ESTATE_WORTH, KINDS, PREMIUM_WORTH, premiumUnlocked } from "./game/estate";
 import { netWorth } from "./game/engine";
 import { FOUNDATION } from "./game/legacy";
@@ -50,6 +51,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-23-grossdeals",
+    date: "2026-12-23",
+    title: "Großdeals: Konsortien und strategische Börsenbeteiligungen",
+    items: [
+      {
+        title: "Konsortial-Buyouts",
+        text: "Banken und Fonds laden dich zu Übernahmen von 100 bis 800 Mio. € ein. Als Co-Investor zahlst du deinen Anteil, als Lead verhandelst du, bekommst Gebühren und einen Beiratssitz. Dein Fonds kann mitinvestieren, Partner wollen manchmal früher verkaufen.",
+        href: "/nachfolge",
+        where: "Post › Teaser, dann Nachfolge › Konsortien",
+        unlock: (state) =>
+          state.reputation < CONSORTIUM.reputation
+            ? `ab Ruf ${CONSORTIUM.reputation}`
+            : netWorth(state) < CONSORTIUM.worth
+              ? `ab ${mio(CONSORTIUM.worth)} Vermögen`
+              : null,
+        isNew: true,
+      },
+      {
+        title: "Strategische Beteiligungen an der Börse",
+        text: "Sechs börsennotierte Firmen, an denen du große Pakete aufbauen kannst. Meldeschwellen gehen in die Zeitung, ab 10 % redet der Vorstand mit dir, ab 15 % gibt es einen Aufsichtsratssitz, ab 30 % ein Pflichtangebot. Bei der Hauptversammlung stimmst du mit.",
+        href: "/boerse",
+        where: "Menü › Investieren › Börse › Strategische Beteiligungen",
+        isNew: true,
+      },
+      {
+        title: "Börse neu gestaltet",
+        text: "Depotwert als Kurve, Positionen als Karten mit Kursverlauf und eine Merkliste für Aktien, die du beobachten willst.",
+        href: "/boerse",
+        where: "Menü › Investieren › Börse",
+        isNew: false,
+      },
+    ],
+  },
   {
     id: "2026-12-23-anlagen",
     date: "2026-12-23",

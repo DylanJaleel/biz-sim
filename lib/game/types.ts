@@ -432,6 +432,10 @@ export interface Mail {
   eventId?: string;
   /** Konzern offer this mail carries (corporates.ts). */
   corporateOfferId?: string;
+  /** Consortium deal the mail is about (consortium.ts). */
+  consortiumId?: string;
+  /** Listed company the mail is about (stakes.ts): links to the stake on the exchange page. */
+  listedId?: string;
   read: boolean;
 }
 
@@ -540,7 +544,20 @@ export interface MarketState {
   holdings: Record<AssetId, number>;
   /** Money put in per asset, for the gain shown to the player. */
   invested: Record<AssetId, number>;
-  history: { month: number; prices: Record<AssetId, number>; regime: Regime }[];
+  /** `listed`: share prices of the listed companies; `depot`: value of your private depot at that month (missing in older games). */
+  history: { month: number; prices: Record<AssetId, number>; regime: Regime; listed?: Record<string, number>; depot?: number }[];
+  /** Share prices of the listed companies (market.ts; missing in older games). */
+  listed?: Record<string, number>;
+  /** Strategic stakes in listed companies (stakes.ts). */
+  stakes?: Record<string, import("./stakes").ListedStake>;
+  /** Listed companies on the watchlist. */
+  watch?: string[];
+  /** Annual general meetings you are invited to, per listed company. */
+  hv?: Record<string, import("./stakes").HvMeeting>;
+  /** An open takeover offer to all shareholders (WpÜG). */
+  tender?: import("./stakes").TenderOffer;
+  /** Dividend changes decided at past general meetings (share of the price per year). */
+  yieldAdj?: Record<string, number>;
 }
 
 export interface IncomeLines {
@@ -676,7 +693,7 @@ export interface FundDeal {
   startupId: string;
   name: string;
   amount: number;
-  kind: "startup" | "takeover" | "addon" | "followon" | "secondary";
+  kind: "startup" | "takeover" | "addon" | "followon" | "secondary" | "club";
 }
 
 export type LpConcession = "esg" | "fee" | "lpacSeat" | "keyPerson";
@@ -1080,6 +1097,8 @@ export interface GameState {
   onboarding?: OnboardingState;
   /** The "what's new" popup: the newest release the player has seen (missing in older games; see lib/changelog.ts). */
   whatsNew?: WhatsNewState;
+  /** Consortium buyouts (club deals) with banks and large funds (consortium.ts; missing in older games). */
+  consortium?: import("./consortium").ClubState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1171,7 +1190,9 @@ export type ActionKind =
   | "alt"
   | "foundation"
   | "dynasty"
-  | "lifestyle";
+  | "lifestyle"
+  | "stake"
+  | "consortium";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1259,7 +1280,9 @@ export type GameAction =
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction
-  | import("./lifestyle").LifestyleAction;
+  | import("./lifestyle").LifestyleAction
+  | import("./stakes").StakeAction
+  | import("./consortium").ConsortiumAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

@@ -7,7 +7,7 @@ import { abroadOf, addEinlage, book, distributable, distribute, holdingList, hol
 import { estateRead, propertyValue } from "./estate";
 import { altTotals } from "./alternatives";
 import type { HoldingCo } from "./tax-types";
-import { ASSETS } from "./market";
+import { ASSETS, stakesValue } from "./market";
 import { TRADE_FEE } from "./config";
 import type { AddonTarget, AssetId, GameAction, GameState, Holder, Startup } from "./types";
 
@@ -713,7 +713,8 @@ export function holdingsMonth(state: GameState, calMonth: number, notes: string[
 export const depotShare = (id: AssetId) => (id === "tech" || id === "dividenden" ? 1 - TAX.fundFree : 1);
 
 export function depotValue(state: GameState, h: HoldingCo): number {
-  return ASSETS.reduce((sum, a) => sum + (h.depot?.units[a.id] ?? 0) * state.market.prices[a.id], 0);
+  // Strategic stakes in listed companies the holding holds count as securities too (stakes.ts).
+  return ASSETS.reduce((sum, a) => sum + (h.depot?.units[a.id] ?? 0) * state.market.prices[a.id], 0) + stakesValue(state.market, h.id);
 }
 
 /** Buys (amount > 0) or sells (amount < 0) in the holding's depot. */
