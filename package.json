@@ -18,6 +18,7 @@
     "marketing:brand": "NODE_PATH=${NODE_PATH:-/opt/node-tools/node_modules} node scripts/marketing/render-brand.mjs",
     "marketing:render": "NODE_PATH=${NODE_PATH:-/opt/node-tools/node_modules} node scripts/marketing/render.mjs",
     "simulate": "tsx scripts/simulate-game.ts",
+    "simulate:grauzone": "tsx scripts/simulate-grauzone.ts",
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",

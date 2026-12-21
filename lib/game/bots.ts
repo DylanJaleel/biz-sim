@@ -24,6 +24,7 @@ import { currentMandates, hireFee, integrationCapacity, leadOf, OP_PROFILES, opT
 import { addonFit, assignBlocker, depotValue, fitKnown, HOLDCO, HOLDING, holdingBlocker } from "./holdco";
 import { distributable, fileable, holdingOf, holdingsOf, rawTax, taxDue, taxLiability, taxTotal, taxYearOf, TAX } from "./tax";
 import { wealthActions } from "./wealth-bots";
+import { grayRead, type GrayVerdict } from "./grauzone";
 import type { CovenantId, GameAction, GameState, MandateLever, Startup, Vote } from "./types";
 
 // Skript-Spieler für die Balance: Sie spielen das Spiel über die echte Engine.
@@ -631,6 +632,8 @@ export interface BotRun {
   mna: ReturnType<typeof mnaRead>["record"];
   /** Fund family, studio and venture path at the end (for the balance report). */
   venture?: { unicorn: boolean; paths: string[]; funds: number; studio: number; trust?: number; votes: string[]; fund?: string };
+  /** Grey zone: verdicts and everything gained on the way (grauzone.ts). */
+  gray?: { verdicts: GrayVerdict[]; gains: number };
 }
 
 /**
@@ -786,6 +789,7 @@ export function runBot(bot: Bot, seed: number, months: number): BotRun {
     taxOpen: taxLiability(state),
     held: holdingsOf(state).reduce((a, h) => a + h.cash, 0),
     mna: mnaRead(state).record,
+    gray: { verdicts: grayRead(state).verdicts, gains: grayRead(state).gained ?? 0 },
     venture: {
       unicorn: state.startups.some((s) => s.venture?.unicorn !== undefined && (s.venture.unicornStake ?? 0) > 0),
       paths: state.startups

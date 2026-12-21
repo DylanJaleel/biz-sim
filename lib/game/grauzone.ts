@@ -104,6 +104,10 @@ export interface GrayState {
   acts: number;
   last?: number;
   declined: number;
+  /** Fines still to pay, in monthly instalments. */
+  debt?: { open: number; monthly: number };
+  /** Everything gained in the grey zone so far (euros). */
+  gained?: number;
   /** Own counter for ids, so the game's counter stays untouched. */
   seq: number;
 }
@@ -144,9 +148,13 @@ export const GRAY = {
   audit: { months: 36, chance: 0.02 },
   /** Fine as a multiple of the advantage. */
   factor: [2, 5] as const,
-  /** Months of the ban by kind (the longest counts). */
-  ban: { bribe: 36, politics: 36, insider: 24, cosmetics: 24, tax: 12, dossier: 0 } satisfies Record<GrayKind, number>,
-  reputation: { judgment: 20, settled: 12 },
+  /** Months of the ban by kind (the longest counts); taxes and the press cost no seat (§ 76 AktG lists neither). */
+  ban: { bribe: 36, politics: 36, insider: 24, cosmetics: 24, tax: 0, dossier: 0 } satisfies Record<GrayKind, number>,
+  /** Reputation lost: a base, plus one point per `per` euros of advantage up to `max` more. */
+  reputation: { judgment: 8, settled: 4, per: 500_000, max: 8 },
+  /** Fines are paid in this many monthly instalments (the court allows it), at least `minRate` a month. */
+  instalments: 24,
+  minRate: 5_000,
   /** Fund investors lose this much trust. */
   lpTrust: 25,
   compliance: { min: 6_000, share: 0.00015, factor: 0.5, ban: 12 },
@@ -356,6 +364,7 @@ function leaveTrace(ctx: Ctx, kind: GrayKind, label: string, gain: number, weigh
   g.traces.push(t);
   g.acts += 1;
   g.last = state.month;
+  g.gained = (g.gained ?? 0) + t.gain;
   ctx.lesson(LESSON[kind]);
   return t;
 }
@@ -372,7 +381,6 @@ export function grayBlocks(state: GameState, action: GameAction): string | null 
     return "Du hast dem Bieter deine Zustimmung zugesagt und das Honorar genommen. Hier stimmst du mit Ja.";
   if (!banned(state)) return null;
   const until = `Die Sperre nach dem Verfahren läuft noch bis ${g.banUntil! - state.month + 1 === 1 ? "Ende dieses Monats" : `in ${g.banUntil! - state.month + 1} Monaten`}.`;
-  if (action.type === "invest") return `Neue Beiratsmandate sind dir untersagt. ${until}`;
   if (action.type === "joinCorporate" && action.accept) return `Aufsichtsratsmandate sind dir untersagt. ${until}`;
   if (action.type === "mandate" && action.move === "accept") return `Kein Mandant vergibt jetzt ein Mandat an dich. ${until}`;
   return null;
@@ -587,11 +595,18 @@ export function grayMonth(ctx: Ctx, month: number, income: IncomeLines, notes: s
   if (!state.gray && !grayOpen(state)) return;
   const g = grayOf(state);
   let flow = 0;
-  if (g.case && g.case.due <= month) flow -= verdict(ctx, g.case, notes);
+  if (g.case && g.case.due <= month) verdict(ctx, g.case, notes);
   if (g.backlash !== undefined && g.backlash <= month) {
     delete g.backlash;
     ctx.reputation(-GRAY.dossier.reputation);
     notes.push("Ein Rivale schlägt zurück: Die Presse fragt, wer das Dossier gestreut hat. Dein Ruf leidet.");
+  }
+  if (g.debt) {
+    const pay = Math.min(g.debt.open, g.debt.monthly);
+    state.cash -= pay;
+    flow -= pay;
+    g.debt.open -= pay;
+    if (g.debt.open <= 0) delete g.debt;
   }
   if (g.compliance !== undefined) {
     const cost = complianceCost(state, ctx.worth());
@@ -605,6 +620,7 @@ export function grayMonth(ctx: Ctx, month: number, income: IncomeLines, notes: s
     state.cash += saved - GRAY.offshore.fee;
     flow += saved - GRAY.offshore.fee;
     g.offshore.saved += saved;
+    g.gained = (g.gained ?? 0) + saved;
     const t = g.traces.find((x) => x.kind === "tax" && x.label.startsWith("Offshore"));
     if (t) {
       t.gain += saved;
@@ -692,8 +708,8 @@ function open(ctx: Ctx, trigger: GrayTrace, source: GrayCase["source"]): void {
   });
 }
 
-/** Settlement or judgment; returns the fine. */
-function verdict(ctx: Ctx, c: GrayCase, notes: string[]): number {
+/** Settlement or judgment. The fine joins the instalments. */
+function verdict(ctx: Ctx, c: GrayCase, notes: string[]): void {
   const state = ctx.state;
   const g = grayOf(state);
   const r = rand(state, `verdict|${c.id}`);
@@ -710,8 +726,10 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): number {
   const kinds = [...new Set(c.traces.map((t) => t.kind))];
   const longest = Math.max(0, ...kinds.map((k) => GRAY.ban[k]));
   const ban = longest === 0 ? 0 : Math.max(6, Math.round((longest - (coop ? GRAY.compliance.ban : 0)) * (settled ? 0.5 : 1)));
-  state.cash -= fine;
-  state.reputation = Math.max(0, state.reputation - (settled ? GRAY.reputation.settled : GRAY.reputation.judgment));
+  const open = (g.debt?.open ?? 0) + fine;
+  g.debt = { open, monthly: roundTo(Math.max(GRAY.minRate, open / GRAY.instalments), 100) };
+  const rep = (settled ? GRAY.reputation.settled : GRAY.reputation.judgment) + Math.min(GRAY.reputation.max, Math.round(gain / GRAY.reputation.per));
+  state.reputation = Math.max(0, state.reputation - rep);
   if (kinds.includes("tax")) delete g.offshore;
   const lost: string[] = [];
   if (ban > 0) {
@@ -737,16 +755,18 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): number {
   const text = settled
     ? `Vergleich im Verfahren wegen ${what}: Geldauflage ${eur(fine)} (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`
     : `Urteil wegen ${what}: ${eur(fine)} Geldstrafe und Abschöpfung (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`;
-  const banText = ban > 0 ? ` ${ban} Monate keine Beirats-, Aufsichtsrats- oder M&A-Mandate.` : "";
+  const banText = `${ban > 0 ? ` ${ban} Monate keine Aufsichtsrats- und keine M&A-Mandate.` : ""} Zahlbar in Raten von ${eur(g.debt.monthly)} im Monat.`;
   notes.push(text + banText);
   grayMail(state, {
     kind: "gray",
     from: l.label,
     subject: settled ? "Das Verfahren endet mit einem Vergleich" : "Das Urteil ist gesprochen",
-    body: `${text}${banText}${lost.length > 0 ? ` Verloren: ${lost.join("; ")}.` : ""} Dein Ruf hat schwer gelitten.${coop ? " Die Compliance-Abteilung hat mit den Behörden zusammengearbeitet; das hat das Bußgeld gesenkt." : ""} Das Spiel geht weiter.`,
+    body: `${text}${banText}${lost.length > 0 ? ` Verloren: ${lost.join("; ")}.` : ""} Dein Ruf leidet: −${rep}.${coop ? " Die Compliance-Abteilung hat mit den Behörden zusammengearbeitet; das hat das Bußgeld gesenkt." : ""} Das Spiel geht weiter.`,
   });
-  return fine;
 }
+
+/** Fines not yet paid: they count against your net worth. */
+export const grayDebt = (state: GameState) => state.gray?.debt?.open ?? 0;
 
 // ---------------------------------------------------------------------------
 // Angebote

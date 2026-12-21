@@ -161,7 +161,7 @@ import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
-import { grayBlocks, grayMonth, playGray } from "./grauzone";
+import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks } from "./onboarding";
 
@@ -382,7 +382,8 @@ export function netWorth(state: GameState): number {
     estateEquity(state) +
     altValue(state) +
     lifestyleValue(state) -
-    taxLiability(state)
+    taxLiability(state) -
+    grayDebt(state)
   );
 }
 
