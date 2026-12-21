@@ -43,6 +43,11 @@ export function potentialGrowth(m: Metrics): number {
   return -0.025 + 0.1 * strength * (0.6 + 0.4 * (m.morale / 100)) - scaleDrag(m);
 }
 
+/** Extra growth potential from growth levers at work (growth-levers.ts). */
+export function pushGrowth(s: Pick<Startup, "push">): number {
+  return (s.push ?? []).reduce((sum, p) => sum + (p.left > 0 ? p.growth : 0), 0);
+}
+
 /** Growth a company loses because of its size: nothing below SCALE_REVENUE, then a bit per doubling. */
 export function scaleDrag(m: Pick<Metrics, "revenue">): number {
   return m.revenue > SCALE_REVENUE ? SCALE_DRAG * Math.log2(m.revenue / SCALE_REVENUE) : 0;
@@ -176,7 +181,7 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   const noise = (random() - 0.5) * 2 * REVENUE_NOISE * (mature ? FAMILY_NOISE : 1);
   // Big companies are tankers: pushes above their potential fade faster.
   const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m) / SCALE_DRAG) * SCALE_PULL));
-  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) : potentialGrowth(m)) - m.growth) * pull;
+  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) : potentialGrowth(m) + pushGrowth(s)) - m.growth) * pull;
   const growth = mature ? Math.min(EBITDA_GROWTH_CAP, Math.max(EBITDA_GROWTH_FLOOR, drift)) : drift;
   const revenue = Math.max(0, m.revenue * (1 + growth + noise));
   const interest = corporate ? corporateInterest(m.debt) : monthlyInterest(m);
@@ -197,6 +202,7 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
     topCustomer = 0.15;
   }
   let next: Startup = { ...s, metrics: { ...m, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
+  if (s.push?.some((p) => p.left > 0)) next = { ...next, push: s.push.map((p) => (p.left > 0 ? { ...p, left: p.left - 1 } : p)) };
   next = { ...next, phase: phaseOf(next.metrics) };
   // Startup phases mean nothing to a family business or a Konzern.
   if (next.phase !== s.phase && !mature) events.push(phaseText(next.phase));

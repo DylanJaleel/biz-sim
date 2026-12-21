@@ -62,6 +62,8 @@ describe("preparing a round", () => {
     const low = onPath(0, 6_000_000, ROUND_PREP_REPUTATION - 1);
     expect(prepBlocker(low.state, low.s, false)).toMatch(/Ruf/);
     const { state, s } = onPath(0, 6_000_000);
+    // The last round with money was in month 18.
+    s.venture!.log = [{ stage: 0, month: 18, lead: "Isar Capital", amount: 1_000_000, post: 6_000_000 }];
     expect(prepBlocker(state, s, false)).toBeNull();
     expect(prepBlocker(state, s, true)).toMatch(new RegExp(String(IPO_PREP_REPUTATION)));
     let next = act(state, { type: "ventureRound", startupId: s.id, move: "prepare", months: 3, ambition: "cautious" });

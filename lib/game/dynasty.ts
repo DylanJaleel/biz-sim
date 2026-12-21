@@ -382,6 +382,7 @@ const HEIR_MOVES = new Set<GameAction["type"]>([
   "specialist",
   "contactHint",
   "lever",
+  "growthLever",
 ]);
 
 /** In generation 2 the heir runs the business: the reason a move is not the player's any more, or null. */

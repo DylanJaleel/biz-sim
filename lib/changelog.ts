@@ -49,6 +49,31 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21-runden",
+    date: "2026-12-21",
+    title: "Finanzierungsrunden, die du selbst erreichst",
+    items: [
+      {
+        title: "Ziele passend zur Größe: Rule of 40",
+        text: "Große Firmen müssen nicht mehr wachsen wie ein Seed-Startup: Ab 200.000 € Umsatz im Monat und ab der Serie B zählt auch die Rule of 40 (Wachstum im Jahr plus EBITDA-Marge ab 40 %). Wer schon groß ist, steigt direkt auf Serie-A-Niveau ein.",
+        where: "Firmenseite einer jungen Firma › Wachstum",
+        isNew: false,
+      },
+      {
+        title: "Wachstumshebel",
+        text: "Vertriebsoffensive, Internationalisierung, Produktlaunch, Top-Hire und Acqui-Hire: Jeder Hebel kostet Geld aus der Firmenkasse und Marge, treibt das Wachstum über Monate und kann misslingen. Höchstens zwei laufen gleichzeitig.",
+        where: "Firmenseite einer jungen Firma › Wachstum › Wachstumshebel",
+        isNew: true,
+      },
+      {
+        title: "Runde selbst anstoßen",
+        text: "Sind alle Ziele erfüllt, startest du die nächste Runde mit zwei Monaten Vorlauf, auch ohne großen Ruf. In der Zeit kommen kaum Kaufangebote, und eine Firma, die Geld verdient, verliert bei einer geplatzten Runde nicht den Weg nach oben.",
+        where: "Firmenseite einer jungen Firma › Wachstum › Runde vorbereiten",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2026-12-21-fonds",
     date: "2026-12-21",
     title: "Dein Fonds kauft mit: Übernahmen, Zukäufe und größere Folgefonds",

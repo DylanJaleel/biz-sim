@@ -49,7 +49,7 @@ export function GoalProgress({ checks, title }: { checks: VentureCheck[]; title:
 }
 
 export function RoundPrep({ view, startupId, revision, month }: { view: RoundPrepView; startupId: string; revision: number; month: number }) {
-  const [months, setMonths] = useState(6);
+  const [months, setMonths] = useState(view.ready ? 2 : 6);
   const [ambition, setAmbition] = useState<RoundAmbition>("market");
   const roundPossible = typeof view.target === "number" && !view.prep;
   const [ipo, setIpo] = useState(view.target === "ipo");
@@ -89,6 +89,11 @@ export function RoundPrep({ view, startupId, revision, month }: { view: RoundPre
         <p className="small rprep__blocker">{blocker}</p>
       ) : (
         <div className="rprep__form">
+          {view.ready && !wantsIpo && (
+            <p className="notice notice--good" role="status">
+              Alle Ziele der {view.label} sind erfüllt. Du kannst die Runde jetzt selbst anstoßen: zwei Monate Vorbereitung, in der Zeit kommen kaum Kaufangebote.
+            </p>
+          )}
           <div className="rprep__field">
             <span className="small muted">Zeitplan: Wann gehst du zu den Investoren?</span>
             <div className="segmented" role="group" aria-label="Zeitplan">
@@ -128,7 +133,7 @@ export function RoundPrep({ view, startupId, revision, month }: { view: RoundPre
             days={PREP_DAYS}
             disabled={tooBusy}
           >
-            {wantsIpo ? "Börsengang vorbereiten" : `${view.label} vorbereiten`}
+            {wantsIpo ? "Börsengang vorbereiten" : view.ready ? `${view.label} anstoßen` : `${view.label} vorbereiten`}
           </ActionButton>
         </div>
       )}

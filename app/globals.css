@@ -8753,6 +8753,21 @@ html:has(dialog.menu[open]) {
   border-style: dashed;
 }
 
+.venture__levers {
+  margin: 14px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.venture__levers .venture__sub {
+  margin-top: 0;
+}
+
+.venture__levers .mna-card .action {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
 .rprep {
   display: grid;
   gap: 8px;

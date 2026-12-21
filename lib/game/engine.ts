@@ -146,7 +146,8 @@ import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
-import { VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
+import { playGrowthLever } from "./growth-levers";
+import { PREP_EXIT_FACTOR, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
 import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
@@ -510,6 +511,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "lever": {
       playLever(ctxOf(state), startupOf(state, action.startupId), action.lever);
+      return { state, result: { kind: "none" } };
+    }
+    case "growthLever": {
+      playGrowthLever(ctxOf(state), startupOf(state, action.startupId), action.lever);
       return { state, result: { kind: "none" } };
     }
     case "platform": {
@@ -2095,8 +2100,7 @@ function planExits(state: GameState): void {
     if (openItems(state).some((i) => i.startupId === s.id && i.templateId === "acquisition")) continue;
     if (planIpo(state, s, companyValue(s), mood)) continue;
     const random = randomFor(state.seed, `exit|${s.id}|${state.month}`);
-    const chance = EXIT_CHANCE * (1 + mood * 0.6) * (s.metrics.growth > 0.03 ? 1.4 : 1);
-    if (random() > chance) continue;
+    if (random() > exitOfferChance(s, mood)) continue;
     const buyers = [s.names.acquirer, ...BUYERS];
     const buyer = buyers[Math.floor(random() * buyers.length) % buyers.length]!;
     // Buyers pay a premium for growth; for a company that barely grows the offers stay close to its value.
@@ -2114,6 +2118,11 @@ function planExits(state: GameState): void {
       exitId: offer.id,
     });
   }
+}
+
+/** Monthly chance of a trade buyer's offer. While a round is being prepared, buyers hold back: the company is busy with investors. */
+export function exitOfferChance(s: Startup, mood: number): number {
+  return EXIT_CHANCE * (1 + mood * 0.6) * (s.metrics.growth > 0.03 ? 1.4 : 1) * (s.venture?.prep ? PREP_EXIT_FACTOR : 1);
 }
 
 /** Big, growing companies can list on the stock exchange instead of being sold. */

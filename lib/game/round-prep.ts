@@ -58,6 +58,8 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
   }
   if (path.unicorn !== undefined || path.stage >= UNICORN_STAGE) return "Weiter geht es nur mit Börsengang oder Verkauf.";
   if (path.ended !== undefined) return "Der Weg nach oben ist vorerst zu Ende: Ohne bessere Zahlen führt niemand eine neue Runde.";
+  // All goals met: the numbers speak for themselves, the player can start the round without a big name.
+  if (goalsMet(state, s)) return null;
   if (state.reputation < ROUND_PREP_REPUTATION)
     return `Runden bereitest du ab ${ROUND_PREP_REPUTATION} Ruf selbst vor. Bis dahin kommen die Investoren von allein, wenn die Zahlen stimmen.`;
   if (path.stage + 1 >= 3 && state.reputation < LATE_ROUND_REPUTATION)
@@ -65,10 +67,16 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
   return null;
 }
 
-/** First month the prepared round can go out: the chosen timetable, but not too soon after the last round. */
+/** Every goal of the next round is met: the player may start it at once. */
+export function goalsMet(state: GameState, s: Startup): boolean {
+  return !!s.venture && ventureChecks(state, s).every((c) => c.score >= 0.999);
+}
+
+/** First month the prepared round can go out: the chosen timetable, but not too soon after the last round with money. */
 export function prepDue(state: GameState, s: Startup, months: number, ipo: boolean): number {
   const at = state.month + months;
-  return ipo || !s.venture ? at : Math.max(at, s.venture.since + PREP_MIN_GAP);
+  const last = s.venture?.log.filter((l) => l.amount > 0 && !l.bridge && !l.down).at(-1)?.month;
+  return ipo || last === undefined ? at : Math.max(at, last + PREP_MIN_GAP);
 }
 
 export function playVentureRound(ctx: Ctx, action: VentureRoundAction): void {
@@ -89,6 +97,7 @@ export function playVentureRound(ctx: Ctx, action: VentureRoundAction): void {
     const prep: RoundPrep = { target: ipo ? "ipo" : path.stage + 1, started: state.month, due: prepDue(state, s, months, ipo), ambition, pitched: [] };
     ctx.replace({ ...s, venture: { ...path, prep } });
     ctx.lesson("meilensteine");
+    ctx.lesson("runden_kriterien");
     return;
   }
   const path = s.venture;
@@ -159,6 +168,8 @@ export interface RoundPrepView {
   intro: { name: string; possible: boolean; reason: string | null; done: boolean };
   months: PrepOption<number>[];
   ambitions: PrepOption<RoundAmbition>[];
+  /** Every goal of the next round is met: the round can start right away. */
+  ready: boolean;
   /** Price range of the round at market price (post-money). */
   price?: { low: number; high: number; amount: number; dilution: number };
   daysLeft: number;
@@ -208,9 +219,17 @@ export function roundPrepView(state: GameState, s: Startup, daysLeft: number): R
     months: PREP_MONTHS.map((m) => ({
       value: m,
       label: `${m} Monate`,
-      text: m === 3 ? "Schnell, mit den Zahlen von heute." : m === 6 ? "Zeit für ein, zwei Ziele." : "Mit Puffer: die Zahlen reifen länger.",
+      text:
+        m === 2
+          ? "Sofort los: Die Ziele müssen heute stimmen."
+          : m === 3
+            ? "Schnell, mit den Zahlen von heute."
+            : m === 6
+              ? "Zeit für ein, zwei Ziele."
+              : "Mit Puffer: die Zahlen reifen länger.",
     })),
     ambitions: (Object.keys(AMBITION) as RoundAmbition[]).map((a) => ({ value: a, label: AMBITION[a].label, text: AMBITION[a].text })),
+    ready: typeof target === "number" && f >= 0.999,
     ...(def && path ? { price: priceRange(def.post, def.dilution, path.paper) } : {}),
     daysLeft,
   };

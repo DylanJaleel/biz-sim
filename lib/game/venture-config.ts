@@ -120,12 +120,20 @@ export const VENTURE_STAGES: VentureStage[] = [
 export const UNICORN_STAGE = VENTURE_STAGES.length - 1;
 /** A venture company enters the path (Seed level) at this valuation and growth. */
 export const VENTURE_ENTRY = { value: 6_000_000, growth: 0.04, age: 6 } as const;
+/**
+ * Rule of 40: growth per year plus EBITDA margin, in percent. From Serie B on,
+ * and for companies with at least minRevenue a month, it stands in for the
+ * monthly growth target: a big, profitable company need not grow like a seed.
+ */
+export const RULE_OF_40 = { target: 40, minRevenue: 200_000, fromStage: 2 } as const;
+/** A company that is already big when it enters the path starts at the level its value has, at most this one (Serie A). */
+export const ENTRY_MAX_STAGE = 1;
 /** Months between two tries for the next round. */
 export const VENTURE_GAP: [number, number] = [8, 13];
 /** Chance of the next round: base + span × fulfilment (0..1), then times the market mood. */
 export const VENTURE_CHANCE = { base: 0.16, span: 0.4, min: 0.05, max: 0.6 } as const;
-/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (keeps the unicorn near one in 25 games). */
-export const UNICORN_ROUND_FACTOR = 0.45;
+/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (with the growth levers this keeps the unicorn near one in 15 to 25 games for good players). */
+export const UNICORN_ROUND_FACTOR = 0.33;
 export const VENTURE_MOOD: Record<"boom" | "normal" | "weak" | "crash", number> = { boom: 1.15, normal: 1, weak: 0.85, crash: 0.6 };
 /** A failed try is a down round: the paper value falls by this share; most of them end the path. */
 export const DOWN_ROUND_CUT = 0.35;
@@ -154,30 +162,29 @@ export const IPO_PREP_REPUTATION = 72;
 /** Up to this stage (Serie A) the player may lead a growth round; later the growth funds lead. */
 export const VENTURE_LEAD_MAX_STAGE = 1;
 
-export type GoalId = "revenue" | "growth" | "product" | "customers" | "margin" | "market" | "management" | "burn" | "finance" | "board";
+export type GoalId = "revenue" | "value" | "growth" | "product" | "customers" | "margin" | "market" | "management" | "burn" | "finance" | "board";
 
 export interface StageGoals {
   /** What investors of this round want to see, in two words. */
   theme: string;
   text: string;
-  /** Targets: revenue per month in €, growth and margins as shares, axes 0..100, burn as cash flow ÷ revenue, customers as largest share. */
+  /** Targets: revenue per month and value in €, growth and margins as shares, axes 0..100, burn as cash flow ÷ revenue, customers as largest share. */
   goals: [GoalId, number][];
 }
 
 /**
- * Milestones per round (index = stage the round leads to; the last entry is
- * the listing). Derived from the company model: SCALE_REVENUE 150.000 € per
+ * Milestones per round (index = stage the round leads to; index 0 is the
+ * entry to the path, the last entry is the listing). Derived from the company model: SCALE_REVENUE 150.000 € per
  * month, growth that drags with every doubling above it, and the entry to the
  * path at 6 Mio. € value (about 100.000 € revenue per month at 4 % growth).
  */
 export const STAGE_GOALS: StageGoals[] = [
   {
     theme: "Erste Zugkraft",
-    text: "Umsatz und Wachstum zeigen, dass Kunden das Produkt wollen.",
+    text: "Bewertung und Wachstum zeigen, dass Kunden das Produkt wollen. Große Firmen dürfen langsamer wachsen, wenn die Marge stimmt (Rule of 40).",
     goals: [
-      ["revenue", 60_000],
-      ["growth", 0.04],
-      ["board", 0.7],
+      ["value", VENTURE_ENTRY.value],
+      ["growth", VENTURE_ENTRY.growth],
     ],
   },
   {
@@ -249,8 +256,8 @@ export const STAGE_GOALS: StageGoals[] = [
 ];
 export const IPO_GOALS = STAGE_GOALS.length - 1;
 
-/** Timetable choices in months; a round goes out at the earliest this long after the last one. */
-export const PREP_MONTHS = [3, 6, 9] as const;
+/** Timetable choices in months; a round goes out at the earliest PREP_MIN_GAP months after the last one. */
+export const PREP_MONTHS = [2, 3, 6, 9] as const;
 export const PREP_MIN_GAP = 6;
 export const PREP_DAYS = 1;
 export const PITCH_DAYS = 1;
@@ -299,3 +306,127 @@ export function investorGroup(stage: number | "ipo"): number {
 }
 /** Board partners of the leads who take a seat. */
 export const LEAD_PARTNERS = ["Dr. Carola Wendt", "Maximilian Sauer", "Ayşe Korkmaz", "Henrik Lund", "Sophie Albers", "Jakob Reiter"];
+
+/** During a prepared round buyers hold back: exit offers for the company come this much less often. */
+export const PREP_EXIT_FACTOR = 0.25;
+/** A failed round ends the path only when fewer than this share of the goals were met; a company that earns money and met at least this share keeps its price. */
+export const DOWN_ROUND_END_BELOW = 0.75;
+/** An ended path opens again after this many months once the goals of the next round are met this well. */
+export const PATH_REOPEN = { months: 12, fulfil: 0.9 } as const;
+
+// ---------------------------------------------------------------------------
+// Wachstumshebel für junge Firmen (siehe growth-levers.ts)
+// ---------------------------------------------------------------------------
+
+export interface GrowthLeverDef {
+  title: string;
+  text: string;
+  /** Player days. */
+  days: number;
+  /** One-off cost from the company's cash: share of monthly revenue, at least min. */
+  cost: { revenue: number; min: number };
+  /** Extra costs per month while it works (share of monthly revenue); reversed at the end unless kept. */
+  opex: number;
+  /** Extra costs stay (a new hire is paid on). */
+  keepOpex?: boolean;
+  /** Months of extra growth potential and how much (per month). */
+  months: number;
+  growth: number;
+  /** Base chance that it works; the axis adds (axis − 50) / 400. */
+  chance: number;
+  axis: "market" | "product" | "management" | "edge";
+  /** What happens to the growth push when it goes wrong (share kept). */
+  badShare: number;
+  /** Months before the same lever can be pulled again. */
+  cooldown: number;
+  /** Revealed after GROWTH_LEVER_REVEAL months: text and change to the company. */
+  good: { text: string; delta: import("./types").Delta };
+  bad: { text: string; delta: import("./types").Delta };
+}
+
+/** At most this many growth levers work at the same time in one company. */
+export const GROWTH_LEVER_MAX = 2;
+/** The company must keep this many months of cash after paying (unless it earns money). */
+export const GROWTH_LEVER_RUNWAY = 6;
+/** Months until the outcome of a lever shows. */
+export const GROWTH_LEVER_REVEAL = 2;
+
+export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverDef> = {
+  sales: {
+    title: "Vertriebsoffensive",
+    text: "Mehr Vertriebler, Messen, bezahlte Kampagnen: neue Kunden kommen schneller.",
+    days: 1,
+    cost: { revenue: 0.6, min: 50_000 },
+    opex: 0.08,
+    months: 6,
+    growth: 0.008,
+    chance: 0.75,
+    axis: "market",
+    badShare: 0.4,
+    cooldown: 12,
+    good: { text: "Die Vertriebsoffensive zieht: Die Pipeline ist voll, der Markt kennt den Namen.", delta: { axes: { market: 6 }, topCustomer: -0.03 } },
+    bad: { text: "Die Vertriebsoffensive verpufft zum Teil: teure Kampagnen, wenige Abschlüsse, das Team ist frustriert.", delta: { morale: -5 } },
+  },
+  international: {
+    title: "Internationalisierung",
+    text: "Ein zweites Land mit eigenem Team: großer neuer Markt, aber neue Sprache, Recht und Kunden.",
+    days: 2,
+    cost: { revenue: 1, min: 120_000 },
+    opex: 0.1,
+    months: 12,
+    growth: 0.008,
+    chance: 0.6,
+    axis: "management",
+    badShare: 0.3,
+    cooldown: 24,
+    good: { text: "Der Markteintritt gelingt: Erste große Kunden im neuen Land, die Kundschaft wird breiter.", delta: { axes: { market: 5, edge: 3 }, topCustomer: -0.05 } },
+    bad: { text: "Der Markteintritt holpert: Das Team vor Ort findet kaum Kunden, die Zentrale ist abgelenkt.", delta: { axes: { management: -4 }, morale: -3 } },
+  },
+  launch: {
+    title: "Produktlaunch",
+    text: "Ein neues Modul oder eine neue Produktlinie für bestehende und neue Kunden.",
+    days: 1,
+    cost: { revenue: 0.6, min: 60_000 },
+    opex: 0.04,
+    months: 6,
+    growth: 0.007,
+    chance: 0.65,
+    axis: "product",
+    badShare: 0.3,
+    cooldown: 12,
+    good: { text: "Der Launch kommt an: Kunden kaufen das Neue dazu, das Produkt wird stärker.", delta: { axes: { product: 8 } } },
+    bad: { text: "Der Launch floppt halb: Fehler zum Start, Kunden warten ab, das Team muss nachbessern.", delta: { axes: { product: -2 }, morale: -4 } },
+  },
+  hire: {
+    title: "Top-Hire (C-Level)",
+    text: "Eine erfahrene Vertriebs- oder Technikchefin über einen Headhunter. Teuer, wirkt langsam, aber lange.",
+    days: 1,
+    cost: { revenue: 0.2, min: 60_000 },
+    opex: 0.03,
+    keepOpex: true,
+    months: 12,
+    growth: 0.004,
+    chance: 0.7,
+    axis: "management",
+    badShare: 0,
+    cooldown: 18,
+    good: { text: "Die neue Führungskraft passt: Strukturen, Tempo und Stimmung werden besser.", delta: { axes: { management: 10 }, morale: 4 } },
+    bad: { text: "Die neue Führungskraft passt nicht ins Team. Reibung in der Führung, ein paar gute Leute gehen.", delta: { axes: { management: -3 }, morale: -5 } },
+  },
+  acquihire: {
+    title: "Kleiner Zukauf (Acqui-Hire)",
+    text: "Ein kleines Team mit passendem Produkt übernehmen: Leute, Technik und ein paar Kunden auf einmal.",
+    days: 2,
+    cost: { revenue: 2, min: 300_000 },
+    opex: 0.02,
+    keepOpex: true,
+    months: 9,
+    growth: 0.007,
+    chance: 0.6,
+    axis: "edge",
+    badShare: 0.3,
+    cooldown: 24,
+    good: { text: "Der Zukauf passt: Das neue Team liefert, Technik und Kunden ergänzen sich.", delta: { axes: { product: 5, edge: 5 } } },
+    bad: { text: "Der Zukauf knirscht: Zwei Kulturen, doppelte Systeme, die Hälfte des Teams geht wieder.", delta: { axes: { management: -3 }, morale: -6 } },
+  },
+};
