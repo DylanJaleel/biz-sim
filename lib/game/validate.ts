@@ -34,7 +34,7 @@ const EXIT_CHOICES: readonly ExitChoice[] = ["accept", "negotiate", "reject"];
 const ROLES: readonly TeamRole[] = ["operating"];
 const GV_VOTES: readonly GvVote[] = ["go", "no"];
 type TaxMove = Extract<GameAction, { type: "tax" }>["move"];
-const TAX_MOVES: readonly TaxMove[] = ["file", "fileAdvisor", "pay", "reduce", "advisor", "dismiss"];
+const TAX_MOVES: readonly TaxMove[] = ["file", "fileAdvisor", "pay", "reduce", "advisor", "dismiss", "moveCH", "moveAE"];
 const ASSET_IDS: readonly AssetId[] = ["tagesgeld", "anleihen", "dividenden", "tech"];
 const COVENANT_IDS: readonly CovenantId[] = [
   ...(["budget", "stagegate", "pilot", "second", "kpi", "veto"] as const),
@@ -119,6 +119,9 @@ export function parseAction(input: unknown): GameAction | null {
       };
     }
     case "buyVehicle":
+      if (!id(a.vehicleId)) return null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return { type: "buyVehicle", vehicleId: a.vehicleId, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
     case "sellVehicle":
       return id(a.vehicleId) ? { type: a.type, vehicleId: a.vehicleId } : null;
     case "trade": {
@@ -171,9 +174,12 @@ export function parseAction(input: unknown): GameAction | null {
     case "tax":
       return TAX_MOVES.includes(a.move as TaxMove) ? { type: "tax", move: a.move as TaxMove } : null;
     case "holding": {
-      if (a.move === "found") return { type: "holding", move: "found" };
+      if (a.move === "found") {
+        if (a.variant === undefined) return { type: "holding", move: "found" };
+        return a.variant === "family" || a.variant === "lu" ? { type: "holding", move: "found", variant: a.variant } : null;
+      }
       if (!id(a.holdingId)) return null;
-      if (a.move === "buyer") return { type: "holding", move: "buyer", holdingId: a.holdingId };
+      if (a.move === "buyer" || a.move === "family" || a.move === "attach" || a.move === "substance") return { type: "holding", move: a.move, holdingId: a.holdingId };
       if (a.move === "assign") return id(a.startupId) ? { type: "holding", move: "assign", holdingId: a.holdingId, startupId: a.startupId } : null;
       if (a.move === "trade") {
         const amount = Number(a.amount);
@@ -370,7 +376,10 @@ function parseWealth(a: Record<string, unknown>): WealthAction | null {
     if (a.move === "buy") {
       const ltv = share(a.ltv, 0.8);
       const binding = Number(a.binding);
-      return id(a.offerId) && ltv !== null && oneOf(BINDINGS, binding) ? { type: "estate", move: "buy", offerId: a.offerId, ltv, binding } : null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return id(a.offerId) && ltv !== null && oneOf(BINDINGS, binding)
+        ? { type: "estate", move: "buy", offerId: a.offerId, ltv, binding, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
+        : null;
     }
     return (a.move === "sell" || a.move === "renovate") && id(a.propertyId) ? { type: "estate", move: a.move, propertyId: a.propertyId } : null;
   }

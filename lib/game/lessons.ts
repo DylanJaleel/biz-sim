@@ -982,6 +982,45 @@ export const LESSONS: Lesson[] = [
       "40.000 € Nachzahlung, drei Monate nicht bezahlt: 1.200 € Säumniszuschläge. Eine Steuerberatung gibt rechtzeitig ab, passt die Vorauszahlungen an und findet Gestaltungen, die die Last senken.",
     inGame: "Unter Steuern siehst du Termine, offene Beträge und Zuschläge. Die Erklärung machst du selbst (zwei Tage) oder deine Steuerberatung aus dem Netzwerk (Honorar).",
   },
+  {
+    id: "familienholding",
+    title: "Familienholding: Geld arbeiten lassen statt ausschütten",
+    summary:
+      "Eine Familienholding steht oben in der Struktur und hält deine anderen Holdings. Schütten die an sie aus, sind 95 % steuerfrei (§ 8b KStG, ab 10 % Beteiligung), es bleiben rund 1,5 % Steuer. In der Familienholding legst du das Geld an: Immobilien, Depot, neue Beteiligungen. Ihre laufenden Erträge kosten rund 30 % (Körperschaft- und Gewerbesteuer), bei reiner Grundstücks- und Kapitalverwaltung ohne Gewerbesteuer rund 16 % (erweiterte Kürzung). Privat kostet erst die Ausschüttung an dich 26,375 %.",
+    rule: "Thesaurieren: rund 30 % (oder 16 %) in der Holding, später 26,375 % beim Ausschütten. Sofort privat: 26,375 % auf die Ausschüttung, danach Abgeltungsteuer auf jeden Ertrag. Immobilien privat sind nach zehn Jahren steuerfrei verkauft, in der Holding nie.",
+    example:
+      "Die Mittelstand Holding hat 70 Mio. € Gewinn aus Firmenverkäufen. Direkt an dich: rund 18,5 Mio. € Steuer. An die Familienholding: rund 1 Mio. €, 69 Mio. € kaufen dort Mietshäuser. Brauchst du das Geld privat, etwa für eine Villa, schüttest du später nur so viel aus, wie du brauchst.",
+    inGame: "Unter Holding › Struktur gründest du eine Familienholding, hängst die anderen darunter und schüttest an sie aus. Immobilien kaufst du dann mit der Holding als Käuferin.",
+  },
+  {
+    id: "vga",
+    title: "Dienstwagen und verdeckte Gewinnausschüttung",
+    summary:
+      "Bezahlt deine Holding etwas, das du privat nutzt, gilt das als verdeckte Gewinnausschüttung (vGA): Die Holding darf es nicht als Kosten abziehen, und du versteuerst es wie eine Ausschüttung. Erlaubt ist der Dienstwagen, dessen Privatnutzung du jeden Monat mit 1 % des Listenpreises versteuerst. Jet, Yacht oder Villa gehen nur für den nachweisbar betrieblich genutzten Teil durch.",
+    rule: "Dienstwagen: 1 % des Listenpreises im Monat als Einkommen. vGA bei einer Prüfung: Körperschaft- und Gewerbesteuer der Holding plus Abgeltungsteuer bei dir, zusammen rund 56 %, dazu Zinsen.",
+    example:
+      "Ein Sportwagen für 160.000 € als Dienstwagen: 1.600 € im Monat zusätzliches Einkommen, rund 760 € Steuer. Eine Yacht für 8 Mio. € über die Holding, nur privat genutzt: Jedes Jahr rund 960.000 € vGA. Nach drei Jahren findet die Prüfung 2,9 Mio. € und will rund 1,6 Mio. € plus Zinsen.",
+    inGame: "Im Fuhrpark und beim Immobilienkauf wählst du, wer zahlt. Die Betriebsprüfung kommt alle paar Jahre, eher, wenn viel Luxus in der Holding steckt.",
+  },
+  {
+    id: "wegzugsteuer",
+    title: "Wegzugsteuer (§ 6 AStG)",
+    summary:
+      "Wer Deutschland verlässt und mindestens 1 % an einer Kapitalgesellschaft hält, etwa an der eigenen Holding, wird besteuert, als hätte er die Anteile am Tag des Wegzugs verkauft. Die stillen Reserven kosten nach dem Teileinkünfteverfahren rund 28,5 %, zahlbar in sieben Jahresraten. Danach gelten die Regeln des neuen Landes und das Doppelbesteuerungsabkommen.",
+    rule: "Wegzugsteuer ≈ (Wert der Anteile − Anschaffungskosten) × 60 % × 47,5 %. Schweiz: 15 % Quellensteuer auf deutsche Dividenden. Dubai: kein Abkommen, deutsche Dividenden kosten weiter 26,375 %.",
+    example:
+      "Holding wert 80 Mio. €, eingelegt 26 Mio. €: 54 Mio. € stille Reserven, rund 15,4 Mio. € Wegzugsteuer, 2,2 Mio. € im Jahr. Wer danach 60 Mio. € ausschüttet, spart in Zug rund 6,8 Mio. € gegenüber Deutschland.",
+    inGame: "Unter Holding › Struktur: einmalige Entscheidung mit Erklärkarte. Danach fehlen dir jeden Monat zwei Tage, und dein Netzwerk kühlt ab.",
+  },
+  {
+    id: "hinzurechnung",
+    title: "Auslandsholding und Hinzurechnungsbesteuerung",
+    summary:
+      "Eine Holding in Luxemburg zahlt dort rund 25 % auf ihre Erträge. Hat sie keine echte Substanz, also kein eigenes Büro und keinen Geschäftsführer vor Ort, rechnet das deutsche Finanzamt ihre passiven Erträge (Zinsen, Mieten, Kursgewinne) dir privat zu und besteuert sie mit deinem persönlichen Satz, die Steuer in Luxemburg wird angerechnet. Briefkastenfirmen lohnen sich also nicht.",
+    rule: "Ohne Substanz: passive Erträge × 47,5 % (abzüglich Luxemburger Steuer). Mit Substanz: rund 25 % statt rund 30 % in Deutschland, dafür Büro und Geschäftsführer.",
+    example: "Eine Luxemburger Holding mit 60 Mio. € im Depot verdient 3 Mio. € im Jahr. Mit Substanz spart sie gut 140.000 € gegenüber Deutschland, ihr Büro kostet 180.000 €. Richtig rechnet es sich erst nach einem Wegzug nach Dubai: Ausschüttungen aus Luxemburg sind dort steuerfrei.",
+    inGame: "Unter Holding › Struktur gründest du eine Luxemburger Holding und schaltest Substanz ein oder aus.",
+  },
 ];
 
 /** Order in which "Weiterbildung" unlocks cards. */
@@ -1090,6 +1129,10 @@ export const CURRICULUM = [
   "steuertermine",
   "holdingprivileg",
   "einbringung",
+  "familienholding",
+  "vga",
+  "wegzugsteuer",
+  "hinzurechnung",
 ];
 
 export function lessonOf(id: string): Lesson {

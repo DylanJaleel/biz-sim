@@ -1,6 +1,6 @@
 import type { GameState } from "./types";
 import type { TaxKind, TaxSubject } from "./tax-types";
-import { ADVISOR, KIND_LABEL, TAX, advisorFee, dateText, deadlineOf, fileable, holdingsOf, isWithheld, owed, prepaid, rateOf, rawTax, subjectName, taxDates, taxRead, taxTotal, taxYearOf } from "./tax";
+import { ADVISOR, DEBT_LABEL, KIND_LABEL, TAX, advisorFee, dateText, deadlineOf, fileable, holdingsOf, isWithheld, owed, prepaid, rateOf, rawTax, subjectName, taxDates, taxRead, taxTotal, taxYearOf } from "./tax";
 import { contactRead, personOf } from "./network";
 
 // Die Seite „Steuern“: was dieses Jahr anfällt, was offen ist, was als Nächstes kommt.
@@ -81,7 +81,7 @@ export function taxView(state: GameState): TaxView {
     dates: taxDates(state, 12).map((d) => ({ when: dateText(d.month, d.day), text: d.text, amount: d.amount, tone: d.tone })),
     debts: open.map((d) => ({
       id: d.id,
-      label: `${d.kind === "prepay" ? "Vorauszahlung" : d.kind === "late" ? "Verspätungszuschlag" : "Nachzahlung"} Jahr ${d.year} · ${subjectName(state, d.subject)}`,
+      label: `${DEBT_LABEL[d.kind]} Jahr ${d.year} · ${subjectName(state, d.subject)}`,
       open: Math.round(d.open),
       surcharge: Math.round(d.surcharge),
       due: dateText(d.due, 10),

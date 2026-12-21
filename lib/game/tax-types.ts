@@ -32,7 +32,17 @@ export type TaxKind =
   /** Holding: Wertpapiere (Aktienfonds zu 80 % steuerfrei, Zinsen voll). */
   | "hdepot"
   /** Holding: laufende Kosten. */
-  | "hcost";
+  | "hcost"
+  /** Holding: Vermietung (Körperschaft- und Gewerbesteuer). */
+  | "hrent"
+  /** Holding: Vermietung mit erweiterter Kürzung (nur Körperschaftsteuer, § 9 Nr. 1 S. 2 GewStG). */
+  | "hrentk"
+  /** Holding: Immobilienverkauf, voll steuerpflichtig, ohne Zehnjahresfrist. */
+  | "hestate"
+  /** Dienstwagen: privater Nutzungsvorteil nach der 1-%-Regel (veranlagt). */
+  | "perk"
+  /** Hinzurechnungsbesteuerung: passive Einkünfte einer Auslandsholding ohne Substanz (§§ 7 ff. AStG, veranlagt). */
+  | "cfc";
 
 export interface TaxLine {
   subject: TaxSubject;
@@ -62,7 +72,8 @@ export interface TaxYear {
   saved?: number;
 }
 
-export type TaxDebtKind = "prepay" | "assessment" | "late";
+/** "exit": Rate der Wegzugsteuer (§ 6 AStG), "audit": Nachzahlung nach einer Betriebsprüfung. */
+export type TaxDebtKind = "prepay" | "assessment" | "late" | "exit" | "audit";
 
 export interface TaxDebt {
   id: string;
@@ -93,6 +104,31 @@ export interface TaxState {
   lossPot?: number;
   /** Monat, seit dem die Steuerberatung die Erklärungen macht. */
   advisor?: number;
+  /** Wegzug ins Ausland (einmalig): Land, Monat und festgesetzte Wegzugsteuer. */
+  abroad?: { country: AbroadCountry; month: number; tax: number };
+  /** Monate der Betriebsprüfungen. */
+  audits?: number[];
+}
+
+/** Schweiz (Zug) oder Dubai. */
+export type AbroadCountry = "ch" | "ae";
+
+/** Was eine Holding für deinen Konsum bezahlt hat (Dienstwagen, Jet, Penthouse …). */
+export type ConsumptionKind = "car" | "jet" | "yacht" | "villa" | "penthouse" | "luxury" | "event";
+
+export interface Perk {
+  /** Bezug: Fahrzeug- oder Objekt-Id (oder eine eigene Id des Luxusguts). */
+  id: string;
+  kind: ConsumptionKind;
+  label: string;
+  price: number;
+  month: number;
+  /** Betrieblich genutzter Anteil (0..1); der Rest ist Privatnutzung. */
+  business: number;
+  /** Aufgelaufene verdeckte Gewinnausschüttung, die noch keine Prüfung gesehen hat. */
+  vga: number;
+  /** Seit wann diese offene vGA läuft (für die Zinsen). */
+  vgaSince?: number;
 }
 
 /** A holding company (GmbH) of the player. */
@@ -118,4 +154,12 @@ export interface HoldingCo {
   buyer?: boolean;
   /** Die Zwischenholding für die gekauften Familienbetriebe (ältere Spielstände). */
   zwischen?: boolean;
+  /** Familienholding (vermögensverwaltend): oben in der Struktur, andere Holdings hängen darunter. */
+  family?: boolean;
+  /** Gehört einer anderen deiner Holdings (der Familienholding) statt dir direkt. */
+  parent?: string;
+  /** Sitz in Luxemburg; `substance`: eigenes Büro und Geschäftsführer vor Ort. */
+  lux?: { substance: boolean };
+  /** Konsum, den die Holding bezahlt hat. */
+  perks?: Perk[];
 }

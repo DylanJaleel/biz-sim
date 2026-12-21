@@ -1,5 +1,6 @@
 import { monthLabel } from "./config";
-import { bookEstateSale, bookRent, TAX } from "./tax";
+import { addEinlage, book, bookEstateSale, bookRent, holdingList, holdingsOf, TAX } from "./tax";
+import { addPerk } from "./consumption";
 import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
 import { contactOf, netRandom, personOf } from "./network";
 import { officeOf } from "./office";
@@ -436,8 +437,40 @@ export function drawOffers(state: GameState, month: number): EstateOffer[] {
 // Aktionen
 // ---------------------------------------------------------------------------
 
-export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: Binding): void {
+/** A holding that owns property: rents and sales are taxed there. */
+function ownerHolding(state: GameState, p: Pick<Property, "owner">) {
+  return p.owner ? holdingList(state).find((h) => h.id === p.owner) : undefined;
+}
+
+/**
+ * Erweiterte Kürzung (§ 9 Nr. 1 S. 2 GewStG): a holding that only manages property and capital
+ * (no companies of its own, nothing for your private use) pays no trade tax on its rents.
+ */
+export function extendedCut(state: GameState, holdingId: string): boolean {
+  const h = holdingsOf(state).find((x) => x.id === holdingId);
+  if (!h || h.companies.length > 0 || (h.perks ?? []).length > 0) return false;
+  return !estateRead(state).owned.some((p) => p.owner === holdingId && p.kind === "penthouse");
+}
+
+/** Pays from the owner of a property: your account or the holding's (you put in what it lacks). */
+function payFor(state: GameState, p: Pick<Property, "owner">, amount: number): void {
+  const h = ownerHolding(state, p);
+  if (!h) {
+    state.cash -= amount;
+    return;
+  }
+  const own = Math.min(Math.max(0, h.cash), amount);
+  h.cash -= own;
+  if (amount > own) {
+    state.cash -= amount - own;
+    addEinlage(state, h, amount - own);
+  }
+}
+
+export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: Binding, payer = "p"): void {
   const { state } = ctx;
+  const holding = payer === "p" ? undefined : holdingList(state).find((h) => h.id === payer);
+  if (payer !== "p" && !holding) ctx.fail("Diese Holding gibt es nicht.");
   const estate = estateOf(state);
   const offer = estate.offers.find((o) => o.id === offerId);
   if (!offer || offer.expires < state.month) ctx.fail("Dieses Objekt ist nicht mehr auf dem Markt.");
@@ -447,9 +480,12 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
   const def = KINDS[offer.kind];
   if (ltvIn > def.maxLtv + 1e-9) ctx.fail(`Die Bank beleiht ein Objekt dieser Art höchstens zu ${Math.round(def.maxLtv * 100)} %.`);
   const f = financing(state, offer, ltvIn, binding);
-  if (state.cash < f.cash) ctx.fail(`Dafür fehlt dir Eigenkapital: ${eur(f.cash)} nötig (Kaufpreis minus Darlehen plus Nebenkosten).`);
+  if (holding) {
+    if (holding.cash < f.cash) ctx.fail(`Dafür fehlt der ${holding.name} Eigenkapital: ${eur(f.cash)} nötig (Kaufpreis minus Darlehen plus Nebenkosten).`);
+  } else if (state.cash < f.cash) ctx.fail(`Dafür fehlt dir Eigenkapital: ${eur(f.cash)} nötig (Kaufpreis minus Darlehen plus Nebenkosten).`);
   ctx.spend("estate", `Kauf ${offer.name}`, ESTATE_DAYS.buy);
-  state.cash -= f.cash;
+  if (holding) holding.cash -= f.cash;
+  else state.cash -= f.cash;
   const loan: Mortgage | undefined = f.loan > 0 ? { balance: f.loan, rate: f.rate, payment: f.payment, binding, until: state.month + binding * 12 - 1 } : undefined;
   const p: Property = {
     id: ctx.id("im"),
@@ -471,8 +507,12 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
     worn: state.month,
     occupancy: 1 - def.vacancy.normal,
     invested: f.cash,
+    ...(holding ? { owner: holding.id } : {}),
   };
   estate.owned.push(p);
+  // Living there yourself while the holding owns it: private use, a hidden distribution unless it is the office.
+  if (holding && p.kind === "penthouse") addPerk(state, holding.id, "penthouse", p.price, p.name, p.id);
+  if (holding) ctx.lesson("familienholding");
   estate.offers = estate.offers.filter((o) => o.id !== offer.id);
   estate.record.bought += 1;
   ctx.lesson("mietrendite");
@@ -489,7 +529,12 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
     from: "Notariat",
     subject: `Gekauft: ${p.name}`,
     body:
-      `${p.name} in ${estateCity(p.city).name} gehört dir. Kaufpreis ${eur(p.price)}, Nebenkosten ${eur(f.costs)}.` +
+      `${p.name} in ${estateCity(p.city).name} gehört ${holding ? `der ${holding.name}` : "dir"}. Kaufpreis ${eur(p.price)}, Nebenkosten ${eur(f.costs)}.` +
+      (holding
+        ? p.kind === "penthouse"
+          ? " Du wohnst selbst darin: Nur der Büroteil ist betrieblich, der Rest ist eine verdeckte Gewinnausschüttung, die bei einer Betriebsprüfung nachversteuert wird."
+          : ` Die Miete versteuert die Holding mit rund ${extendedCut(state, holding.id) ? "16 % (erweiterte Kürzung, keine Gewerbesteuer)" : "30 %"}; einen Gewinn beim Verkauf auch, ohne Zehnjahresfrist.`
+        : "") +
       (loan ? ` Die Bank leiht ${eur(loan.balance)} zu ${pct(loan.rate)} fest bis ${monthLabel(loan.until)}, Rate ${eur(loan.payment)} im Monat.` : " Ganz ohne Kredit bezahlt.") +
       (p.kind === "penthouse" ? " Ab jetzt arbeitest du von hier aus: keine Büromiete mehr." : ""),
   });
@@ -529,10 +574,21 @@ export function sellProperty(ctx: Ctx, propertyId: string): void {
     ctx.fail("Während der Sanierung findest du keinen Käufer zum vollen Preis. Warte, bis die Bauarbeiten fertig sind.");
   ctx.spend("estate", `Verkauf ${p.name}`, ESTATE_DAYS.sell);
   const sale = saleOf(p, state.month);
-  state.cash += sale.proceeds;
-  // § 23 EStG: within ten years the gain is taxed at your personal rate, unless you lived there.
   const held = state.month - p.bought;
-  const tax = bookEstateSale(state, sale.value - sale.costs - p.price - p.costs, held, p.kind === "penthouse");
+  const holding = ownerHolding(state, p);
+  let tax: number;
+  if (holding) {
+    // In a company every sale is taxable, and the depreciation taken comes back as gain.
+    holding.cash += sale.proceeds;
+    const gain = sale.value - sale.costs - p.price - p.costs + (p.price * TAX.afa * held) / 12;
+    tax = book(state, holding.id, "hestate", gain);
+    holding.profit = Math.round(holding.profit + gain - tax);
+    if (holding.perks) holding.perks = holding.perks.filter((x) => x.id !== p.id || x.vga > 0).map((x) => (x.id === p.id ? { ...x, price: 0 } : x));
+  } else {
+    state.cash += sale.proceeds;
+    // § 23 EStG: within ten years the gain is taxed at your personal rate, unless you lived there.
+    tax = bookEstateSale(state, sale.value - sale.costs - p.price - p.costs, held, p.kind === "penthouse");
+  }
   estate.owned = estate.owned.filter((x) => x.id !== p.id);
   estate.record.sold += 1;
   estate.record.gains += sale.gain;
@@ -542,8 +598,12 @@ export function sellProperty(ctx: Ctx, propertyId: string): void {
     subject: `Verkauft: ${p.name}`,
     body:
       `Verkauft für ${eur(sale.value)}. Makler und Notar ${eur(sale.costs)}${sale.debt > 0 ? `, Restschuld ${eur(sale.debt)}` : ""}${sale.fee > 0 ? `, Vorfälligkeitsentschädigung ${eur(sale.fee)} (die Zinsbindung lief noch)` : ""}. ` +
-      `Dir bleiben ${eur(sale.proceeds)}, ${sale.gain >= 0 ? `${eur(sale.gain)} mehr` : `${eur(-sale.gain)} weniger`} als dein eingesetztes Geld.` +
-      (p.kind === "penthouse"
+      `${holding ? `Der ${holding.name} bleiben` : "Dir bleiben"} ${eur(sale.proceeds)}, ${sale.gain >= 0 ? `${eur(sale.gain)} mehr` : `${eur(-sale.gain)} weniger`} als das eingesetzte Geld.` +
+      (holding
+        ? tax > 0
+          ? ` In der Holding ist der Gewinn immer steuerpflichtig: rund ${eur(tax)}, fällig mit dem Bescheid.`
+          : ""
+        : p.kind === "penthouse"
         ? " Selbst bewohnt: Der Gewinn ist steuerfrei."
         : held >= TAX.speculation
           ? " Nach zehn Jahren ist der Gewinn steuerfrei (Spekulationsfrist)."
@@ -564,9 +624,11 @@ export function renovateProperty(ctx: Ctx, propertyId: string): void {
   if (p.renovating !== undefined && p.renovating >= state.month) ctx.fail("Hier wird schon gebaut.");
   if (p.condition >= 5) ctx.fail("Das Objekt ist neuwertig. Eine Sanierung bringt nichts.");
   const cost = renovationCost(p, state.month);
-  if (state.cash < cost) ctx.fail(`Für die Sanierung fehlen dir ${eur(cost - state.cash)}.`);
+  const h = ownerHolding(state, p);
+  const have = h ? h.cash + state.cash : state.cash;
+  if (have < cost) ctx.fail(`Für die Sanierung fehlen ${eur(cost - have)}.`);
   ctx.spend("estate", `Sanierung ${p.name}`, ESTATE_DAYS.renovate);
-  state.cash -= cost;
+  payFor(state, p, cost);
   p.invested += cost;
   p.renovating = state.month + RENOVATION.months - 1;
 }
@@ -593,6 +655,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
   estate.offers = estate.offers.filter((o) => o.expires >= next);
   let flow = 0;
   let taxable = 0;
+  const held = new Map<string, { flow: number; taxable: number }>();
   for (const p of estate.owned) {
     const def = KINDS[p.kind];
     const r = netRandom(state.seed, `estate|${p.id}|${month}`);
@@ -609,9 +672,17 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
       pay = Math.min(p.loan.payment, p.loan.balance + interest);
       p.loan.balance = Math.max(0, Math.round(p.loan.balance + interest - pay));
     }
-    flow += rent - upkeep - pay;
     // Rental income for the tax return: rent minus interest, upkeep and depreciation (the home you live in does not count).
-    if (p.kind !== "penthouse") taxable += rent - upkeep - interest - (p.price * TAX.afa) / 12;
+    const net = p.kind !== "penthouse" ? rent - upkeep - interest - (p.price * TAX.afa) / 12 : 0;
+    if (p.owner && ownerHolding(state, p)) {
+      const sum = held.get(p.owner) ?? { flow: 0, taxable: 0 };
+      sum.flow += rent - upkeep - pay;
+      sum.taxable += net;
+      held.set(p.owner, sum);
+    } else {
+      flow += rent - upkeep - pay;
+      taxable += net;
+    }
     p.rent = p.rent * Math.pow(1 + def.growth, 1 / 12);
     if (building && p.renovating === month) {
       p.condition = Math.min(5, p.condition + 1);
@@ -627,7 +698,14 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
     if (p.loan) refinance(ctx, p, month, notes);
   }
   if (taxable !== 0) bookRent(state, taxable);
-  if (estate.owned.length > 0 || flow !== 0) {
+  // In a holding: the rent stays there, taxed with corporate tax (and trade tax unless the extended cut applies).
+  for (const [id, sum] of held) {
+    const h = holdingList(state).find((x) => x.id === id)!;
+    h.cash += sum.flow;
+    const tax = sum.taxable !== 0 ? book(state, id, extendedCut(state, id) ? "hrentk" : "hrent", sum.taxable) : 0;
+    h.profit = Math.round(h.profit + sum.taxable - tax);
+  }
+  if (estate.owned.some((p) => !p.owner) || flow !== 0) {
     state.cash += flow;
     income.estate = Math.round((income.estate ?? 0) + flow);
   }
@@ -658,7 +736,7 @@ function refinance(ctx: Ctx, p: Property, month: number, notes: string[]): void 
   const record = estateOf(state).record;
   if (loan.balance > limit) {
     const topUp = loan.balance - limit;
-    state.cash -= topUp;
+    payFor(state, p, topUp);
     p.invested += topUp;
     loan.balance = limit;
     record.topUps += 1;
