@@ -1,5 +1,5 @@
 import { BUYOUT_REPUTATION } from "./config";
-import { integrationCapacity, leadOf, platformPrep } from "./team";
+import { integrationCapacity, leadOf, platformPrep, teamReviewer } from "./team";
 import { addonFit, addonVeto, FIT_CRITERIA, fitKnown, holdoutDiscount, type AddonFitLevel } from "./holdco";
 import { bigFee } from "./mandate-big";
 import { annualEbitda, enterpriseValue, fairMultiple, sizeMultiple } from "./ebitda";
@@ -37,9 +37,11 @@ import {
   VENDOR_MAX,
   VENDOR_MONTHS,
   VENDOR_RATE,
+  COVER,
+  FRAUD,
   type DdModule,
 } from "./mna-config";
-import { DD_LABEL, ddCost, mnaRead } from "./mna-core";
+import { DD_LABEL, ddCost, mnaRead, openRisk, redFlags } from "./mna-core";
 import { platformBlocker, platformOf } from "./platform";
 import { valuation } from "./sim";
 import type { GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
@@ -360,6 +362,12 @@ export interface AcquisitionView {
   fit?: { known: boolean; level?: AddonFitLevel; criteria: { label: string; value: -1 | 0 | 1; text: string }[]; by?: string };
   /** A co-owner of the platform blocks the purchase. */
   veto?: string;
+  /** What the open review modules could still cost at worst; red flags anyone can see (no spoiler). */
+  risk: { amount: number; share: number; open: string[]; flags: string[]; fraud: number };
+  /** Protection against what the review misses (deals only). */
+  cover?: { warrantyPrice: number; wiPremium: number; refund: number; cap: number };
+  /** An operating partner who takes the review off you this month. */
+  teamDd?: string;
 }
 
 export function acquisitionView(state: GameState, id: string): AcquisitionView | null {
@@ -384,7 +392,28 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
     earnoutMonths: EARNOUT_MONTHS,
     fees: TRANSACTION_COST,
   };
-  const base = { cash: state.cash, daysLeft: daysLeft(state), acquireDays: ACQUIRE_DAYS, integration: INTEGRATION, synergyShare: SYNERGY_SHARE, lowBid: LOW_BID_INFO, limits, dd };
+  const open = openRisk(Math.round(ask * cutFactor), done);
+  const marginNow = deal ? annualEbitda(deal.metrics) / Math.max(1, deal.metrics.revenue * 12) : (addon!.revenue * addon!.grossMargin - addon!.opex) / Math.max(1, addon!.revenue);
+  const risk = {
+    amount: open.amount,
+    share: open.share,
+    open: open.open.map((m) => DD_LABEL[m].title),
+    flags: redFlags(marginNow, Boolean(deal?.offer?.rush)),
+    fraud: open.open.includes("financial") ? FRAUD.cut[1] : 0,
+  };
+  const partner = teamReviewer(state);
+  const base = {
+    cash: state.cash,
+    daysLeft: daysLeft(state),
+    acquireDays: ACQUIRE_DAYS,
+    integration: INTEGRATION,
+    synergyShare: SYNERGY_SHARE,
+    lowBid: LOW_BID_INFO,
+    limits,
+    dd,
+    risk,
+    ...(partner ? { teamDd: partner.name } : {}),
+  };
   if (deal) {
     const m = deal.metrics;
     let opex = m.opex;
@@ -420,6 +449,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
       expires: deal.offer!.expires,
       searcher: search ? { name: search.searcher.name, operator: search.searcher.operator } : undefined,
       fund: coInvestOfferRead(state, { stake: deal.offer!.stake - (search ? SEARCHER_EARN_IN.closing : 0), keep: buyoutKeep(Boolean(search)) }),
+      cover: { warrantyPrice: COVER.warranty.price, wiPremium: COVER.wi.premium, refund: COVER.refund, cap: COVER.cap },
     };
   }
   const a = addon!;

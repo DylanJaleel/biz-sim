@@ -257,7 +257,7 @@ export function teamReviewer(state: GameState): TeamMember | undefined {
   return used < team.length ? team[used] : undefined;
 }
 
-export function useTeamReview(state: GameState): void {
+export function takeTeamReview(state: GameState): void {
   const used = state.teamDd?.month === state.month ? state.teamDd.used : 0;
   state.teamDd = { month: state.month, used: used + 1 };
 }

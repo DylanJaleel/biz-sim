@@ -54,7 +54,7 @@ import { BUYOUT_REPUTATION } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
 import { settleSale } from "./tax";
-import { handoverFactor, teamReviewer, useTeamReview } from "./team";
+import { handoverFactor, teamReviewer, takeTeamReview } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundDistribute, fundId, fundsOf, fundTakeStake } from "./funds";
 import { FUND_BUYOUT_KEEP } from "./venture-config";
 import type { AddonTarget, Delta, Finding, GameState, IncomeLines, LboState, Metrics, Regime, Searcher, SearchFund, Startup } from "./types";
@@ -181,7 +181,7 @@ export function examine(ctx: Ctx, targetId: string, modules: DdModule[]): void {
   const name = deal ? deal.name : addon!.name;
   // An operating partner runs the review: the team's time, not your days. The advisers still cost.
   const partner = teamReviewer(state);
-  if (partner) useTeamReview(state);
+  if (partner) takeTeamReview(state);
   else ctx.spend("acquire", `Due Diligence ${name}`, todo.length);
   state.cash -= cost;
   const findings = deal ? (deal.findings ?? []) : addon!.findings;

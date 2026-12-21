@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { annuityOf, previewStructure, type PreviewInput } from "@/lib/game/lbo";
 import type { DdModule } from "@/lib/game/mna-config";
+import type { CoverKind } from "@/lib/game/mna-config";
 import type { IntegrationKind } from "@/lib/game/types";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
@@ -42,6 +43,10 @@ export interface DealDeskProps {
   group?: { bank: number; ebitda: number };
   /** The player's fund invests alongside (null: no fund takes part). */
   fund: CoInvestOffer | null;
+  /** Purchases of a family business: guarantee or W&I insurance against what the review misses. */
+  cover?: { warrantyPrice: number; wiPremium: number; refund: number; cap: number };
+  /** An operating partner takes the review off you this month. */
+  teamDd?: string;
 }
 
 const x = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×`;
@@ -54,7 +59,8 @@ export function DealDesk(p: DealDeskProps) {
   const [earnout, setEarnout] = useState(0);
   const [integration, setIntegration] = useState<IntegrationKind>("careful");
   const [withFund, setWithFund] = useState(true);
-  const terms = { bid, bank, vendor, earnout };
+  const [cover, setCover] = useState<CoverKind | "none">("none");
+  const terms = { bid, bank, vendor, earnout, ...(cover !== "none" && p.cover ? { cover } : {}) };
   const s = previewStructure(p.preview, terms);
   const fromFund = withFund ? coInvestAmount(p.fund, s.fromPlayer) : 0;
   const fromPlayer = s.fromPlayer - fromFund;
@@ -98,10 +104,10 @@ export function DealDesk(p: DealDeskProps) {
           <ActionButton
             action={{ type: "examine", targetId: p.id, modules: ddTodo.map((d) => d.module) }}
             revision={p.revision}
-            days={ddTodo.length}
-            disabled={ddCost > p.cash || ddTodo.length > p.daysLeft}
+            days={p.teamDd ? undefined : ddTodo.length}
+            disabled={ddCost > p.cash || (!p.teamDd && ddTodo.length > p.daysLeft)}
           >
-            {`Prüfen lassen (${eur(ddCost)})`}
+            {p.teamDd ? `${p.teamDd} prüft (${eur(ddCost)}, keine eigenen Tage)` : `Prüfen lassen (${eur(ddCost)})`}
           </ActionButton>
         )}
       </section>
@@ -152,6 +158,33 @@ export function DealDesk(p: DealDeskProps) {
             amount={s.earnout}
           />
         </div>
+        {p.cover && (
+          <fieldset className="mna-field">
+            <legend>Absicherung</legend>
+            <div className="mna-options">
+              <label className={cover === "none" ? "is-on" : undefined}>
+                <input type="radio" name={`cover-${p.id}`} checked={cover === "none"} onChange={() => setCover("none")} />
+                <b>Keine</b>
+                <span>Was die Prüfung übersieht, trägst du allein.</span>
+              </label>
+              <label className={cover === "warranty" ? "is-on" : undefined}>
+                <input type="radio" name={`cover-${p.id}`} checked={cover === "warranty"} onChange={() => setCover("warranty")} />
+                <b>Garantien verlangen</b>
+                <span>
+                  Der Verkäufer haftet: {pct(p.cover.refund, 0)} eines übersehenen Schadens zurück, höchstens {pct(p.cover.cap, 0)} des Preises. Dafür will er{" "}
+                  {pct(p.cover.warrantyPrice, 0)} mehr.
+                </span>
+              </label>
+              <label className={cover === "wi" ? "is-on" : undefined}>
+                <input type="radio" name={`cover-${p.id}`} checked={cover === "wi"} onChange={() => setCover("wi")} />
+                <b>W&amp;I-Versicherung</b>
+                <span>
+                  Gleicher Schutz, Prämie {pct(p.cover.wiPremium)} des Preises ({eur(s.premium || Math.round((s.price * p.cover.wiPremium) / 1000) * 1000)}).
+                </span>
+              </label>
+            </div>
+          </fieldset>
+        )}
         {p.integration && (
           <fieldset className="mna-field">
             <legend>Integration</legend>
@@ -193,6 +226,12 @@ export function DealDesk(p: DealDeskProps) {
               <th>Nebenkosten (Notar, Anwälte, Bank)</th>
               <td>{eur(s.fees)}</td>
             </tr>
+            {s.premium > 0 && (
+              <tr>
+                <th>W&amp;I-Prämie</th>
+                <td>{eur(s.premium)}</td>
+              </tr>
+            )}
             {fromFund > 0 && (
               <tr>
                 <th>{p.fund!.name} (zum selben Preis)</th>
@@ -221,7 +260,7 @@ export function DealDesk(p: DealDeskProps) {
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}
         <div className="mna-bar">
           <ActionButton
-            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}) }}
+            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}), ...(terms.cover ? { cover: terms.cover } : {}) }}
             revision={p.revision}
             days={p.acquireDays}
             variant="primary"

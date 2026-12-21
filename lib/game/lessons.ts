@@ -545,6 +545,24 @@ export const LESSONS: Lesson[] = [
     inGame: "Beim Kauf von Firmen und in Mandaten wählst du die Bausteine. Jeder kostet einen Tag und Beraterhonorar.",
   },
   {
+    id: "quality_of_earnings",
+    title: "Quality of Earnings: Ist der Gewinn echt?",
+    summary:
+      "Die Financial Due Diligence prüft nicht nur, ob die Zahlen addieren, sondern ob der Gewinn echt und wiederkehrend ist (Quality of Earnings). Vorgezogene Umsätze, aufgeblähte Lager, Rechnungen an Firmen des Inhabers oder fehlende Kosten lassen das EBITDA größer aussehen, als es ist. Selten steckt Absicht dahinter: Bilanzbetrug.",
+    rule: "Je auffälliger die Zahlen (hohe Marge, Eile beim Verkäufer), desto wichtiger die Financial DD. Was sie nicht findet, kostet nach dem Kauf einen Anteil am Kaufpreis, nicht ein paar Tausend Euro.",
+    example: "Eine Firma für 20 Mio. € zeigt 3 Mio. € EBITDA, echt sind 1,8 Mio. €. Bei 6,7× ist sie 8 Mio. € weniger wert; die Bank misst den Covenant am echten EBITDA und verlangt frisches Eigenkapital.",
+    inGame: "Nur der Schritt „Finanzen prüfen“ mit dem Wirtschaftsprüfer bzw. der Baustein Financial deckt einen Betrug auf. Vor dem Kauf zeigt die Übernahme, wie viel ungeprüftes Risiko noch offen ist.",
+  },
+  {
+    id: "garantien_wi",
+    title: "Garantien und W&I-Versicherung",
+    summary:
+      "Im Kaufvertrag (SPA) garantiert der Verkäufer, dass Bilanz, Verträge und Steuern so sind wie dargestellt (Reps & Warranties). Stimmt etwas nicht, haftet er bis zu einer Obergrenze. Verkäufer mögen das nicht: Sie wollen nach dem Verkauf ihre Ruhe und verlangen dafür mehr Geld. Die Alternative ist eine Warranty-&-Indemnity-Versicherung, die der Käufer bezahlt.",
+    rule: "Eine Garantie ersetzt keine Prüfung, sie verteilt nur das Risiko. Bekannte Probleme deckt keine Versicherung; sie gehören in den Preis.",
+    example: "Prämie 1,25 % von 20 Mio. € = 250.000 €. Taucht ein Steuerrisiko über 2 Mio. € auf, zahlt die Versicherung 60 %, also 1,2 Mio. €.",
+    inGame: "Am Verhandlungstisch kannst du Garantien verlangen (der Inhaber will dann mehr), beim Kaufvertrag eine W&I-Versicherung abschließen. Beide erstatten 60 % eines übersehenen Schadens, höchstens 30 % des Preises. Ohne beides bleibt bei Betrug nur eine Klage mit offenem Ausgang.",
+  },
+  {
     id: "dpi_tvpi",
     title: "DPI und TVPI",
     summary:
@@ -1171,6 +1189,8 @@ export const CURRICULUM = [
   "ipo",
   "ebitda_multiple",
   "dd_bausteine",
+  "quality_of_earnings",
+  "garantien_wi",
   "bieterverfahren",
   "verkaeuferdarlehen",
   "earn_out",
