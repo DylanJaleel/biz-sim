@@ -119,8 +119,8 @@ export const ENTRY_MAX_STAGE = 1;
 export const VENTURE_GAP: [number, number] = [8, 13];
 /** Chance of the next round: base + span × fulfilment (0..1), then times the market mood. */
 export const VENTURE_CHANCE = { base: 0.16, span: 0.4, min: 0.05, max: 0.6 } as const;
-/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (keeps the unicorn near one in 25 games). */
-export const UNICORN_ROUND_FACTOR = 0.45;
+/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (with the growth levers this keeps the unicorn near one in 15 to 25 games for good players). */
+export const UNICORN_ROUND_FACTOR = 0.33;
 export const VENTURE_MOOD: Record<"boom" | "normal" | "weak" | "crash", number> = { boom: 1.15, normal: 1, weak: 0.85, crash: 0.6 };
 /** A failed try is a down round: the paper value falls by this share; most of them end the path. */
 export const DOWN_ROUND_CUT = 0.35;
