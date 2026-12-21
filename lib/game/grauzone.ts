@@ -104,6 +104,8 @@ export interface GrayState {
   acts: number;
   last?: number;
   declined: number;
+  /** Month a refusal last earned reputation (at most once a year). */
+  praised?: number;
   /** Fines still to pay, in monthly instalments. */
   debt?: { open: number; monthly: number };
   /** Everything gained in the grey zone so far (euros). */
@@ -167,7 +169,7 @@ export const GRAY = {
   bribe: { share: 0.01, worth: 0.06, min: 20_000, max: 1_500_000 },
   /** Politics: illegal effect, bribe as a share of the gain; the legal way costs money and reputation and works sometimes, weaker. */
   politics: { legalChance: 0.35, legalStrength: 0.35, legalCost: 0.5, legalReputation: 1, again: 12 },
-  /** Declining an offer: a little reputation (a clean name is noticed). */
+  /** Declining an offer: a little reputation (a clean name is noticed), at most once a year. */
   declineReputation: 1,
   /** Months without new M&A mandates after a verdict with a ban. */
   shunned: 12,
@@ -253,6 +255,8 @@ function grayMail(state: GameState, data: Omit<Mail, "id" | "month" | "read">): 
   if (state.mails.length > 80) state.mails.length = 80;
 }
 
+/** A refusal is noticed once a year; more often it is just business as usual. */
+export const declinePays = (state: GameState) => state.month >= (state.gray?.praised ?? -12) + 12;
 export const grayOpen = (state: GameState) => state.month >= GRAY.fromMonth;
 export const banned = (state: GameState) => (state.gray?.banUntil ?? 0) >= state.month;
 /** M&A clients stay away for a year after a verdict that came with a ban. */
@@ -424,7 +428,10 @@ export function playGray(ctx: Ctx, action: GrayAction): void {
       const o = offerOf(ctx, action.offerId);
       g.offers = g.offers.filter((x) => x.id !== o.id);
       g.declined += 1;
-      ctx.reputation(GRAY.declineReputation);
+      if (declinePays(state)) {
+        ctx.reputation(GRAY.declineReputation);
+        g.praised = state.month;
+      }
       return;
     }
     case "accept":

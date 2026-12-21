@@ -5,6 +5,7 @@ import { netWorth } from "@/lib/game/engine";
 import {
   banned,
   complianceCost,
+  declinePays,
   GRAY,
   grayOpen,
   grayRead,
@@ -169,7 +170,7 @@ export async function Akte() {
                         </ActionButton>
                       )}
                       <ActionButton action={{ type: "gray", move: "decline", offerId: o.id }} revision={revision} size="sm" variant="primary">
-                        Ablehnen (+{GRAY.declineReputation} Ruf)
+                        {declinePays(state) ? `Ablehnen (+${GRAY.declineReputation} Ruf)` : "Ablehnen"}
                       </ActionButton>
                     </span>
                   </span>
@@ -177,7 +178,7 @@ export async function Akte() {
               ))}
             </ul>
           )}
-          <p className="muted small">Wer ablehnt, wird bemerkt: Ein sauberer Name bringt etwas Ruf. Zehn Jahre ohne Grauzone bringen die Trophäe „Weiße Weste“.</p>
+          <p className="muted small">Wer ablehnt, wird bemerkt: Einmal im Jahr bringt das etwas Ruf. Zehn Jahre ohne Grauzone bringen die Trophäe „Weiße Weste“.</p>
         </section>
 
         <section className="panel" aria-labelledby="gz-politics">

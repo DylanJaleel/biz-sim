@@ -189,6 +189,15 @@ describe("staying clean", () => {
     expect(run.gray?.gains ?? 0).toBe(0);
   });
 
+  it("a refusal earns reputation at most once a year", () => {
+    const base = withOffer({ ...game(), reputation: 50 }, { kind: "insider", gain: 5_000, ref: "pendelwerk", volume: 20_000 });
+    const once = act(base, { type: "gray", move: "decline", offerId: "o1" });
+    expect(grayRead(once).praised).toBe(once.month);
+    const again = act(withOffer({ ...once, month: once.month + 3 }, { kind: "insider", gain: 5_000, ref: "pendelwerk", volume: 20_000 }), { type: "gray", move: "decline", offerId: "o1" });
+    expect(grayRead(again).praised).toBe(once.month);
+    expect(again.reputationRest ?? 0).toBe(once.reputationRest ?? 0);
+  });
+
   it("old saves without the grey zone load and play on", () => {
     const s = game();
     delete (s as Partial<GameState>).gray;
