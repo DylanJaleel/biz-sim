@@ -161,6 +161,7 @@ import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
+import { momentsMonth, planMoments, playMoment } from "./moments";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks } from "./onboarding";
 
@@ -492,6 +493,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "lifestyle": {
       playLifestyle(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "moment": {
+      playMoment(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "mandate": {
@@ -1820,6 +1825,8 @@ export function closeMonth(state: GameState): MonthReport {
   delegateItems(state, notes);
   lapseItems(state, notes);
   missFollowUps(state, month, notes);
+  // Calls, crises and pitch days nobody answered take their default course; market money comes back.
+  const momentLines = momentsMonth(ctxOf(state), month);
   const lines = new Map<string, string[]>();
   resolveEffects(state, month + 1, lines);
   const income: IncomeLines = { consulting: 0, boardFees: 0, payouts: 0, living: 0, interest: 0, rent: 0, salaries: 0, fundFee: 0, dividends: 0, loans: 0, lockups: 0 };
@@ -1974,6 +1981,7 @@ export function closeMonth(state: GameState): MonthReport {
   planRivalHouses(mna);
   leagueMonth(mna);
   planAgenda(state);
+  planMoments(mna);
 
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
@@ -2018,6 +2026,7 @@ export function closeMonth(state: GameState): MonthReport {
     portfolioValueBefore: valueBefore,
     notes,
     income,
+    ...(momentLines.length > 0 ? { moments: momentLines } : {}),
   };
   state.reports.unshift(report);
   if (state.reports.length > 24) state.reports.length = 24;

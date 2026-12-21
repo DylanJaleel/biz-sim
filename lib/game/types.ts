@@ -1021,6 +1021,8 @@ export interface MonthReport {
   worthBefore?: number;
   notes: string[];
   income?: IncomeLines;
+  /** What came of the month's moments: calls, crisis, pitch day, talks, market (moments.ts). */
+  moments?: string[];
 }
 
 export interface GameState {
@@ -1107,6 +1109,8 @@ export interface GameState {
   whatsNew?: WhatsNewState;
   /** Consortium buyouts (club deals) with banks and large funds (consortium.ts; missing in older games). */
   consortium?: import("./consortium").ClubState;
+  /** Calls, crises, pitch days, talks and market moments within the month (moments.ts; missing in older games). */
+  moments?: import("./moments").MomentState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1200,7 +1204,8 @@ export type ActionKind =
   | "dynasty"
   | "lifestyle"
   | "stake"
-  | "consortium";
+  | "consortium"
+  | "moment";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1280,7 +1285,7 @@ export type GameAction =
       bidder?: string;
       lever?: MandateLever;
     }
-  | { type: "duel"; targetId: string; move: "raise" | "concept" | "leave"; size?: "small" | "big" }
+  | { type: "duel"; targetId: string; move: "raise" | "concept" | "hold" | "leave"; size?: "small" | "big" }
   | { type: "search"; move: "start" | "stop"; candidate?: number }
   | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[] }
   | {
@@ -1300,7 +1305,8 @@ export type GameAction =
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
   | import("./stakes").StakeAction
-  | import("./consortium").ConsortiumAction;
+  | import("./consortium").ConsortiumAction
+  | import("./moments").MomentAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build
