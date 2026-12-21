@@ -3,6 +3,7 @@ import { applyAction, ctxOf, GameRuleError, newGame, upgradeState } from "../lib
 import { targetDeal } from "../lib/game/lbo";
 import {
   CALL_SECONDS,
+  CRISIS_COOLDOWN,
   CRISIS_TIER,
   eventTalk,
   MAX_MOMENTS,
@@ -84,6 +85,9 @@ describe("Takt der Momente", () => {
     for (let i = 0; i < 14; i++) state = close({ ...state, daysUsed: 0 });
     const lines = state.reports.flatMap((r) => r.moments ?? []);
     expect(lines.length).toBeGreaterThan(0);
+    // One crisis a year per company at most.
+    const hits = state.reports.flatMap((r) => (r.moments ?? []).filter((l) => l.includes("Geschäftsführung hat es allein")).map(() => r.month));
+    for (let i = 1; i < hits.length; i++) expect(hits[i]! - hits[i - 1]!).toBeGreaterThanOrEqual(CRISIS_COOLDOWN);
     // Silence never brings a deal: only an answer in time does.
     expect(lines.filter((l) => l.includes("Nicht reagiert")).every((l) => !l.includes("in deiner Post"))).toBe(true);
     expect(state.moments!.list.every((m) => m.month >= state.month - 2)).toBe(true);

@@ -67,6 +67,8 @@ export interface MomentState {
   relaxed?: boolean;
   /** Results per month for the month report. */
   log: { month: number; text: string }[];
+  /** Month of the last crisis per company: one a year at most, so a single holding is not worn down. */
+  crises?: Record<string, number>;
 }
 
 export type MomentMove = "open" | "answer" | "ask" | "delegate" | "relax";
@@ -95,6 +97,7 @@ export const PITCH_QUESTIONS = 3;
 export const PITCH_DAYS = 1;
 /** Chance of a crisis in a month with portfolio companies. */
 export const CRISIS_CHANCE = 0.15;
+export const CRISIS_COOLDOWN = 12;
 export const MARKET_CHANCE = 0.2;
 
 // ---------------------------------------------------------------------------
@@ -597,10 +600,10 @@ export type CrisisTier = "excellent" | "good" | "ok" | "poor" | "bad";
 
 export const CRISIS_TIER: Record<CrisisTier, { label: string; revenuePct: number; trust: number; morale: number; reputation: number; axis: number }> = {
   excellent: { label: "souverän gelöst", revenuePct: 0, trust: 4, morale: 2, reputation: 1, axis: 0 },
-  good: { label: "gut gelöst", revenuePct: -0.01, trust: 2, morale: 0, reputation: 1, axis: 0 },
-  ok: { label: "ordentlich gelöst", revenuePct: -0.02, trust: 0, morale: 0, reputation: 0, axis: 0 },
-  poor: { label: "mit Schrammen überstanden", revenuePct: -0.04, trust: -2, morale: -2, reputation: 0, axis: -1 },
-  bad: { label: "schlecht gelaufen", revenuePct: -0.08, trust: -6, morale: -5, reputation: -2, axis: -3 },
+  good: { label: "gut gelöst", revenuePct: 0, trust: 2, morale: 0, reputation: 1, axis: 0 },
+  ok: { label: "ordentlich gelöst", revenuePct: -0.01, trust: 0, morale: 0, reputation: 0, axis: 0 },
+  poor: { label: "mit Schrammen überstanden", revenuePct: -0.025, trust: -1, morale: -1, reputation: 0, axis: 0 },
+  bad: { label: "schlecht gelaufen", revenuePct: -0.06, trust: -5, morale: -4, reputation: -2, axis: -2 },
 };
 
 export function crisisTier(score: number): CrisisTier {
@@ -880,7 +883,7 @@ export function planMoments(ctx: Ctx): void {
   // Pitch day once a quarter.
   if (state.month % 3 === 0) plan.push({ ...base, kind: "pitch", tpl: "pitch" });
   // A crisis now and then in a portfolio company.
-  const targets = crisisTargets(state);
+  const targets = crisisTargets(state).filter((s) => state.month - (ms.crises?.[s.id] ?? -CRISIS_COOLDOWN) >= CRISIS_COOLDOWN);
   if (targets.length > 0 && r() < CRISIS_CHANCE) {
     const s = targets[Math.floor(r() * targets.length) % targets.length]!;
     plan.push({ ...base, kind: "crisis", tpl: pickOf(r, CRISES).id, startupId: s.id });
@@ -910,6 +913,7 @@ export function planMoments(ctx: Ctx): void {
       t?.setup?.(m, state, r, worth);
     }
     if (m.kind === "pitch") planPitchDay(ctx, m, r);
+    if (m.kind === "crisis" && m.startupId) ms.crises = { ...ms.crises, [m.startupId]: state.month };
     ms.list.push(m);
   }
 }
