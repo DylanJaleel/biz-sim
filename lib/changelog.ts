@@ -67,7 +67,7 @@ export const RELEASES: Release[] = [
       },
       {
         title: "Politik, Offshore und Presse-Dossier",
-        text: "Lobby-Termin und Spende (legal, schwach) oder ein bezahlter Amtsträger für Fördermittel, Aufträge, Baugenehmigungen und Kartellfreigaben. Dazu eine Offshore-Gesellschaft mit Selbstanzeige als Ausweg und ein Dossier gegen Rivalen im Bietgefecht.",
+        text: "Lobby-Termin und Spende (legal, schwach) oder ein bezahlter Amtsträger für Fördermittel, Aufträge, Bau und Kartell. Dazu eine Offshore-Gesellschaft mit Selbstanzeige als Ausweg und ein Dossier gegen Rivalen.",
         href: "/akte",
         where: "Akte › Politik, Steuern, Dossier",
         unlock: (state) => (grayOpen(state) ? null : `ab Monat ${GRAY.fromMonth}`),
@@ -75,7 +75,7 @@ export const RELEASES: Release[] = [
       },
       {
         title: "Spuren, Verfahren und Weiße Weste",
-        text: "Jede Abkürzung hinterlässt eine Spur, die langsam verblasst. Fliegt etwas auf: Anwalt wählen, dann Vergleich oder Urteil mit dem Zwei- bis Fünffachen des Vorteils, Ruf- und Mandatsverlust und einer Sperre. Kein Game Over. Eine Compliance-Abteilung senkt Bußgeld und Sperre; zehn saubere Jahre bringen die Trophäe „Weiße Weste“.",
+        text: "Jede Abkürzung hinterlässt eine Spur. Fliegt etwas auf: Anwalt wählen, dann Vergleich oder Urteil mit dem Zwei- bis Fünffachen des Vorteils, Ruf- und Mandatsverlust und Sperre, aber kein Game Over. Zehn saubere Jahre bringen die „Weiße Weste“.",
         href: "/akte",
         where: "Akte · Vitrine",
         isNew: true,

@@ -1,11 +1,13 @@
 // Lohnt sich Kriminalität? Ein „Grauzonen-Bot“ spielt wie ein sauberer Bot und nimmt
 // zusätzlich alles an: jedes Angebot (Insider groß), jede Bestechung in der Politik,
 // die er bezahlen kann, die Offshore-Gesellschaft und jedes Dossier. Er wählt die
-// teuerste Verteidigung. Vergleich mit dem sauberen Zwilling auf denselben Seeds.
+// teuerste Verteidigung. Dazu ein „Gelegenheits-Bot“: Er nimmt nur ein Angebot an, wenn
+// gerade keine Spur offen ist, und lässt Politik, Offshore und Dossiers aus.
+// Vergleich mit dem sauberen Zwilling auf denselben Seeds.
 //   npm run simulate:grauzone             (12 Seeds, 120 Monate)
 //   npm run simulate:grauzone -- 20 120
 import { expertBot, mogulBot, peBot, runBot, type Bot } from "../lib/game/bots";
-import { GRAY, grayRead, politicsOptions } from "../lib/game/grauzone";
+import { GRAY, grayRead, politicsOptions, traceSum } from "../lib/game/grauzone";
 import type { GameAction, GameState } from "../lib/game/types";
 
 const seeds = Number(process.argv[2] ?? 12);
@@ -23,8 +25,15 @@ function grayActions(s: GameState): GameAction[] {
   return out;
 }
 
-function grayBot(bot: Bot): Bot {
-  return { ...bot, name: `${bot.name} (grau)`, month: (s, r) => [...grayActions(s), ...bot.month(s, r)] };
+function sometimes(s: GameState): GameAction[] {
+  const g = grayRead(s);
+  if (g.case) return g.case.lawyer ? [] : [{ type: "gray", move: "lawyer", lawyer: "top" }];
+  if (traceSum(g) > 0) return [];
+  return g.offers.filter((x) => x.month >= s.month).slice(0, 1).map((o) => ({ type: "gray", move: "accept", offerId: o.id, size: "small" }));
+}
+
+function grayBot(bot: Bot, tag: string, extra: (s: GameState) => GameAction[]): Bot {
+  return { ...bot, name: `${bot.name} (${tag})`, month: (s, r) => [...extra(s), ...bot.month(s, r)] };
 }
 
 const median = (xs: number[]) => {
@@ -38,21 +47,24 @@ console.log(`Grauzone: ${seeds} Seeds à ${months} Monate, Vermögen am Ende\n`)
 console.log("Spieler".padEnd(22) + "Median".padStart(11) + "Mittel".padStart(11) + "   besser als sauber   Verfahren  Bußgelder (Summe)   Vorteile (Summe)  Sperre");
 for (const base of [expertBot(), mogulBot("pendelwerk"), peBot("pendelwerk")]) {
   const clean = Array.from({ length: seeds }, (_, i) => runBot(base, i + 1, months));
-  const dark = Array.from({ length: seeds }, (_, i) => runBot(grayBot(base), i + 1, months));
   const end = (r: (typeof clean)[number]) => r.worth[months - 1]!;
   console.log(base.name.padEnd(22) + mio(median(clean.map(end))) + mio(mean(clean.map(end))));
-  const wins = dark.filter((r, i) => end(r) > end(clean[i]!)).length;
-  const verdicts = dark.flatMap((r) => r.gray?.verdicts ?? []);
-  const gains = dark.reduce((a, r) => a + (r.gray?.gains ?? 0), 0);
-  console.log(
-    `${base.name} (grau)`.padEnd(22) +
-      mio(median(dark.map(end))) +
-      mio(mean(dark.map(end))) +
-      `${wins} von ${seeds}`.padStart(20) +
-      String(verdicts.length).padStart(12) +
-      mio(verdicts.reduce((a, v) => a + v.fine, 0)).padStart(19) +
-      mio(gains).padStart(19) +
-      `${verdicts.reduce((a, v) => a + v.ban, 0)} M`.padStart(8),
-  );
-  console.log(`  je Seed (sauber → grau): ${clean.map((r, i) => `${(end(r) / 1e6).toFixed(1)}→${(end(dark[i]!) / 1e6).toFixed(1)}`).join("  ")}\n`);
+  for (const [tag, extra] of [["grau", grayActions], ["gelegentlich", sometimes]] as const) {
+    const dark = Array.from({ length: seeds }, (_, i) => runBot(grayBot(base, tag, extra), i + 1, months));
+    const wins = dark.filter((r, i) => end(r) > end(clean[i]!)).length;
+    const verdicts = dark.flatMap((r) => r.gray?.verdicts ?? []);
+    const gains = dark.reduce((a, r) => a + (r.gray?.gains ?? 0), 0);
+    console.log(
+      `${base.name} (${tag})`.padEnd(22) +
+        mio(median(dark.map(end))) +
+        mio(mean(dark.map(end))) +
+        `${wins} von ${seeds}`.padStart(20) +
+        String(verdicts.length).padStart(12) +
+        mio(verdicts.reduce((a, v) => a + v.fine, 0)).padStart(19) +
+        mio(gains).padStart(19) +
+        `${verdicts.reduce((a, v) => a + v.ban, 0)} M`.padStart(8),
+    );
+    console.log(`  je Seed (sauber → ${tag}): ${clean.map((r, i) => `${(end(r) / 1e6).toFixed(1)}→${(end(dark[i]!) / 1e6).toFixed(1)}`).join("  ")}`);
+  }
+  console.log("");
 }
