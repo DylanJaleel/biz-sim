@@ -24,7 +24,7 @@ import {
   monthLabel,
   monthName,
 } from "./config";
-import { careerOf } from "./career";
+import { careerOf, platformInvestor } from "./career";
 import { wealthNextStep } from "./wealth-views";
 import {
   covenantOptions,
@@ -41,7 +41,7 @@ import {
 import { THEMES, themeOf } from "./covenants";
 import { positionBasis } from "./judge";
 import { annualEbitda } from "./ebitda";
-import { PLATFORM_MIN_EBITDA, PLATFORM_REPUTATION } from "./mna-config";
+import { PLATFORM_MIN_EBITDA, PLATFORM_REPUTATION, PLATFORM_VALUE_ADDONS, PLATFORM_VALUE_MULTIPLE } from "./mna-config";
 import { CORPORATE_ID, corporateDef } from "./corporate";
 import { activeSeats, corporatesRead } from "./corporates";
 import { platformOf } from "./platform";
@@ -777,7 +777,7 @@ export function nextStepView(state: GameState): NextStepView | null {
     }
     case "Plattform-Investor": {
       const platform = platformOf(state);
-      const base = state.startups.some((s) => s.status === "active" && s.metrics.valuedOn === "ebitda" && s.stake > 50 && annualEbitda(s.metrics) >= PLATFORM_MIN_EBITDA);
+      const base = state.startups.find((s) => s.status === "active" && s.metrics.valuedOn === "ebitda" && s.stake > 50 && annualEbitda(s.metrics) >= PLATFORM_MIN_EBITDA);
       const addons = platform?.platform?.addons.length ?? 0;
       return {
         title: next.title,
@@ -785,12 +785,19 @@ export function nextStepView(state: GameState): NextStepView | null {
         requirements: [
           { label: "Family Office gegründet", done: state.familyOffice !== undefined },
           { label: `${PLATFORM_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= PLATFORM_REPUTATION },
-          { label: `Mehrheit an einer Firma aus dem Nachfolge-Programm mit mindestens ${eur(PLATFORM_MIN_EBITDA)} EBITDA`, done: base || !!platform },
-          { label: "Plattform ausgerufen", done: !!platform },
-          { label: `Mindestens zwei Zukäufe (bisher ${addons})`, done: addons >= 2 },
-          { label: "Plattform mit Gewinn verkauft", done: false },
+          { label: `Mehrheit an einer Firma aus dem Nachfolge-Programm mit mindestens ${eur(PLATFORM_MIN_EBITDA)} EBITDA`, done: !!base || !!platform },
+          { label: base && !platform ? `Plattform ausgerufen (${base.name} erfüllt alles)` : "Plattform ausgerufen", done: !!platform },
+          { label: `Mindestens ${PLATFORM_VALUE_ADDONS} Zukäufe über die Plattform (bisher ${addons})`, done: addons >= PLATFORM_VALUE_ADDONS },
+          {
+            label: `Plattform mit Gewinn verkauft oder ${PLATFORM_VALUE_MULTIPLE}× so viel wert wie dein Eigenkapital (normale Firmenverkäufe zählen nicht)`,
+            done: platformInvestor(state),
+          },
         ],
-        link: platform ? { href: `/plattform/${platform.id}`, label: "Zur Plattform" } : { href: "/nachfolge", label: "Zum Nachfolge-Programm" },
+        link: platform
+          ? { href: `/plattform/${platform.id}`, label: "Zur Plattform" }
+          : base
+            ? { href: `/plattform/${base.id}`, label: `${base.name} zur Plattform machen` }
+            : { href: "/nachfolge", label: "Zum Nachfolge-Programm" },
       };
     }
     default:

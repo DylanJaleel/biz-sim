@@ -106,7 +106,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
         {s.lbo && active && (
           <p className="notice">
             Gekauft mit Bankkredit: Die Firma zahlt Zins und Tilgung, die Bank prüft jedes Quartal den Covenant. Ausschüttungen gibt es nur bei niedriger Verschuldung.{" "}
-            <Link href={`/plattform/${s.id}`}>{s.platform ? "Zur Plattform" : "Schulden, Covenant und Buy-and-Build"}</Link>
+            <Link href={`/plattform/${s.id}`}>{s.platform ? "Zur Plattform" : "Schulden, Covenant und Buy-and-Build (Plattform ausrufen)"}</Link>
           </p>
         )}
         {corporate && (
