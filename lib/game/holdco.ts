@@ -3,7 +3,8 @@ import { COVENANT } from "./mna-config";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
 import { leadOf, platformPrep } from "./team";
-import { book, distributable, distribute, holdingList, holdingOf, holdingsOf, TAX } from "./tax";
+import { abroadOf, addEinlage, book, distributable, distribute, holdingList, holdingOf, holdingsOf, rateIn, TAX } from "./tax";
+import { estateRead, propertyValue } from "./estate";
 import type { HoldingCo } from "./tax-types";
 import { ASSETS } from "./market";
 import { TRADE_FEE } from "./config";
@@ -224,6 +225,20 @@ export interface StructureHolding {
   distributable: number;
   buyer: boolean;
   zwischen: boolean;
+  family: boolean;
+  /** Gehört der Familienholding: Ausschüttungen gehen an sie. */
+  parent?: { id: string; name: string };
+  /** Sitz in Luxemburg, mit oder ohne Substanz. */
+  lux?: { substance: boolean };
+  /** Was die Holding heute wert ist (mit Firmen, Immobilien und Töchtern). */
+  value: number;
+  /** Immobilien der Holding nach Hypothek. */
+  estate: { count: number; equity: number };
+  /** Konsum über die Holding (Dienstwagen, Jet …). */
+  perks: { label: string; price: number }[];
+  attach: string | null;
+  /** Wohin eine Ausschüttung geht und was sie auf den Gewinnanteil kostet (0..1). */
+  payout: { to: string; parent: boolean; rate: number };
   companies: StructureCompany[];
 }
 
@@ -252,6 +267,9 @@ export interface StructureView {
   privat: StructureCompany[];
   assignable: { id: string; name: string; value: number; gain: number }[];
   holding: { blocker: string | null; notary: number; capital: number; days: number; upkeep: number; assign: number; assignDays: number };
+  family?: { id: string; name: string };
+  familyBlocker: string | null;
+  lux: { blocker: string | null; notary: number; capital: number; days: number; upkeep: number; substance: number };
 }
 
 export function structureView(state: GameState, worth: number): StructureView {
@@ -310,6 +328,19 @@ export function structureView(state: GameState, worth: number): StructureView {
     vetoMin: HOLDCO.vetoMin,
     vetoSize: HOLDCO.vetoSize,
     holdings: holdingsOf(state).map((h) => ({
+      family: Boolean(h.family),
+      parent: h.parent ? { id: h.parent, name: holdingsOf(state).find((x) => x.id === h.parent)?.name ?? "Familienholding" } : undefined,
+      lux: h.lux ? { ...h.lux } : undefined,
+      value: holdingValue(state, h),
+      estate: (() => {
+        const own = estateRead(state).owned.filter((p) => p.owner === h.id);
+        return { count: own.length, equity: Math.round(own.reduce((a, p) => a + propertyValue(p, state.month) - (p.loan?.balance ?? 0), 0)) };
+      })(),
+      perks: (h.perks ?? []).map((p) => ({ label: p.label, price: p.price })),
+      attach: h.family || h.parent ? null : attachBlocker(state, h),
+      payout: h.parent
+        ? { to: holdingsOf(state).find((x) => x.id === h.parent)?.name ?? "Familienholding", parent: true, rate: TAX.taxable8b * rateIn(state, h.parent, "hdiv") }
+        : { to: "dich privat", parent: false, rate: abroadOf(state) === "ae" && h.lux?.substance ? 0 : rateIn(state, "p", "payout") },
       id: h.id,
       name: h.name,
       since: h.since,
@@ -326,6 +357,12 @@ export function structureView(state: GameState, worth: number): StructureView {
     privat: companies.filter((s) => s.stake > 0 && !holdingOf(state, s.id)).map(node),
     assignable: assignable(state).map((s) => ({ id: s.id, name: s.name, value: stakeValue(s), gain: Math.round(stakeValue(s) - (s.playerCost ?? 0)) })),
     holding: { blocker: holdingBlocker(state), ...HOLDING },
+    family: (() => {
+      const f = holdingsOf(state).find((h) => h.family);
+      return f ? { id: f.id, name: f.name } : undefined;
+    })(),
+    familyBlocker: holdingBlocker(state, "family"),
+    lux: { blocker: holdingBlocker(state, "lu"), ...LUX },
   };
 }
 
@@ -347,15 +384,59 @@ export const HOLDING = {
   max: 4,
 } as const;
 
+/** Luxemburger Holding (S.à r.l.): günstiger zu gründen, teurer im Unterhalt, und nur mit Substanz sinnvoll. */
+export const LUX = {
+  notary: 8_000,
+  /** Mindestkapital einer S.à r.l. */
+  capital: 12_000,
+  days: 3,
+  /** Buchhaltung, Domizil und Abschluss je Jahr. */
+  upkeep: 18_000,
+  /** Substanz: eigenes Büro und ein Geschäftsführer vor Ort, je Monat. */
+  substance: 15_000,
+} as const;
+
 const HOLDING_NAMES = ["Nordlicht Beteiligungen GmbH", "Lindenhof Holding GmbH", "Kontorhaus Invest GmbH", "Elbbrücke Capital GmbH", "Weinberg Beteiligungs GmbH"];
+const FAMILY_NAME = "Familienholding GmbH";
+const LUX_NAMES = ["Moselle Participations S.à r.l.", "Kirchberg Holding S.à r.l.", "Grund Capital S.à r.l."];
 
 /** Your own holdings (not the intermediate holding of the succession programme). */
 const ownHoldings = (state: GameState) => holdingsOf(state).filter((h) => !h.zwischen);
 
-export function holdingBlocker(state: GameState): string | null {
+export function holdingBlocker(state: GameState, variant?: "family" | "lu"): string | null {
   if (ownHoldings(state).length >= HOLDING.max) return `Mehr als ${HOLDING.max} Holdings lohnen sich nicht: Jede kostet Buchhaltung und Abschluss.`;
+  if (variant === "family" && holdingsOf(state).some((h) => h.family)) return "Eine Familienholding hast du schon.";
+  if (variant === "lu") {
+    if (holdingsOf(state).some((h) => h.lux)) return "Eine Holding in Luxemburg hast du schon.";
+    if (state.cash < LUX.notary + LUX.capital) return `Notar ${eur(LUX.notary)} und Stammkapital ${eur(LUX.capital)} musst du aufbringen.`;
+    return null;
+  }
   if (state.cash < HOLDING.notary + HOLDING.capital) return `Notar ${eur(HOLDING.notary)} und Stammkapital ${eur(HOLDING.capital)} musst du aufbringen.`;
   return null;
+}
+
+/** Holdings that can hang under the family holding: everything on top except the family holding itself. */
+export function attachable(state: GameState): HoldingCo[] {
+  return holdingsOf(state).filter((h) => !h.family && !h.parent);
+}
+
+export function attachBlocker(state: GameState, h: HoldingCo): string | null {
+  const family = holdingsOf(state).find((x) => x.family);
+  if (!family) return "Gründe zuerst eine Familienholding oder mache eine Holding dazu.";
+  if (h.family) return "Die Familienholding steht oben, sie hängt unter niemandem.";
+  if (h.parent) return `${h.name} hängt schon unter der ${family.name}.`;
+  if (state.cash < HOLDING.assign) return `Der Notar kostet ${eur(HOLDING.assign)}.`;
+  return null;
+}
+
+/** What one of your holdings is worth: account, depot, its companies, its property (after loans) and the holdings below it. */
+export function holdingValue(state: GameState, h: HoldingCo, depth = 0): number {
+  const companies = state.startups.filter((s) => s.status === "active" && h.companies.includes(s.id)).reduce((a, s) => a + stakeValue(s), 0);
+  const estate = estateRead(state)
+    .owned.filter((p) => p.owner === h.id)
+    .reduce((a, p) => a + propertyValue(p, state.month) - (p.loan?.balance ?? 0), 0);
+  const below = depth > 3 ? 0 : holdingsOf(state).filter((x) => x.parent === h.id).reduce((a, x) => a + holdingValue(state, x, depth + 1), 0);
+  return Math.round(h.cash + depotValue(state, h) + companies + estate + below);
 }
 
 /** Value of your stake today, as the structure shows it. */
@@ -366,7 +447,7 @@ function contribute(state: GameState, h: HoldingCo, s: Startup): void {
   const basis = Math.max(0, Math.round(s.playerCost ?? 0));
   h.companies.push(s.id);
   h.contributed = { ...(h.contributed ?? {}), [s.id]: { month: state.month, value: stakeValue(s), basis } };
-  h.einlage += basis;
+  addEinlage(state, h, basis);
 }
 
 export function assignBlocker(state: GameState, s: Startup): string | null {
@@ -387,20 +468,46 @@ export type HoldingAction = Extract<GameAction, { type: "holding" }>;
 export function playHolding(ctx: Ctx, action: HoldingAction): void {
   const state = ctx.state;
   if (action.move === "found") {
-    const why = holdingBlocker(state);
+    const variant = action.variant;
+    const why = holdingBlocker(state, variant);
     if (why) ctx.fail(why);
-    ctx.spend("holding", "Notar: Holding gründen", HOLDING.days);
-    state.cash -= HOLDING.notary + HOLDING.capital;
+    const lu = variant === "lu";
+    const notary = lu ? LUX.notary : HOLDING.notary;
+    const capital = lu ? LUX.capital : HOLDING.capital;
+    ctx.spend("holding", lu ? "Notar in Luxemburg: Holding gründen" : "Notar: Holding gründen", lu ? LUX.days : HOLDING.days);
+    state.cash -= notary + capital;
     const list = holdingList(state);
-    const name = HOLDING_NAMES.find((n) => !list.some((h) => h.name === n)) ?? `Beteiligungs GmbH ${list.length + 1}`;
-    const first = !list.some((h) => h.buyer);
-    list.push({ id: ctx.id("h"), name, since: state.month, cash: HOLDING.capital, capital: HOLDING.capital, einlage: 0, profit: 0, companies: [], ...(first ? { buyer: true } : {}) });
+    const name =
+      variant === "family" && !list.some((h) => h.name === FAMILY_NAME)
+        ? FAMILY_NAME
+        : ((lu ? LUX_NAMES : HOLDING_NAMES).find((n) => !list.some((h) => h.name === n)) ?? `Beteiligungs GmbH ${list.length + 1}`);
+    const first = !list.some((h) => h.buyer) && !lu;
+    list.push({
+      id: ctx.id("h"),
+      name,
+      since: state.month,
+      cash: capital,
+      capital,
+      einlage: 0,
+      profit: 0,
+      companies: [],
+      ...(first ? { buyer: true } : {}),
+      ...(variant === "family" ? { family: true } : {}),
+      ...(lu ? { lux: { substance: false } } : {}),
+    });
     ctx.lesson("holdingprivileg");
+    if (variant === "family") ctx.lesson("familienholding");
+    if (lu) ctx.lesson("hinzurechnung");
+    const what = lu
+      ? `Ohne Substanz vor Ort (Büro, Geschäftsführer) rechnet das Finanzamt ihre passiven Erträge dir privat zu (Hinzurechnungsbesteuerung): Schalte unter Holding › Struktur Substanz ein, ${eur(LUX.substance)} im Monat.`
+      : variant === "family"
+        ? "Sie steht oben: Hänge deine anderen Holdings unter Holding › Struktur darunter. Schütten sie an die Familienholding aus, sind 95 % steuerfrei (§ 8b KStG), und das Geld arbeitet hier weiter, in Immobilien, im Depot oder in deinem Konsum."
+        : `${first ? "Neue Beteiligungen kaufst du ab jetzt über sie. " : ""}Verkauft die Holding eine Beteiligung, sind 95 % des Gewinns steuerfrei (§ 8b KStG), effektiv rund 1,5 % Steuer statt rund 28 % privat. Das Geld bleibt in der Holding und arbeitet dort weiter. Erst wenn sie an dich ausschüttet, kostet es Abgeltungsteuer. Bestehende Anteile hängst du unter Holding › Struktur um.`;
     ctx.mail({
       kind: "system",
-      from: "Notariat Dr. Albers",
+      from: lu ? "Notariat Me Weber, Luxemburg" : "Notariat Dr. Albers",
       subject: `${name} eingetragen`,
-      body: `Die ${name} ist gegründet: ${eur(HOLDING.notary)} für Notar und Register, ${eur(HOLDING.capital)} Stammkapital liegen auf ihrem Konto. ${first ? "Neue Beteiligungen kaufst du ab jetzt über sie. " : ""}Verkauft die Holding eine Beteiligung, sind 95 % des Gewinns steuerfrei (§ 8b KStG), effektiv rund 1,5 % Steuer statt rund 28 % privat. Das Geld bleibt in der Holding und arbeitet dort weiter. Erst wenn sie an dich ausschüttet, kostet es Abgeltungsteuer. Bestehende Anteile hängst du unter Holding › Struktur um.`,
+      body: `Die ${name} ist gegründet: ${eur(notary)} für Notar und Register, ${eur(capital)} Stammkapital liegen auf ihrem Konto. ${what}`,
     });
     return;
   }
@@ -424,6 +531,43 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       });
       return;
     }
+    case "family": {
+      if (h.family) {
+        if (holdingsOf(state).some((x) => x.parent === h.id)) ctx.fail("Unter der Familienholding hängen noch andere Holdings.");
+        delete h.family;
+        return;
+      }
+      if (h.zwischen) ctx.fail("Die Zwischenholding hält deine Firmen und trennt die Haftung. Als Familienholding nimmst du eine eigene Holding darüber.");
+      if (h.parent) ctx.fail("Eine Holding, die unter einer anderen hängt, kann nicht oben stehen.");
+      if (holdingsOf(state).some((x) => x.family)) ctx.fail("Eine Familienholding hast du schon.");
+      h.family = true;
+      ctx.lesson("familienholding");
+      return;
+    }
+    case "attach": {
+      const why = attachBlocker(state, h);
+      if (why) ctx.fail(why);
+      const family = holdingList(state).find((x) => x.family)!;
+      ctx.spend("holding", `Einbringung ${h.name}`, HOLDING.assignDays);
+      state.cash -= HOLDING.assign;
+      h.parent = family.id;
+      // Anteilstausch zum Buchwert (§ 21 UmwStG): what you put into it counts as your contribution to the family holding.
+      addEinlage(state, family, h.capital + Math.max(0, h.einlage));
+      ctx.lesson("familienholding");
+      ctx.mail({
+        kind: "system",
+        from: "Notariat Dr. Albers",
+        subject: `${h.name} hängt jetzt unter der ${family.name}`,
+        body: `Deine Anteile an der ${h.name} gehören jetzt der ${family.name}, eingebracht zum Buchwert: Heute fällt keine Steuer an. Schüttet die ${h.name} aus, geht das Geld an die ${family.name}: Von Gewinnen bleiben 95 % steuerfrei (§ 8b KStG, rund 1,5 % Steuer). Erst wenn die Familienholding an dich ausschüttet, kostet es Abgeltungsteuer.`,
+      });
+      return;
+    }
+    case "substance": {
+      if (!h.lux) ctx.fail("Substanz braucht nur eine Holding im Ausland.");
+      h.lux = { substance: !h.lux.substance };
+      ctx.lesson("hinzurechnung");
+      return;
+    }
     case "buyer": {
       const on = !h.buyer;
       for (const x of holdingList(state)) delete x.buyer;
@@ -436,7 +580,7 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       if (state.cash < amount) ctx.fail("So viel liegt nicht auf deinem Konto.");
       state.cash -= amount;
       h.cash += amount;
-      h.einlage += amount;
+      addEinlage(state, h, amount);
       return;
     }
     case "trade": {
@@ -450,11 +594,21 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       if (amount > distributable(h)) ctx.fail(`Ausschütten kann die Holding höchstens ${eur(distributable(h))}: Rücklagen und deine Einlagen, das Stammkapital bleibt.`);
       const r = distribute(state, h.id, amount);
       ctx.lesson("holdingprivileg");
+      if (r.to) {
+        ctx.lesson("familienholding");
+        ctx.mail({
+          kind: "system",
+          from: h.name,
+          subject: `Ausschüttung an die ${r.to}`,
+          body: `Die ${h.name} hat ${eur(amount)} an die ${r.to} ausgeschüttet. ${r.taxable > 0 ? `Davon ${eur(r.taxable)} aus Gewinnen: 95 % sind steuerfrei (§ 8b KStG), die ${r.to} zahlt rund ${eur(r.tax)} mit dem nächsten Bescheid. ` : ""}${amount - r.taxable > 0 ? `${eur(amount - r.taxable)} sind Einlagen, die kommen steuerfrei zurück. ` : ""}Das Geld liegt jetzt in der ${r.to}: Dort kannst du es anlegen, Immobilien kaufen oder an dich ausschütten.`,
+        });
+        return;
+      }
       ctx.mail({
         kind: "system",
         from: h.name,
         subject: "Ausschüttung an dich",
-        body: `Die ${h.name} hat ${eur(amount)} an dich ausgeschüttet. ${r.taxable > 0 ? `Davon ${eur(r.taxable)} aus Gewinnen: Die Holding behält ${eur(r.tax)} Abgeltungsteuer ein und führt sie ab. ` : ""}${amount - r.taxable > 0 ? `${eur(amount - r.taxable)} sind deine Einlagen, die kommen steuerfrei zurück. ` : ""}Auf deinem Konto: ${eur(r.net)}.`,
+        body: `Die ${h.name} hat ${eur(amount)} an dich ausgeschüttet. ${r.taxable > 0 ? `Davon ${eur(r.taxable)} aus Gewinnen: Die Holding behält ${eur(r.tax)} Steuer ein und führt sie ab. ` : ""}${amount - r.taxable > 0 ? `${eur(amount - r.taxable)} sind deine Einlagen, die kommen steuerfrei zurück. ` : ""}Auf deinem Konto: ${eur(r.net)}.`,
       });
       return;
     }
@@ -518,9 +672,9 @@ export function playWithHolding<R>(state: GameState, payer: { id: string; startu
   if (payer.fresh) {
     if (s && s.status === "active" && s.stake > 0 && !holdingOf(next, s.id)) {
       h.companies.push(s.id);
-      h.einlage += own;
+      addEinlage(next, h, own);
     }
-  } else h.einlage += own;
+  } else addEinlage(next, h, own);
   return out;
 }
 
@@ -531,7 +685,7 @@ export function attachBought(state: GameState): void {
   if (!zh) return;
   for (const s of state.startups.filter((x) => x.status === "active" && x.lbo && !holdingOf(state, x.id))) {
     zh.companies.push(s.id);
-    zh.einlage += Math.max(0, Math.round(s.playerCost ?? 0));
+    addEinlage(state, zh, Math.max(0, Math.round(s.playerCost ?? 0)));
   }
 }
 
@@ -539,15 +693,15 @@ export function attachBought(state: GameState): void {
 export function holdingsMonth(state: GameState, calMonth: number, notes: string[]): void {
   if (calMonth !== 11 || !state.holdings) return;
   for (const h of state.holdings) {
-    const cost = HOLDING.upkeep;
+    const cost = h.lux ? LUX.upkeep : HOLDING.upkeep;
     if (h.cash < cost) {
       state.cash -= cost;
-      h.einlage += cost;
+      addEinlage(state, h, cost);
     } else h.cash -= cost;
     h.profit -= cost;
     book(state, h.id, "hcost", -cost);
   }
-  if (state.holdings.length > 0) notes.push(`Jahresabschluss deiner Holdings: ${eur(HOLDING.upkeep * state.holdings.length)} für Buchhaltung und Abschluss.`);
+  if (state.holdings.length > 0) notes.push(`Jahresabschluss deiner Holdings: ${eur(state.holdings.reduce((a, h) => a + (h.lux ? LUX.upkeep : HOLDING.upkeep), 0))} für Buchhaltung und Abschluss.`);
 }
 
 // ---------------------------------------------------------------------------

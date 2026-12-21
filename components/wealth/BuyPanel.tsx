@@ -12,7 +12,23 @@ const factor = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigi
 const STARS = ["", "●○○○○", "●●○○○", "●●●○○", "●●●●○", "●●●●●"];
 
 /** Marktplatz: Karten links, rechts das Angebot mit Beleihung und Zinsbindung zum Durchrechnen. */
-export function BuyPanel({ offers, cash, daysLeft, days, revision }: { offers: OfferView[]; cash: number; daysLeft: number; days: number; revision: number }) {
+export function BuyPanel({
+  offers,
+  daysLeft,
+  days,
+  revision,
+  payers,
+}: {
+  offers: OfferView[];
+  daysLeft: number;
+  days: number;
+  revision: number;
+  /** Du privat und deine Holdings: wer kauft. */
+  payers: { id: string; name: string; cash: number; note: string }[];
+}) {
+  const [payerId, setPayer] = useState("p");
+  const payer = payers.find((p) => p.id === payerId) ?? payers[0]!;
+  const cash = payer.cash;
   const [selectedId, setSelectedId] = useState(offers.find((o) => !o.blocker)?.id ?? offers[0]!.id);
   const offer = offers.find((o) => o.id === selectedId) ?? offers[0]!;
   const ltvs = [...new Set(offer.options.map((o) => o.ltv))];
@@ -96,6 +112,20 @@ export function BuyPanel({ offers, cash, daysLeft, days, revision }: { offers: O
           </div>
         </div>
 
+        {payers.length > 1 && (
+          <>
+            <b className="small">Wer kauft?</b>
+            <div className="wl-choices" role="radiogroup" aria-label="Wer kauft">
+              {payers.map((p) => (
+                <button key={p.id} type="button" role="radio" aria-checked={p.id === payer.id} className={p.id === payer.id ? "wl-choice-on" : "wl-choice"} onClick={() => setPayer(p.id)}>
+                  {p.name}
+                  <small>{eur(p.cash)}</small>
+                </button>
+              ))}
+            </div>
+            <p className="muted small">{payer.note}</p>
+          </>
+        )}
         <b className="small">Beleihung (Hypothek in % vom Kaufpreis)</b>
         <div className="wl-choices" role="radiogroup" aria-label="Beleihung">
           {ltvs.map((l) => (
@@ -139,7 +169,7 @@ export function BuyPanel({ offers, cash, daysLeft, days, revision }: { offers: O
             <span>{eur(f.cash)}</span>
           </div>
           <div>
-            <span>Konto danach</span>
+            <span>{payer.id === "p" ? "Konto danach" : `Konto der ${payer.name} danach`}</span>
             <span className={short > 0 ? "neg" : undefined}>{eur(cash - f.cash)}</span>
           </div>
           <div className="sum">
@@ -169,7 +199,7 @@ export function BuyPanel({ offers, cash, daysLeft, days, revision }: { offers: O
           </p>
         )}
         <ActionButton
-          action={{ type: "estate", move: "buy", offerId: offer.id, ltv, binding }}
+          action={{ type: "estate", move: "buy", offerId: offer.id, ltv, binding, ...(payer.id !== "p" ? { payer: payer.id } : {}) }}
           revision={revision}
           days={days}
           variant="primary"

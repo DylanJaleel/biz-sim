@@ -6,18 +6,26 @@ import { dateText } from "@/lib/game/tax";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { abroadView } from "@/lib/game/abroad";
+import { auditChance, CONSUMPTION, openVga } from "@/lib/game/consumption";
+import { holdingsOf, TAX } from "@/lib/game/tax";
 import { HoldingTabs } from "./HoldingTabs";
+import { MoveAbroad } from "./HoldingControls";
 import { RegisterGraph } from "./RegisterGraph";
 
 // Gesellschaftsstruktur: wem was gehört, wer mit am Tisch sitzt, welche Bank
 // am Darlehen hängt, und ob eine Zwischenholding die Haftung trennt.
 
 const q = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+const p = (r: number) => q(r * 100);
 
 export async function StructurePage() {
   const { state, revision } = await currentGame();
   const v = structureView(state, netWorth(state));
   const rows = [...v.holdings.flatMap((h) => h.companies.map((c) => ({ c, owner: h.name }))), ...v.privat.map((c) => ({ c, owner: "Du privat" }))];
+  const abroad = abroadView(state);
+  const vga = openVga(state);
+  const risk = Math.max(0, ...holdingsOf(state).map(auditChance));
   return (
     <div className="page holding holding--structure">
       <header className="page__head">
@@ -69,6 +77,100 @@ export async function StructurePage() {
         </Disclosure>
       </section>
 
+      {v.holdings.length > 0 && (
+        <section className="panel" aria-labelledby="family-title">
+          <p className="eyebrow">Familienholding</p>
+          <h2 id="family-title" className="panel__title">
+            {v.family ? `Oben: die ${v.family.name}` : "Warum eine zweite Holding?"}
+          </h2>
+          <ul className="op-rules">
+            <li>
+              <b>Geld bleibt in der Familie:</b> Die Holdings unter der Familienholding schütten an sie aus, zu 95 % steuerfrei (§ 8b KStG, rund {p(TAX.taxable8b * TAX.corp)}). An dich
+              privat kostet derselbe Gewinn {p(TAX.flat)}. Ohne Familienholding landet jede Ausschüttung bei dir.
+            </li>
+            <li>
+              <b>Dort anlegen:</b> Mit dem Geld kauft die Familienholding Immobilien (Käuferin beim Kauf wählen) oder legt es im Depot an. Mieten kosten rund {p(TAX.corp)}, bei reiner
+              Grundstücks- und Kapitalverwaltung nur {p(TAX.kst)} (erweiterte Kürzung, keine Gewerbesteuer). Privat wären es bis zu {p(TAX.top)}.
+            </li>
+            <li>
+              <b>Haftung bleibt getrennt:</b> Die Mittelstand Holding mit deinen Firmen hängt darunter. Geht dort etwas schief, ist das Vermögen in der Familienholding sicher.
+            </li>
+            <li>
+              <b>Wann privat besser ist:</b> Für Geld, das du privat ausgibst, führt kein Weg an der Ausschüttung vorbei. Und eine Immobilie privat ist nach zehn Jahren steuerfrei
+              verkauft, in der Holding nie.
+            </li>
+          </ul>
+          {!v.family && <p className="muted small">Gründe sie im Register-Graph oben unter „Neue Holding GmbH“ oder mache eine bestehende Holding dazu, dann hänge die anderen darunter.</p>}
+        </section>
+      )}
+
+      {v.holdings.length > 0 && (
+        <section className="panel" aria-labelledby="perk-title">
+          <p className="eyebrow">Konsum über die Holding</p>
+          <h2 id="perk-title" className="panel__title">
+            Dienstwagen ja, Yacht eher nicht
+          </h2>
+          <ul className="op-rules">
+            <li>
+              <b>Dienstwagen:</b> Im Fuhrpark wählst du die Holding als Zahlerin. Den privaten Vorteil versteuerst du jeden Monat mit 1 % des Listenpreises zum persönlichen Satz.
+            </li>
+            <li>
+              <b>Jet, Yacht, Villa, Penthouse:</b> Nur der nachweisbar betriebliche Teil ist erlaubt (Jet und Penthouse rund {p(CONSUMPTION.business.jet)}). Der Rest ist eine verdeckte
+              Gewinnausschüttung, je Jahr rund {p(CONSUMPTION.use)} des Preises. Die Betriebsprüfung kommt alle paar Jahre, öfter bei viel Luxus: Dann zahlen Holding und du die Steuer
+              nach, mit {p(TAX.auditInterest)} Zinsen im Jahr, und dein Ruf leidet.
+            </li>
+          </ul>
+          {vga > 0 ? (
+            <p className="notice notice--warn">
+              Offene verdeckte Gewinnausschüttung: {eur(vga)}. Eine Prüfung würde rund {eur(vga * (TAX.corp + TAX.flat))} plus Zinsen nachfordern. Chance auf eine Prüfung im Juni:
+              rund {p(risk)}.
+            </p>
+          ) : (
+            <p className="muted small">Bisher bezahlt keine Holding etwas für dein Privatleben.</p>
+          )}
+        </section>
+      )}
+
+      {v.holdings.length > 0 && (
+        <section className="panel" aria-labelledby="abroad-title">
+          <p className="eyebrow">Ausland, legal</p>
+          <h2 id="abroad-title" className="panel__title">
+            {abroad.country ? `Du wohnst in ${abroad.name}` : "Wegzug in die Schweiz oder nach Dubai"}
+          </h2>
+          {abroad.country ? (
+            <p>
+              Seit {dateText(abroad.since ?? state.month)}. Festgesetzte Wegzugsteuer {eur(abroad.tax ?? 0)}, in Jahresraten unter <Link href="/steuern">Steuern</Link>.{" "}
+              {abroad.options.find((o) => o.id === abroad.country)?.text} Jeden Monat fehlen dir {abroad.daysLost} Tage für Flüge nach Deutschland, und dein Netzwerk kühlt ab.
+            </p>
+          ) : (
+            <>
+              <p>
+                Wer wegzieht, wird besteuert, als hätte er seine Anteile verkauft (Wegzugsteuer, § 6 AStG): heute rund <b>{eur(abroad.preview.tax)}</b> auf{" "}
+                {eur(abroad.preview.gain)} stille Reserven, in {abroad.installments} Jahresraten. Danach gelten die Regeln des neuen Landes. Der Preis: {abroad.daysLost} Tage weniger
+                im Monat, ein abkühlendes Netzwerk und {abroad.reputation} Punkte Ruf für die Schlagzeile.
+              </p>
+              <ul className="op-rules">
+                {abroad.options.map((o) => (
+                  <li key={o.id}>
+                    <b>{o.name}:</b> {o.text}
+                  </li>
+                ))}
+              </ul>
+              <MoveAbroad revision={revision} options={abroad.options} tax={abroad.preview.tax} cost={abroad.cost} blocker={abroad.blocker} />
+            </>
+          )}
+          <Disclosure as="h3" headingId="lux-title" headingClass="hg-list__title" title="Luxemburger Holding">
+            <p className="muted">
+              Eine S.à r.l. in Luxemburg kostet {eur(v.lux.notary + v.lux.capital)} zum Gründen und {eur(v.lux.upkeep)} Abschluss im Jahr. Sie zahlt rund {p(TAX.lux)} statt{" "}
+              {p(TAX.corp)}, aber nur mit Substanz: eigenes Büro und Geschäftsführer für {eur(v.lux.substance)} im Monat. Ohne Substanz rechnet das deutsche Finanzamt ihre Zinsen,
+              Mieten und Kursgewinne dir privat zu (Hinzurechnungsbesteuerung). Richtig lohnt sie sich erst nach einem Wegzug nach Dubai: Ausschüttungen aus Luxemburg sind dort
+              steuerfrei.
+            </p>
+            {v.lux.blocker && <p className="muted small">{v.lux.blocker}</p>}
+          </Disclosure>
+        </section>
+      )}
+
       <section className="panel" aria-labelledby="holdco-title">
         <p className="eyebrow">Zwischenholding</p>
         <h2 id="holdco-title" className="panel__title">
@@ -117,7 +219,8 @@ export async function StructurePage() {
         </Disclosure>
       </section>
       <p className="muted small">
-        Lernkarten im <Link href="/notizbuch">Notizbuch</Link>: Zwischenholding, Vetorecht, Mitverkaufspflicht, Passung von Zukäufen.
+        Lernkarten im <Link href="/notizbuch">Notizbuch</Link>: Zwischenholding, Familienholding, verdeckte Gewinnausschüttung, Wegzugsteuer, Vetorecht, Mitverkaufspflicht,
+        Passung von Zukäufen.
       </p>
     </div>
   );

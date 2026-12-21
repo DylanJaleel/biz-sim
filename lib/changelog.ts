@@ -5,6 +5,7 @@ import { FOUNDATION } from "./game/legacy";
 import { BIG_MANDATE_REPUTATION } from "./game/mandate-big";
 import { shouldAutoStartTour, UNLOCKS } from "./game/onboarding";
 import { RIVAL_REPUTATION } from "./game/rivals";
+import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
 
@@ -66,6 +67,45 @@ export const RELEASES: Release[] = [
         text: "Wer im Jahr mehr als etwa 6 % seines Vermögens in sichtbaren Luxus steckt, steht als „Protz-Investor“ in der Zeitung: Ruf sinkt, in der Familie wird es unruhig. Maßvoller Genuss wird dagegen einmal im Jahr gelobt.",
         href: "/lebensstil",
         where: "Lebensstil › Überblick",
+        isNew: true,
+      },
+    ],
+  },
+  {
+    id: "2026-12-21-vermoegen",
+    date: "2026-12-21",
+    title: "Holding mit Zweck: Familienholding, Konsum über die Holding, Ausland",
+    items: [
+      {
+        title: "Ausschütten an …, sichtbar",
+        text: "Geld in deinen Holdings schüttest du jetzt direkt auf der Holding-Seite aus, auch aus der Mittelstand Holding. Das Büro erinnert dich, wenn dort viel Geld liegt.",
+        href: "/holding",
+        where: "Menü › Unternehmen › Holding",
+        unlock: (state) => (holdingsOf(state).length > 0 ? null : "mit einer eigenen Holding"),
+        isNew: false,
+      },
+      {
+        title: "Familienholding",
+        text: "Eine vermögensverwaltende Holding oben, deine anderen Holdings darunter: Ausschüttungen an sie sind zu 95 % steuerfrei. Von dort kaufst du Immobilien oder legst an, Mieten mit erweiterter Kürzung ohne Gewerbesteuer.",
+        href: "/holding/struktur",
+        where: "Menü › Unternehmen › Gesellschaftsstruktur › Register-Graph",
+        unlock: (state) => (holdingsOf(state).length > 0 ? null : "mit einer eigenen Holding"),
+        isNew: true,
+      },
+      {
+        title: "Wer zahlt? Dienstwagen, Jet und Immobilien über die Holding",
+        text: "Im Fuhrpark und beim Immobilienkauf wählst du dich oder eine Holding als Zahlerin. Dienstwagen kosten 1 % im Monat, privat genutzter Luxus ist eine verdeckte Gewinnausschüttung, die bei einer Betriebsprüfung auffliegen kann.",
+        href: "/fuhrpark",
+        where: "Fuhrpark · Immobilien › Marktplatz",
+        unlock: (state) => (holdingsOf(state).length > 0 ? null : "mit einer eigenen Holding"),
+        isNew: true,
+      },
+      {
+        title: "Wegzug und Luxemburg",
+        text: "Wegzug in die Schweiz oder nach Dubai mit Wegzugsteuer in sieben Raten, danach günstigere private Erträge, aber weniger Tage und ein kühleres Netzwerk. Dazu eine Luxemburger Holding, die nur mit Substanz etwas bringt.",
+        href: "/holding/struktur",
+        where: "Menü › Unternehmen › Gesellschaftsstruktur › Ausland, legal",
+        unlock: (state) => (holdingsOf(state).length > 0 ? null : "mit einer eigenen Holding"),
         isNew: true,
       },
     ],

@@ -50,7 +50,7 @@ function Subject({ s }: { s: TaxViewSubject }) {
   );
 }
 
-const CARDS = ["abgeltungsteuer", "veraeusserungsgewinn", "steuertermine", "holdingprivileg", "einbringung"] as const;
+const CARDS = ["abgeltungsteuer", "veraeusserungsgewinn", "steuertermine", "holdingprivileg", "einbringung", "familienholding", "vga", "wegzugsteuer", "hinzurechnung"] as const;
 
 export async function TaxPage() {
   const { state, revision } = await currentGame();
@@ -270,9 +270,20 @@ export async function TaxPage() {
             <b>≈ {pct(TAX_RATES.stake)}</b> auf den Verkauf einer Beteiligung ab 1 % (60 % × Spitzensatz)
           </li>
           <li>
-            <b>≈ {pct(TAX_RATES.holding)}</b> in der Holding (5 % × {pct(TAX_RATES.corp)}, § 8b KStG)
+            <b>≈ {pct(TAX_RATES.holding)}</b> in der Holding (5 % × {pct(TAX_RATES.corp)}, § 8b KStG), ebenso bei Ausschüttungen an die Familienholding
+          </li>
+          <li>
+            <b>{pct(TAX_RATES.corp)}</b> auf Mieten in der Holding, <b>{pct(TAX_RATES.kst)}</b> mit erweiterter Kürzung (nur Grundbesitz und Kapital)
+          </li>
+          <li>
+            <b>1 %</b> des Listenpreises im Monat für den Dienstwagen der Holding, zum persönlichen Satz
           </li>
         </ul>
+        {v.abroad && (
+          <p className="notice">
+            Du wohnst in {v.abroad.name}: {v.abroad.text}
+          </p>
+        )}
         <div className="st-cards__grid">
           {CARDS.map((id) => {
             const l = lessonOf(id);

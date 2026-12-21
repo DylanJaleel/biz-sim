@@ -258,13 +258,13 @@ export function garageUpkeep(state: GameState): number {
   return garageOf(state).reduce((sum, v) => sum + v.upkeep, 0);
 }
 
-/** Why a vehicle can't be bought right now, or null. */
-export function vehicleBlocker(state: GameState, v: VehicleDef): string | null {
+/** Why a vehicle can't be bought right now, or null. `cash`: the payer's money (a holding's, if it pays). */
+export function vehicleBlocker(state: GameState, v: VehicleDef, cash = state.cash): string | null {
   if ((state.garage ?? []).includes(v.id)) return "Hast du schon.";
   if (state.reputation < v.reputation) return `Braucht ${v.reputation} Ruf.`;
   if (v.needs === "familyOffice" && state.familyOffice === undefined) return "Braucht ein Family Office.";
   if (v.needs === "fund" && state.fund === undefined) return "Braucht einen eigenen Fonds.";
-  if (state.cash < v.price) return "Dafür reicht das Konto nicht.";
+  if (cash < v.price) return "Dafür reicht das Konto nicht.";
   return null;
 }
 

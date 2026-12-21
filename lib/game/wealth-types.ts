@@ -69,6 +69,8 @@ export interface Property {
   occupancy?: number;
   /** Own money put in: equity, costs, renovations, extra repayments. */
   invested: number;
+  /** Gehört einer deiner Holdings (Id) statt dir privat. */
+  owner?: string;
 }
 
 export interface EstateRecord {
@@ -172,7 +174,7 @@ export interface WealthState {
 }
 
 export type WealthAction =
-  | { type: "estate"; move: "buy"; offerId: string; ltv: number; binding: Binding }
+  | { type: "estate"; move: "buy"; offerId: string; ltv: number; binding: Binding; /** "p" oder die Id einer Holding, die kauft. */ payer?: string }
   | { type: "estate"; move: "sell" | "renovate"; propertyId: string }
   | { type: "foundation"; move: "found"; amount: number; purpose: FoundationPurpose }
   | { type: "foundation"; move: "give"; amount: number }

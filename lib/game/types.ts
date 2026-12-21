@@ -1193,7 +1193,7 @@ export type GameAction =
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }
   | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach }
-  | { type: "buyVehicle"; vehicleId: string }
+  | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
   | { type: "seenTrophies" }
   | { type: "trade"; assetId: AssetId; amount: number }
@@ -1208,8 +1208,17 @@ export type GameAction =
   | { type: "fire"; memberId: string }
   | { type: "assign"; memberId: string; startupId: string | null; from?: string }
   | { type: "holdco" }
-  | { type: "holding"; move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade"; holdingId?: string; startupId?: string; amount?: number; assetId?: AssetId }
-  | { type: "tax"; move: "file" | "fileAdvisor" | "pay" | "reduce" | "advisor" | "dismiss" }
+  | {
+      type: "holding";
+      move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade" | "family" | "attach" | "substance";
+      holdingId?: string;
+      startupId?: string;
+      amount?: number;
+      assetId?: AssetId;
+      /** Beim Gründen: als Familienholding oder mit Sitz in Luxemburg. */
+      variant?: "family" | "lu";
+    }
+  | { type: "tax"; move: "file" | "fileAdvisor" | "pay" | "reduce" | "advisor" | "dismiss" | "moveCH" | "moveAE" }
   | { type: "buyout"; startupId: string; leverage: boolean }
   | { type: "raiseFund" }
   | { type: "fund"; move: FundMove; lpId?: string }
