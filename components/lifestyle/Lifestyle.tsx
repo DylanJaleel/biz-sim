@@ -238,8 +238,8 @@ export async function Lifestyle() {
               <b>{verdict[0]}.</b> {verdict[1]}
             </p>
             <p className="muted small">
-              Gezählt wird, was andere sehen: Yacht und Rennstall voll, Verein, Weingut und Kunst nur zu einem Teil, dazu Fuhrpark und Jet. Wohltätigkeit zählt nicht. Alle Käufe dieser Seite
-              zahlst du vom Privatkonto.
+              Gezählt wird, was andere sehen: Yacht und Rennstall voll, Verein, Weingut und Kunst nur zu einem Teil, dazu Fuhrpark und Jet. Wohltätigkeit zählt nicht. Käufe zahlst du privat oder,
+              wenn du eine Holding hast, über die Holding; laufende Kosten gehen vom Privatkonto.
             </p>
           </section>
 
