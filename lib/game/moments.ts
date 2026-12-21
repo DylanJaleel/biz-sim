@@ -210,7 +210,8 @@ const CALLS: CallTpl[] = [
         ctx.lesson("deal_sourcing");
         return `${s.name} liegt exklusiv in deiner Post, 6 % unter Marktpreis.`;
       }
-      if (choice === "think" && r() < 0.4) {
+      // Only an answer given in time keeps the door open; silence never brings a deal.
+      if (choice === "think" && !m.late && r() < 0.4) {
         const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "market" });
         return `${m.who} ist doch zu einer Boutique gegangen. ${s.name} kommt jetzt als normales Angebot, andere bieten mit.`;
       }
@@ -239,7 +240,7 @@ const CALLS: CallTpl[] = [
         ctx.lesson("deal_sourcing");
         return `${s.name} liegt in deiner Post, das Ticket 10 % unter dem Rundenpreis.`;
       }
-      if (choice === "docs" && r() < 0.5) {
+      if (choice === "docs" && !m.late && r() < 0.5) {
         const s = startupDeal(ctx, r, stage);
         return `Die Unterlagen kamen, der Rabatt nicht: ${s.name} liegt zum normalen Preis in deiner Post.`;
       }
@@ -1018,6 +1019,7 @@ export function momentsMonth(ctx: Ctx, month: number): string[] {
         const t = callTpl(m.tpl)!;
         const fallback = t.options(m, state, ctx.worth()).find((o) => o.default)!;
         m.status = "done";
+        m.late = true;
         m.result = `${t.title(m, state)}: Nicht reagiert. ${t.resolve(ctx, m, fallback.id)}`;
       } else if (m.kind === "crisis") {
         const op = operatingPartner(state);

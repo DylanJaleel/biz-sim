@@ -84,6 +84,8 @@ describe("Takt der Momente", () => {
     for (let i = 0; i < 14; i++) state = close({ ...state, daysUsed: 0 });
     const lines = state.reports.flatMap((r) => r.moments ?? []);
     expect(lines.length).toBeGreaterThan(0);
+    // Silence never brings a deal: only an answer in time does.
+    expect(lines.filter((l) => l.includes("Nicht reagiert")).every((l) => !l.includes("in deiner Post"))).toBe(true);
     expect(state.moments!.list.every((m) => m.month >= state.month - 2)).toBe(true);
     expect(state.moments!.list.filter((m) => m.month < state.month).every((m) => m.status === "done")).toBe(true);
   });
