@@ -83,6 +83,8 @@ export interface Story {
   confirmed?: boolean;
   exclusive?: JournalistId;
   headline?: string;
+  /** What the article changed, in one sentence. */
+  effect?: string;
   log: { month: number; text: string }[];
   scrum?: Scrum;
 }
@@ -1067,6 +1069,7 @@ function stepStory(ctx: Ctx, st: Story, month: number, notes: string[]): boolean
   // A story that turned out wrong has little left to print.
   const k = impactOf(state, st) * (st.wrong ? 0.4 : 1) * (chief ? 0.85 : 1);
   const effect = publish(ctx, st, k);
+  st.effect = effect;
   const house = houseOf(st.exclusive ?? st.lead);
   note(st, state.month, `${house}: „${st.headline}“. ${effect}`);
   notes.push(`Presse, ${house}: „${st.headline}“. ${effect}`);
@@ -1126,7 +1129,7 @@ export interface FrontItem {
 export function frontPage(state: GameState): { lead: FrontItem; items: FrontItem[] } {
   const p = pressRead(state);
   const items: FrontItem[] = [];
-  for (const st of p.stories.filter((x) => x.headline)) items.push({ month: state.month, title: st.headline!, text: st.log.filter((l) => l.text.includes("„")).slice(-1)[0]?.text.split("“. ")[1] ?? st.claim, house: houseOf(st.exclusive ?? st.lead) });
+  for (const st of p.stories.filter((x) => x.headline)) items.push({ month: state.month, title: st.headline!, text: st.effect ?? st.claim, house: houseOf(st.exclusive ?? st.lead) });
   for (const st of p.stories) for (const q of st.scrum?.shouts ?? []) if (q.print && q.answer && items.length < 4) items.push({ month: state.month, title: q.print, text: `${houseOf(q.by)} zum Thema ${SHOUT_LABEL[q.topic]}.`, house: houseOf(q.by) });
   for (const d of resultsRead(state).past.slice(0, 1)) if (state.month - d.month <= 2) items.push({ month: d.month, title: `${d.name}: ${d.kind === "jahr" ? "Jahresabschluss" : "Quartalszahlen"} bewegen den Wert um ${pctText(d.moved)}`, text: d.text });
   for (const n of state.news) if (!items.some((i) => i.title === n.title) && items.length < 7) items.push({ month: n.month, title: n.title, text: n.text });
