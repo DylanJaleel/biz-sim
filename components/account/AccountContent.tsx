@@ -2,6 +2,7 @@ import Link from "next/link";
 import { OfficeStyleCard } from "@/components/account/OfficeStyleCard";
 import { ResetGameCard } from "@/components/account/ResetGameCard";
 import { officeStyle } from "@/lib/office-style";
+import { weltAn } from "@/lib/welt-an";
 import { SaveGames } from "@/components/account/SaveGames";
 import { UsageCard } from "@/components/account/UsageCard";
 import { requireUser } from "@/lib/session";
@@ -24,7 +25,7 @@ export async function AccountContent() {
 
       <SaveGames userId={user.id!} email={user.email ?? ""} />
 
-      <OfficeStyleCard current={await officeStyle()} />
+      <OfficeStyleCard current={await officeStyle()} welt={await weltAn()} />
 
       <section className="panel" id="einfuehrung">
         <p className="eyebrow">Einführung</p>

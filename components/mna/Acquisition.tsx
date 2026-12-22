@@ -12,6 +12,9 @@ import { duelView } from "@/lib/game/rivals-views";
 import { DuelPanel } from "./DuelPanel";
 import { TakeoverTable } from "./TakeoverTable";
 import { takeoverView } from "@/lib/game/takeover";
+import { besterWeg } from "@/lib/reise";
+import { garageOf } from "@/lib/game/travel";
+import { weltAn } from "@/lib/welt-an";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
 // Suchenden, oder ein Zukauf für die Plattform.
@@ -36,6 +39,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
     notFound();
   }
   const addon = v.kind === "addon";
+  const weg = (await weltAn()) ? besterWeg(garageOf(state)) : undefined;
   const duel = addon ? null : duelView(state, id);
   const deal = addon ? undefined : state.startups.find((x) => x.id === id);
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
@@ -205,6 +209,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           daysLeft={v.daysLeft}
           acquireDays={v.acquireDays}
           revision={revision}
+          weg={weg}
           blocker={v.blocker}
           fund={v.fund}
           cover={v.cover}
@@ -216,6 +221,8 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           id={v.id}
           kind={v.kind}
           revision={revision}
+          weg={weg}
+          name={v.name}
           dd={v.dd}
           preview={v.preview}
           limits={v.limits}

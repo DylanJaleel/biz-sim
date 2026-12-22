@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { monthLabel } from "@/lib/game/config";
 import type { MonthReport } from "@/lib/game/types";
@@ -14,10 +15,13 @@ interface CloseMonthProps {
   daysLeft: number;
   /** Was im neuen Monat ansteht; wird nach dem Abschluss mit dem neuen Stand geliefert. */
   outlook?: MonthOutlook;
+  /** „Welt“ an: nach dem Abschluss sitzt du wieder am Schreibtisch, der Bericht liegt obenauf. */
+  welt?: boolean;
 }
 
 /** Closing the month moves time on. Open board items lapse, so the button asks first. */
-export function CloseMonth({ revision, month, openItems, daysLeft, outlook }: CloseMonthProps) {
+export function CloseMonth({ revision, month, openItems, daysLeft, outlook, welt }: CloseMonthProps) {
+  const router = useRouter();
   const { play, pending, error, clearError } = usePlay(revision);
   const [confirm, setConfirm] = useState(false);
   const [report, setReport] = useState<MonthReport | null>(null);
@@ -26,6 +30,8 @@ export function CloseMonth({ revision, month, openItems, daysLeft, outlook }: Cl
     play({ type: "closeMonth" }, (data) => {
       setConfirm(false);
       if (data.result.kind === "report") setReport(data.result.report);
+      // Die Kopfleiste bleibt beim Seitenwechsel stehen, der Bericht also auch.
+      if (welt) router.push("/schreibtisch");
     });
   };
 

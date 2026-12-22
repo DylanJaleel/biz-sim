@@ -1,0 +1,23 @@
+// Szenenbilder der „Welt um den Laptop“. Die fertigen Bilder und Clips kommen
+// nach public/welt/<name>.webp (und .mp4); bis dahin zeigt jede Szene ein
+// passendes Bild aus public/boardroom. Nur eintragen, was als Datei existiert.
+
+export interface WeltBild {
+  img: string;
+  /** 2 bis 4 Sekunden, stumm; läuft einmal, das Standbild bleibt. */
+  clip?: string;
+  alt: string;
+}
+
+export const WELT = {
+  schreibtisch: { img: "/boardroom/buero-stufe2.webp", alt: "Dein Schreibtisch am Fenster mit Blick auf den Rhein" },
+  garage: { img: "/boardroom/reise-garage.webp", alt: "Dein Wagen in der Tiefgarage" },
+  "fahrt-selbst": { img: "/welt/fahrt-selbst.webp", clip: "/welt/fahrt-selbst.mp4", alt: "Am Steuer, durch die Stadt" },
+  "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
+  vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
+  einsteigen: { img: "/boardroom/reise-einsteigen.webp", alt: "Die Treppe in den Jet" },
+  abheben: { img: "/boardroom/reise-start.webp", alt: "Der Jet hebt ab" },
+  "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
+  "ankunft-stadt": { img: "/boardroom/stadt-frankfurt.webp", alt: "Ankunft in der Stadt" },
+  notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
+} satisfies Record<string, WeltBild>;
