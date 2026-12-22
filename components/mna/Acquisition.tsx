@@ -201,7 +201,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           preview={v.preview}
           limits={v.limits}
           rule={v.rule}
-          cash={v.cash}
+          buyers={v.buyers}
           daysLeft={v.daysLeft}
           acquireDays={v.acquireDays}
           revision={revision}
@@ -221,7 +221,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           limits={v.limits}
           lowBid={v.lowBid}
           found={v.found.length}
-          cash={v.cash}
+          buyers={v.buyers}
           daysLeft={v.daysLeft}
           acquireDays={v.acquireDays}
           blocker={duel?.status === "open" ? "Erst das Bietgefecht entscheiden: erhöhen, Konzept vorlegen oder aussteigen." : v.blocker}

@@ -626,13 +626,18 @@ export function payingHolding(state: GameState, action: GameAction): { id: strin
     case "invest":
     case "buyout":
     case "takeover":
+    case "diligence":
       target = action.startupId;
       fresh = true;
       break;
     case "acquire":
-      target = action.targetId;
-      fresh = true;
+    case "examine": {
+      // An add-on belongs to its platform: whoever owns the platform pays.
+      const addon = state.mna?.addons.find((a) => a.id === action.targetId);
+      target = addon ? addon.platformId : action.targetId;
+      fresh = !addon;
       break;
+    }
     case "buyShares":
       target = state.shareOffers.find((o) => o.id === action.offerId)?.startupId;
       break;
@@ -648,8 +653,31 @@ export function payingHolding(state: GameState, action: GameAction): { id: strin
   if (!target) return null;
   const owner = holdings.find((h) => h.companies.includes(target));
   if (owner) return owner.cash > 0 ? { id: owner.id, startupId: target, fresh: false } : null;
-  const buyer = fresh ? holdings.find((h) => h.buyer) : undefined;
+  const wanted = "payer" in action ? action.payer : undefined;
+  const buyer = fresh ? holdings.find((h) => (wanted === undefined ? h.buyer : h.id === wanted)) : undefined;
   return buyer ? { id: buyer.id, startupId: target, fresh: true } : null;
+}
+
+/** Who can buy a new company: you or one of your holdings, and who does unless you choose. */
+export function buyersOf(state: GameState): Buyers {
+  const holdings = holdingsOf(state);
+  return {
+    list: [{ id: "p", name: "Du privat", cash: Math.floor(state.cash) }, ...holdings.map((h) => ({ id: h.id, name: h.name, cash: Math.floor(h.cash) }))],
+    start: holdings.find((h) => h.buyer)?.id ?? "p",
+  };
+}
+
+/** An add-on: the platform's owner pays, there is no choice. */
+export function addonBuyers(state: GameState, platformId: string): Buyers {
+  const owner = holdingOf(state, platformId);
+  const all = buyersOf(state).list;
+  return owner ? { list: all.filter((b) => b.id === "p" || b.id === owner.id), start: owner.id, fixed: true } : { list: all.slice(0, 1), start: "p", fixed: true };
+}
+
+export interface Buyers {
+  list: { id: string; name: string; cash: number }[];
+  start: string;
+  fixed?: boolean;
 }
 
 /**

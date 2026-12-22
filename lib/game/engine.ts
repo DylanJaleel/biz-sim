@@ -440,6 +440,8 @@ function requireOpenItem(state: GameState, itemId: string): BoardItem {
 
 export function applyAction(current: GameState, action: GameAction): { state: GameState; result: ActionResult } {
   // Purchases for a company under a holding, or new ones while a holding buys: the holding's money pays first.
+  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout"].includes(action.type) ? action.payer : undefined;
+  if (wanted !== undefined && wanted !== "p" && !holdingsOf(current).some((h) => h.id === wanted)) throw new GameRuleError("Diese Holding gibt es nicht.");
   const payer = payingHolding(current, action);
   const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
   attachBought(out.state);

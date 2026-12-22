@@ -9,6 +9,8 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import type { Buyers } from "@/lib/game/holdco";
+import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest } from "./FundCoInvest";
 
 // Der Strukturierungs-Tisch: erst prüfen, dann Preis und Finanzierung wählen.
@@ -34,7 +36,7 @@ export interface DealDeskProps {
   };
   lowBid: { discount: number; chance: number };
   found: number;
-  cash: number;
+  buyers: Buyers;
   daysLeft: number;
   acquireDays: number;
   blocker: string | null;
@@ -60,6 +62,8 @@ export function DealDesk(p: DealDeskProps) {
   const [integration, setIntegration] = useState<IntegrationKind>("careful");
   const [withFund, setWithFund] = useState(true);
   const [cover, setCover] = useState<CoverKind | "none">("none");
+  const [payer, setPayer] = useState(p.buyers.start);
+  const funds = buyerFunds(p.buyers, payer);
   const terms = { bid, bank, vendor, earnout, ...(cover !== "none" && p.cover ? { cover } : {}) };
   const s = previewStructure(p.preview, terms);
   const fromFund = withFund ? coInvestAmount(p.fund, s.fromPlayer) : 0;
@@ -69,7 +73,7 @@ export function DealDesk(p: DealDeskProps) {
   const monthly = annuityOf(s.bank, s.rate, 84) + (s.vendor * p.limits.vendorRate) / 12;
   const groupLeverage = p.group ? (p.group.bank + s.bank) / Math.max(1, p.group.ebitda + p.preview.ebitda) : s.leverage;
   const tight = groupLeverage > p.limits.covenant - 0.5;
-  const short = fromPlayer > p.cash;
+  const short = fromPlayer > funds;
   const lowChance = Math.min(1, p.lowBid.chance + 0.1 * p.found);
   return (
     <div className="mna-desk">
@@ -102,10 +106,10 @@ export function DealDesk(p: DealDeskProps) {
         </div>
         {ddTodo.length > 0 && (
           <ActionButton
-            action={{ type: "examine", targetId: p.id, modules: ddTodo.map((d) => d.module) }}
+            action={{ type: "examine", targetId: p.id, modules: ddTodo.map((d) => d.module), payer }}
             revision={p.revision}
             days={p.teamDd ? undefined : ddTodo.length}
-            disabled={ddCost > p.cash || (!p.teamDd && ddTodo.length > p.daysLeft)}
+            disabled={ddCost > funds || (!p.teamDd && ddTodo.length > p.daysLeft)}
           >
             {p.teamDd ? `${p.teamDd} prüft (${eur(ddCost)}, keine eigenen Tage)` : `Prüfen lassen (${eur(ddCost)})`}
           </ActionButton>
@@ -255,12 +259,13 @@ export function DealDesk(p: DealDeskProps) {
           </tbody>
         </table>
         {p.fund && <FundCoInvest fund={p.fund} amount={coInvestAmount(p.fund, s.fromPlayer)} need={s.fromPlayer} on={withFund} onChange={setWithFund} addon={p.kind === "addon"} />}
+        <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={fromPlayer} />
         {tight && <p className="notice notice--warn">Wenig Luft bis zum Covenant. Ein schwaches Quartal, ein verlorener Kunde, und die Bank greift ein.</p>}
-        {short && <p className="notice notice--bad">Dafür fehlen dir {eur(fromPlayer - p.cash)}.</p>}
+        {short && <p className="notice notice--bad">Dafür fehlen {eur(fromPlayer - funds)}.</p>}
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}
         <div className="mna-bar">
           <ActionButton
-            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}), ...(terms.cover ? { cover: terms.cover } : {}) }}
+            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}), ...(terms.cover ? { cover: terms.cover } : {}), payer }}
             revision={p.revision}
             days={p.acquireDays}
             variant="primary"

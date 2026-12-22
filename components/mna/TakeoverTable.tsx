@@ -8,6 +8,8 @@ import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
 import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import type { Buyers } from "@/lib/game/holdco";
+import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest } from "./FundCoInvest";
 
 // Übernahme am Tisch: oben die Szene mit dem Inhaber und den Papieren, darunter dein Angebot
@@ -24,7 +26,7 @@ export interface TakeoverTableProps {
   preview: PreviewInput;
   limits: { bankLeverage: number; bankShare: number; vendor: number; earnout: number; covenant: number; vendorRate: number; vendorMonths: number; earnoutMonths: number };
   rule: number;
-  cash: number;
+  buyers: Buyers;
   daysLeft: number;
   acquireDays: number;
   revision: number;
@@ -63,6 +65,8 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const [warranty, setWarranty] = useState(Boolean(start.warranty));
   const [wi, setWi] = useState(false);
   const [withFund, setWithFund] = useState(true);
+  const [payer, setPayer] = useState(p.buyers.start);
+  const funds = buyerFunds(p.buyers, payer);
   const { play, pending, error } = usePlay(p.revision);
   const price = agreed ? agreed.price : Math.round((multiple * ebitda) / 10_000) * 10_000;
   const terms = agreed ? { bank, vendor: agreed.vendor, earnout: agreed.earnout } : { bank, vendor, earnout };
@@ -74,7 +78,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const uses = price + st.fees + premium;
   const lev = st.bank / ebitda;
   const tight = lev > p.limits.covenant - 0.5;
-  const short = mine > p.cash;
+  const short = mine > funds;
   const open = t.status === "open" && !t.blocked;
   const left = t.rounds - t.played;
   const minMult = Math.floor(((t.ask * 0.7) / ebitda) * 20) / 20;
@@ -194,9 +198,10 @@ export function TakeoverTable(p: TakeoverTableProps) {
             </label>
           )}
           {p.fund && <FundCoInvest fund={p.fund} amount={coInvestAmount(p.fund, need)} need={need} on={withFund} onChange={setWithFund} />}
+          <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={mine} />
           {error && <p className="notice notice--bad">{error}</p>}
           {p.blocker && agreed && <p className="notice notice--warn">{p.blocker}</p>}
-          {short && <p className="notice notice--bad">Dafür fehlen dir {eur(mine - p.cash)} Eigenkapital.</p>}
+          {short && <p className="notice notice--bad">Dafür fehlen {eur(mine - funds)} Eigenkapital.</p>}
           <div className="tko__actions">
             {open && (
               <>
@@ -233,6 +238,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
                     earnout: agreed.earnout,
                     ...(p.fund && !withFund ? { noFund: true } : {}),
                     ...(premium > 0 ? { cover: "wi" as const } : {}),
+                    payer,
                   })
                 }
               >

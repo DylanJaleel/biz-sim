@@ -53,6 +53,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29-kaeufer",
+    date: "2026-12-29",
+    title: "Die Holding kauft Firmen direkt",
+    items: [
+      {
+        title: "Nachfolgen aus der Holding bezahlen",
+        text: "Beim Strukturieren wählst du jetzt, wer kauft: du privat oder eine deiner Holdings. Die Holding zahlt direkt von ihrem Konto, ohne Ausschüttung und ohne Steuer. Reicht es nicht, legst du nur den Rest privat ein.",
+        where: "Post › Nachfolge › Prüfen und strukturieren",
+        isNew: true,
+      },
+      {
+        title: "Auch Prüfung, Startups und Zukäufe",
+        text: "Die Wahl gilt auch für die Due Diligence und den Einstieg bei Startups. Zukäufe zahlt die Holding, der die Plattform gehört.",
+        where: "Post und Plattform",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-28-einlage",
     date: "2026-12-28",
     title: "Privates Geld in die Holding einlegen",

@@ -1,4 +1,5 @@
 import { currentGame } from "@/lib/current-game";
+import { buyersOf } from "@/lib/game/holdco";
 import { monthLabel } from "@/lib/game/config";
 import { monthlyCashFlow, runwayMonths, valuation } from "@/lib/game/sim";
 import { officeOf } from "@/lib/game/office";
@@ -67,7 +68,7 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
         deals={deals}
         initial={initial}
         revision={revision}
-        cash={state.cash}
+        buyers={buyersOf(state)}
         ddDays={officeOf(state).ddDays}
         corporate={{
           offer: corporatesRead(state).offer?.id,

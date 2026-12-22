@@ -1214,7 +1214,7 @@ export type ActionKind =
 
 export type GameAction =
   | { type: "dd"; startupId: string }
-  | { type: "invest"; startupId: string; size?: "full" | "half" }
+  | { type: "invest"; startupId: string; size?: "full" | "half"; /** "p" or the holding that buys; without it the holding marked as buyer. */ payer?: string }
   | { type: "decline"; startupId: string }
   | { type: "question"; itemId: string; questionId: string }
   | { type: "cfo"; itemId: string }
@@ -1261,7 +1261,7 @@ export type GameAction =
       variant?: "family" | "lu";
     }
   | { type: "tax"; move: "file" | "fileAdvisor" | "pay" | "reduce" | "advisor" | "dismiss" | "moveCH" | "moveAE" }
-  | { type: "buyout"; startupId: string; leverage: boolean }
+  | { type: "buyout"; startupId: string; leverage: boolean; payer?: string }
   | { type: "raiseFund" }
   | { type: "fund"; move: FundMove; lpId?: string }
   | { type: "lpac"; voteId: string; choice: string }
@@ -1292,7 +1292,7 @@ export type GameAction =
     }
   | { type: "duel"; targetId: string; move: "raise" | "concept" | "hold" | "leave"; size?: "small" | "big" }
   | { type: "search"; move: "start" | "stop"; candidate?: number }
-  | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[] }
+  | { type: "examine"; targetId: string; modules: import("./mna-config").DdModule[]; payer?: string }
   | {
       type: "acquire";
       targetId: string;
@@ -1303,6 +1303,7 @@ export type GameAction =
       integration?: IntegrationKind;
       noFund?: boolean;
       cover?: import("./mna-config").CoverKind;
+      payer?: string;
     }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }

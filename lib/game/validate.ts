@@ -102,7 +102,8 @@ export function parseAction(input: unknown): GameAction | null {
   switch (a.type) {
     case "invest":
       if (!id(a.startupId)) return null;
-      return a.size === "half" ? { type: "invest", startupId: a.startupId, size: "half" } : { type: "invest", startupId: a.startupId };
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return { type: "invest", startupId: a.startupId, ...(a.size === "half" ? { size: "half" as const } : {}), ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
     case "dd":
     case "decline":
     case "founderCall":
@@ -165,7 +166,8 @@ export function parseAction(input: unknown): GameAction | null {
     case "corporateResign":
       return id(a.startupId) ? { type: "corporateResign", startupId: a.startupId } : null;
     case "buyout":
-      return id(a.startupId) && typeof a.leverage === "boolean" ? { type: "buyout", startupId: a.startupId, leverage: a.leverage } : null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return id(a.startupId) && typeof a.leverage === "boolean" ? { type: "buyout", startupId: a.startupId, leverage: a.leverage, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) } : null;
     case "hire":
       return ROLES.includes(a.role as TeamRole) && id(a.profile) ? { type: "hire", role: a.role as TeamRole, profile: a.profile } : null;
     case "fire":
@@ -272,7 +274,8 @@ export function parseAction(input: unknown): GameAction | null {
     }
     case "examine": {
       const dd = modules(a.modules);
-      return id(a.targetId) && dd && dd.length > 0 ? { type: "examine", targetId: a.targetId, modules: dd } : null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return id(a.targetId) && dd && dd.length > 0 ? { type: "examine", targetId: a.targetId, modules: dd, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) } : null;
     }
     case "duel": {
       if (!id(a.targetId) || !["raise", "concept", "hold", "leave"].includes(a.move as string)) return null;
@@ -285,6 +288,7 @@ export function parseAction(input: unknown): GameAction | null {
       const earnout = share(a.earnout, 0.15);
       if (!id(a.targetId) || (a.bid !== "ask" && a.bid !== "low") || bank === null || vendor === null || earnout === null) return null;
       if (a.integration !== undefined && a.integration !== "fast" && a.integration !== "careful") return null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
       return {
         type: "acquire",
         targetId: a.targetId,
@@ -295,6 +299,7 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.integration !== undefined ? { integration: a.integration as "fast" | "careful" } : {}),
         ...(a.noFund === true ? { noFund: true } : {}),
         ...(a.cover === "warranty" || a.cover === "wi" ? { cover: a.cover } : {}),
+        ...(a.payer !== undefined ? { payer: a.payer as string } : {}),
       };
     }
     case "lever":
