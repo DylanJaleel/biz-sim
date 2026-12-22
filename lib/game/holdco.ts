@@ -674,6 +674,32 @@ export function addonBuyers(state: GameState, platformId: string): Buyers {
   return owner ? { list: all.filter((b) => b.id === "p" || b.id === owner.id), start: owner.id, fixed: true } : { list: all.slice(0, 1), start: "p", fixed: true };
 }
 
+/** More shares of a company you already hold: its holding pays, or for a private stake you choose. */
+export function shareBuyers(state: GameState, startupId: string): Buyers {
+  return holdingOf(state, startupId) ? addonBuyers(state, startupId) : { ...buyersOf(state), start: "p" };
+}
+
+/**
+ * A holding pays for more shares of a private stake: the whole stake moves under it first
+ * (book value, no tax today), so the company has one owner. Returns the state to play on.
+ */
+export function bringIn(state: GameState, action: GameAction, holdingId: string): { state: GameState; blocker: string | null } {
+  const startupId =
+    action.type === "buyShares"
+      ? state.shareOffers.find((o) => o.id === action.offerId)?.startupId
+      : action.type === "round" && action.take !== "none"
+        ? state.rounds.find((r) => r.id === action.roundId)?.startupId
+        : undefined;
+  if (!startupId || holdingOf(state, startupId)) return { state, blocker: null };
+  const next = structuredClone(state);
+  const s = next.startups.find((x) => x.id === startupId);
+  const h = holdingList(next).find((x) => x.id === holdingId);
+  if (!s || !h || s.status !== "active" || s.corporate) return { state, blocker: null };
+  if (next.exits.some((e) => e.startupId === s.id && e.status === "open")) return { state, blocker: "Während eines Verkaufs hängst du nichts um. Zahl privat oder warte ab." };
+  contribute(next, h, s);
+  return { state: next, blocker: null };
+}
+
 export interface Buyers {
   list: { id: string; name: string; cash: number }[];
   start: string;

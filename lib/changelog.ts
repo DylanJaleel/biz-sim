@@ -53,6 +53,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29-zeichnen",
+    date: "2026-12-29",
+    title: "Anteile über die Holding zeichnen",
+    items: [
+      {
+        title: "Runden und angebotene Anteile",
+        text: "In der Gesellschafterversammlung und wenn dir jemand Anteile anbietet, wählst du jetzt, wer zahlt. Hängt die Firma schon unter einer Holding, zahlt sie. Gehört sie dir privat, kann eine Holding übernehmen: Deine Anteile ziehen dann mit um, heute ohne Steuer.",
+        where: "Firma › Gesellschafter und Gesellschafterversammlung",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2026-12-29-kaeufer",
     date: "2026-12-29",
     title: "Die Holding kauft Firmen direkt",

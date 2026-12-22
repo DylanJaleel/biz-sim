@@ -152,7 +152,7 @@ import { playGrowthLever } from "./growth-levers";
 import { PREP_EXIT_FACTOR, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
-import { attachBought, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
+import { attachBought, bringIn, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
 import { altValue } from "./alternatives";
@@ -440,8 +440,13 @@ function requireOpenItem(state: GameState, itemId: string): BoardItem {
 
 export function applyAction(current: GameState, action: GameAction): { state: GameState; result: ActionResult } {
   // Purchases for a company under a holding, or new ones while a holding buys: the holding's money pays first.
-  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout"].includes(action.type) ? action.payer : undefined;
+  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout", "round", "buyShares"].includes(action.type) ? action.payer : undefined;
   if (wanted !== undefined && wanted !== "p" && !holdingsOf(current).some((h) => h.id === wanted)) throw new GameRuleError("Diese Holding gibt es nicht.");
+  if (wanted !== undefined && wanted !== "p") {
+    const moved = bringIn(current, action, wanted);
+    if (moved.blocker) throw new GameRuleError(moved.blocker);
+    current = moved.state;
+  }
   const payer = payingHolding(current, action);
   const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
   attachBought(out.state);
@@ -752,7 +757,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         const why = syndicateBlocker(state);
         if (why) throw new GameRuleError(why);
       }
-      if (state.cash < playerAmount(round, s.stake, action.take)) throw new GameRuleError("Dafür reicht dein Privatkapital nicht.");
+      if (state.cash < playerAmount(round, s.stake, action.take)) throw new GameRuleError("Dafür reicht das Geld nicht, auch nicht zusammen mit der Holding.");
       spendDays(state, "round", `Gesellschafterversammlung ${s.name}`);
       settleRound(state, round, action.take, action.vote, []);
       return { state, result: { kind: "round", roundId: round.id } };
@@ -764,7 +769,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (s.status !== "active") throw new GameRuleError("Die Firma ist nicht mehr aktiv.");
       const seller = s.capTable.find((h) => h.id === offer.sellerId);
       if (!seller || seller.pct + 0.01 < offer.pct) throw new GameRuleError("Diese Anteile gibt es so nicht mehr.");
-      if (state.cash < offer.price) throw new GameRuleError("Dafür reicht dein Privatkapital nicht.");
+      if (state.cash < offer.price) throw new GameRuleError("Dafür reicht das Geld nicht, auch nicht zusammen mit der Holding.");
       spendDays(state, "buyShares", `Anteilskauf ${s.name}`);
       state.cash -= offer.price;
       offer.status = "bought";

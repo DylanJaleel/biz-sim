@@ -54,3 +54,37 @@ describe("a holding buys a succession deal", () => {
     expect(parseAction(buy(id, "h1"))).toHaveProperty("payer", "h1");
   });
 });
+
+describe("a holding pays for more shares", () => {
+  function held(private_: boolean) {
+    const { state, id } = offered(10_000, 40_000_000);
+    const s0 = private_ ? act({ ...state, cash: 20_000_000 }, buy(id, "p")) : act(state, buy(id, "h1"));
+    s0.daysUsed = 0;
+    s0.cash = 5_000;
+    const s = s0.startups.find((x) => x.id === id)!;
+    s.stake = 80;
+    s.capTable = [{ id: "x1", name: "Altgesellschafter", kind: "founder", pct: 20 }];
+    s0.shareOffers.push({ id: "so1", startupId: id, sellerId: "x1", sellerName: "Altgesellschafter", pct: 10, price: 900_000, month: s0.month, status: "open" } as never);
+    return { state: s0, id };
+  }
+  const shares = (s: GameState, id: string) => s.startups.find((x) => x.id === id)!.stake;
+
+  it("its own company: the holding pays without being asked", () => {
+    const { state, id } = held(false);
+    const next = act(state, { type: "buyShares", offerId: "so1" });
+    expect(next.cash).toBe(5_000);
+    expect(next.holdings![0]!.cash).toBe(state.holdings![0]!.cash - 900_000);
+    expect(shares(next, id)).toBeCloseTo(90);
+  });
+
+  it("a private company: the stake moves under the holding, which pays", () => {
+    const { state, id } = held(true);
+    expect(() => act(state, { type: "buyShares", offerId: "so1", payer: "p" })).toThrow(/reicht/);
+    const next = act(state, { type: "buyShares", offerId: "so1", payer: "h1" });
+    expect(next.cash).toBe(5_000);
+    expect(next.holdings![0]!.cash).toBe(40_000_000 - 900_000);
+    expect(holdingOf(next, id)?.contributed?.[id]?.month).toBe(state.month);
+    expect(shares(next, id)).toBeCloseTo(90);
+    expect(holdingOf(state, id)).toBeUndefined();
+  });
+});

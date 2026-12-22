@@ -9,6 +9,7 @@ import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { BallotSpeech, GvStage, useReveal, type Seat } from "./GvStage";
 import { fmtPct } from "./holders";
+import { BuyerSelect, buyerFunds } from "@/components/mna/BuyerSelect";
 import { TermSheet } from "./TermSheet";
 
 // Die Gesellschafterversammlung: Hier zählt nicht jede Person, sondern jedes
@@ -17,9 +18,12 @@ import { TermSheet } from "./TermSheet";
 export function ShareholderMeeting({ view, revision }: { view: RoundView; revision: number }) {
   const { round } = view;
   const open = round.status === "open";
-  const [take, setTake] = useState<RoundTake>(() =>
-    view.options.find((o) => o.take === "prorata")?.allowed ? "prorata" : view.options.find((o) => o.take === "half")?.allowed ? "half" : "none",
-  );
+  const [payer, setPayer] = useState(view.buyers.start);
+  const funds = buyerFunds(view.buyers, payer);
+  const [take, setTake] = useState<RoundTake>(() => {
+    const can = (t: RoundTake) => view.options.some((o) => o.take === t && o.allowed && o.amount <= buyerFunds(view.buyers, view.buyers.start));
+    return can("prorata") ? "prorata" : can("half") ? "half" : "none";
+  });
   const [vote, setVote] = useState<GvVote>("go");
   const { play, pending, error } = usePlay(revision);
   const ballots: GvBallot[] = round.ballots ?? [];
@@ -27,7 +31,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
   const { revealed, start, voting, current, finished, yes, no } = useReveal(ballots, !open);
 
   const submit = () => {
-    play({ type: "round", roundId: round.id, take, vote }, start);
+    play({ type: "round", roundId: round.id, take, vote, ...(take !== "none" ? { payer } : {}) }, start);
   };
 
   const seats: Seat[] = voting
@@ -38,6 +42,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
       ];
   const approved = round.status === "closed";
   const choice = view.options.find((o) => o.take === take)!;
+  const short = choice.amount > funds;
   const tooBusy = open && view.daysLeft < ACTION_DAYS.round;
 
   return (
@@ -105,6 +110,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
               <h2 id="gv-choice" className="panel__title">
                 Ziehst du mit?
               </h2>
+              <BuyerSelect buyers={view.buyers} value={payer} onChange={setPayer} amount={choice.amount} moves />
               <div className="choice__list" role="radiogroup" aria-label="Beteiligung an der Runde">
                 {view.options.map((o) => (
                   <button
@@ -113,7 +119,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
                     role="radio"
                     aria-checked={take === o.take}
                     className={`choice__option${take === o.take ? " is-selected" : ""}`}
-                    disabled={!o.allowed}
+                    disabled={!o.allowed || o.amount > funds}
                     onClick={() => setTake(o.take)}
                   >
                     <span className="choice__vote">{o.label}</span>
@@ -121,7 +127,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
                       {o.amount > 0 ? `${eur(o.amount)} einzahlen` : "Kein Geld einzahlen"}
                       {o.syndicate ? ` + ${eur(o.syndicate)} vom Syndikat` : ""} · Anteil {fmtPct(view.stake)} → {fmtPct(o.stakeAfter)}
                     </span>
-                    <span className="choice__sub">{o.reason ?? `Wert deines Anteils direkt nach der Runde: ${eur(o.valueAfter)}`}</span>
+                    <span className="choice__sub">{o.reason ?? (o.amount > funds ? "Zu wenig Geld bei dieser Wahl: oben den Zahler wechseln" : undefined) ?? `Wert deines Anteils direkt nach der Runde: ${eur(o.valueAfter)}`}</span>
                   </button>
                 ))}
               </div>
@@ -139,7 +145,7 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
               {tooBusy ? (
                 <p className="notice notice--warn">Die Versammlung kostet {ACTION_DAYS.round} Tage. Ohne dich stimmt sie am Monatsende ab, und du ziehst nicht mit.</p>
               ) : (
-                <button type="button" className="btn btn--primary btn--lg gv__submit" onClick={submit} disabled={pending || !choice.allowed}>
+                <button type="button" className="btn btn--primary btn--lg gv__submit" onClick={submit} disabled={pending || !choice.allowed || short}>
                   {pending ? "Die Versammlung tagt…" : `In der Versammlung abstimmen · ${ACTION_DAYS.round} Tage`}
                 </button>
               )}
