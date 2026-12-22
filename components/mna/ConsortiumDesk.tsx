@@ -9,7 +9,7 @@ import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
 import { SignButton } from "@/components/welt/SignButton";
-import type { Mittel } from "@/lib/reise";
+import type { Anreise } from "@/lib/reise";
 
 // Der Konsortial-Deal zum Anfassen: Zusage mit Rolle und Anteil, Prüfung, der Tisch mit
 // dem Verkäufer, Signing mit Mittelherkunft und danach Beirat, Streit und Exit.
@@ -20,7 +20,7 @@ const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1
 
 export interface ClubDeskData {
   /** Womit du zum Signing anreist („Welt“ aus: nichts). */
-  weg?: { mittel: Mittel; name: string };
+  weg?: Anreise;
   id: string;
   name: string;
   status: ClubDeal["status"];

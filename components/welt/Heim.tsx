@@ -7,6 +7,8 @@ import type { MonthOutlook } from "@/lib/game/month-view";
 import type { MonthReport } from "@/lib/game/types";
 import { HEIM_FOV, HEIM_LAT, LAPTOP, RAEUME, platzFeld, platzMitte, RAUM_IDS, raumBasis, STELLPLAETZE, type Ding, type RaumId } from "@/lib/heim";
 import { aufEcken, Rundblick } from "@/lib/rundblick";
+import { eur } from "@/components/game/format";
+import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
 import { WagenTafel, type WagenView } from "./WagenTafel";
 
@@ -28,18 +30,21 @@ export interface HeimView {
   wagen: WagenView[];
   hatFahrer: boolean;
   revision: number;
+  /** Offene Aufträge und die Wege dorthin. */
+  fahrten: Fahrt[];
 }
 
-type Tafel = "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | { wagen: string };
+type Tafel = "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string };
 
 const SCHIRM = { w: 640, h: 412 };
 const NAH = { ...LAPTOP.mitte, fov: 13 };
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Heim({ view, start, bericht, ausblick }: { view: HeimView; start: RaumId; bericht?: MonthReport; ausblick: MonthOutlook }) {
+export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook }) {
   const router = useRouter();
   const [raum, setRaum] = useState<RaumId>(start);
   const [tafel, setTafel] = useState<Tafel | null>(null);
+  const [ziel, setZiel] = useState<string | null>(termin ?? null);
   const [zeigBericht, setZeigBericht] = useState(false);
   const [blende, setBlende] = useState(false);
   const [bereit, setBereit] = useState(false);
@@ -63,6 +68,18 @@ export function Heim({ view, start, bericht, ausblick }: { view: HeimView; start
       delete document.documentElement.dataset.heim;
     };
   }, []);
+
+  // Next hält die Seite im Hintergrund: wer wiederkommt, steht im gewünschten Zimmer, nicht im letzten.
+  useEffect(
+    () => () => {
+      setRaum(start);
+      setTafel(null);
+      setZiel(termin ?? null);
+      letzterPlatz.current = null;
+      ausLaptop.current = start === "arbeiten";
+    },
+    [start, termin],
+  );
 
   useEffect(() => {
     const box = flaeche.current;
@@ -161,7 +178,11 @@ export function Heim({ view, start, bericht, ausblick }: { view: HeimView; start
   const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
   const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name) : undefined);
   const offen = tafel && typeof tafel === "object" ? view.wagen.find((w) => w.id === tafel.wagen) : undefined;
-  const fahrten = view.termine.filter((t) => t.href.startsWith("/auftrag/"));
+  const fahrt = view.fahrten.find((f) => f.id === ziel);
+  const los = (id: string) => {
+    geh("garage");
+    setZiel(id);
+  };
   const dreh = raum === "garage" ? 34.5 : 18;
   const dinge = RAEUME[raum].dinge.filter((d) => bericht || !("nimm" in d.griff) || d.griff.nimm !== "bericht");
 
@@ -279,13 +300,27 @@ export function Heim({ view, start, bericht, ausblick }: { view: HeimView; start
         </div>
       )}
 
+      {raum === "garage" && fahrt && !tafel && (
+        <section className="heim__fahrt" aria-live="polite">
+          <p>
+            <b>
+              {fahrt.titel}, {fahrt.stadt}
+            </b>
+            <span>{view.wagen.some((w) => w.deins) ? "Tipp den Wagen an, mit dem du fährst." : "Dir gehört noch kein Wagen aus dieser Garage."}</span>
+          </p>
+          <button type="button" className="btn btn--sm" onClick={() => setTafel("wege")}>
+            Anders reisen
+          </button>
+        </section>
+      )}
+
       {offen && (
         <section key={offen.id} className="welt-tafel zettel wagen" aria-live="polite">
-          <WagenTafel wagen={offen} hatFahrer={view.hatFahrer} revision={view.revision} />
-          {offen.wahl && fahrten.length > 0 && (
+          <WagenTafel key={`${offen.id}-${fahrt?.id}`} wagen={offen} hatFahrer={view.hatFahrer} revision={view.revision} fahrt={fahrt} />
+          {offen.deins && !fahrt && view.fahrten.length > 0 && (
             <>
               <h3>Damit zum Termin</h3>
-              <Liste eintraege={fahrten.map((t) => ({ id: t.id, titel: t.titel, zeile: t.wo, href: t.href }))} />
+              <Fahrten fahrten={view.fahrten} waehle={setZiel} />
             </>
           )}
           <button type="button" className="btn btn--sm" onClick={zurueck}>
@@ -296,7 +331,7 @@ export function Heim({ view, start, bericht, ausblick }: { view: HeimView; start
 
       {tafel && typeof tafel === "string" && tafel !== "plan" && (
         <section className="welt-tafel zettel" aria-live="polite">
-          <Inhalt tafel={tafel} view={view} />
+          <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />
           <div className="welt-tafel__tun">
             {tafel === "aufzug" && (
               <button type="button" className="btn btn--sm btn--primary" onClick={() => geh("garage")}>
@@ -329,7 +364,58 @@ function Liste({ eintraege }: { eintraege: { id: string; titel: string; zeile: s
   );
 }
 
-function Inhalt({ tafel, view }: { tafel: "zeitung" | "handy" | "mappe" | "aufzug"; view: HeimView }) {
+/** Aufträge zum Antippen: von hier geht es in die Garage. */
+function Fahrten({ fahrten, waehle }: { fahrten: Fahrt[]; waehle: (id: string) => void }) {
+  return (
+    <ul>
+      {fahrten.map((f) => (
+        <li key={f.id}>
+          <button type="button" onClick={() => waehle(f.id)}>
+            <b>{f.titel}</b>
+            <span>
+              {f.kunde}, {f.stadt}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const WEG_ART: Record<FahrtWeg["mode"], string> = { train: "Taxi zum Bahnhof", flight: "Taxi zum Flughafen", car: "Dein Wagen vor der Tür", chauffeur: "Dein Fahrer wartet", jet: "Dein Fahrer bringt dich aufs Vorfeld" };
+
+function Inhalt({ tafel, view, los, fahrt }: { tafel: "zeitung" | "handy" | "mappe" | "aufzug" | "wege"; view: HeimView; los: (id: string) => void; fahrt?: Fahrt }) {
+  if (tafel === "wege")
+    return (
+      <>
+        <small>{fahrt ? `${fahrt.titel}, ${fahrt.stadt}` : "Unterwegs"}</small>
+        <h2>Ohne die Wagen aus der Garage</h2>
+        <ul>
+          {fahrt?.wege
+            .filter((w) => !view.wagen.some((x) => x.id === w.id) && (w.mode !== "jet" || w.sperre === null))
+            .map((w) => (
+              <li key={w.id}>
+                {w.sperre ? (
+                  <p>
+                    <b>{w.name}</b>
+                    <span>{w.sperre}</span>
+                  </p>
+                ) : (
+                  <Link href={`/auftrag/${fahrt.id}?weg=${w.id}`}>
+                    <b>
+                      {w.name}, {eur(w.kosten)}
+                    </b>
+                    <span>
+                      {WEG_ART[w.mode]} · {w.dauer}
+                      {w.reisetag ? " · 1 Reisetag" : ""}
+                    </span>
+                  </Link>
+                )}
+              </li>
+            ))}
+        </ul>
+      </>
+    );
   if (tafel === "zeitung")
     return (
       <>
@@ -351,7 +437,8 @@ function Inhalt({ tafel, view }: { tafel: "zeitung" | "handy" | "mappe" | "aufzu
       <small>{tafel === "aufzug" ? "Aufzug nach unten" : `Terminmappe · ${view.frei}`}</small>
       <h2>{tafel === "aufzug" ? "Wohin fährst du?" : "Diesen Monat vor Ort"}</h2>
       {view.termine.length === 0 && <p>Diesen Monat musst du für nichts das Haus verlassen.</p>}
-      <Liste eintraege={view.termine.map((t) => ({ id: t.id, titel: t.titel, zeile: t.wo, href: t.href }))} />
+      <Fahrten fahrten={view.fahrten} waehle={los} />
+      <Liste eintraege={view.termine.filter((t) => !view.fahrten.some((f) => f.id === t.id)).map((t) => ({ id: t.id, titel: t.titel, zeile: t.wo, href: t.href }))} />
       {tafel === "aufzug" && view.unterhalt && <p>{view.unterhalt}</p>}
     </>
   );

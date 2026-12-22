@@ -3,7 +3,7 @@ import { clubRead } from "./game/consortium";
 import { daysLeft, netWorth } from "./game/engine";
 import { todayView } from "./game/moments-views";
 import { calendarEvents } from "./game/network-views";
-import { cityOf, garageOf, garageUpkeep, rideOf, travelOptions } from "./game/travel";
+import { cityOf, garageOf, garageUpkeep, rideOf, travelOptions, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -55,6 +55,51 @@ export function termine(state: GameState): Termin[] {
       href: "/netzwerk#termine",
     }));
   return [...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+}
+
+/** Ein Weg zum Auftrag, so wie ihn die Garage anbietet. */
+export interface FahrtWeg {
+  id: string;
+  name: string;
+  mode: TravelOption["mode"];
+  dauer: string;
+  kosten: number;
+  reisetag: boolean;
+  /** Warum es gerade nicht geht. */
+  sperre: string | null;
+}
+
+export interface Fahrt {
+  id: string;
+  titel: string;
+  kunde: string;
+  stadt: string;
+  /** Weit genug für einen Flug. */
+  fern: boolean;
+  wege: FahrtWeg[];
+}
+
+/** Offene Aufträge dieses Monats mit allen Wegen dorthin. */
+export function fahrten(state: GameState): Fahrt[] {
+  const frei = daysLeft(state);
+  return state.gigs
+    .filter((g) => g.month === state.month && g.status === "offered")
+    .map((g) => ({
+      id: g.id,
+      titel: g.title,
+      kunde: g.client,
+      stadt: cityOf(g).name,
+      fern: cityOf(g).distance !== "local",
+      wege: travelOptions(state, g).map((o) => ({
+        id: o.id,
+        name: o.name,
+        mode: o.mode,
+        dauer: o.duration,
+        kosten: o.cost,
+        reisetag: o.days > 0,
+        sperre: o.locked ?? (Math.max(1, g.days + o.days - (g.days >= 3 ? 1 : 0)) > frei ? "Dafür fehlen dir diesen Monat Tage." : o.cost > state.cash ? "Dafür reicht dein Konto nicht." : null),
+      })),
+    }));
 }
 
 export function schreibtischView(state: GameState) {

@@ -13,7 +13,7 @@ import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest } from "./FundCoInvest";
 import { SignButton } from "@/components/welt/SignButton";
-import type { Mittel } from "@/lib/reise";
+import type { Anreise } from "@/lib/reise";
 
 // Der Strukturierungs-Tisch: erst prüfen, dann Preis und Finanzierung wählen.
 // Die Rechnung im Browser ist dieselbe, die der Kauf danach verwendet.
@@ -22,7 +22,7 @@ export interface DealDeskProps {
   id: string;
   kind: "deal" | "addon";
   revision: number;
-  weg?: { mittel: Mittel; name: string };
+  weg?: Anreise;
   /** Name der Firma, für den Vertrag auf dem Tisch. */
   name: string;
   dd: { module: DdModule; title: string; text: string; cost: number; done: boolean }[];

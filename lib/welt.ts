@@ -21,7 +21,12 @@ export const WELT = {
   einsteigen: { img: "/welt/einsteigen.webp", alt: "Die Treppe in den Jet" },
   abheben: { img: "/welt/abheben.webp", alt: "Der Jet hebt ab" },
   "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
-  "ankunft-stadt": { img: "/boardroom/stadt-frankfurt.webp", alt: "Ankunft in der Stadt" },
+  "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
+  "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
+  "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
+  sitzung: { img: "/welt/sitzung.webp", alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
+  halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
+  cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
   // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.
   "laptop-abend": { img: "/welt/schreibtisch.webp", alt: "Der Abend davor: dein Laptop, draußen die Stadt" },
@@ -33,3 +38,30 @@ export const WELT = {
   "presse-oper": { img: "/welt/presse-oper.webp", alt: "Der überfüllte Saal der Oper" },
   "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Gespräche im Foyer" },
 } satisfies Record<string, WeltBild>;
+
+type Szenenname = keyof typeof WELT;
+
+/** Je Auftragsart: wo du vorfährst und wo du dann stehst oder sitzt. */
+const ORTE: Record<string, [Szenenname, Szenenname]> = {
+  workshop: ["vor-mittel", "sitzung"],
+  dd: ["vor-konzern", "sitzung"],
+  corporate: ["vor-konzern", "sitzung"],
+  board: ["vor-mittel", "sitzung"],
+  bank: ["vor-konzern", "pruefer"],
+  mna: ["vor-konzern", "notar"],
+  interim: ["vor-klein", "halle"],
+  turnaround: ["vor-klein", "halle"],
+  esg: ["vor-klein", "halle"],
+  expert: ["vor-mittel", "cafe"],
+  mentor: ["vor-mittel", "cafe"],
+  podcast: ["vor-mittel", "cafe"],
+  pitch: ["presse-foyer", "buehne-pult"],
+  lecture: ["presse-foyer", "buehne-pult"],
+  talk: ["presse-foyer", "buehne-pult"],
+  keynote: ["presse-foyer", "buehne-pult"],
+};
+
+export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
+  const [ankunft, raum] = ORTE[auftrag] ?? ["vor-mittel", "sitzung"];
+  return { ankunft: WELT[ankunft], raum: WELT[raum] };
+}

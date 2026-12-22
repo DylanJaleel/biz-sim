@@ -6146,17 +6146,17 @@ a.desk__item:focus-visible {
   .tbs__more {
     display: grid;
   }
-}
-
-@media (max-width: 1039px) {
-  .tbs .tbs__i--2 {
-    display: none;
-  }
   .topbar__close .topbar__long {
     display: none;
   }
   .topbar__close .topbar__short {
     display: inline;
+  }
+}
+
+@media (max-width: 1039px) {
+  .tbs .tbs__i--2 {
+    display: none;
   }
 }
 

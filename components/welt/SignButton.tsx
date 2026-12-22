@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePlay } from "@/components/game/usePlay";
-import { kostenText, type Mittel } from "@/lib/reise";
+import { kostenText, type Anreise } from "@/lib/reise";
 import type { GameAction } from "@/lib/game/types";
 import { WELT } from "@/lib/welt";
 import { Reise } from "./Reise";
@@ -15,7 +15,7 @@ interface SignButtonProps {
   action: GameAction;
   revision: number;
   /** Womit du anreist; ohne Angabe („Welt“ aus) wird direkt unterschrieben. */
-  weg?: { mittel: Mittel; name: string };
+  weg?: Anreise;
   /** Was auf dem Tisch liegt, z. B. der Firmenname. */
   vertrag: string;
   days: number;
@@ -50,6 +50,7 @@ export function SignButton({ action, revision, weg, vertrag, days, disabled, chi
         <Reise
           ziel={NOTARIAT}
           mittel={weg.mittel}
+          zubringer={weg.zubringer}
           kosten={kostenText(weg.mittel, weg.name)}
           unterlagen={`Der Vertrag zu ${vertrag}. Noch einmal Preis, Garantien und deinen Anteil lesen.`}
           onDone={() => setSchritt("tisch")}

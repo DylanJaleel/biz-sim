@@ -8,8 +8,8 @@ import { Vollbild } from "./Vollbild";
 interface ReiseProps {
   ziel: Ziel;
   mittel: Mittel;
-  /** Innenbild bei Zug und Flug. */
-  kabine?: string;
+  /** Wer dich zum Jet bringt. */
+  zubringer?: "car" | "chauffeur";
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
   kosten: string;
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
@@ -17,24 +17,13 @@ interface ReiseProps {
   onDone: () => void;
 }
 
-/** Nur eine Bequemlichkeit je Browser: was schon gefahren wurde, geht schneller. */
-function bekannt(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Eine Reise als kurzer Film im Vollbild: ein paar Szenen, dann `onDone`.
- * Alles überspringbar; bekannte Strecken sind nach dem ersten Mal kürzer.
+ * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, kabine, kosten, unterlagen, onDone }: ReiseProps) {
-  const key = `reise:${mittel}:${ziel.name}`;
-  const [kennt] = useState(() => bekannt(key));
-  const szenen = useMemo(() => etappen(mittel, ziel, kennt, kabine), [mittel, ziel, kennt, kabine]);
+export function Reise({ ziel, mittel, zubringer, kosten, unterlagen, onDone }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, zubringer), [mittel, ziel, zubringer]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];
@@ -42,22 +31,22 @@ export function Reise({ ziel, mittel, kabine, kosten, unterlagen, onDone }: Reis
   const ende = useCallback(() => {
     if (fertig.current) return;
     fertig.current = true;
-    try {
-      window.localStorage.setItem(key, "1");
-    } catch {}
     onDone();
-  }, [key, onDone]);
+  }, [onDone]);
+
+  const weiter = useCallback(() => (i < szenen.length - 1 ? setI(i + 1) : ende()), [i, szenen.length, ende]);
 
   useEffect(() => {
-    const timer = setTimeout(() => (i < szenen.length - 1 ? setI(i + 1) : ende()), etappe?.ms ?? 0);
+    const timer = setTimeout(weiter, etappe?.ms ?? 0);
     return () => clearTimeout(timer);
-  }, [i, szenen.length, etappe?.ms, ende]);
+  }, [weiter, etappe?.ms]);
 
   if (!etappe) return null;
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>
       <Szene key={i} bild={etappe.bild} />
+      <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />
       <p className="reise__kosten">{kosten}</p>
       {etappe.unterlagen && unterlagen && (
         <aside className="reise__akte" aria-label="Unterlagen">

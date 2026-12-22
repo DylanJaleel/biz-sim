@@ -4,7 +4,7 @@ import { otherHoldings, type StructureCompany, type StructureHolding, type Struc
 import { dateText } from "@/lib/game/tax";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
-import { AssignCompany, HoldingMoney } from "./HoldingControls";
+import { AssignCompany, MoneyDesk } from "./HoldingControls";
 
 // Register-Graph: du oben, darunter deine Holdings, privat gehaltene Firmen und der Fonds,
 // unter jeder Holding ihre Beteiligungen. Die Linien tragen die Anteile.
@@ -109,22 +109,9 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
             Neue Käufe über diese Holding
           </ActionButton>
         )}
-        <details className="hg-more" open={h.distributable >= 1_000_000}>
-          <summary>Geld überweisen, einlegen, ausschütten, Depot</summary>
-          <HoldingMoney
-            others={otherHoldings(v.holdings, h.id)}
-            holdingId={h.id}
-            holdingName={h.name}
-            cash={h.cash}
-            depot={h.depot}
-            privateCash={v.cash}
-            distributable={h.distributable}
-            profit={h.profit}
-            einlage={h.einlage}
-            revision={revision}
-            payout={h.payout}
-          />
-        </details>
+        <a href={`#geld-${h.id}`} className="btn btn--sm">
+          Geld bewegen
+        </a>
       </div>
       {!empty ? (
         <ul className="hg-kids" aria-label={`Beteiligungen der ${h.name}`}>
@@ -238,6 +225,23 @@ export function RegisterGraph({ v, revision, month }: GraphProps) {
           </ul>
         </li>
       </ul>
+      {v.holdings.length > 0 && (
+        <MoneyDesk
+          revision={revision}
+          items={v.holdings.map((h) => ({
+            others: otherHoldings(v.holdings, h.id),
+            holdingId: h.id,
+            holdingName: h.name,
+            cash: h.cash,
+            depot: h.depot,
+            privateCash: v.cash,
+            distributable: h.distributable,
+            profit: h.profit,
+            einlage: h.einlage,
+            payout: h.payout,
+          }))}
+        />
+      )}
     </div>
   );
 }

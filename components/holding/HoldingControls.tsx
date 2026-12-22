@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePlay } from "@/components/game/usePlay";
 import { eur } from "@/components/game/format";
 import type { GameAction } from "@/lib/game/types";
@@ -266,6 +266,53 @@ export function HoldingMoney({ others, holdingId, holdingName, cash, depot, priv
       )}
     </div>
     </>
+  );
+}
+
+/** Überweisen, einlegen und ausschütten an einem Ort unter dem Graphen; „Geld bewegen“ an einer Holding wählt sie hier aus. */
+export function MoneyDesk({ items, revision }: { items: Omit<MoneyProps, "revision" | "compact">[]; revision: number }) {
+  const [pick, setPick] = useState(items[0]?.holdingId ?? "");
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const ausHash = () => {
+      const id = decodeURIComponent(window.location.hash).replace("#geld-", "");
+      if (!window.location.hash.startsWith("#geld-")) return;
+      setPick(id);
+      box.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    };
+    ausHash();
+    window.addEventListener("hashchange", ausHash);
+    return () => window.removeEventListener("hashchange", ausHash);
+  }, []);
+  const on = items.find((x) => x.holdingId === pick) ?? items[0];
+  if (!on) return null;
+  return (
+    <section ref={box} className="hg-geld" aria-labelledby="hg-geld">
+      <div className="hg-geld__kopf">
+        <h2 id="hg-geld">Geld bewegen</h2>
+        {items.length > 1 && (
+          <div className="hg-geld__wahl" role="group" aria-label="Holding">
+            {items.map((x) => (
+              <button
+                key={x.holdingId}
+                type="button"
+                aria-pressed={x.holdingId === on.holdingId}
+                onClick={() => {
+                  // Ohne die alte Marke führt „Geld bewegen“ an derselben Holding wieder hierher.
+                  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+                  setPick(x.holdingId);
+                }}
+              >
+                {x.holdingName} <span className="muted">{eur(x.cash)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="hg-geld__felder">
+        <HoldingMoney key={on.holdingId} {...on} revision={revision} />
+      </div>
+    </section>
   );
 }
 

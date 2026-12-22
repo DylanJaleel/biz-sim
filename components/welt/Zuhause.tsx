@@ -4,13 +4,13 @@ import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
 import { RESALE, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
 import { raumAus, STELLPLAETZE } from "@/lib/heim";
-import { schreibtischView } from "@/lib/schreibtisch";
+import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { eur, eurShort } from "@/components/game/format";
 import { Heim } from "./Heim";
 
 /** Liest den Spielstand und stellt ihn ins Zimmer: Laptop, Zeitung, Handy, Terminmappe. */
-export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[] }> }) {
-  const [{ state, revision }, { raum }] = await Promise.all([currentGame(), searchParams]);
+export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[] }> }) {
+  const [{ state, revision }, { raum, termin }] = await Promise.all([currentGame(), searchParams]);
   const v = schreibtischView(state);
   const start = raumAus(raum);
   const frei = v.frei === 1 ? "1 Tag frei" : `${v.frei} Tage frei`;
@@ -40,8 +40,9 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   });
   return (
     <Heim
-      key={`${state.month}-${start}`}
+      key={`${state.month}-${start}-${termin ?? ""}`}
       start={start}
+      termin={typeof termin === "string" ? termin : undefined}
       bericht={state.reports[0]}
       ausblick={monthOutlook(state)}
       view={{
@@ -62,6 +63,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         wagen,
         hatFahrer: state.garage.includes("fahrer"),
         revision,
+        fahrten: fahrten(state),
       }}
     />
   );

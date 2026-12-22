@@ -72,6 +72,21 @@ export const RELEASES: Release[] = [
         where: "Zuhause › Garage, dann einen deiner Wagen antippen",
         isNew: true,
       },
+      {
+        title: "Von der Garage bis an den Tisch",
+        text: "Zum Auftrag geht es jetzt über die Garage: Wagen wählen, Fahrt, Vorfeld, Einsteigen, Abheben, Kabine, Ankunft. Beim Kunden entscheidest du dann, wie du es angehst.",
+        href: "/schreibtisch",
+        where: "Zuhause › Aufzug oder Terminmappe",
+        isNew: true,
+      },
+      {
+        title: "Geld bewegen an einem Ort",
+        text: "Überweisen, einlegen, ausschütten und Depot stehen jetzt in einem eigenen Bereich unter der Struktur statt eng in jeder Spalte.",
+        href: "/holding/struktur",
+        where: "Menü › Holding und Steuern › Holding › Struktur",
+        isNew: false,
+        unlock: (s) => (holdingsOf(s).length > 0 ? null : "mit deiner ersten Holding"),
+      },
     ],
   },
   {

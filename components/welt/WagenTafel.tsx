@@ -1,8 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
+import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
+import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
 // Was am Stellplatz steht: dein Wagen mit „selbst fahren“ und „fahren lassen“, sonst das Angebot vom Autohaus.
 
@@ -28,7 +32,63 @@ export interface WagenView {
 
 const EINDRUCK = ["unauffällig", "solide", "stark", "der große Auftritt"];
 
-export function WagenTafel({ wagen: w, hatFahrer, revision }: { wagen: WagenView; hatFahrer: boolean; revision: number }) {
+/** Mit diesem Wagen zum Termin: ans Steuer oder nach hinten, bei weiten Zielen über den Flughafen. */
+function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; fahrt: Fahrt }) {
+  const router = useRouter();
+  const { play, pending, error } = usePlay(revision);
+  const jet = fahrt.wege.find((x) => x.mode === "jet" && x.sperre === null);
+  const [flug, setFlug] = useState(jet !== undefined);
+  const selbst = fahrt.wege.find((x) => x.id === w.id);
+  const gefahren = w.fond && hatFahrer ? fahrt.wege.find((x) => x.mode === "chauffeur") : undefined;
+  const id = useId();
+  const los = (weg: FahrtWeg, driven: boolean) =>
+    play({ type: "chooseRide", vehicleId: w.id, driven }, () => router.push(`/auftrag/${fahrt.id}?weg=${flug && jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
+  const zeile = (weg: FahrtWeg) => (flug && jet ? "bis zum Jet" : `${eur(weg.kosten)}${weg.reisetag ? ", 1 Reisetag" : ""}`);
+  return (
+    <div className="wagen__los">
+      <h3>
+        {fahrt.titel}, {fahrt.stadt}
+      </h3>
+      {jet && (
+        <label htmlFor={id} className="wagen__flug">
+          <input id={id} type="checkbox" checked={flug} onChange={(e) => setFlug(e.target.checked)} />
+          <span>
+            <b>Ab Köln/Bonn mit dem Jet</b>
+            Flug {eur(jet.kosten)}, kein Reisetag
+          </span>
+        </label>
+      )}
+      <div className="welt-tafel__tun">
+        {gefahren && (
+          <button type="button" className="btn btn--primary" disabled={pending || (!flug && gefahren.sperre !== null)} onClick={() => los(gefahren, true)}>
+            Fahren lassen <small>{zeile(gefahren)}</small>
+          </button>
+        )}
+        {selbst && (
+          <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!flug && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
+            Selbst fahren <small>{zeile(selbst)}</small>
+          </button>
+        )}
+      </div>
+      {!flug && selbst?.sperre && <p>{selbst.sperre}</p>}
+      {error && (
+        <p className="action__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; /** Der Termin, zu dem du aufbrichst. */ fahrt?: Fahrt }) {
+  if (w.deins && fahrt)
+    return (
+      <>
+        <small>Dein Wagen</small>
+        <h2>{w.name}</h2>
+        <Losfahren wagen={w} hatFahrer={hatFahrer} revision={revision} fahrt={fahrt} />
+      </>
+    );
   return (
     <>
       <small>{w.deins ? "Dein Wagen" : "Freier Stellplatz"}</small>

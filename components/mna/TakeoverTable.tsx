@@ -12,7 +12,7 @@ import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest } from "./FundCoInvest";
 import { SignButton } from "@/components/welt/SignButton";
-import type { Mittel } from "@/lib/reise";
+import type { Anreise } from "@/lib/reise";
 
 // Übernahme am Tisch: oben die Szene mit dem Inhaber und den Papieren, darunter dein Angebot
 // mit Schiebereglern und rechts Mittelherkunft und -verwendung mit dem Covenant der Bank.
@@ -32,7 +32,7 @@ export interface TakeoverTableProps {
   daysLeft: number;
   acquireDays: number;
   revision: number;
-  weg?: { mittel: Mittel; name: string };
+  weg?: Anreise;
   blocker: string | null;
   /** The player's fund invests alongside (null: no fund takes part). */
   fund: CoInvestOffer | null;

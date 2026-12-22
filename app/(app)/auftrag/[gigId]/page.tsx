@@ -5,10 +5,10 @@ import { PageSkeleton } from "@/components/shell/PageSkeleton";
 
 export const metadata: Metadata = { title: "Auftrag · Boardroom" };
 
-export default function AuftragPage({ params }: PageProps<"/auftrag/[gigId]">) {
+export default function AuftragPage({ params, searchParams }: PageProps<"/auftrag/[gigId]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <TripPage params={params} />
+      <TripPage params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

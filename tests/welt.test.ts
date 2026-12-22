@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
-import { vehicleOf } from "@/lib/game/travel";
+import { GIG_CITY, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
-import { einAus, termine } from "@/lib/schreibtisch";
-import { modelliert, WELT, type WeltBild } from "@/lib/welt";
+import { einAus, fahrten, termine } from "@/lib/schreibtisch";
+import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
@@ -25,38 +25,52 @@ describe("Welt: Bilder", () => {
     for (const name of szenen) expect(WELT[name].img === "" || modelliert(WELT[name]), name).toBe(true);
   });
 
-  it("jede Etappe jeder Reise hat ein vorhandenes Bild", () => {
-    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
-      for (const e of etappen(mittel, { name: "Wien" })) expect(existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
+  it("jede Etappe zu jedem Auftrag ist modelliert, auch der Raum beim Kunden", () => {
+    for (const art of [...Object.keys(GIG_CITY), "unbekannt"]) {
+      const { ankunft, raum } = vorOrt(art);
+      expect(modelliert(raum), art).toBe(true);
+      for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
+        for (const e of etappen(mittel, { name: "Wien", bild: ankunft })) expect(modelliert(e.bild) && existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
+    }
   });
 });
 
 describe("Welt: Reise", () => {
-  it("der Jet fliegt Vorfeld, Einsteigen, Abheben, Kabine, Ankunft, soweit modelliert", () => {
-    const bilder = etappen("jet", { name: "Wien" }).map((e) => e.bild);
-    expect(bilder).toEqual([WELT.vorfeld, WELT.einsteigen, WELT.abheben, WELT["kabine-jet"], WELT["ankunft-stadt"]].filter(modelliert));
+  const wien = { name: "Wien", bild: WELT["vor-konzern"] };
+
+  it("zum Jet geht es erst im Wagen, dann Vorfeld, Einsteigen, Abheben, Kabine und Ankunft", () => {
+    const flug = [WELT.vorfeld, WELT.einsteigen, WELT.abheben, WELT["kabine-jet"], wien.bild];
+    expect(etappen("jet", wien).map((e) => e.bild)).toEqual([WELT["fahrt-fahrer"], ...flug]);
+    expect(etappen("jet", wien, "car").map((e) => e.bild)).toEqual([WELT["fahrt-selbst"], ...flug]);
   });
 
-  it("zeigt nie ein altes Bild, auch nicht als Ziel", () => {
-    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
-      expect(etappen(mittel, { name: "Wien", bild: { img: "/boardroom/stadt-frankfurt.webp", alt: "" } }).every((e) => modelliert(e.bild))).toBe(true);
+  it("der Zubringer zum Jet folgt der Wahl in der Garage", () => {
+    const jet = own("maybach", "fahrer", "jetkarte");
+    expect(besterWeg(jet)).toMatchObject({ mittel: "jet", zubringer: "chauffeur" });
+    expect(besterWeg(jet, { car: vehicleOf("maybach")!, driven: false })).toMatchObject({ zubringer: "car" });
+    expect(besterWeg(own("super", "jetkarte"))).toMatchObject({ zubringer: "car" });
   });
 
-  it("bekannte Strecken haben nur noch zwei Szenen", () => {
-    expect(etappen("chauffeur", { name: "Wien", bild: WELT.notar }, true)).toHaveLength(2);
-    expect(etappen("car", { name: "Wien", bild: WELT.notar }, true)).toHaveLength(2);
+  it("die Garage kennt zu jedem offenen Auftrag die Wege und sagt, was nicht geht", () => {
+    const s = { ...newGame(5), garage: ["super", "jetkarte"], cash: 1_000 };
+    const alle = fahrten(s);
+    expect(alle.length).toBe(s.gigs.filter((g) => g.status === "offered" && g.month === s.month).length);
+    for (const f of alle) {
+      expect(f.wege.some((w) => w.id === "super")).toBe(true);
+      if (f.fern) expect(f.wege.find((w) => w.mode === "jet")?.sperre).toMatch(/Konto/);
+    }
   });
 
   it("beim Fahrer liegen die Unterlagen daneben, beim Selbstfahren nicht", () => {
-    expect(etappen("chauffeur", { name: "Wien" }).some((e) => e.unterlagen)).toBe(true);
-    expect(etappen("car", { name: "Wien" }).some((e) => e.unterlagen)).toBe(false);
+    expect(etappen("chauffeur", wien).some((e) => e.unterlagen)).toBe(true);
+    expect(etappen("car", wien).some((e) => e.unterlagen)).toBe(false);
   });
 
   it("wählt Jet vor Fahrer vor Wagen, sonst Zug", () => {
     expect(besterWeg([]).mittel).toBe("train");
     expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Lamborghini Aventador SVJ" });
     expect(besterWeg(own("super", "fahrer")).mittel).toBe("chauffeur");
-    expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", name: "Eigener Jet" });
+    expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", name: "Eigener Jet", zubringer: "chauffeur" });
   });
 
   it("nennt die Kosten", () => {

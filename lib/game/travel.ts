@@ -14,19 +14,17 @@ export interface City {
   name: string;
   distance: Distance;
   km: number;
-  /** Arrival picture, if there is one. */
-  image?: string;
 }
 
 export const CITIES: Record<string, City> = {
   koeln: { id: "koeln", name: "Köln", distance: "local", km: 15 },
   wuppertal: { id: "wuppertal", name: "Wuppertal", distance: "local", km: 50 },
-  hamburg: { id: "hamburg", name: "Hamburg", distance: "national", km: 425, image: "stadt-hamburg" },
-  berlin: { id: "berlin", name: "Berlin", distance: "national", km: 575, image: "stadt-berlin" },
-  frankfurt: { id: "frankfurt", name: "Frankfurt", distance: "national", km: 190, image: "stadt-frankfurt" },
-  muenchen: { id: "muenchen", name: "München", distance: "national", km: 575, image: "stadt-muenchen" },
-  luzern: { id: "luzern", name: "Luzern", distance: "international", km: 520, image: "stadt-luzern" },
-  wien: { id: "wien", name: "Wien", distance: "international", km: 910, image: "stadt-wien" },
+  hamburg: { id: "hamburg", name: "Hamburg", distance: "national", km: 425 },
+  berlin: { id: "berlin", name: "Berlin", distance: "national", km: 575 },
+  frankfurt: { id: "frankfurt", name: "Frankfurt", distance: "national", km: 190 },
+  muenchen: { id: "muenchen", name: "München", distance: "national", km: 575 },
+  luzern: { id: "luzern", name: "Luzern", distance: "international", km: 520 },
+  wien: { id: "wien", name: "Wien", distance: "international", km: 910 },
 };
 
 /** Where each kind of job takes place. */
@@ -363,8 +361,6 @@ export function vehicleBlocker(state: GameState, v: VehicleDef, cash = state.cas
 // Anreise: welche Wege es zu einem Auftrag gibt.
 // ---------------------------------------------------------------------------
 
-export type TravelScene = "schluessel" | "garage" | "autobahn" | "zug" | "lounge" | "jet-ankunft" | "einsteigen" | "start" | "kabine" | "stadt" | "empfang" | "kunde";
-
 export interface TravelOption {
   id: string;
   name: string;
@@ -378,8 +374,6 @@ export interface TravelOption {
   rest: boolean;
   impress: number;
   duration: string;
-  /** Pictures shown on the way, in order. */
-  scenes: { scene: TravelScene; image: string; caption: string }[];
   locked?: string;
 }
 
@@ -390,48 +384,14 @@ function hours(km: number, speed: number, extra = 0): string {
   return `${whole}:${String(min === 60 ? 0 : min).padStart(2, "0")} h`;
 }
 
-const CLIENT_IMAGE: Record<string, string> = {
-  workshop: "kunde-workshop",
-  pitch: "kunde-buehne",
-  expert: "kunde-lobby",
-  mentor: "kunde-workshop",
-  dd: "kunde-boardroom-saal",
-  bank: "kunde-lobby",
-  lecture: "kunde-buehne",
-  talk: "kunde-buehne",
-  interim: "kunde-halle",
-  turnaround: "kunde-mittelstand",
-  corporate: "kunde-boardroom-redner",
-  board: "kunde-boardroom-saal",
-  podcast: "kunde-podcast",
-  esg: "kunde-mittelstand",
-  mna: "kunde-boardroom-redner",
-  keynote: "kunde-buehne",
-};
-
-export function clientImage(gig: Gig): string {
-  return CLIENT_IMAGE[gig.kind] ?? "kunde-lobby";
-}
-
 /** Every way to get to this job, cheapest first; locked ones say why. */
 export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
   const city = cityOf(gig);
   const d = city.distance;
   const far = d !== "local";
-  const meeting = FAMILY[gig.kind] === "beratung";
-  const arrive = (): TravelOption["scenes"] => [
-    ...(city.image ? [{ scene: "stadt" as const, image: city.image, caption: `Ankunft in ${city.name}` }] : []),
-    ...(meeting ? [{ scene: "empfang" as const, image: "kunde-begruessung", caption: `Empfang bei ${gig.client}` }] : []),
-    { scene: "kunde", image: clientImage(gig), caption: `Bei ${gig.client}` },
-  ];
   const options: TravelOption[] = [];
   const trainCost = { local: 30, national: 120, international: 160 }[d];
   const trainDays = far ? 1 : 0;
-  const trainScenes = (cabin: string): TravelOption["scenes"] => [
-    { scene: "zug", image: "zug-ice", caption: `${HOME_CITY} Hbf, Zug nach ${city.name}` },
-    { scene: "kabine", image: cabin, caption: "Unterwegs gehst du die Unterlagen durch" },
-    ...arrive(),
-  ];
   options.push({
     id: "bahn2",
     name: "Zug, 2. Klasse",
@@ -442,7 +402,6 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
     rest: false,
     impress: 0,
     duration: hours(city.km, 110, 0.3),
-    scenes: trainScenes("kabine-zug2"),
   });
   options.push({
     id: "bahn1",
@@ -454,7 +413,6 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
     rest: true,
     impress: 0,
     duration: hours(city.km, 110, 0.3),
-    scenes: trainScenes("kabine-zug1"),
   });
 
   const owned = garageOf(state);
@@ -470,12 +428,6 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       rest: !far || v.fast,
       impress: v.impress,
       duration: hours(city.km, v.fast ? 120 : 105),
-      scenes: [
-        { scene: "schluessel", image: v.image, caption: v.name },
-        { scene: "garage", image: "reise-garage", caption: "Tiefgarage" },
-        ...(far ? [{ scene: "autobahn" as const, image: "reise-autobahn", caption: `Auf der Autobahn nach ${city.name}` }] : []),
-        ...arrive(),
-      ],
     });
   }
   const fahrer = owned.find((x) => x.kind === "chauffeur");
@@ -491,15 +443,10 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       rest: true,
       impress: Math.max(fahrer.impress, wagen?.impress ?? 0),
       duration: hours(city.km, 105),
-      scenes: [
-        { scene: "kabine", image: wagen?.image ?? fahrer.image, caption: "Dein Fahrer fährt, du arbeitest hinten" },
-        ...(far ? [{ scene: "autobahn" as const, image: "reise-autobahn", caption: `Auf der Autobahn nach ${city.name}` }] : []),
-        ...arrive(),
-      ],
     });
   }
   if (far) {
-    const flight = (id: string, name: string, cost: number, rest: boolean, prep: boolean, impress: number, cabin: string, locked?: string): TravelOption => ({
+    const flight = (id: string, name: string, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
       id,
       name,
       mode: "flight",
@@ -509,17 +456,16 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       rest,
       impress,
       duration: `${hours(city.km, 700, 2.4)} Tür zu Tür`,
-      scenes: [{ scene: "lounge", image: "reise-lounge", caption: "Am Gate in Köln/Bonn" }, { scene: "kabine", image: cabin, caption: "Über den Wolken" }, ...arrive()],
       locked,
     });
     const intl = d === "international";
-    options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0, "kabine-economy"));
-    options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0, "kabine-business"));
-    options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, "kabine-first", state.reputation < 70 ? "Ab 70 Ruf" : undefined));
+    options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0));
+    options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0));
+    options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, state.reputation < 70 ? "Ab 70 Ruf" : undefined));
     const jet = owned.find((x) => x.kind === "jet" && x.id === "jet") ?? owned.find((x) => x.kind === "jet");
     options.push({
       id: jet?.id ?? "jetkarte",
-      name: jet?.name ?? "Privatjet",
+      name: jet?.id === "jet" ? jet.name : "Privatjet",
       mode: "jet",
       days: 0,
       cost: (jet ?? vehicleOf("jetkarte")!).trip[d],
@@ -527,13 +473,6 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       rest: true,
       impress: 3,
       duration: `${hours(city.km, 750, 0.8)} Tür zu Tür`,
-      scenes: [
-        { scene: "jet-ankunft", image: "reise-jet-ankunft", caption: "Der Wagen fährt bis an den Jet" },
-        { scene: "einsteigen", image: "reise-einsteigen", caption: "Einsteigen" },
-        { scene: "start", image: "reise-start", caption: "Abheben" },
-        { scene: "kabine", image: "kabine-jet", caption: "Nur du und deine Unterlagen" },
-        ...arrive(),
-      ],
       locked: jet ? undefined : "Braucht eine Jet-Karte (Fuhrpark)",
     });
   }

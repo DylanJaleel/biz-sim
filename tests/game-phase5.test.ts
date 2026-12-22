@@ -250,7 +250,6 @@ describe("trips to a job", () => {
     expect(far.find((o) => o.id === "jetkarte")!.locked).toBeTruthy();
     expect(far.find((o) => o.id === "eco")!.days).toBe(0);
     expect(far.find((o) => o.id === "kompakt")!.days).toBe(1);
-    for (const o of far) expect(o.scenes.at(-1)!.scene).toBe("kunde");
   });
 
   it("the way you arrive changes the odds of the bold approach", () => {
