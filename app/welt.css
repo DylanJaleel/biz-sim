@@ -147,6 +147,59 @@
   background: rgba(13, 58, 69, 0.92);
 }
 
+/* Freier Stellplatz: der Wagen steht noch beim Händler. */
+.pin--frei {
+  background: rgba(20, 16, 13, 0.72);
+  color: #f3ebe2;
+  font-weight: 500;
+}
+
+.pin--frei::after {
+  background: rgba(20, 16, 13, 0.72);
+}
+
+.pin__wahl {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+}
+
+.wagen h3 {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+
+.wagen__bild {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  border-radius: 12px;
+}
+
+.wagen__daten {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+
+.wagen__daten dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.wagen__daten dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wagen .welt-tafel__tun {
+  margin-bottom: 10px;
+}
+
 .pin__zahl {
   min-width: 20px;
   padding: 3px 6px;
@@ -367,6 +420,15 @@
   background: linear-gradient(rgba(8, 30, 36, 0.82), rgba(8, 30, 36, 0.5) 60%, transparent);
 }
 
+/* Rechts liegt im Zimmer die Tafel, unten die Raumwahl: Hinweise kommen oben links. */
+[data-heim] .unlock {
+  inset: calc(var(--topbar) + 12px) auto auto max(16px, env(safe-area-inset-left));
+}
+
+body:has(.award) .unlock {
+  visibility: hidden;
+}
+
 [data-heim] :is(.topbar__lid, .topbar__nav, .topbar__saved) {
   display: none;
 }
@@ -421,6 +483,11 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+
+/* Über dem WebGL-Bild malt Chrome sonst einen schwarzen Streifen über die rollende Tafel. */
+.heim .welt-tafel {
+  clip-path: inset(0 round var(--radius));
 }
 
 .welt-tafel > small {
@@ -584,6 +651,21 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 
   .welt-tafel {
     padding: 12px;
+  }
+
+  /* Preis und Knopf sollen ohne Rollen zu sehen sein. */
+  .wagen__bild + p,
+  .wagen h2 + p {
+    display: none;
+  }
+
+  .wagen__bild {
+    height: 84px;
+    object-fit: cover;
+  }
+
+  [data-heim] .unlock {
+    width: 230px;
   }
 
   .reise__akte {

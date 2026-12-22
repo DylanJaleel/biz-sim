@@ -939,6 +939,15 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (!v || !state.garage.includes(v.id)) throw new GameRuleError("Das hast du nicht.");
       sellConsumption(state, v.id, Math.round(v.price * RESALE));
       state.garage = state.garage.filter((id) => id !== v.id);
+      if (state.ride?.id === v.id) delete state.ride;
+      return { state, result: { kind: "none" } };
+    }
+    case "chooseRide": {
+      const v = vehicleOf(action.vehicleId);
+      if (!v || v.kind !== "car" || !state.garage.includes(v.id)) throw new GameRuleError("Diesen Wagen hast du nicht.");
+      if (action.driven && !v.fond) throw new GameRuleError("In diesem Wagen fährst du selbst.");
+      if (action.driven && !state.garage.includes("fahrer")) throw new GameRuleError("Dafür brauchst du einen Fahrer.");
+      state.ride = { id: v.id, driven: action.driven };
       return { state, result: { kind: "none" } };
     }
     case "seenTrophies": {

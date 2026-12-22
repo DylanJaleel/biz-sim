@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { daysLeft } from "@/lib/game/engine";
-import { approachesFor, boldChance, BRIEF, cityOf, clientImage, travelOptions } from "@/lib/game/travel";
+import { approachesFor, boldChance, BRIEF, cityOf, clientImage, rideOf, travelOptions } from "@/lib/game/travel";
 import { currentGame } from "@/lib/current-game";
 import { eur } from "@/components/game/format";
 import { sceneStyle } from "@/components/glass/Tomb";
@@ -85,12 +85,14 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
   }
 
   const options = travelOptions(state, gig).map((o) => ({ ...o, chance: Math.round(boldChance(o) * 100) }));
+  const ride = rideOf(state);
   return (
     <TripPlanner
       revision={revision}
       gig={{ id: gig.id, title: gig.title, client: gig.client, text: gig.text, days: gig.days, fee: gig.fee, contact: !!gig.contactId }}
       city={{ name: city.name, km: city.km, distance: city.distance, image: city.image }}
       options={options}
+      vorwahl={ride ? (ride.driven ? "fahrer" : ride.car.id) : undefined}
       approaches={approachesFor(gig)}
       brief={BRIEF[gig.kind] ?? gig.text}
       client={clientImage(gig)}

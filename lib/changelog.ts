@@ -54,6 +54,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-05-garage",
+    date: "2027-01-05",
+    title: "Deine Garage",
+    items: [
+      {
+        title: "Die Garage unter dem Penthouse",
+        text: "Neun Stellplätze im Kreis, vom Range Rover bis zum Lamborghini Sián. Es steht nur da, was dir gehört. Tipp einen freien Platz an, um den Wagen zu kaufen.",
+        href: "/schreibtisch",
+        where: "Zuhause › Garage, oder mit dem Aufzug im Eingang",
+        isNew: true,
+      },
+      {
+        title: "Selbst fahren oder fahren lassen",
+        text: "Such dir den Wagen aus, mit dem du unterwegs bist. In SUVs und Limousinen kann dich dein Fahrer fahren: Du arbeitest hinten und machst mehr Eindruck.",
+        href: "/schreibtisch",
+        where: "Zuhause › Garage, dann einen deiner Wagen antippen",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-01-03-zuhause",
     date: "2027-01-03",
     title: "Dein Zuhause",

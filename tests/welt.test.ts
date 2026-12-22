@@ -54,7 +54,7 @@ describe("Welt: Reise", () => {
 
   it("wählt Jet vor Fahrer vor Wagen, sonst Zug", () => {
     expect(besterWeg([]).mittel).toBe("train");
-    expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Supersportwagen" });
+    expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Lamborghini Aventador SVJ" });
     expect(besterWeg(own("super", "fahrer")).mittel).toBe("chauffeur");
     expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", name: "Eigener Jet" });
   });

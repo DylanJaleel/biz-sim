@@ -93,6 +93,8 @@ export interface VehicleDef {
   needs?: "familyOffice" | "fund";
   image: string;
   key: string;
+  /** Hinten sitzt man gut: Damit kann dich dein Fahrer fahren. */
+  fond?: boolean;
 }
 
 export const VEHICLES: VehicleDef[] = [
@@ -141,57 +143,132 @@ export const VEHICLES: VehicleDef[] = [
   {
     id: "suv",
     kind: "car",
-    name: "Luxus-SUV",
+    name: "Range Rover",
     text: "Groß, ruhig, sicher. Kommt auch im Winter auf jede Werkseinfahrt.",
-    price: 135_000,
-    upkeep: 1_300,
+    price: 165_000,
+    upkeep: 1_400,
     fast: false,
     impress: 1,
     trip: { local: 40, national: 140, international: 190 },
     reputation: 45,
-    image: "car-suv",
+    image: "wagen-suv",
     key: "key-suv",
+    fond: true,
+  },
+  {
+    id: "urus",
+    kind: "car",
+    name: "Lamborghini Urus",
+    text: "Platz für vier und trotzdem schneller als fast alles auf der Autobahn.",
+    price: 255_000,
+    upkeep: 2_300,
+    fast: true,
+    impress: 2,
+    trip: { local: 55, national: 190, international: 260 },
+    reputation: 50,
+    image: "wagen-urus",
+    key: "key-suv",
+    fond: true,
+  },
+  {
+    id: "gls",
+    kind: "car",
+    name: "Mercedes-Maybach GLS",
+    text: "Hinten zwei Einzelsitze, viel Ruhe und genug Platz für die Unterlagen.",
+    price: 225_000,
+    upkeep: 2_000,
+    fast: false,
+    impress: 2,
+    trip: { local: 45, national: 160, international: 220 },
+    reputation: 55,
+    image: "wagen-gls",
+    key: "key-suv",
+    fond: true,
   },
   {
     id: "coupe",
     kind: "car",
-    name: "Sportwagen-Coupé",
-    text: "Ein Klassiker. Vor dem Kongresshaus drehen sich die Leute um.",
-    price: 160_000,
-    upkeep: 1_500,
+    name: "Ferrari 488 Pista",
+    text: "Für die Rennstrecke gebaut, mit Straßenzulassung. Laut, tief und sehr blau.",
+    price: 380_000,
+    upkeep: 3_000,
     fast: true,
     impress: 2,
-    trip: { local: 35, national: 120, international: 170 },
+    trip: { local: 60, national: 210, international: 290 },
     reputation: 55,
-    image: "car-coupe",
+    image: "wagen-coupe",
     key: "key-sport",
   },
   {
     id: "cabrio",
     kind: "car",
-    name: "Gran-Turismo-Cabrio",
-    text: "Lange Strecken mit offenem Dach. Kommst du an, ist der Termin schon halb gewonnen.",
-    price: 210_000,
-    upkeep: 1_900,
+    name: "Ferrari 812 Superfast",
+    text: "Zwölf Zylinder vorn, lange Strecken im Handumdrehen. Kommst du an, ist der Termin schon halb gewonnen.",
+    price: 340_000,
+    upkeep: 2_800,
     fast: true,
     impress: 2,
-    trip: { local: 40, national: 140, international: 190 },
+    trip: { local: 60, national: 220, international: 300 },
     reputation: 60,
-    image: "car-cabrio",
+    image: "wagen-cabrio",
     key: "key-sport",
+  },
+  {
+    id: "maybach",
+    kind: "car",
+    name: "Mercedes-Maybach S-Klasse",
+    text: "Die Rückbank ist ein Büro mit Fußstütze. Vorn sitzt besser jemand anderes.",
+    price: 240_000,
+    upkeep: 2_100,
+    fast: false,
+    impress: 2,
+    trip: { local: 45, national: 160, international: 220 },
+    reputation: 60,
+    image: "wagen-maybach",
+    key: "key-suv",
+    fond: true,
+  },
+  {
+    id: "ghost",
+    kind: "car",
+    name: "Rolls-Royce Ghost",
+    text: "Wer so vorfährt, muss sich nicht mehr vorstellen.",
+    price: 360_000,
+    upkeep: 3_200,
+    fast: false,
+    impress: 3,
+    trip: { local: 60, national: 210, international: 290 },
+    reputation: 70,
+    image: "wagen-ghost",
+    key: "key-suv",
+    fond: true,
   },
   {
     id: "super",
     kind: "car",
-    name: "Supersportwagen",
-    text: "Mehr Auftritt geht auf der Straße nicht. Unterwegs arbeiten geht dafür gar nicht.",
-    price: 320_000,
-    upkeep: 3_000,
+    name: "Lamborghini Aventador SVJ",
+    text: "Mehr Auftritt geht auf der Straße kaum. Unterwegs arbeiten geht dafür gar nicht.",
+    price: 520_000,
+    upkeep: 4_200,
     fast: true,
     impress: 3,
-    trip: { local: 60, national: 220, international: 300 },
+    trip: { local: 75, national: 260, international: 350 },
     reputation: 75,
-    image: "car-super",
+    image: "wagen-super",
+    key: "key-sport",
+  },
+  {
+    id: "sian",
+    kind: "car",
+    name: "Lamborghini Sián",
+    text: "63 Stück weltweit. Eines davon könnte bei dir stehen.",
+    price: 3_300_000,
+    upkeep: 14_000,
+    fast: true,
+    impress: 3,
+    trip: { local: 90, national: 300, international: 400 },
+    reputation: 85,
+    image: "wagen-sian",
     key: "key-sport",
   },
   {
@@ -246,8 +323,22 @@ export function vehicleOf(id: string): VehicleDef | undefined {
   return VEHICLES.find((v) => v.id === id);
 }
 
-export function garageOf(state: GameState): VehicleDef[] {
+export function garageOf(state: Pick<GameState, "garage">): VehicleDef[] {
   return (state.garage ?? []).map((id) => vehicleOf(id)).filter((v): v is VehicleDef => v !== undefined);
+}
+
+/** Womit du fährst, wenn du es dir ausgesucht hast und der Wagen noch da ist. Ohne Fahrer fährst du selbst. */
+export function rideOf(state: Pick<GameState, "garage" | "ride">): { car: VehicleDef; driven: boolean } | null {
+  const car = state.ride && (state.garage ?? []).includes(state.ride.id) ? vehicleOf(state.ride.id) : undefined;
+  if (!car) return null;
+  return { car, driven: Boolean(state.ride?.driven && car.fond && state.garage.includes("fahrer")) };
+}
+
+/** Der Wagen, in dem dich dein Fahrer fährt: deine Wahl, sonst der eindrucksvollste mit guter Rückbank, sonst seine Limousine. */
+export function chauffeurCar(state: Pick<GameState, "garage" | "ride">): VehicleDef | undefined {
+  const wahl = rideOf(state);
+  if (wahl?.car.fond) return wahl.car;
+  return garageOf(state).filter((v) => v.fond).sort((a, b) => b.impress - a.impress || b.price - a.price)[0];
 }
 
 export function garageValue(state: GameState): number {
@@ -380,7 +471,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       impress: v.impress,
       duration: hours(city.km, v.fast ? 120 : 105),
       scenes: [
-        { scene: "schluessel", image: "reise-schluessel", caption: `Schlüssel vom Tisch: ${v.name}` },
+        { scene: "schluessel", image: v.image, caption: v.name },
         { scene: "garage", image: "reise-garage", caption: "Tiefgarage" },
         ...(far ? [{ scene: "autobahn" as const, image: "reise-autobahn", caption: `Auf der Autobahn nach ${city.name}` }] : []),
         ...arrive(),
@@ -389,18 +480,19 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
   }
   const fahrer = owned.find((x) => x.kind === "chauffeur");
   if (fahrer) {
+    const wagen = chauffeurCar(state);
     options.push({
       id: fahrer.id,
-      name: fahrer.name,
+      name: wagen ? `Fahrer im ${wagen.name}` : fahrer.name,
       mode: "chauffeur",
       days: far ? 1 : 0,
       cost: fahrer.trip[d],
       prep: true,
       rest: true,
-      impress: fahrer.impress,
+      impress: Math.max(fahrer.impress, wagen?.impress ?? 0),
       duration: hours(city.km, 105),
       scenes: [
-        { scene: "kabine", image: "kabine-limousine", caption: "Dein Fahrer fährt, du arbeitest hinten" },
+        { scene: "kabine", image: wagen?.image ?? fahrer.image, caption: "Dein Fahrer fährt, du arbeitest hinten" },
         ...(far ? [{ scene: "autobahn" as const, image: "reise-autobahn", caption: `Auf der Autobahn nach ${city.name}` }] : []),
         ...arrive(),
       ],

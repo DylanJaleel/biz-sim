@@ -1,13 +1,13 @@
 import type { Blick } from "./rundblick";
 
-// Dein Zuhause: vier modellierte Räume mit Rundblick. Die Winkel der Dinge kommen aus
+// Dein Zuhause: vier modellierte Räume und die Garage darunter mit Rundblick. Die Winkel der Dinge kommen aus
 // derselben 3D-Szene wie die Bilder (Länge 0 = Norden, −90 = Westen).
 
-export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang"] as const;
+export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang", "garage"] as const;
 export type RaumId = (typeof RAUM_IDS)[number];
 
 /** Was du an einem Ort tun kannst: in einen Raum gehen oder etwas in die Hand nehmen. */
-export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" } | { href: string };
+export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" } | { href: string } | { wagen: string };
 
 export interface Ding {
   name: string;
@@ -20,14 +20,23 @@ export interface Raum {
   name: string;
   start: Blick;
   dinge: Ding[];
-  /** Lage im Grundriss, in Prozent des Bildes: links, oben, Breite, Höhe. */
-  plan: [number, number, number, number];
+  /** Lage im Grundriss, in Prozent des Bildes: links, oben, Breite, Höhe. Die Garage liegt darunter. */
+  plan?: [number, number, number, number];
+  /** Breitengrade des Bildes, wenn sie von HEIM_LAT abweichen. */
+  lat?: [number, number];
 }
 
 /** Breitengrade, die jedes Raumbild abdeckt. */
 export const HEIM_LAT: [number, number] = [-48, 38];
 export const HEIM_FOV = 70;
 export const raumBasis = (raum: RaumId) => `/heim/${raum}-`;
+
+/** Die Stellplätze der runden Garage, vom Lichthof aus gegen den Uhrzeigersinn. */
+export const STELLPLAETZE = ["coupe", "cabrio", "super", "sian", "urus", "suv", "gls", "maybach", "ghost"] as const;
+const PLATZ_BREITE = 34.5;
+export const platzMitte = (i: number) => 138 - PLATZ_BREITE * i;
+/** Längengrade eines Stellplatzes: von der Mitte des einen Pfeilers bis zum nächsten. */
+export const platzFeld = (i: number): [number, number] => [platzMitte(i) - PLATZ_BREITE / 2, platzMitte(i) + PLATZ_BREITE / 2];
 
 export const RAEUME: Record<RaumId, Raum> = {
   schlafen: {
@@ -66,11 +75,21 @@ export const RAEUME: Record<RaumId, Raum> = {
     start: { lon: 150, lat: -3, fov: HEIM_FOV },
     dinge: [
       { name: "Aufzug", lon: 180, lat: -4.1, griff: { nimm: "aufzug" } },
-      { name: "Autoschlüssel", lon: -85.9, lat: -8.1, griff: { href: "/fuhrpark" } },
+      { name: "Autoschlüssel", lon: -85.9, lat: -8.1, griff: { geh: "garage" } },
       { name: "Wohnzimmer", lon: 14, lat: 1, griff: { geh: "wohnen" } },
       { name: "Arbeitszimmer", lon: -31.5, lat: -2.8, griff: { geh: "arbeiten" } },
     ],
     plan: [6, 71, 89, 23],
+  },
+  garage: {
+    name: "Garage",
+    start: { lon: 0, lat: -3, fov: 56 },
+    dinge: [
+      ...STELLPLAETZE.map((id, i): Ding => ({ name: id, lon: platzMitte(i), lat: 1.5, griff: { wagen: id } })),
+      { name: "Fahrer, Jet und kleinere Wagen", lon: -166, lat: -4, griff: { href: "/fuhrpark" } },
+      { name: "Nach oben", lon: 163, lat: 1, griff: { geh: "eingang" } },
+    ],
+    lat: [-38, 32],
   },
 };
 

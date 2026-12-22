@@ -12,6 +12,8 @@ interface Optionen {
   /** Pfad ohne Endung: `${basis}v.webp` ist die Vorschau, `${basis}0.webp` bis 3 die Kacheln. */
   basis: string;
   start: Blick;
+  /** Zweites Bild gleicher Größe, das nur in diesen Längengraden (von, bis) über dem ersten liegt. */
+  dazu?: { basis: string; felder: [number, number][] };
   /** Unterster und oberster Breitengrad des Bildes. */
   lat: [number, number];
   maxFov: number;
@@ -65,9 +67,9 @@ export class Rundblick {
     gl.useProgram(p);
     for (const n of ["k0", "k1", "k2", "k3", "kv", "an", "la", "t", "w"]) this.orte[n] = gl.getUniformLocation(p, n);
     ["k0", "k1", "k2", "k3", "kv"].forEach((n, i) => gl.uniform1i(this.orte[n]!, i));
-    this.lade(`${q.basis}v.webp`, 4, () => {
+    this.lade("v", 4, () => {
       q.bereit();
-      for (let i = 0; i < 4; i++) this.lade(`${q.basis}${i}.webp`, i, () => (this.da[i] = 1));
+      for (let i = 0; i < 4; i++) this.lade(String(i), i, () => (this.da[i] = 1));
     });
     this.zeiger();
     const lauf = () => {
@@ -84,9 +86,35 @@ export class Rundblick {
     return gl ? new Rundblick(canvas, q, gl) : null;
   }
 
-  private lade(src: string, einheit: number, fertig: () => void) {
-    const bild = new Image();
-    bild.onload = () => {
+  /** Kachel „0“ bis „3“ oder Vorschau „v“, bei Bedarf aus zwei Bildern zusammengesetzt. */
+  private async bild(kachel: string): Promise<TexImageSource> {
+    const hol = async (basis: string) => {
+      const b = new Image();
+      b.src = `${basis}${kachel}.webp`;
+      await b.decode();
+      return b;
+    };
+    const { basis, dazu } = this.q;
+    const [von, breite] = kachel === "v" ? [-180, 360] : [-180 + 90 * Number(kachel), 90];
+    const teile = (dazu?.felder ?? []).map(([a, b]) => [Math.max(0, (a - von) / breite), Math.min(1, (b - von) / breite)] as const).filter(([a, b]) => b > a);
+    if (!dazu || teile.length === 0) return hol(basis);
+    const [unten, oben] = await Promise.all([hol(basis), hol(dazu.basis)]);
+    const c = document.createElement("canvas");
+    c.width = unten.naturalWidth;
+    c.height = unten.naturalHeight;
+    const x = c.getContext("2d")!;
+    x.drawImage(unten, 0, 0);
+    for (const [a, b] of teile) {
+      const l = Math.round(a * c.width);
+      const w = Math.round(b * c.width) - l;
+      x.drawImage(oben, l, 0, w, c.height, l, 0, w, c.height);
+    }
+    return c;
+  }
+
+  private async lade(kachel: string, einheit: number, fertig: () => void) {
+    try {
+      const bild = await this.bild(kachel);
       if (!this.lebt) return;
       const g = this.gl;
       g.activeTexture(g.TEXTURE0 + einheit);
@@ -97,9 +125,9 @@ export class Rundblick {
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
       fertig();
-    };
-    bild.onerror = () => this.lebt && einheit === 4 && this.q.fehler();
-    bild.src = src;
+    } catch {
+      if (this.lebt && einheit === 4) this.q.fehler();
+    }
   }
 
   private zeiger() {

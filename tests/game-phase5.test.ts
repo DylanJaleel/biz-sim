@@ -3,7 +3,7 @@ import { FAMILY_OFFICE_REPUTATION, FAMILY_OFFICE_WORTH } from "../lib/game/confi
 import { applyAction, closeMonth, netWorth, newGame, upgradeState } from "../lib/game/engine";
 import { emptyRecord } from "../lib/game/mna-core";
 import { awardTrophies, TROPHIES } from "../lib/game/trophies";
-import { boldChance, cityOf, garageValue, gigStats, RESALE, resolveTrip, travelOptions, vehicleOf } from "../lib/game/travel";
+import { boldChance, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
 import type { BoardItem, ExitOffer, GameAction, GameState, Gig, MeetingDecision } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
 
@@ -209,6 +209,33 @@ describe("garage", () => {
     expect(() => act(state, { type: "buyVehicle", vehicleId: "fahrer" })).toThrow(/Family Office/);
     expect(() => act(state, { type: "buyVehicle", vehicleId: "jet" })).toThrow(/Fonds/);
     expect(act(state, { type: "buyVehicle", vehicleId: "jetkarte" }).garage).toEqual(["jetkarte"]);
+  });
+});
+
+describe("der gewählte Wagen", () => {
+  const mit = (...garage: string[]): GameState => ({ ...newGame(4), cash: 9_000_000, reputation: 90, garage });
+  const wahl = (s: GameState, vehicleId: string, driven: boolean) => act(s, { type: "chooseRide", vehicleId, driven });
+
+  it("fahren lassen geht nur mit Fahrer und guter Rückbank", () => {
+    expect(() => wahl(mit("maybach"), "maybach", true)).toThrow(/Fahrer/);
+    expect(() => wahl(mit("super", "fahrer"), "super", true)).toThrow(/selbst/);
+    expect(() => wahl(mit("fahrer"), "maybach", false)).toThrow(/nicht/);
+    expect(rideOf(wahl(mit("maybach", "fahrer"), "maybach", true))).toMatchObject({ car: { id: "maybach" }, driven: true });
+  });
+
+  it("der Fahrer nimmt den gewählten Wagen, und dessen Eindruck zählt", () => {
+    const weg = (s: GameState) => travelOptions(s, s.gigs[0]!).find((o) => o.id === "fahrer")!;
+    expect(weg(mit("fahrer")).name).toBe("Fahrer mit Limousine");
+    expect(weg(mit("fahrer", "suv", "ghost"))).toMatchObject({ name: "Fahrer im Rolls-Royce Ghost", impress: 3 });
+    expect(weg(wahl(mit("fahrer", "suv", "ghost"), "suv", true)).name).toBe("Fahrer im Range Rover");
+  });
+
+  it("vergisst die Wahl, wenn der Wagen oder der Fahrer weg ist", () => {
+    const s = wahl(mit("ghost", "fahrer"), "ghost", true);
+    expect(rideOf(act(s, { type: "sellVehicle", vehicleId: "ghost" }))).toBeNull();
+    expect(rideOf(act(s, { type: "sellVehicle", vehicleId: "fahrer" }))).toMatchObject({ driven: false });
+    expect(parseAction({ type: "chooseRide", vehicleId: "ghost", driven: true })).toEqual({ type: "chooseRide", vehicleId: "ghost", driven: true });
+    expect(parseAction({ type: "chooseRide", vehicleId: "ghost" })).toBeNull();
   });
 });
 

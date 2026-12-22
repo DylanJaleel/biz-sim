@@ -8,7 +8,7 @@ import { eur } from "@/components/game/format";
 import { LineChart } from "@/components/ui/Charts";
 import { ConsortiumDesk } from "./ConsortiumDesk";
 import { besterWeg } from "@/lib/reise";
-import { garageOf } from "@/lib/game/travel";
+import { garageOf, rideOf } from "@/lib/game/travel";
 import { weltAn } from "@/lib/welt-an";
 
 // Ein Konsortial-Buyout: Teaser, Prüfung, Tisch, Signing, Halten und Exit auf einer Seite.
@@ -41,7 +41,7 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
   const { state, revision } = await currentGame();
   const v = clubView(state, id);
   if (!v) notFound();
-  const weg = (await weltAn()) ? besterWeg(garageOf(state)) : undefined;
+  const weg = (await weltAn()) ? besterWeg(garageOf(state), rideOf(state)) : undefined;
   const d = v.deal;
   const ebitda = d.status === "held" || d.status === "exited" ? (d.ebitdaNow ?? d.ebitda) : knownEbitda(d);
   const share = d.share ?? 0;

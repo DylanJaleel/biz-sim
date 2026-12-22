@@ -134,6 +134,8 @@ export function parseAction(input: unknown): GameAction | null {
       return { type: "buyVehicle", vehicleId: a.vehicleId, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
     case "sellVehicle":
       return id(a.vehicleId) ? { type: a.type, vehicleId: a.vehicleId } : null;
+    case "chooseRide":
+      return id(a.vehicleId) && typeof a.driven === "boolean" ? { type: "chooseRide", vehicleId: a.vehicleId, driven: a.driven } : null;
     case "trade": {
       const amount = Number(a.amount);
       if (!ASSET_IDS.includes(a.assetId as AssetId) || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 50_000_000) return null;

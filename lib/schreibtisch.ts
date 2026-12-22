@@ -3,7 +3,7 @@ import { clubRead } from "./game/consortium";
 import { daysLeft, netWorth } from "./game/engine";
 import { todayView } from "./game/moments-views";
 import { calendarEvents } from "./game/network-views";
-import { cityOf, garageOf, garageUpkeep, travelOptions } from "./game/travel";
+import { cityOf, garageOf, garageUpkeep, rideOf, travelOptions } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -31,7 +31,7 @@ export function termine(state: GameState): Termin[] {
     .map((g): Termin => {
       const wege = travelOptions(state, g).filter((o) => !o.locked);
       const billigster = Math.min(...wege.map((o) => o.cost));
-      const eigener = besterWeg(garageOf(state)).mittel;
+      const eigener = besterWeg(garageOf(state), rideOf(state)).mittel;
       const fahrt = eigener === "train" ? undefined : wege.find((o) => o.mode === eigener);
       return {
         id: g.id,
@@ -70,7 +70,7 @@ export function schreibtischView(state: GameState) {
     schlagzeile: state.news[0]?.title ?? state.market.headline,
     momente: todayView(state).moments,
     termine: termine(state),
-    weg: fuhrpark.length > 0 ? besterWeg(fuhrpark).name : "Bahncard",
+    weg: fuhrpark.length > 0 ? besterWeg(fuhrpark, rideOf(state)).name : "Bahncard",
     unterhalt: garageUpkeep(state),
   };
 }

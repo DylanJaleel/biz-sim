@@ -63,10 +63,11 @@ export function etappen(mittel: Mittel, ziel: Ziel, kennt = false, kabine?: stri
   return [...vor.map(([e]) => e), ankunft].filter((e) => modelliert(e.bild));
 }
 
-/** Womit du anreist, wenn niemand fragt: Jet vor Fahrer vor eigenem Wagen, sonst Zug. */
-export function besterWeg(owned: readonly Pick<VehicleDef, "id" | "kind" | "name" | "impress" | "price">[]): { mittel: Mittel; name: string } {
+/** Womit du anreist, wenn niemand fragt: Jet, dann der in der Garage gewählte Wagen, dann Fahrer, eigener Wagen, Zug. */
+export function besterWeg(owned: readonly Pick<VehicleDef, "id" | "kind" | "name" | "impress" | "price">[], wahl?: { car: Pick<VehicleDef, "name">; driven: boolean } | null): { mittel: Mittel; name: string } {
   const jet = owned.find((v) => v.id === "jet") ?? owned.find((v) => v.kind === "jet");
   if (jet) return { mittel: "jet", name: jet.name };
+  if (wahl) return wahl.driven ? { mittel: "chauffeur", name: `Fahrer im ${wahl.car.name}` } : { mittel: "car", name: wahl.car.name };
   const fahrer = owned.find((v) => v.kind === "chauffeur");
   if (fahrer) return { mittel: "chauffeur", name: fahrer.name };
   const wagen = owned.filter((v) => v.kind === "car").sort((a, b) => b.impress - a.impress || b.price - a.price)[0];

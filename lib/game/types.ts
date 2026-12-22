@@ -1072,6 +1072,8 @@ export interface GameState {
   trophies: TrophyRecord[];
   /** Ids of owned vehicles (see travel.ts). */
   garage: string[];
+  /** Der Wagen, mit dem du unterwegs bist; `driven`: Dein Fahrer sitzt am Steuer. */
+  ride?: { id: string; driven: boolean };
   /** Month the corporate seat was turned down; it is offered again a year later. */
   corporateDeclined?: number;
   /** Reviews played with the CFO so far (diligence.ts): the CFO hands over step by step. */
@@ -1247,6 +1249,7 @@ export type GameAction =
   | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
+  | { type: "chooseRide"; vehicleId: string; driven: boolean }
   | { type: "seenTrophies" }
   | { type: "trade"; assetId: AssetId; amount: number }
   | { type: "exit"; exitId: string; choice: ExitChoice }

@@ -18,6 +18,8 @@ interface Props {
   gig: { id: string; title: string; client: string; text: string; days: number; fee: number; contact: boolean };
   city: { name: string; km: number; distance: string; image?: string };
   options: Option[];
+  /** Womit du laut Garage unterwegs bist. */
+  vorwahl?: string;
   approaches: { id: GigApproach; label: string; text: string }[];
   brief: string;
   client: string;
@@ -41,17 +43,17 @@ function chips(o: Option): { t: string; cls: string }[] {
   return out;
 }
 
-export function TripPlanner({ revision, gig, city, options, approaches, brief, client, daysLeft, cash }: Props) {
+export function TripPlanner({ revision, gig, city, options, approaches, brief, client, daysLeft, cash, vorwahl }: Props) {
   const usable = options.filter((o) => !o.locked);
   const [step, setStep] = useState<Step>("plan");
-  const [pick, setPick] = useState(usable[0]!.id);
+  const [pick, setPick] = useState((usable.find((o) => o.id === vorwahl) ?? usable[0]!).id);
   const { play, pending, error } = usePlay(revision);
   const chosen = options.find((o) => o.id === pick)!;
   const minDays = gig.days + chosen.days - (gig.days >= 3 ? 1 : 0);
   const tooBusy = Math.max(1, minDays) > daysLeft;
   const tooPoor = chosen.cost > cash;
 
-  const arrived = useCallback(() => setStep("onsite"), []);
+  const arrived = useCallback(() => setStep("onsite"), [setStep]);
   const ziel = useMemo(() => ({ name: city.name, ...(city.image ? { bild: { img: `/boardroom/${city.image}.webp`, alt: `Ankunft in ${city.name}` } } : {}) }), [city.name, city.image]);
 
   if (step === "travel") {

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LAPTOP, RAEUME, RAUM_IDS, raumAus, raumBasis, type RaumId } from "@/lib/heim";
+import { VEHICLES, vehicleOf } from "@/lib/game/travel";
+import { LAPTOP, platzFeld, RAEUME, RAUM_IDS, raumAus, raumBasis, STELLPLAETZE, type RaumId } from "@/lib/heim";
 import { aufEcken, projektion } from "@/lib/rundblick";
 
 describe("Zuhause", () => {
@@ -15,6 +16,18 @@ describe("Zuhause", () => {
       for (const r of da) for (const d of RAEUME[r].dinge) if ("geh" in d.griff) da.add(d.griff.geh);
       expect(da.size, start).toBe(RAUM_IDS.length);
     }
+  });
+
+  it("jeder Stellplatz hat einen kaufbaren Wagen mit Bild, und die Felder überschneiden sich nicht", () => {
+    for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public/heim/wagen-${k}.webp`)).toBe(true);
+    for (const v of VEHICLES) expect(existsSync(`public/boardroom/${v.image}.webp`), v.id).toBe(true);
+    STELLPLAETZE.forEach((id, i) => {
+      expect(vehicleOf(id)?.kind, id).toBe("car");
+      const [von, bis] = platzFeld(i);
+      expect(von).toBeGreaterThanOrEqual(-180);
+      expect(bis).toBeLessThanOrEqual(180);
+      if (i > 0) expect(bis).toBeCloseTo(platzFeld(i - 1)[0]);
+    });
   });
 
   it("unbekannte Räume führen ins Arbeitszimmer", () => {
