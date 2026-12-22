@@ -60,7 +60,7 @@ export const RELEASES: Release[] = [
     items: [
       {
         title: "Du stehst am Pult",
-        text: "Einmal im Quartal legt deine wichtigste Firma Zahlen vor: am Abend davor Prognose und Schwächen, dann der volle Saal mit Fragen aus deinen echten Zahlen. Der Wert reagiert auf jede Antwort. Im Februar kommt der Wirtschaftsprüfer.",
+        text: "Einmal im Quartal legt deine wichtigste Firma Zahlen vor: am Abend davor Prognose und Schwächen, dann der volle Saal mit Fragen aus deinen echten Zahlen. Der Wert reagiert auf jede Antwort. Im Februar kommt die Wirtschaftsprüfung.",
         href: "/presse",
         where: "Menü › Netzwerk & Termine › Presse & Zahlentag",
         unlock: (state) => (reporters(state).length > 0 ? null : `ab Mehrheit oder Führungsrolle bei ${mio(RESULTS.minValue)} Firmenwert`),

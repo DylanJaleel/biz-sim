@@ -219,7 +219,7 @@ function auditView(state: GameState, d: ResultsDay): AuditView {
         hint: loan ? `${money(a.amount)} von deinem Privatkonto. Glaubwürdigkeit +7.` : `Das Ergebnis fällt wirklich, der Wert auch.${after !== null && f.limit !== null && after > f.limit ? " Die Bankgrenze reißt." : ""} Glaubwürdigkeit +7.`,
         ...(loan && state.cash < a.amount ? { blocked: `Dir fehlen ${eur(a.amount - state.cash)}.` } : {}),
       },
-      { id: "explain", label: "Erklären, warum es stimmt", hint: `Rund ${risk} % Risiko, dass er es ins Testat schreibt. Das kostet Wert, Zins und dein Wort.` },
+      { id: "explain", label: "Erklären, warum es stimmt", hint: `Rund ${risk} % Risiko, dass sie es ins Testat schreibt. Das kostet Wert, Zins und dein Wort.` },
       { id: "dig", label: "Nachbohren", hint: a.dug ? "Die Ordner sind durch." : `Kostet ${RESULTS.digDays} Tage. Danach weißt du, ob mehr dahintersteckt, und wer.`, ...(a.dug ? { blocked: "Schon erledigt." } : {}) },
     ],
   };
@@ -364,7 +364,7 @@ export function pressPageTasks(state: GameState): PressPageView["tasks"] {
     tasks.push({
       href: "/zahlentag",
       label: day.kind === "jahr" ? "Jahresabschluss" : "Zahlentag",
-      title: day.kind === "jahr" ? `Der Prüfer von ${refName(state, day.ref)} hat eine Frage` : `${refName(state, day.ref)} legt Zahlen vor`,
+      title: day.kind === "jahr" ? `Die Prüferin von ${refName(state, day.ref)} hat eine Frage` : `${refName(state, day.ref)} legt Zahlen vor`,
       text: day.status === "stage" ? "Der Saal wartet auf deine Antwort." : day.kind === "jahr" ? "Ein Punkt im Abschluss ist offen." : "Du stehst am Pult. Bereite dich am Abend davor vor.",
     });
   for (const s of p.stories.filter((x) => x.scrum?.status === "open")) tasks.push({ href: `/pulk/${s.id}`, label: "Vor der Tür", title: "Die Presse steht vor dem Ausgang", text: `Sie rufen wegen: ${s.headline ?? s.title}` });

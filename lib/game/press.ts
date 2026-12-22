@@ -304,9 +304,9 @@ function triggers(state: GameState, month: number): Trigger[] {
       key: `res|${e.kind}|${e.ref.id}|${e.month}`,
       kind: e.kind === "prognose" ? "prognose" : "schwaeche",
       ref: e.ref,
-      title: e.kind === "prognose" ? `${e.name} liefert nicht` : e.kind === "testat" ? `Prüfer schränkt Testat von ${e.name} ein` : `${e.name}: Was am Pult fehlte`,
+      title: e.kind === "prognose" ? `${e.name} liefert nicht` : e.kind === "testat" ? `Prüferin schränkt Testat von ${e.name} ein` : `${e.name}: Was am Pult fehlte`,
       claim: [`${e.name}: ${e.fact}.`, `${e.name} soll vor der Pleite stehen.`],
-      truth: `${e.fact}. Zahlungsunfähig ist niemand.`,
+      truth: `${e.fact[0]!.toUpperCase()}${e.fact.slice(1)}. Zahlungsunfähig ist niemand.`,
       heat: e.kind === "prognose" ? 42 : 55,
       lead: e.kind === "prognose" ? "wirtschaft" : "investigativ",
       chance: 0.75,
@@ -810,7 +810,7 @@ export function galaTalks(state: GameState): GalaTalk[] {
   const out: GalaTalk[] = [];
   const sorted = [...JOURNALISTS].sort((a, b) => attitude(state, a.id) - attitude(state, b.id));
   const worst = sorted[0]!;
-  out.push({ id: `presse-${worst.id}`, name: worst.name, role: worst.house, hint: `${attitudeLabel(attitude(state, worst.id))}. Zehn Minuten ohne Notizblock ändern manchmal mehr als zehn Dementis.` });
+  out.push({ id: `presse-${worst.id}`, name: worst.name, role: worst.house, hint: `Haltung: ${attitudeLabel(attitude(state, worst.id))}. Zehn Minuten ohne Notizblock ändern manchmal mehr als zehn Dementis.` });
   if (state.funds) out.push({ id: "fonds", name: "Zwei deiner Fondsinvestoren", role: "Fonds", hint: `Vertrauen gerade ${Math.round(state.funds.trust)} von 100. Sie wollen hören, was sie sonst nur lesen.` });
   if (state.startups.some((s) => s.status === "active" && s.lbo && s.lbo.bank > 0)) out.push({ id: "bank", name: "Vorstand deiner Hausbank", role: "Bank", hint: "Über Zinsen spricht man in der Oper nicht. Danach schon." });
   const cold = state.contacts.filter((c) => c.met && isContact(c.id) && ringOpen(state, contactDef(c.id).ring) && `kontakt-${c.id}` !== g?.with).sort((a, b) => a.warmth - b.warmth)[0];

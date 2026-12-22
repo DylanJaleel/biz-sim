@@ -137,7 +137,7 @@ export const SPECULATION: Record<ShoutTopic, Line> = {
   geld: () => "Werden die Geldgeber nervös?",
   zahlen: (f) => `${f.company}: Was steht nicht im Bericht?`,
   grau: () => "Auf die Frage nach Zahlungen dreht er sich weg",
-  privat: () => "Reporter fragt nach dem Auto, er schweigt",
+  privat: () => "Private Frage, keine Antwort",
   plan: () => "Hört er auf?",
   rivale: (f) => `${f.rival}: „Er hat uns nichts entgegenzusetzen“`,
 };

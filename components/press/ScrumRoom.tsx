@@ -55,9 +55,12 @@ export function ScrumRoom({ view, revision, elapsed }: { view: ScrumView; revisi
   const open = view.status === "open";
   const left = useCountdown(open && !view.relaxed && view.shown !== undefined, elapsed, view.seconds);
   const sent = useRef(false);
+  const opened = useRef(false);
   const id = view.storyId;
   useEffect(() => {
-    if (open && view.shown === undefined && !view.relaxed) play({ type: "press", move: "scrumOpen", storyId: id });
+    if (!open || view.shown !== undefined || view.relaxed || opened.current) return;
+    opened.current = true;
+    play({ type: "press", move: "scrumOpen", storyId: id });
   }, [open, view.shown, view.relaxed, id, play]);
   useEffect(() => {
     if (left !== 0 || sent.current) return;

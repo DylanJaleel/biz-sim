@@ -180,7 +180,7 @@ export type ResultsAction =
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 export const pctText = (v: number, sign = true) =>
-  `${sign && v > 0.0004 ? "+" : v < -0.0004 ? "−" : ""}${Math.abs(v * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+  `${sign && v > 0.0004 ? "+" : v < -0.0004 ? "−" : ""}${Math.abs(v * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0%`;
 const plain = (v: number) => pctText(v, false);
 const money = (v: number) => (Math.abs(v) >= 1_000_000 ? mio(v) : eur(Math.round(v / 1000) * 1000));
 
@@ -1036,8 +1036,8 @@ function settleAudit(ctx: Ctx, day: ResultsDay, choice: "correct" | "explain", b
       const bank = bankStep(state, day.ref, 0.005);
       patch(state, day.ref, { trust: -5 });
       rs.events.push({ month: state.month, kind: "testat", ref: day.ref, name, fact: `Testat eingeschränkt wegen: ${AUDIT_TITLE[a.kind]}` });
-      day.lines.push(`Der Prüfer schreibt den Punkt ins Testat: eingeschränkt. Wert ${pctText(d)}, Glaubwürdigkeit −11.${bank ? " Die Bank legt 0,5 Punkte auf den Zins." : ""}`);
-    } else day.lines.push(`Der Prüfer folgt deiner Erklärung und unterschreibt. ${loan ? "Das Darlehen bleibt" : `Das Ergebnis bleibt, ${money(a.amount)} inklusive`}. Er hat es sich trotzdem notiert.`);
+      day.lines.push(`Die Prüferin schreibt den Punkt ins Testat: eingeschränkt. Wert ${pctText(d)}, Glaubwürdigkeit −11.${bank ? " Die Bank legt 0,5 Punkte auf den Zins." : ""}`);
+    } else day.lines.push(`Die Prüferin folgt deiner Erklärung und unterschreibt. ${loan ? "Das Darlehen bleibt" : `Das Ergebnis bleibt, ${money(a.amount)} inklusive`}. Er hat es sich trotzdem notiert.`);
   }
   rs.past.unshift({ id: day.id, month: state.month, name, kind: "jahr", moved: refValue(state, day.ref) / Math.max(1, day.valueBefore) - 1, text: `${AUDIT_TITLE[a.kind]}: ${choice === "correct" ? "korrigiert" : a.qualified ? "eingeschränktes Testat" : "erklärt"}.` });
   if (rs.past.length > 12) rs.past.length = 12;
@@ -1102,7 +1102,7 @@ export function playResults(ctx: Ctx, a: ResultsAction): void {
       delegate(ctx, d);
       return;
     case "audit":
-      if (d.kind !== "jahr") ctx.fail("Der Prüfer kommt erst zum Jahresabschluss.");
+      if (d.kind !== "jahr") ctx.fail("Die Prüferin kommt erst zum Jahresabschluss.");
       if (a.choice === "dig") dig(ctx, d);
       else settleAudit(ctx, d, a.choice);
       return;

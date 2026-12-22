@@ -78,7 +78,7 @@ export function GalaRoom({ view, revision, free }: { view: GalaView; revision: n
       eyebrow={view.status === "inside" ? "Pause im Foyer" : "Großer Auftritt"}
       title={view.name}
       panelKey={`${view.status}-${view.had.length}`}
-      subtitle={last ? <p role="status">{last}</p> : undefined}
+      subtitle={last && view.status === "inside" ? <p role="status">{last}</p> : undefined}
       panel={
         view.status === "inside" ? (
           <>

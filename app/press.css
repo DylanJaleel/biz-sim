@@ -613,6 +613,16 @@
     font-size: 15px;
   }
 
+  .scene__steps button {
+    padding: 0 0 6px;
+    font-size: 12px;
+  }
+
+  .scene__panel .btn {
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+
   .scene__panel p {
     margin-bottom: 6px;
   }
@@ -661,6 +671,11 @@
 
   .scene .mo-clock span {
     font-size: 12px;
+  }
+
+  .shouts {
+    top: 34%;
+    bottom: 26%;
   }
 
   .shouts span {
