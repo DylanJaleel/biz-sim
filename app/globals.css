@@ -9068,8 +9068,33 @@ summary.inbox__h:hover {
     display: none;
   }
 
+  .inbox__filter,
+  .inbox__filter button {
+    flex-shrink: 0;
+  }
+
+  /* Absender in eigener Zeile, Frist und Thema darunter: sonst bleibt vom Namen nichts übrig. */
+  .inbox__sec .inbox__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inbox__sec .inbox__item > * {
+    grid-area: auto;
+  }
+
+  .inbox__sec .inbox__meta {
+    justify-self: start;
+  }
+
   .inbox__sec .inbox__when {
     display: inline;
+  }
+}
+
+/* Zwischen Handy und großem Schirm ist kein Platz für den Speicherpunkt; er steht auch im Konto. */
+@media (min-width: 1241px) and (max-width: 1500px) {
+  .topbar__saved {
+    display: none;
   }
 }
 
