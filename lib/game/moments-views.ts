@@ -18,23 +18,28 @@ import {
   type MomentKind,
   type Signal,
 } from "./moments";
+import { pressPageTasks } from "./press-views";
 import type { GameState } from "./types";
 
 // Was Büro und Momentseite sehen dürfen: nie die verdeckte Qualität eines
 // Pitches vor der Entscheidung, nie das Ergebnis einer Börsenzuteilung vorher.
 
-export const KIND_LABEL: Record<MomentKind | "duel", string> = {
+type TodayKind = MomentKind | "duel" | "results" | "press";
+
+export const KIND_LABEL: Record<TodayKind, string> = {
   call: "Anruf",
   crisis: "Krise",
   pitch: "Pitch Day",
   talk: "Gespräch",
   market: "Börse",
   duel: "Bietgefecht",
+  results: "Zahlentag",
+  press: "Presse",
 };
 
 export interface TodayItem {
   id: string;
-  kind: MomentKind | "duel";
+  kind: TodayKind;
   label: string;
   title: string;
   href: string;
@@ -80,6 +85,7 @@ export function todayView(state: GameState): TodayView {
       urgent: true,
     });
   }
+  for (const t of pressPageTasks(state)) moments.push({ id: `press-${t.href}`, kind: t.href === "/zahlentag" ? "results" : "press", label: t.label, title: t.title, href: t.href, urgent: false });
   const done = ms.list.filter((m) => m.month === state.month && m.status === "done" && m.result).map((m) => m.result!);
   return { moments, done, relaxed: Boolean(ms.relaxed) };
 }

@@ -57,7 +57,7 @@ function Options({ options, onPick, pending, numbered }: { options: MomentOption
   );
 }
 
-function Clock({ left, total }: { left: number; total: number }) {
+export function Clock({ left, total }: { left: number; total: number }) {
   const r = 30;
   const c = 2 * Math.PI * r;
   const share = Math.max(0, Math.min(1, left / total));

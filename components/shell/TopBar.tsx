@@ -17,6 +17,7 @@ import { pendingRelease, releaseViews } from "@/lib/changelog";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { taxTasks } from "@/lib/game/tax";
 import { grayTasks } from "@/lib/game/grauzone";
+import { pressTasks } from "@/lib/game/press";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -38,6 +39,7 @@ export async function TopBar() {
     exits: state.exits.filter((e) => e.status === "accepted").length,
     taxTasks: taxTasks(state),
     grayTasks: grayTasks(state),
+    pressTasks: pressTasks(state),
   };
   const pendingNews = pendingRelease(state);
   const news = pendingNews ? { latest: pendingNews.latest, releases: releaseViews(pendingNews.releases, state) } : null;

@@ -5,7 +5,7 @@ import type { TodayView } from "@/lib/game/moments-views";
 // Die „Heute“-Leiste im Büro: was gerade klingelt, brennt oder wartet.
 // Alles ist freiwillig; wer nichts tut, bekommt am Monatsende die Standardfolge.
 
-const ICON: Record<string, string> = { call: "☎", market: "€", crisis: "!", pitch: "★", talk: "✦", duel: "⚔" };
+const ICON: Record<string, string> = { call: "☎", market: "€", crisis: "!", pitch: "★", talk: "✦", duel: "⚔", results: "▤", press: "¶" };
 
 export function TodayBar({ today, revision }: { today: TodayView; revision: number }) {
   const open = today.moments;

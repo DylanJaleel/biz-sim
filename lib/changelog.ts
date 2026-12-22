@@ -7,6 +7,7 @@ import { BIG_MANDATE_REPUTATION } from "./game/mandate-big";
 import { shouldAutoStartTour, UNLOCKS } from "./game/onboarding";
 import { RIVAL_REPUTATION } from "./game/rivals";
 import { GRAY, grayOpen } from "./game/grauzone";
+import { reporters, RESULTS } from "./game/results";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
@@ -52,6 +53,35 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-29-presse",
+    date: "2026-12-29",
+    title: "Zahlentag und Presse",
+    items: [
+      {
+        title: "Du stehst am Pult",
+        text: "Einmal im Quartal legt deine wichtigste Firma Zahlen vor: am Abend davor Prognose und Schwächen, dann der volle Saal mit Fragen aus deinen echten Zahlen. Der Wert reagiert auf jede Antwort. Im Februar kommt der Wirtschaftsprüfer.",
+        href: "/presse",
+        where: "Menü › Netzwerk & Termine › Presse & Zahlentag",
+        unlock: (state) => (reporters(state).length > 0 ? null : `ab Mehrheit oder Führungsrolle bei ${mio(RESULTS.minValue)} Firmenwert`),
+        isNew: true,
+      },
+      {
+        title: "Dein Wort wird gemessen",
+        text: "Prognosen treffen drei Monate später auf den echten Umsatz, Zusagen nach sechs Monaten. Glaubwürdigkeit von 0 bis 100 wirkt auf Bewertungen, Zinsen und darauf, was die Zeitungen aus deinen Sätzen machen.",
+        href: "/presse",
+        where: "Menü › Netzwerk & Termine › Presse & Zahlentag",
+        isNew: true,
+      },
+      {
+        title: "Fünf Journalisten, Geschichten über Monate",
+        text: "Aus Käufen, Sparprogrammen und verfehlten Prognosen werden Gerüchte und Artikel, die Kaufpreise und Vertrauen bewegen. Vor der Tür rufen sechs Reporter zugleich, bei der Premiere zählt, wen du mitbringst. Eine Pressechefin hilft.",
+        href: "/presse",
+        where: "Menü › Netzwerk & Termine › Presse & Zahlentag",
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2026-12-28-einlage",
     date: "2026-12-28",

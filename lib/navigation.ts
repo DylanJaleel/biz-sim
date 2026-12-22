@@ -34,6 +34,8 @@ export interface NavState {
   taxTasks?: number;
   /** Offene Grauzonen-Angebote und ein Verfahren ohne Anwalt. */
   grayTasks?: number;
+  /** Zahlentag, Pulk, Auftritt und Geschichten, die auf eine Entscheidung warten. */
+  pressTasks?: number;
 }
 
 export type NavGroupId = "start" | "invest" | "company" | "network" | "life" | "knowledge" | "account";
@@ -142,6 +144,16 @@ export const NAV_ITEMS: NavItem[] = [
     primary: 4,
     description: "Kontakte pflegen, Gefallen tauschen, Veranstaltungen.",
     badge: (s) => s.networkTasks,
+    badgeTone: "accent",
+  },
+  {
+    href: "/presse",
+    label: "Presse & Zahlentag",
+    group: "network",
+    icon: "news",
+    match: ["/zahlentag", "/pulk", "/auftritt"],
+    description: "Titelseite, laufende Geschichten, Glaubwürdigkeit und dein Platz am Pult.",
+    badge: (s) => s.pressTasks ?? null,
     badgeTone: "accent",
   },
   { href: "/kalender", label: "Kalender", group: "network", icon: "calendar", description: "Termine und Fristen des Jahres." },
