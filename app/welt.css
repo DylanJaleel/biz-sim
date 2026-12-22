@@ -364,7 +364,7 @@
 
 /* In der Welt bleibt von der Kopfleiste nur Monat, Zahlen und Abschluss. */
 [data-heim] .topbar {
-  background: linear-gradient(rgba(8, 30, 36, 0.62), transparent);
+  background: linear-gradient(rgba(8, 30, 36, 0.82), rgba(8, 30, 36, 0.5) 60%, transparent);
 }
 
 [data-heim] :is(.topbar__lid, .topbar__nav, .topbar__saved) {
