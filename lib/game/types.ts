@@ -100,6 +100,8 @@ export interface Metrics {
   acqDebt?: number;
   /** Family businesses: EBITDA of about the last twelve months (smoothed), the basis of value and covenant. */
   ebitdaLtm?: number;
+  /** Confidence premium on the value after results days and headlines (−0.25 … +0.25); fades month by month (results.ts). */
+  mood?: number;
 }
 
 export interface StartupHistoryPoint {
@@ -1115,6 +1117,10 @@ export interface GameState {
   gray?: import("./grauzone").GrayState;
   /** Calls, crises, pitch days, talks and market moments within the month (moments.ts; missing in older games). */
   moments?: import("./moments").MomentState;
+  /** Quarterly results, annual accounts and your credibility (results.ts; missing in older games). */
+  results?: import("./results").ResultsState;
+  /** Journalists, running stories, big entrances and the head of press (press.ts; missing in older games). */
+  press?: import("./press").PressState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1210,7 +1216,9 @@ export type ActionKind =
   | "stake"
   | "consortium"
   | "gray"
-  | "moment";
+  | "moment"
+  | "results"
+  | "press";
 
 export type GameAction =
   | { type: "dd"; startupId: string }
@@ -1312,7 +1320,9 @@ export type GameAction =
   | import("./stakes").StakeAction
   | import("./consortium").ConsortiumAction
   | import("./grauzone").GrayAction
-  | import("./moments").MomentAction;
+  | import("./moments").MomentAction
+  | import("./results").ResultsAction
+  | import("./press").PressAction;
 
 // ---------------------------------------------------------------------------
 // M&A-Mandate, Nachfolge-Programm (Search Fund) und Buy-and-Build

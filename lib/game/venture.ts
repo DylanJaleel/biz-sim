@@ -1,3 +1,4 @@
+import { credLift } from "./results";
 import { mnaRandom } from "./lbo";
 import { monthlyCashFlow, valuation } from "./sim";
 import type { Ctx } from "./mna-core";
@@ -331,7 +332,7 @@ function openVentureRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => numb
   const def = VENTURE_STAGES[stage]!;
   const price = AMBITION[prep?.ambition ?? "market"].price;
   // The paper value of the last round sets a floor: investors pay at least a little more than last time.
-  const post = Math.round(Math.max(def.post * (0.9 + r() * 0.25) * price, path.paper * 1.3) / 100_000) * 100_000;
+  const post = Math.round(Math.max(def.post * (0.9 + r() * 0.25) * price * (1 + credLift(state) * 0.15), path.paper * 1.3) / 100_000) * 100_000;
   const amount = Math.round((post * def.dilution) / 100_000) * 100_000;
   const names = investorsFor(stage);
   // An investor the player pitched leads; otherwise whoever the market sends.

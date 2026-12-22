@@ -147,7 +147,7 @@ export function valueParts(m: Metrics): ValueParts {
   const excessCash = Math.max(0, m.cash - 2 * m.opex);
   const debt = m.debt + (m.acqDebt ?? 0);
   const substance = ebitda <= 0 || ebitda * fairMultiple(m) < ev - 1;
-  return { ebitda, multiple: substance ? 0 : ev / ebitda, ev, excessCash, debt, equity: ebitdaEquityValue(m), substance };
+  return { ebitda, multiple: substance ? 0 : ev / ebitda, ev, excessCash, debt, equity: ebitdaEquityValue(m) * (1 + (m.mood ?? 0)), substance };
 }
 
 /** Why the multiple moved: growth, size or quality (the largest of the three). */
@@ -232,6 +232,8 @@ export function explainValueChange(before: Metrics, after: Metrics, extra: { pay
     });
   const cash = b.excessCash - a.excessCash;
   if (Math.abs(cash) >= 1000) money.push({ v: cash, text: `freie Kasse ${mioText(cash)}${extra.payout && cash < 0 ? " (Ausschüttung an die Gesellschafter)" : ""}` });
+  const mood = (after.mood ?? 0) - (before.mood ?? 0);
+  if (Math.abs(mood) >= 0.005) parts.push(`Vertrauen am Markt ${pctText(mood, 1)}`);
   parts.push(...money.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)).map((p) => p.text));
   return `${head}: ${parts.join("; ")}.`;
 }

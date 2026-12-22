@@ -163,6 +163,8 @@ import { playWealth, wealthMonth } from "./wealth";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
+import { chiefSalary, playPress, pressMonth } from "./press";
+import { credLift, playResults, resultsMonth } from "./results";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks } from "./onboarding";
 
@@ -501,6 +503,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "lifestyle": {
       playLifestyle(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "results": {
+      playResults(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "press": {
+      playPress(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "moment": {
@@ -1992,6 +2002,9 @@ export function closeMonth(state: GameState): MonthReport {
   planMoments(mna);
   // The grey zone last: verdicts, traces, detection and new offers on this month's agenda and sales.
   grayMonth(mna, month, income, notes);
+  // Results days settle first: a missed forecast is what the press writes about.
+  resultsMonth(mna, month, notes);
+  pressMonth(mna, month, notes);
 
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
@@ -2107,7 +2120,8 @@ function planRounds(state: GameState): void {
     const runway = runwayMonths(s.metrics);
     if (!(runway < ROUND_RUNWAY && runway >= 1)) continue;
     const random = randomFor(state.seed, `round|${s.id}|${state.month}`);
-    const mood = sentimentOf(state.market.regime);
+    // Your word counts with investors, too: credibility 50 changes nothing.
+    const mood = sentimentOf(state.market.regime) + credLift(state);
     if (random() > fundability(s, mood)) {
       // Nobody wants in: the founders keep looking, the money keeps running out.
       state.rounds.push({
@@ -2267,7 +2281,7 @@ function heirItems(state: GameState, notes: string[]): void {
  * shares coming out of lockup, quarterly dividends, the yearly balance.
  */
 function holdingMonth(state: GameState, month: number, income: IncomeLines, notes: string[], payouts?: Map<string, number>): void {
-  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0);
+  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state);
   state.cash -= salaries;
   income.salaries = -salaries;
   teamMonth(state, month, income, notes);

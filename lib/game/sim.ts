@@ -73,8 +73,15 @@ export function revenueMultiple(growth: number): number {
   return clamp(MULTIPLE_BASE + growth * MULTIPLE_PER_GROWTH, MULTIPLE_MIN, MULTIPLE_MAX);
 }
 
-/** Company value: annual revenue × a multiple that rewards growth, plus net cash. */
+/** Months a confidence premium needs to fade: this share is left after each month. */
+const MOOD_FADE = 0.88;
+
+/** Company value: annual revenue × a multiple that rewards growth, plus net cash; confidence after results days moves it by up to a quarter. */
 export function valuation(m: Metrics): number {
+  return bookValue(m) * (1 + (m.mood ?? 0));
+}
+
+function bookValue(m: Metrics): number {
   // Family businesses of the succession programme: EBITDA × multiple, minus debt.
   if (m.valuedOn === "ebitda") return ebitdaEquityValue(m);
   const arr = m.revenue * 12;
@@ -118,6 +125,7 @@ export function applyDelta(s: Startup, d: Delta, scale = 1): Startup {
     ...(m.valuedOn ? { valuedOn: m.valuedOn } : {}),
     ...(m.acqDebt ? { acqDebt: m.acqDebt } : {}),
     ...(m.ebitdaLtm !== undefined ? { ebitdaLtm: m.ebitdaLtm } : {}),
+    ...(m.mood ? { mood: m.mood } : {}),
   };
   const dil = clamp((d.dilution ?? 0) * scale, 0, 0.9);
   const stake = s.stake * (1 - dil);
@@ -202,6 +210,7 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
     topCustomer = 0.15;
   }
   let next: Startup = { ...s, metrics: { ...m, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
+  if (m.mood) next.metrics.mood = Math.abs(m.mood) < 0.005 ? 0 : m.mood * MOOD_FADE;
   if (s.push?.some((p) => p.left > 0)) next = { ...next, push: s.push.map((p) => (p.left > 0 ? { ...p, left: p.left - 1 } : p)) };
   next = { ...next, phase: phaseOf(next.metrics) };
   // Startup phases mean nothing to a family business or a Konzern.

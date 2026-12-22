@@ -1,3 +1,6 @@
+import type { PressAction } from "./press";
+import type { ResultsAction } from "./results";
+import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
@@ -373,9 +376,61 @@ export function parseAction(input: unknown): GameAction | null {
       return parseGray(a);
     case "moment":
       return parseMoment(a);
+    case "results":
+      return parseResults(a);
+    case "press":
+      return parsePress(a);
     case "learn":
     case "closeMonth":
       return { type: a.type };
+    default:
+      return null;
+  }
+}
+
+const TOPICS = ["kunde", "kasse", "marge", "schulden", "vertrauen", "funde", "wachstum", "prognose"] as const satisfies readonly Topic[];
+const small = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 10;
+
+/** Results day and annual accounts (see results.ts). */
+function parseResults(a: Record<string, unknown>): ResultsAction | null {
+  switch (a.move) {
+    case "prepare":
+      return a.days === 1 || a.days === 2 ? { type: "results", move: "prepare", days: a.days } : null;
+    case "stage":
+      if (typeof a.forecast !== "number" || !Number.isFinite(a.forecast) || Math.abs(a.forecast) > 1) return null;
+      if (a.named !== undefined && !oneOf(TOPICS, a.named)) return null;
+      return { type: "results", move: "stage", forecast: a.forecast, ...(a.named !== undefined ? { named: a.named as Topic } : {}) };
+    case "answer":
+      return small(a.index) && oneOf(["zahl", "zusage", "ausweichen", "cfo"] as const, a.choice) ? { type: "results", move: "answer", index: a.index, choice: a.choice } : null;
+    case "delegate":
+      return { type: "results", move: "delegate" };
+    case "audit":
+      return oneOf(["correct", "explain", "dig"] as const, a.choice) ? { type: "results", move: "audit", choice: a.choice } : null;
+    default:
+      return null;
+  }
+}
+
+/** Press moves (see press.ts). The clock comes from the server, never from the browser. */
+function parsePress(a: Record<string, unknown>): PressAction | null {
+  switch (a.move) {
+    case "handle":
+      if (a.to !== undefined && !id(a.to)) return null;
+      return id(a.storyId) && oneOf(["bestaetigen", "dementieren", "exklusiv", "schweigen", "gegen"] as const, a.choice)
+        ? { type: "press", move: "handle", storyId: a.storyId, choice: a.choice, ...(a.to !== undefined ? { to: a.to as string } : {}) }
+        : null;
+    case "scrumOpen":
+    case "scrumLeave":
+      return id(a.storyId) ? { type: "press", move: a.move, storyId: a.storyId } : null;
+    case "shout":
+      return id(a.storyId) && small(a.index) && oneOf(["fakt", "knapp", "konter"] as const, a.answer) ? { type: "press", move: "shout", storyId: a.storyId, index: a.index, answer: a.answer } : null;
+    case "gala":
+    case "talk":
+      return id(a.choice) ? { type: "press", move: a.move, choice: a.choice } : null;
+    case "galaLeave":
+    case "hire":
+    case "fire":
+      return { type: "press", move: a.move };
     default:
       return null;
   }
