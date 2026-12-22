@@ -53,6 +53,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29-welt",
+    date: "2026-12-29",
+    title: "Die Welt um den Laptop",
+    items: [
+      {
+        title: "Dein Schreibtisch zu Hause",
+        text: "Der Laptop zeigt Vermögen, Konto und den letzten Monat. Daneben liegen Zeitung, Terminmappe, Handy und deine Schlüssel. Nach dem Login und dem Monatsabschluss sitzt du hier; im Konto abschaltbar.",
+        href: "/schreibtisch",
+        where: "Menü › Start › Schreibtisch",
+        isNew: true,
+      },
+      {
+        title: "Reisen im Vollbild",
+        text: "Zum Auftrag fährst oder fliegst du jetzt in kurzen Szenen, mit den Kosten eingeblendet. Alles lässt sich überspringen, bekannte Strecken sind kürzer.",
+        where: "Auftrag annehmen › Losfahren",
+        isNew: false,
+      },
+      {
+        title: "Zum Signing anreisen",
+        text: "Konsortium und Übernahme unterschreibst du beim Notar. Du kommst mit dem Besten aus deinem Fuhrpark, sonst mit dem Zug. Die Anreise kostet nichts extra.",
+        where: "Konsortium oder Übernahme › Unterschreiben",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-28-einlage",
     date: "2026-12-28",
     title: "Privates Geld in die Holding einlegen",

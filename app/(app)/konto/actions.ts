@@ -8,6 +8,7 @@ import { GameRuleError } from "@/lib/repository/game";
 import { createSave, deleteSave, importGame, restoreSave } from "@/lib/repository/saves";
 import { requireUser } from "@/lib/session";
 import { OFFICE_STYLE_COOKIE } from "@/lib/office-style";
+import { WELT_COOKIE } from "@/lib/welt-an";
 
 export async function signOutAction() {
   await signOut({ redirectTo: "/login" });
@@ -61,5 +62,12 @@ export async function setOfficeStyleAction(style: unknown): Promise<void> {
   await requireUser();
   const value = style === "klassisch" ? "klassisch" : "glas";
   (await cookies()).set(OFFICE_STYLE_COOKIE, value, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  revalidatePath("/", "layout");
+}
+
+/** „Welt“ an oder aus; bleibt ein Jahr in diesem Browser. */
+export async function setWeltAction(an: unknown): Promise<void> {
+  await requireUser();
+  (await cookies()).set(WELT_COOKIE, an === false ? "aus" : "an", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
   revalidatePath("/", "layout");
 }

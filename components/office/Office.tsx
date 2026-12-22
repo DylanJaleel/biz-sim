@@ -32,6 +32,11 @@ export async function Office() {
 
   return (
     <div className="office">
+      <p>
+        <Link href="/schreibtisch" className="btn btn--sm">
+          Zum Schreibtisch
+        </Link>
+      </p>
       <TodayBar today={todayView(state)} revision={revision} />
       <section className="desk" aria-label="Schreibtisch">
         <div className={`desk__surface desk__surface--l${office.level}`}>
