@@ -294,7 +294,8 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
-  id: GrowthLeverId;
+  /** A growth lever, or the money of an early round at work. */
+  id: GrowthLeverId | "runde";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -1260,8 +1261,10 @@ export type GameAction =
   | { type: "holdco" }
   | {
       type: "holding";
-      move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade" | "family" | "attach" | "substance";
+      move: "found" | "assign" | "buyer" | "deposit" | "distribute" | "trade" | "family" | "attach" | "substance" | "transfer";
       holdingId?: string;
+      /** Beim Überweisen: die Holding, die das Geld bekommt. */
+      toId?: string;
       startupId?: string;
       amount?: number;
       assetId?: AssetId;

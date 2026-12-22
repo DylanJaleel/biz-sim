@@ -18,7 +18,7 @@ function invested(seed = 7): GameState {
 /** Puts an open round on the table for Pendelwerk. */
 function withRound(state: GameState, down = false): { state: GameState; round: Round } {
   const s = startupOf(state, "pendelwerk");
-  const terms = roundTerms(s, 0, () => 0.1);
+  const terms = roundTerms(s, [], () => 0.1);
   const round: Round = { id: "r900", startupId: s.id, month: state.month, status: "open", ...terms, down, preMoney: down ? terms.preMoney * 0.6 : terms.preMoney };
   return { state: { ...state, rounds: [...state.rounds, round] }, round };
 }

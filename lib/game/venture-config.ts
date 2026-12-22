@@ -110,13 +110,19 @@ export interface VentureStage {
 }
 
 export const VENTURE_STAGES: VentureStage[] = [
-  { label: "Seed", post: 5_000_000, dilution: 0.2, growth: 0.03 },
+  { label: "Seed", post: 3_000_000, dilution: 0.2, growth: 0.03 },
   { label: "Serie A", post: 22_000_000, dilution: 0.22, growth: 0.04 },
   { label: "Serie B", post: 70_000_000, dilution: 0.18, growth: 0.035 },
   { label: "Serie C", post: 210_000_000, dilution: 0.15, growth: 0.024 },
   { label: "Serie D", post: 520_000_000, dilution: 0.12, growth: 0.018 },
   { label: "Unicorn", post: 1_050_000_000, dilution: 0.08, growth: 0.014 },
 ];
+/** Early rounds (before the path) are named after their size: from this valuation after the money it is a Seed, below a Pre-Seed. A Serie A exists only on the path. */
+export const SEED_POST = 2_500_000;
+/** No early investor takes more than this share: too much, and the founders stop caring. */
+export const EARLY_DILUTION_MAX = 0.35;
+/** Money of an early round goes to work: growth potential per month (scaled by its size), for so many months, and the spending behind it. */
+export const EARLY_PUSH = { growth: 0.02, months: 12, full: 600_000, min: 0.5, opex: 60, hire: 250_000 } as const;
 export const UNICORN_STAGE = VENTURE_STAGES.length - 1;
 /** A venture company enters the path (Seed level) at this valuation and growth. */
 export const VENTURE_ENTRY = { value: 6_000_000, growth: 0.04, age: 6 } as const;

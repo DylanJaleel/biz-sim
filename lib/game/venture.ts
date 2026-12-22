@@ -564,6 +564,8 @@ export interface VentureView {
   ended?: number;
   unicorn?: number;
   log: VenturePath["log"];
+  /** Closed rounds before the path (Pre-Seed, Seed and their extensions) and bridges in between, oldest first. */
+  early: { label: string; month: number; amount: number; post: number; lead: string }[];
   entry: typeof VENTURE_ENTRY;
   /** Not on the path yet, but every entry goal is met: it joins at the end of the month. */
   entryReady: boolean;
@@ -572,16 +574,20 @@ export interface VentureView {
 export function ventureView(state: GameState, s: Startup): VentureView {
   const path = s.venture;
   const values = stakeValues(s);
-  const stage = path?.stage ?? -1;
+  const early = state.rounds
+    .filter((r) => r.startupId === s.id && r.status === "closed" && r.venture === undefined && r.amount > 0)
+    .map((r) => ({ label: r.label, month: r.month, amount: r.amount, post: r.preMoney + r.amount, lead: r.lead }));
+  const seed = early.find((r) => r.label === "Seed");
+  const stage = path?.stage ?? (seed ? 0 : -1);
   return {
     eligible: ventureEligible(s),
     stage,
     stages: VENTURE_STAGES.map((d, i) => ({
       label: d.label,
-      post: i === 0 && path ? (path.log.find((l) => l.stage === 0)?.post ?? d.post) : (path?.log.find((l) => l.stage === i && !l.down)?.post ?? d.post),
+      post: i === 0 && (seed || path) ? (seed?.post ?? path?.log.find((l) => l.stage === 0)?.post ?? d.post) : (path?.log.find((l) => l.stage === i && !l.down)?.post ?? d.post),
       reached: i <= stage,
       current: i === stage,
-      month: path?.log.find((l) => l.stage === i && !l.down)?.month ?? (i === 0 && path ? path.since : undefined),
+      month: path?.log.find((l) => l.stage === i && !l.down)?.month ?? (i === 0 ? (seed?.month ?? path?.since) : undefined),
     })),
     paper: companyValue(s),
     fundamental: valuation(s.metrics),
@@ -594,6 +600,7 @@ export function ventureView(state: GameState, s: Startup): VentureView {
     ended: path?.ended,
     unicorn: path?.unicorn,
     log: path?.log ?? [],
+    early,
     entry: VENTURE_ENTRY,
     entryReady: !path && s.status === "active" && ventureEntryReady(state, s),
   };

@@ -136,7 +136,65 @@ function DepositForm({ holdingId, holdingName, privateCash, revision }: { holdin
   );
 }
 
+/** Geld direkt an eine andere eigene Holding: als Darlehen, ohne Ausschüttung und ohne Steuer. */
+function TransferForm({ holdingId, holdingName, cash, others, revision }: { holdingId: string; holdingName: string; cash: number; others: HoldingRef[]; revision: number }) {
+  const { play, pending, error } = usePlay(revision);
+  const free = Math.max(0, Math.floor(cash));
+  const [amount, setAmount] = useState(() => Math.min(free, 1_000_000));
+  const [pick, setPick] = useState(others[0]?.id ?? "");
+  const id = useId();
+  const to = others.find((o) => o.id === pick) ?? others[0];
+  if (!to) return null;
+  return (
+    <div className="hg-form" role="group" aria-labelledby={`${id}-t`}>
+      <p id={`${id}-t`} className="hg-form__title">
+        An eine andere Holding überweisen: auf dem Konto {eur(free)}
+      </p>
+      <label htmlFor={`${id}-s`} className="hg-form__label">
+        Empfängerin
+      </label>
+      <select id={`${id}-s`} value={to.id} onChange={(e) => setPick(e.target.value)}>
+        {others.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name} · {o.note}
+          </option>
+        ))}
+      </select>
+      <label htmlFor={`${id}-a`} className="hg-form__label">
+        Betrag
+      </label>
+      <input id={`${id}-a`} type="number" min={1000} step={10_000} value={amount} onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value))))} />
+      <p className="hg-form__hint">
+        Direkt von der {holdingName} an die {to.name}, ohne Steuer und ohne Tage. Das Geld ist ein Darlehen: Die Empfängerin kann damit kaufen und anlegen, es aber nicht an dich ausschütten.
+      </p>
+      <div className="hg-form__row">
+        <button type="button" className="btn btn--sm btn--primary" disabled={pending || amount <= 0 || amount > free} onClick={() => play({ type: "holding", move: "transfer", holdingId, toId: to.id, amount })}>
+          Überweisen
+        </button>
+        {free > 0 && amount !== free && (
+          <button type="button" className="btn btn--sm btn--ghost" onClick={() => setAmount(free)}>
+            Alles ({eur(free)})
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="action__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Eine andere eigene Holding als Ziel einer Überweisung. */
+export interface HoldingRef {
+  id: string;
+  name: string;
+  note: string;
+}
+
 interface MoneyProps {
+  others: HoldingRef[];
   holdingId: string;
   holdingName: string;
   cash: number;
@@ -155,7 +213,7 @@ interface MoneyProps {
 const pctText = (r: number) => `${(r * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`;
 
 /** Geld einlegen, ausschütten (an dich oder die Familienholding) und im Depot der Holding anlegen. */
-export function HoldingMoney({ holdingId, holdingName, cash, depot, privateCash, distributable, profit, einlage, revision, payout, compact }: MoneyProps) {
+export function HoldingMoney({ others, holdingId, holdingName, cash, depot, privateCash, distributable, profit, einlage, revision, payout, compact }: MoneyProps) {
   const { play, pending, error } = usePlay(revision);
   const [amount, setAmount] = useState(() => Math.max(0, Math.min(distributable, 1_000_000)) || 50_000);
   const id = useId();
@@ -166,6 +224,7 @@ export function HoldingMoney({ holdingId, holdingName, cash, depot, privateCash,
   const to = payout.parent ? `die ${payout.to}` : "dich";
   return (
     <>
+      <TransferForm holdingId={holdingId} holdingName={holdingName} cash={cash} others={others} revision={revision} />
       <DepositForm holdingId={holdingId} holdingName={holdingName} privateCash={privateCash} revision={revision} />
       <div className="hg-form" role="group" aria-labelledby={`${id}-t`}>
         <p id={`${id}-t`} className="hg-form__title">

@@ -170,4 +170,6 @@ export interface HoldingCo {
   lux?: { substance: boolean };
   /** Konsum, den die Holding bezahlt hat. */
   perks?: Perk[];
+  /** Darlehen von anderen deiner Holdings: Schuld je Holding-ID. */
+  owes?: Record<string, number>;
 }

@@ -198,9 +198,10 @@ export function parseAction(input: unknown): GameAction | null {
         if (!ASSET_IDS.includes(a.assetId as AssetId) || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 500_000_000) return null;
         return { type: "holding", move: "trade", holdingId: a.holdingId, assetId: a.assetId as AssetId, amount: Math.round(amount) };
       }
-      if (a.move !== "deposit" && a.move !== "distribute") return null;
+      if (a.move !== "deposit" && a.move !== "distribute" && a.move !== "transfer") return null;
       const amount = Number(a.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 500_000_000) return null;
+      if (a.move === "transfer") return id(a.toId) ? { type: "holding", move: "transfer", holdingId: a.holdingId, toId: a.toId, amount: Math.round(amount) } : null;
       return { type: "holding", move: a.move, holdingId: a.holdingId, amount: Math.round(amount) };
     }
     case "foundFamilyOffice":

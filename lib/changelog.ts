@@ -54,6 +54,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-01-runden",
+    date: "2027-01-01",
+    title: "Echte Runden, Geld zwischen Holdings",
+    items: [
+      {
+        title: "Geld von Holding zu Holding",
+        text: "Überweise direkt von einer deiner Holdings an eine andere, auch nach Luxemburg. Ohne Ausschüttung an dich und ohne Steuer: Das Geld ist ein Darlehen.",
+        href: "/holding/struktur",
+        where: "Holding › Struktur › Geld überweisen",
+        isNew: true,
+      },
+      {
+        title: "Runden heißen, was sie sind",
+        text: "Pre-Seed, Seed und Serie A richten sich jetzt nach der Bewertung der Firma. Der Wachstumspfad zeigt deine echten Runden, auch bei laufenden Spielen.",
+        href: "/portfolio",
+        where: "Portfolio › Firma › Wachstum",
+        isNew: false,
+      },
+      {
+        title: "Neues Geld bringt Wachstum",
+        text: "Das Geld einer Runde bezahlt ein Jahr lang Vertrieb und Produkt. So wachsen junge Firmen wirklich in die nächste Stufe hinein.",
+        href: "/portfolio",
+        where: "Portfolio › Firma › Wachstum",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-31-presse",
     date: "2026-12-31",
     title: "Zahlentag und Presse",

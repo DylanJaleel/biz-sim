@@ -224,6 +224,9 @@ export interface StructureHolding {
   einlage: number;
   profit: number;
   distributable: number;
+  /** Darlehen zwischen deinen Holdings: von anderen geliehen, an andere verliehen. */
+  owed: number;
+  lent: number;
   buyer: boolean;
   zwischen: boolean;
   family: boolean;
@@ -351,6 +354,8 @@ export function structureView(state: GameState, worth: number): StructureView {
       einlage: Math.round(h.einlage),
       profit: Math.round(h.profit),
       distributable: Math.round(distributable(h)),
+      owed: Math.round(owedBy(h)),
+      lent: Math.round(lentBy(state, h.id)),
       buyer: Boolean(h.buyer),
       zwischen: Boolean(h.zwischen),
       companies: active.filter((s) => h.companies.includes(s.id)).map(node),
@@ -368,7 +373,7 @@ export function structureView(state: GameState, worth: number): StructureView {
 }
 
 // ---------------------------------------------------------------------------
-// Beteiligungsholdings: gründen, Firmen umhängen, Geld rein und raus
+// Beteiligungsholdings: gründen, Firmen umhängen, Geld rein, raus und untereinander
 // ---------------------------------------------------------------------------
 
 export const HOLDING = {
@@ -396,6 +401,13 @@ export const LUX = {
   /** Substanz: eigenes Büro und ein Geschäftsführer vor Ort, je Monat. */
   substance: 15_000,
 } as const;
+
+/** The other holdings as targets of a transfer, with what tells them apart. */
+export function otherHoldings(list: Pick<StructureHolding, "id" | "name" | "family" | "lux" | "zwischen">[], id: string): { id: string; name: string; note: string }[] {
+  return list
+    .filter((x) => x.id !== id)
+    .map((x) => ({ id: x.id, name: x.name, note: x.family ? "Familienholding" : x.lux ? "Luxemburg" : x.zwischen ? "Zwischenholding" : "Beteiligungsholding" }));
+}
 
 const HOLDING_NAMES = ["Nordlicht Beteiligungen GmbH", "Lindenhof Holding GmbH", "Kontorhaus Invest GmbH", "Elbbrücke Capital GmbH", "Weinberg Beteiligungs GmbH"];
 const FAMILY_NAME = "Familienholding GmbH";
@@ -437,7 +449,28 @@ export function holdingValue(state: GameState, h: HoldingCo, depth = 0): number 
     .owned.filter((p) => p.owner === h.id)
     .reduce((a, p) => a + propertyValue(p, state.month) - (p.loan?.balance ?? 0), 0);
   const below = depth > 3 ? 0 : holdingsOf(state).filter((x) => x.parent === h.id).reduce((a, x) => a + holdingValue(state, x, depth + 1), 0);
-  return Math.round(h.cash + depotValue(state, h) + companies + estate + altTotals(state, h.id).total + below);
+  return Math.round(h.cash + depotValue(state, h) + companies + estate + altTotals(state, h.id).total + below + lentBy(state, h.id) - owedBy(h));
+}
+
+/** What a holding owes your other holdings, and what they owe it. */
+export const owedBy = (h: HoldingCo) => Object.values(h.owes ?? {}).reduce((a, v) => a + v, 0);
+export const lentBy = (state: GameState, id: string) => holdingsOf(state).reduce((a, x) => a + (x.owes?.[id] ?? 0), 0);
+
+/**
+ * Money from one of your holdings to another as a loan (Gesellschafterdarlehen): no payout to you,
+ * so no tax. Money going back pays off the debt first. Borrowed money is not profit: the
+ * borrower cannot distribute it, so the loan is no way around the tax on payouts.
+ */
+export function transferBetween(state: GameState, from: HoldingCo, to: HoldingCo, amount: number): void {
+  from.cash -= amount;
+  to.cash += amount;
+  const repaid = Math.min(amount, from.owes?.[to.id] ?? 0);
+  if (repaid > 0) {
+    const left = { ...from.owes, [to.id]: from.owes![to.id]! - repaid };
+    if (left[to.id]! <= 0) delete left[to.id];
+    from.owes = left;
+  }
+  if (amount > repaid) to.owes = { ...(to.owes ?? {}), [from.id]: (to.owes?.[from.id] ?? 0) + amount - repaid };
 }
 
 /** Value of your stake today, as the structure shows it. */
@@ -582,6 +615,16 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       state.cash -= amount;
       h.cash += amount;
       addEinlage(state, h, amount);
+      return;
+    }
+    case "transfer": {
+      const amount = Math.round(action.amount ?? 0);
+      const to = holdingList(state).find((x) => x.id === action.toId);
+      if (!to || to.id === h.id) ctx.fail("An welche deiner anderen Holdings soll das Geld gehen?");
+      if (amount <= 0) ctx.fail("Wie viel soll überwiesen werden?");
+      if (h.cash < amount) ctx.fail(`Auf dem Konto der ${h.name} liegen nur ${eur(Math.max(0, h.cash))}.`);
+      // No mail: the accounts show it at once, and the inbox stays for things that need you.
+      transferBetween(state, h, to, amount);
       return;
     }
     case "trade": {

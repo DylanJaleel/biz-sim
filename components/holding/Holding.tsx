@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { netWorth } from "@/lib/game/engine";
-import { structureView } from "@/lib/game/holdco";
+import { otherHoldings, structureView } from "@/lib/game/holdco";
 import { HoldingTabs } from "./HoldingTabs";
 import { HoldingMoney } from "./HoldingControls";
 
@@ -74,9 +74,12 @@ export async function Holding() {
                   <small className="muted">
                     {" "}
                     · Konto {eur(h.cash)} · Gewinnrücklage {eur(h.profit)} · Einlagen {eur(h.einlage)}
+                    {h.owed > 0 && ` · geliehen ${eur(h.owed)}`}
+                    {h.lent > 0 && ` · verliehen ${eur(h.lent)}`}
                   </small>
                 </span>
                 <HoldingMoney
+                  others={otherHoldings(structure.holdings, h.id)}
                   holdingId={h.id}
                   holdingName={h.name}
                   cash={h.cash}

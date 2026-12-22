@@ -134,7 +134,7 @@ describe("offices", () => {
 describe("syndicate", () => {
   function roundFor(state: GameState): { state: GameState; round: Round } {
     const s = startupOf(state, "pendelwerk");
-    const round: Round = { id: "r900", startupId: s.id, month: state.month, status: "open", ...roundTerms(s, 0, () => 0.1), down: false };
+    const round: Round = { id: "r900", startupId: s.id, month: state.month, status: "open", ...roundTerms(s, [], () => 0.1), down: false };
     return { state: { ...state, rounds: [...state.rounds, round] }, round };
   }
 

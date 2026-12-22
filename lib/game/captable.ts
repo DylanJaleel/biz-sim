@@ -1,5 +1,6 @@
 import { CARRY, FOUNDER_PREMIUM, LEAD_SHARE, ROUND_MIN, ROUND_MONTHS } from "./config";
 import { dilute, monthlyCashFlow, NEW_INVESTORS, runwayMonths, valuation } from "./sim";
+import { EARLY_DILUTION_MAX, SEED_POST, VENTURE_STAGES } from "./venture-config";
 import type { ExitOffer, GvBallot, GvVote, Holder, HolderKind, Payout, Round, RoundTake, Startup } from "./types";
 
 // Wem die Firma gehört. Der Spieler steht nicht in der Liste, sein Anteil ist
@@ -57,25 +58,47 @@ export interface RoundTerms {
   down: boolean;
 }
 
+/** The same name twice is an extension of that round. */
+function again(name: string, closed: readonly string[]): string {
+  return closed.some((l) => l === name || l === `${name}-Verlängerung`) ? `${name}-Verlängerung` : name;
+}
+
+/**
+ * The name of a round between the big ones, by what the company is worth, not
+ * by how many rounds it had: Pre-Seed, then Seed; the Serie A and later come
+ * only on the growth path (venture.ts).
+ */
+export function earlyRoundLabel(s: Pick<Startup, "venture" | "flags" | "metrics">, post: number, closed: readonly string[]): string {
+  if (s.metrics.valuedOn === "ebitda" || s.flags.includes("mittelstand")) return "Kapitalerhöhung";
+  if (s.venture) return `Zwischenrunde nach ${VENTURE_STAGES[s.venture.stage]!.label}`;
+  const seed = post >= SEED_POST || closed.some((l) => l.startsWith("Seed"));
+  return again(seed ? "Seed" : "Pre-Seed", closed);
+}
+
 /**
  * What investors offer: about fourteen months of burn, priced from today's
  * value. Growth, clean numbers and a good relationship with the founders lift
  * the price; a warm introduction to an investor lifts it further.
  */
-export function roundTerms(s: Startup, roundsSoFar: number, random: () => number, sentiment = 0): RoundTerms {
+export function roundTerms(s: Startup, closed: readonly string[], random: () => number, sentiment = 0): RoundTerms {
   const burn = Math.max(0, -monthlyCashFlow(s.metrics));
-  const amount = Math.max(ROUND_MIN, Math.round((burn * ROUND_MONTHS) / 10_000) * 10_000);
+  let amount = Math.max(ROUND_MIN, Math.round((burn * ROUND_MONTHS) / 10_000) * 10_000);
   const m = s.metrics;
   let factor = 0.75 + m.growth * 6 + (m.trust - 50) / 400 + (m.axes.finance - 50) / 300;
   if (s.flags.includes("investor_intro")) factor += 0.15;
   factor += sentiment * 0.15;
   factor = Math.min(1.6, Math.max(0.5, factor));
-  const preMoney = Math.round((valuation(m) * factor) / 10_000) * 10_000;
   const down = factor < 0.9;
+  let price = valuation(m) * factor;
+  if (!down) {
+    // Investors of young companies pay for the potential, up to 1.6× today's value, and take at most a third: the rest of the money has to wait.
+    const share = EARLY_DILUTION_MAX / (1 - EARLY_DILUTION_MAX);
+    price = Math.max(price, Math.min(valuation(m) * 1.6, amount / share));
+    amount = Math.max(ROUND_MIN, Math.min(amount, Math.floor((price * share) / 10_000) * 10_000));
+  }
+  const preMoney = Math.round(price / 10_000) * 10_000;
   const lead = LEADS[Math.floor(random() * LEADS.length) % LEADS.length]!;
-  const big = s.phase === "scale" || s.phase === "profit";
-  const series = ["Seed", "Serie A", "Serie B", "Serie C"];
-  const label = down ? "Brückenrunde" : series[Math.min(series.length - 1, roundsSoFar + (big ? 1 : 0))]!;
+  const label = down ? "Brückenrunde" : earlyRoundLabel(s, preMoney + amount, closed);
   return { label, amount, preMoney, leadId: lead.id, lead: lead.name, down };
 }
 

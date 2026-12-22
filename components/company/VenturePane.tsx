@@ -6,7 +6,7 @@ import { roundPrepView } from "@/lib/game/round-prep";
 import { growthLeverViews } from "@/lib/game/growth-levers";
 import { GoalProgress, RoundPrep } from "./RoundPrep";
 import { GrowthLevers } from "./GrowthLevers";
-import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40 } from "@/lib/game/venture-config";
+import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40, SEED_POST } from "@/lib/game/venture-config";
 import { eur, pct } from "@/components/game/format";
 
 // Der Wachstumspfad einer jungen Firma: sechs Stufen bis zum Unicorn, was die
@@ -15,6 +15,8 @@ import { eur, pct } from "@/components/game/format";
 
 const big = (v: number) =>
   v >= 1_000_000_000 ? `${(v / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : `${Math.round(v / 1_000_000).toLocaleString("de-DE")} Mio. €`;
+
+const mio1 = (v: number) => `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
 
 export function VenturePane({ state, s, revision }: { state: GameState; s: Startup; revision: number }) {
   const v = ventureView(state, s);
@@ -25,6 +27,8 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
   const unicorn = v.unicorn !== undefined;
+  const preSeed = v.early.findLast((r) => r.label.startsWith("Pre-Seed"));
+  const roundPush = s.push?.find((p) => p.id === "runde" && p.left > 0);
   return (
     <section className={`panel venture${unicorn ? " venture--unicorn" : ""}`} aria-labelledby="venture-title" data-pane="wachstum">
       <p className="eyebrow">Wachstumspfad</p>
@@ -37,7 +41,9 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
               : `Nächste Stufe: ${v.stages[v.stage + 1]?.label ?? "–"}`
             : v.entryReady
               ? "Bereit für die Wachstumsinvestoren"
-              : "Noch nicht auf dem Radar"}
+              : v.stage < 0
+                ? "Nächste Stufe: Seed"
+                : "Nach der Seed: der Weg zur Serie A"}
       </h2>
       {unicorn && (
         <p className="venture__banner" role="status">
@@ -46,14 +52,15 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         </p>
       )}
       <ol className="ladder ladder--full" aria-label="Stufen von Pre-Seed bis zum Börsengang">
-        <li className={`ladder__step${!onPath ? " is-current" : " is-reached"}`}>
+        <li className={`ladder__step${v.stage < 0 ? " is-current" : " is-reached"}`}>
           <b>Pre-Seed</b>
-          <small>Angels, kleine Runden</small>
+          <small>{preSeed ? mio1(preSeed.post) : `unter ${mio1(SEED_POST)}`}</small>
+          {preSeed && <small className="muted">{monthLabel(preSeed.month)}</small>}
         </li>
         {v.stages.map((st, i) => (
           <li key={st.label} className={`ladder__step${st.reached ? " is-reached" : ""}${st.current ? " is-current" : ""}${i === v.stages.length - 1 ? " ladder__step--top" : ""}`}>
             <b>{st.label}</b>
-            <small>{big(st.post)}</small>
+            <small>{st.post < 10_000_000 ? mio1(st.post) : big(st.post)}</small>
             {st.month !== undefined && st.reached && <small className="muted">{monthLabel(st.month)}</small>}
           </li>
         ))}
@@ -64,7 +71,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       </ol>
       {!onPath && (
         <p className="muted">
-          Wachstumsinvestoren schauen ab {big(v.entry.value)} Bewertung und {pct(v.entry.growth)} Wachstum im Monat hin. Ab {eur(RULE_OF_40.minRevenue)} Umsatz im Monat reicht
+          {v.stage < 0 ? `Eine Seed-Runde gibt es ab ${mio1(SEED_POST)} Bewertung. ` : ""}Die Investoren einer Serie A schauen ab {big(v.entry.value)} Bewertung und {pct(v.entry.growth)} Wachstum im Monat hin. Ab {eur(RULE_OF_40.minRevenue)} Umsatz im Monat reicht
           statt des Wachstums auch die Rule of 40: Wachstum im Jahr plus EBITDA-Marge ab {RULE_OF_40.target} %. Heute: {eur(v.fundamental)} und {pct(s.metrics.growth)} im
           Monat.{v.entryReady ? " Alle Ziele erfüllt: Zum Monatsende kommt die Firma auf den Wachstumspfad." : ""}
         </p>
@@ -110,8 +117,24 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         </p>
       )}
       {!unicorn && v.ended === undefined && <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />}
-      {v.log.length > 0 && (
+      {!onPath && (
+        <p className="small muted">
+          Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein.
+          {roundPush ? ` Zurzeit bringt es ${pct(roundPush.growth)} mehr im Monat, noch ${roundPush.left === 1 ? "einen Monat" : `${roundPush.left} Monate`}.` : ""}
+        </p>
+      )}
+      {(v.log.length > 0 || v.early.length > 0) && (
         <ul className="list venture__log">
+          {v.early.map((r) => (
+            <li key={`e-${r.month}-${r.label}`} className="list__row">
+              <b>
+                {monthLabel(r.month)} · {r.label}
+              </b>
+              <span className="muted">
+                {eur(r.amount)} von {r.lead}, bewertet mit {eur(r.post)}
+              </span>
+            </li>
+          ))}
           {v.log.map((l) => (
             <li key={`${l.month}-${l.stage}-${l.down ? "d" : l.bridge ? "b" : "u"}`} className="list__row">
               <b>

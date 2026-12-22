@@ -92,6 +92,8 @@ import {
   syndicateAmount,
   transferToPlayer,
   waterfall,
+  earlyRoundLabel,
+  postMoney,
 } from "./captable";
 import { CORPORATE_ID } from "./corporate";
 import { answerOffer, corporateFee, corporatesMonth, resign as resignCorporate } from "./corporates";
@@ -147,9 +149,9 @@ import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTar
 import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, stopSale } from "./platform";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { fixedDays, playStudio, studioMonth } from "./studio";
-import { companyValue, creditedValue, saleValue, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
-import { playGrowthLever } from "./growth-levers";
-import { PREP_EXIT_FACTOR, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
+import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
+import { earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
+import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
 import { attachBought, bringIn, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
@@ -279,13 +281,37 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return migrateTeam(upgradeCorporate(state));
+  if (state.version >= 6) return migrateTeam(upgradeCorporate(upgradeRounds(state)));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return migrateTeam(upgradeCorporate(next));
+  return migrateTeam(upgradeCorporate(upgradeRounds(next)));
+}
+
+/**
+ * Early rounds used to be named by counting ("third round = Serie A") and only filled the till.
+ * They get the name that fits their size, and money of the last year goes to work. Runs once per
+ * round: the new names never match again.
+ */
+function upgradeRounds(state: GameState): GameState {
+  const wrong = (r: Round) => r.venture === undefined && !r.down && r.amount > 0 && (/^Serie /.test(r.label) || (r.label === "Seed" && postMoney(r) < SEED_POST));
+  if (!state.rounds.some(wrong)) return state;
+  const rounds = state.rounds.map((r) => ({ ...r }));
+  const startups = [...state.startups];
+  for (const [i, s] of startups.entries()) {
+    const closed: string[] = [];
+    for (const r of rounds.filter((x) => x.startupId === s.id && x.venture === undefined && !x.down && x.amount > 0)) {
+      if (wrong(r)) {
+        r.label = earlyRoundLabel({ ...s, venture: undefined }, postMoney(r), closed);
+        const left = EARLY_PUSH.months - (state.month - r.month);
+        if (r.status === "closed" && left > 0 && s.status === "active" && ventureEligible(s)) startups[i] = putMoneyToWork(startups[i]!, r.amount, r.month, left);
+      }
+      if (r.status === "closed") closed.push(r.label);
+    }
+  }
+  return { ...state, rounds, startups };
 }
 
 /** Older games ran the Konzern on the startup path, which made it shrink: corrected once on loading. */
@@ -1413,6 +1439,8 @@ function settleRound(state: GameState, round: Round, take: RoundTake, vote: GvVo
   const before = s.stake;
   s = applyRound(s, round, invested, syndicate);
   if (vote === "go") s = applyDelta(s, { trust: 3 });
+  // Early rounds: the money works in sales and product (growth rounds do this in venture.ts, a bridge only buys time).
+  if (round.venture === undefined && !round.down && ventureEligible(s)) s = putMoneyToWork(s, round.amount, state.month);
   replaceStartup(state, s);
   round.status = "closed";
   round.playerAmount = invested;
@@ -2152,8 +2180,8 @@ function planRounds(state: GameState): void {
       });
       continue;
     }
-    const done = state.rounds.filter((r) => r.startupId === s.id && r.status === "closed").length;
-    const terms = roundTerms(s, done, random, mood);
+    const closed = state.rounds.filter((r) => r.startupId === s.id && r.status === "closed").map((r) => r.label);
+    const terms = roundTerms(s, closed, random, mood);
     const round: Round = { id: nextId(state, "r"), startupId: s.id, month: state.month, status: "open", ...terms };
     state.rounds.push(round);
     replaceStartup(state, { ...s, flags: [...s.flags.filter((f) => f !== "round_open"), "round_open"] });
@@ -2162,7 +2190,7 @@ function planRounds(state: GameState): void {
       kind: "round",
       from: ceo ? `${ceo.name}, ${s.name}` : s.name,
       subject: `${terms.label}: ${terms.amount.toLocaleString("de-DE")} € von ${terms.lead}`,
-      body: `Das Geld reicht noch etwa ${Math.floor(runway)} Monate. ${terms.lead} bietet ${terms.amount.toLocaleString("de-DE")} € bei einer Bewertung von ${terms.preMoney.toLocaleString("de-DE")} € vor dem Geld.${terms.down ? " Das ist weniger, als die Firma zuletzt wert war." : ""} Die Gesellschafterversammlung muss zustimmen. Ziehst du mit?`,
+      body: `Das Geld reicht noch etwa ${Math.floor(runway)} Monate. ${terms.lead} bietet ${terms.amount.toLocaleString("de-DE")} € bei einer Bewertung von ${terms.preMoney.toLocaleString("de-DE")} € vor dem Geld.${terms.down ? " Das ist weniger, als die Firma zuletzt wert war." : ventureEligible(s) ? ` Das Geld geht in Vertrieb und Produkt: rund ${(earlyPushGrowth(terms.amount) * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Punkte mehr Wachstumspotenzial im Monat, ein Jahr lang.` : ""} Die Gesellschafterversammlung muss zustimmen. Ziehst du mit?`,
       startupId: s.id,
       roundId: round.id,
     });

@@ -3,7 +3,7 @@ import { eur, roundTo, type Ctx } from "./mna-core";
 import { applyDelta, monthlyCashFlow } from "./sim";
 import type { GameState, GrowthLeverId, GrowthPush, Metrics, Startup } from "./types";
 import { ventureEligible } from "./venture";
-import { GROWTH_LEVER_MAX, GROWTH_LEVER_REVEAL, GROWTH_LEVER_RUNWAY, GROWTH_LEVERS, type GrowthLeverDef } from "./venture-config";
+import { EARLY_PUSH, GROWTH_LEVER_MAX, GROWTH_LEVER_REVEAL, GROWTH_LEVER_RUNWAY, GROWTH_LEVERS, type GrowthLeverDef } from "./venture-config";
 
 // Wachstumshebel für junge Firmen: Vertriebsoffensive, Internationalisierung,
 // Produktlaunch, Top-Hire und ein kleiner Zukauf. Jeder Hebel kostet Geld aus
@@ -33,7 +33,24 @@ export function growthLeverChance(def: GrowthLeverDef, m: Metrics): number {
 }
 
 export function activePushes(s: Pick<Startup, "push">): GrowthPush[] {
-  return (s.push ?? []).filter((p) => p.left > 0);
+  return (s.push ?? []).filter((p) => p.left > 0 && p.id !== "runde");
+}
+
+/** What the money of an early round adds to the growth potential each month. */
+export function earlyPushGrowth(amount: number): number {
+  return EARLY_PUSH.growth * clamp(amount / EARLY_PUSH.full, EARLY_PUSH.min, 1);
+}
+
+/**
+ * New money buys growth: sales people and product work for a year. Without it
+ * a round would only buy time and the company would never outgrow its stage.
+ */
+export function putMoneyToWork(s: Startup, amount: number, month: number, months: number = EARLY_PUSH.months): Startup {
+  const push: GrowthPush = { id: "runde", month, left: months, growth: earlyPushGrowth(amount) };
+  const next = applyDelta(s, { opex: Math.round(amount / EARLY_PUSH.opex / 100) * 100, axes: { market: 4, product: 2 } });
+  // Hires are part of the extra costs above, so the head count is set directly.
+  next.metrics.team += Math.max(1, Math.round(amount / EARLY_PUSH.hire));
+  return { ...next, push: [...(s.push ?? []).filter((p) => p.id !== "runde"), push] };
 }
 
 /** Why this lever cannot be pulled now, or null. */

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { monthLabel } from "@/lib/game/config";
-import type { StructureCompany, StructureHolding, StructureView } from "@/lib/game/holdco";
+import { otherHoldings, type StructureCompany, type StructureHolding, type StructureView } from "@/lib/game/holdco";
 import { dateText } from "@/lib/game/tax";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -80,6 +80,8 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
         </small>
         <small>
           Gewinnrücklage {eur(h.profit)} · Einlagen {eur(h.einlage)}
+          {h.owed > 0 && ` · geliehen ${eur(h.owed)}`}
+          {h.lent > 0 && ` · verliehen ${eur(h.lent)}`}
         </small>
         {h.perks.length > 0 && <small>Konsum: {h.perks.map((p) => p.label).join(", ")}</small>}
         {h.buyer && <span className="hg-badge">kauft neue Beteiligungen</span>}
@@ -108,8 +110,9 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
           </ActionButton>
         )}
         <details className="hg-more" open={h.distributable >= 1_000_000}>
-          <summary>Geld einlegen, ausschütten, Depot</summary>
+          <summary>Geld überweisen, einlegen, ausschütten, Depot</summary>
           <HoldingMoney
+            others={otherHoldings(v.holdings, h.id)}
             holdingId={h.id}
             holdingName={h.name}
             cash={h.cash}
