@@ -532,7 +532,7 @@ function auditCase(state: GameState, ref: ResultRef): AuditCase {
   const kind = pick(r, kinds);
   if (kind === "darlehen") return { kind, amount: Math.round(clamp(s!.metrics.cash * (0.15 + r() * 0.2), 20_000, 5_000_000) / 1000) * 1000 };
   const base = Math.max(f.revenue * 0.012, Math.max(0, f.ebitda) * 0.09);
-  return { kind, amount: Math.max(5_000, Math.round((base * (0.7 + r() * 0.8)) / 1000) * 1000) };
+  return { kind, amount: Math.max(5_000, Math.round((base * (0.45 + r() * 0.5)) / 1000) * 1000) };
 }
 
 /** Sets the date for the most important company. */
@@ -999,8 +999,8 @@ function settleAudit(ctx: Ctx, day: ResultsDay, choice: "correct" | "explain", b
   day.status = "done";
   if (byCfo) {
     day.delegated = true;
-    // The CFO and the auditor meet in the middle.
-    if (!loan) a.amount = Math.round(a.amount / 2 / 1000) * 1000;
+    // The CFO talks most of it away: an owner who stays out sees a small step, not a crash.
+    if (!loan) a.amount = Math.round(a.amount / 3 / 1000) * 1000;
   }
   if (choice === "correct") {
     if (loan) {
@@ -1009,7 +1009,7 @@ function settleAudit(ctx: Ctx, day: ResultsDay, choice: "correct" | "explain", b
       if (paid > 0 && state.cash < paid) ctx.fail(`Dafür fehlen dir ${eur(paid - state.cash)} auf dem Privatkonto.`);
       state.cash -= paid;
       patch(state, day.ref, { cash: paid });
-      day.lines.push(paid > 0 ? `Du zahlst ${money(paid)} aus eigener Tasche an ${name} zurück. Das Geld liegt wieder in der Firma.` : "Der CFO legt einen Vertrag mit Zinsen nach. Der Prüfer akzeptiert es, die Notiz bleibt im Bericht.");
+      day.lines.push(paid > 0 ? `Du zahlst ${money(paid)} aus eigener Tasche an ${name} zurück. Das Geld liegt wieder in der Firma.` : "Der CFO legt einen Vertrag mit Zinsen nach. Die Prüferin akzeptiert es, die Notiz bleibt im Bericht.");
     } else {
       const before = refValue(state, day.ref);
       const i = state.startups.findIndex((s) => s.id === day.ref.id && s.status === "active");
@@ -1037,7 +1037,7 @@ function settleAudit(ctx: Ctx, day: ResultsDay, choice: "correct" | "explain", b
       patch(state, day.ref, { trust: -5 });
       rs.events.push({ month: state.month, kind: "testat", ref: day.ref, name, fact: `Testat eingeschränkt wegen: ${AUDIT_TITLE[a.kind]}` });
       day.lines.push(`Die Prüferin schreibt den Punkt ins Testat: eingeschränkt. Wert ${pctText(d)}, Glaubwürdigkeit −11.${bank ? " Die Bank legt 0,5 Punkte auf den Zins." : ""}`);
-    } else day.lines.push(`Die Prüferin folgt deiner Erklärung und unterschreibt. ${loan ? "Das Darlehen bleibt" : `Das Ergebnis bleibt, ${money(a.amount)} inklusive`}. Er hat es sich trotzdem notiert.`);
+    } else day.lines.push(`Die Prüferin folgt deiner Erklärung und unterschreibt. ${loan ? "Das Darlehen bleibt" : `Das Ergebnis bleibt, ${money(a.amount)} inklusive`}. Sie hat es sich trotzdem notiert.`);
   }
   rs.past.unshift({ id: day.id, month: state.month, name, kind: "jahr", moved: refValue(state, day.ref) / Math.max(1, day.valueBefore) - 1, text: `${AUDIT_TITLE[a.kind]}: ${choice === "correct" ? "korrigiert" : a.qualified ? "eingeschränktes Testat" : "erklärt"}.` });
   if (rs.past.length > 12) rs.past.length = 12;
@@ -1060,7 +1060,7 @@ function dig(ctx: Ctx, day: ResultsDay): void {
   } else if (r < cfo + 0.4) {
     a.dug = "harmlos";
     a.amount = Math.max(1_000, Math.round((a.amount * 0.35) / 1000) * 1000);
-    day.opening.push(`Drei Ordner später: Der größte Teil ist belegt. Offen bleiben ${money(a.amount)}, und der Prüfer sieht es auch so.`);
+    day.opening.push(`Drei Ordner später: Der größte Teil ist belegt. Offen bleiben ${money(a.amount)}, und die Prüferin sieht es auch so.`);
   } else {
     a.dug = "groesser";
     a.amount = Math.round((a.amount * 1.15) / 1000) * 1000;
