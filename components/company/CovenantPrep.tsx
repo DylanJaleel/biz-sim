@@ -13,7 +13,7 @@ export function CovenantPrep({ view, revision, hints = [] }: { view: CompanyView
   const prepDays = view.analyst ? 0 : ACTION_DAYS.question;
   if (view.agenda.length === 0 && view.followUps.length === 0) return null;
   return (
-    <section className="panel covenant-prep" id="auflagen" aria-labelledby="covenant-prep-title" data-pane="auflagen">
+    <section className="panel covenant-prep" id="auflagen" aria-labelledby="covenant-prep-title" data-pane="agenda">
       <p className="eyebrow">Auflagen</p>
       <h2 id="covenant-prep-title" className="panel__title">
         Ja, aber welches Aber?

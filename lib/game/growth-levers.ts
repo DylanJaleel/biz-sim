@@ -41,13 +41,18 @@ export function earlyPushGrowth(amount: number): number {
   return EARLY_PUSH.growth * clamp(amount / EARLY_PUSH.full, EARLY_PUSH.min, 1);
 }
 
+/** Somebody steers the company: the board (or your Operating Partner) decided something lately. Money without direction fizzles out. */
+export function boardGuides(state: GameState, startupId: string, month = state.month): boolean {
+  return state.items.some((i) => i.startupId === startupId && i.decision && !i.decision.lapsed && i.month <= month && i.month > month - EARLY_PUSH.guided);
+}
+
 /**
  * New money buys growth: sales people and product work for a year. Without it
  * a round would only buy time and the company would never outgrow its stage.
  */
-export function putMoneyToWork(s: Startup, amount: number, month: number, months: number = EARLY_PUSH.months): Startup {
-  const push: GrowthPush = { id: "runde", month, left: months, growth: earlyPushGrowth(amount) };
-  const next = applyDelta(s, { opex: Math.round(amount / EARLY_PUSH.opex / 100) * 100, axes: { market: 4, product: 2 } });
+export function putMoneyToWork(s: Startup, amount: number, month: number, guided: boolean, months: number = EARLY_PUSH.months): Startup {
+  const push: GrowthPush = { id: "runde", month, left: months, growth: earlyPushGrowth(amount) * (guided ? 1 : EARLY_PUSH.unguided) };
+  const next = applyDelta(s, { opex: Math.round(amount / EARLY_PUSH.opex / 100) * 100, ...(guided ? { axes: { market: 4, product: 2 } } : {}) });
   // Hires are part of the extra costs above, so the head count is set directly.
   next.metrics.team += Math.max(1, Math.round(amount / EARLY_PUSH.hire));
   return { ...next, push: [...(s.push ?? []).filter((p) => p.id !== "runde"), push] };

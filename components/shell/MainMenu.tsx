@@ -200,12 +200,12 @@ export function MainMenu({ state, activeHref }: { state: NavState; activeHref?: 
                 <div className="menu__body">
                   {sections.length === 0 && <p className="menu__empty">Nichts gefunden. Versuch es mit „Post“ oder „Börse“.</p>}
                   {sections.map(({ group, entries }) => (
-                    <section key={group.id} className="menu__group" aria-labelledby={`${id}-${group.id}`}>
+                    <section key={group.id} className={group.id === "help" ? "menu__group menu__group--foot" : "menu__group"} aria-labelledby={`${id}-${group.id}`}>
                       <h2 id={`${id}-${group.id}`} className="menu__heading">
                         {group.label}
                       </h2>
                       <ul>
-                        {entries.map(({ item, badge, locked }) => {
+                        {entries.map(({ item, sub, badge, locked }) => {
                           const here = activeNavItem(path)?.href === item.href;
                           return (
                             <li key={item.href}>
@@ -231,6 +231,15 @@ export function MainMenu({ state, activeHref }: { state: NavState; activeHref?: 
                                   </span>
                                 )}
                               </Link>
+                              {sub.length > 0 && (
+                                <span className="menu__sub">
+                                  {sub.map((x) => (
+                                    <Link key={x.href} href={x.href} data-menu-link="" aria-current={path === x.href ? "page" : undefined} onClick={hide}>
+                                      {x.label}
+                                    </Link>
+                                  ))}
+                                </span>
+                              )}
                             </li>
                           );
                         })}

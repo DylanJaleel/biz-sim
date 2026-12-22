@@ -5,7 +5,8 @@ import { BuyerSelect, buyerFunds } from "@/components/mna/BuyerSelect";
 import Link from "next/link";
 import { useState } from "react";
 import { ACTION_DAYS, BUYOUT_REPUTATION } from "@/lib/game/config";
-import type { Mail, StartupStatus } from "@/lib/game/types";
+import { MAIL_GROUPS, type MailGroup, type PostMail } from "@/lib/game/post-view";
+import type { StartupStatus } from "@/lib/game/types";
 import { ActionButton } from "@/components/game/ActionButton";
 import { annualGrowth, eur, pct, runwayText } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
@@ -13,8 +14,6 @@ import type { EventCard, FavorCard } from "@/lib/game/network-views";
 import { EventButtons, EventFacts, GuestStack } from "@/components/network/EventParts";
 import { FavorButtons, FavorDue, FavorFacts } from "@/components/network/FavorParts";
 import { NetAvatar } from "@/components/network/NetAvatar";
-
-export type MailView = Mail & { when: string };
 
 export interface DealView {
   id: string;
@@ -42,20 +41,31 @@ export interface DealView {
   board: string[];
 }
 
-const KIND_LABEL: Record<Mail["kind"], string> = {
-  deal: "Angebot",
-  news: "Neuigkeit",
-  founder: "Gründung",
-  system: "Assistenz",
-  round: "Runde",
-  shares: "Anteile",
-  network: "Netzwerk",
-  exit: "Verkauf",
-  gray: "Grauzone",
-};
+const GROUP_LABEL = Object.fromEntries(MAIL_GROUPS.map((g) => [g.id, g.label])) as Record<MailGroup, string>;
+
+/** Eine Zeile der Liste: Absender, Betreff und der Anfang des Textes. */
+function MailRow({ mail, active, onOpen, tag }: { mail: PostMail; active: boolean; onOpen: (m: PostMail) => void; tag?: string }) {
+  return (
+    <li>
+      <button type="button" className={`inbox__item${active ? " is-active" : ""}${mail.read ? "" : " is-unread"}`} onClick={() => onOpen(mail)} aria-current={active}>
+        <span className="inbox__from">
+          {!mail.read && <span className="sr-only">Ungelesen: </span>}
+          {mail.from}
+        </span>
+        <span className="inbox__subject">{mail.subject}</span>
+        {!mail.task && <span className="inbox__teaser">{mail.teaser}</span>}
+        <span className="inbox__meta">
+          {mail.task && <span className={`tag${mail.task.urgent ? " tag--no" : ""}`}>{mail.task.due}</span>}
+          {tag && <span className="inbox__when">{tag}</span>}
+        </span>
+      </button>
+    </li>
+  );
+}
 
 export function Inbox({
   mails,
+  month,
   deals,
   initial,
   revision,
@@ -64,7 +74,9 @@ export function Inbox({
   corporate,
   network,
 }: {
-  mails: MailView[];
+  mails: PostMail[];
+  /** Laufender Monat: Ältere, gelesene Post rückt nach unten. */
+  month: number;
   deals: Record<string, DealView>;
   initial: string | null;
   revision: number;
@@ -75,11 +87,25 @@ export function Inbox({
   network?: { favors: Record<string, FavorCard>; events: Record<string, EventCard> };
 }) {
   const [selected, setSelected] = useState(initial);
-  const { play } = usePlay(revision);
+  const [group, setGroup] = useState<MailGroup | null>(null);
+  const { play, pending, error } = usePlay(revision);
   const mail = mails.find((m) => m.id === selected);
+
+  const shown = group ? mails.filter((m) => m.group === group) : mails;
+  const tasks = shown.filter((m) => m.task);
+  const fresh = shown.filter((m) => !m.task && (m.month === month || !m.read));
+  const older = shown.filter((m) => !m.task && m.month !== month && m.read);
+  const sections = MAIL_GROUPS.map((g) => ({ ...g, mails: fresh.filter((m) => m.group === g.id) })).filter((g) => g.mails.length > 0);
+  // „Weiter“ geht in der Reihenfolge der Liste zur nächsten ungelesenen Nachricht oder offenen Entscheidung.
+  const order = [...tasks, ...sections.flatMap((g) => g.mails)];
+  const at = order.findIndex((m) => m.id === selected);
+  const next = [...order.slice(at + 1), ...order.slice(0, Math.max(0, at))].find((m) => !m.read || m.task);
+  const unread = (list: PostMail[]) => list.filter((m) => !m.read);
+  const info = unread(fresh);
+  const readAll = (list: PostMail[]) => play({ type: "readMails", mailIds: unread(list).map((m) => m.id) });
   const deal = mail?.kind === "deal" && mail.startupId ? deals[mail.startupId] : undefined;
 
-  const open = (m: MailView) => {
+  const open = (m: PostMail) => {
     setSelected(m.id);
     if (!m.read) play({ type: "readMail", mailId: m.id });
   };
@@ -88,30 +114,96 @@ export function Inbox({
 
   return (
     <div className="inbox">
-      <ul className="inbox__list" aria-label="Nachrichten">
-        {mails.map((m) => (
-          <li key={m.id}>
-            <button
-              type="button"
-              className={`inbox__item${m.id === selected ? " is-active" : ""}${m.read ? "" : " is-unread"}`}
-              onClick={() => open(m)}
-              aria-current={m.id === selected}
-            >
-              <span className="inbox__from">{m.from}</span>
-              <span className="inbox__subject">{m.subject}</span>
-              <span className="inbox__meta">
-                <span className={`tag tag--kind-${m.kind}`}>{KIND_LABEL[m.kind]}</span> <span className="inbox__when">{m.when}</span>
-              </span>
+      <div className="inbox__side">
+        <div className="inbox__filter" role="group" aria-label="Post nach Thema">
+          <button type="button" aria-pressed={group === null} onClick={() => setGroup(null)}>
+            Alle
+          </button>
+          {MAIL_GROUPS.filter((g) => mails.some((m) => m.group === g.id)).map((g) => {
+            const n = mails.filter((m) => m.group === g.id && (!m.read || m.task)).length;
+            return (
+              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
+                {g.label}
+                {n > 0 && <b>{n}</b>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="inbox__list">
+          {tasks.length > 0 && (
+            <section className="inbox__sec inbox__sec--task" aria-labelledby="post-tasks">
+              <h2 id="post-tasks" className="inbox__h">
+                Wartet auf dich <b>{tasks.length}</b>
+              </h2>
+              <ul>
+                {tasks.map((m) => (
+                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={GROUP_LABEL[m.group]} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {info.length > 1 && (
+            <button type="button" className="btn btn--sm btn--ghost inbox__all" disabled={pending} onClick={() => readAll(fresh)}>
+              {`Alle ${info.length} Infos als gelesen markieren`}
             </button>
-          </li>
-        ))}
-      </ul>
+          )}
+          {sections.map((g) => (
+            <details key={g.id} className="inbox__sec" open={group !== null || g.mails.length <= 3 || g.mails.some((m) => m.id === initial)}>
+              <summary className="inbox__h">
+                <span>
+                  {g.label}
+                  <small>{g.hint}</small>
+                </span>
+                <b>{unread(g.mails).length > 0 ? `${unread(g.mails).length} neu` : g.mails.length}</b>
+              </summary>
+              <ul>
+                {g.mails.map((m) => (
+                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={m.month === month ? undefined : m.when} />
+                ))}
+              </ul>
+            </details>
+          ))}
+          {older.length > 0 && (
+            <details className="inbox__sec" open={group !== null && order.length === 0}>
+              <summary className="inbox__h">
+                <span>Ältere Post</span>
+                <b>{older.length}</b>
+              </summary>
+              <ul>
+                {older.map((m) => (
+                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={m.when} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      </div>
 
       {mail && (
         <article className="inbox__read panel" aria-labelledby="mail-subject">
-          <p className="eyebrow">
-            {mail.from} · {mail.when}
-          </p>
+          <div className="inbox__top">
+            <p className="eyebrow">
+              {GROUP_LABEL[mail.group]} · {mail.from} · {mail.when}
+            </p>
+            {next && (
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => {
+                  setSelected(next.id);
+                  const done = [mail, next].filter((m) => !m.read).map((m) => m.id);
+                  if (done.length > 0) play({ type: "readMails", mailIds: done });
+                }}
+              >
+                {next.task ? "Nächste Entscheidung" : "Nächste Nachricht"}
+              </button>
+            )}
+          </div>
+          {error && (
+            <p className="action__error" role="alert">
+              {error}
+            </p>
+          )}
           <h2 id="mail-subject" className="panel__title panel__title--serif">
             {mail.subject}
           </h2>

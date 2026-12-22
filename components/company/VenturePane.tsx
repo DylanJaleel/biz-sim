@@ -119,7 +119,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       {!unicorn && v.ended === undefined && <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />}
       {!onPath && (
         <p className="small muted">
-          Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein.
+          Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein. Voll wirkt es nur, wenn der Beirat sie auch führt: Hat er ein halbes Jahr nichts entschieden, verpufft der größte Teil.
           {roundPush ? ` Zurzeit bringt es ${pct(roundPush.growth)} mehr im Monat, noch ${roundPush.left === 1 ? "einen Monat" : `${roundPush.left} Monate`}.` : ""}
         </p>
       )}

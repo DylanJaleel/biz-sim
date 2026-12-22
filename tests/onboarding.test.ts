@@ -37,9 +37,9 @@ describe("Einführung: wann sie startet", () => {
     expect(nav(FAMILY_OFFICE_REPUTATION).find((e) => e.item.href === "/holding")?.locked).toBeNull();
   });
 
-  it("hat einen Menüeintrag unter Wissen", () => {
+  it("hat einen Menüeintrag unter Hilfe und Konto", () => {
     const entry = menuSections({ reputation: 20, unread: 0, openItems: 0, networkTasks: 0, familyOffice: false })
-      .find((s) => s.group.id === "knowledge")
+      .find((s) => s.group.id === "help")
       ?.entries.find((e) => e.item.href === "/einfuehrung");
     expect(entry?.item.label).toBe("Einführung");
     expect(activeNavItem("/einfuehrung")?.href).toBe("/einfuehrung");

@@ -53,6 +53,14 @@ export async function TopBar() {
           <BrandMark className="topbar__logo" size={26} />
           <span className="topbar__name">Boardroom</span>
         </div>
+        {welt && (
+          <Link href="/schreibtisch" className="topbar__lid" title="Laptop zuklappen und zurück ins Zimmer">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 5h14v9H5zM2.5 18.5h19M12 7.5v4M10.2 9.9L12 11.7l1.8-1.8" />
+            </svg>
+            <span>Laptop zuklappen</span>
+          </Link>
+        )}
         <NavLinks state={nav} />
         <TopBarStats
           data={{

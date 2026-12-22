@@ -1233,6 +1233,7 @@ export type GameAction =
   | { type: "founderCall"; startupId: string }
   | { type: "learn" }
   | { type: "readMail"; mailId: string }
+  | { type: "readMails"; mailIds: string[] }
   | { type: "closeMonth" }
   | { type: "round"; roundId: string; take: RoundTake; vote: GvVote; /** "p" or the holding that pays; a private stake moves under it. */ payer?: string }
   | { type: "buyShares"; offerId: string; payer?: string }

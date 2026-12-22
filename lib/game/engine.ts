@@ -150,7 +150,7 @@ import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
-import { earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
+import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
 import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
@@ -306,7 +306,7 @@ function upgradeRounds(state: GameState): GameState {
       if (wrong(r)) {
         r.label = earlyRoundLabel({ ...s, venture: undefined }, postMoney(r), closed);
         const left = EARLY_PUSH.months - (state.month - r.month);
-        if (r.status === "closed" && left > 0 && s.status === "active" && ventureEligible(s)) startups[i] = putMoneyToWork(startups[i]!, r.amount, r.month, left);
+        if (r.status === "closed" && left > 0 && s.status === "active" && ventureEligible(s)) startups[i] = putMoneyToWork(startups[i]!, r.amount, r.month, boardGuides(state, s.id, r.month), left);
       }
       if (r.status === "closed") closed.push(r.label);
     }
@@ -773,6 +773,11 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "readMail": {
       const m = state.mails.find((x) => x.id === action.mailId);
       if (m) m.read = true;
+      return { state, result: { kind: "none" } };
+    }
+    case "readMails": {
+      const ids = new Set(action.mailIds);
+      for (const m of state.mails) if (ids.has(m.id)) m.read = true;
       return { state, result: { kind: "none" } };
     }
     case "closeMonth": {
@@ -1440,7 +1445,7 @@ function settleRound(state: GameState, round: Round, take: RoundTake, vote: GvVo
   s = applyRound(s, round, invested, syndicate);
   if (vote === "go") s = applyDelta(s, { trust: 3 });
   // Early rounds: the money works in sales and product (growth rounds do this in venture.ts, a bridge only buys time).
-  if (round.venture === undefined && !round.down && ventureEligible(s)) s = putMoneyToWork(s, round.amount, state.month);
+  if (round.venture === undefined && !round.down && ventureEligible(s)) s = putMoneyToWork(s, round.amount, state.month, boardGuides(state, s.id));
   replaceStartup(state, s);
   round.status = "closed";
   round.playerAmount = invested;
@@ -2190,7 +2195,7 @@ function planRounds(state: GameState): void {
       kind: "round",
       from: ceo ? `${ceo.name}, ${s.name}` : s.name,
       subject: `${terms.label}: ${terms.amount.toLocaleString("de-DE")} € von ${terms.lead}`,
-      body: `Das Geld reicht noch etwa ${Math.floor(runway)} Monate. ${terms.lead} bietet ${terms.amount.toLocaleString("de-DE")} € bei einer Bewertung von ${terms.preMoney.toLocaleString("de-DE")} € vor dem Geld.${terms.down ? " Das ist weniger, als die Firma zuletzt wert war." : ventureEligible(s) ? ` Das Geld geht in Vertrieb und Produkt: rund ${(earlyPushGrowth(terms.amount) * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Punkte mehr Wachstumspotenzial im Monat, ein Jahr lang.` : ""} Die Gesellschafterversammlung muss zustimmen. Ziehst du mit?`,
+      body: `Das Geld reicht noch etwa ${Math.floor(runway)} Monate. ${terms.lead} bietet ${terms.amount.toLocaleString("de-DE")} € bei einer Bewertung von ${terms.preMoney.toLocaleString("de-DE")} € vor dem Geld.${terms.down ? " Das ist weniger, als die Firma zuletzt wert war." : ventureEligible(s) ? ` Das Geld geht in Vertrieb und Produkt: rund ${(earlyPushGrowth(terms.amount) * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Punkte mehr Wachstumspotenzial im Monat, ein Jahr lang. Voll wirkt es nur, wenn der Beirat in den letzten ${EARLY_PUSH.guided} Monaten etwas entschieden hat.` : ""} Die Gesellschafterversammlung muss zustimmen. Ziehst du mit?`,
       startupId: s.id,
       roundId: round.id,
     });

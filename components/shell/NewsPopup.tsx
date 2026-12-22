@@ -48,7 +48,7 @@ export function NewsPopup({ releases, onClose }: { releases: ReleaseView[]; onCl
           <ReleaseList releases={releases} headings={!single} onNavigate={onClose} />
         </div>
         <div className="tour__foot">
-          <p className="news__again">Alles später wieder unter Menü › Wissen › Neuigkeiten.</p>
+          <p className="news__again">Alles später wieder unter Menü › Hilfe und Konto › Neuigkeiten.</p>
           <div className="tour__buttons">
             <button ref={primary} type="button" className="btn btn--primary btn--sm" onClick={onClose}>
               Verstanden

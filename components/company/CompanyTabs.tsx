@@ -2,18 +2,18 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-// Auf schmalen Bildschirmen zeigt die Firmenseite immer nur einen Bereich.
+// Die Firmenseite zeigt auf jedem Gerät immer nur einen Bereich.
 // Jeder Block im Inhalt trägt data-pane="…"; das CSS blendet die anderen aus.
-// Auf dem Desktop bleibt die Leiste unsichtbar und alles steht wie bisher da.
+// Nur die Kennzahlen bleiben auf breiten Bildschirmen immer oben stehen.
 
-export type CompanyPane = { id: string; label: string };
+export type CompanyPane = { id: string; label: string; /** Offene Punkte in diesem Bereich. */ count?: number };
 
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-export function CompanyTabs({ panes, children }: { panes: CompanyPane[]; children: ReactNode }) {
+export function CompanyTabs({ panes, start, children }: { panes: CompanyPane[]; start: string; children: ReactNode }) {
   const [chosen, setChosen] = useState<string | null>(null);
   // Links wie /firma/x#anteile sollen den passenden Bereich öffnen.
   const hash = useSyncExternalStore(
@@ -21,9 +21,9 @@ export function CompanyTabs({ panes, children }: { panes: CompanyPane[]; childre
     () => window.location.hash,
     () => "",
   );
-  const fromHash = hash === "#anteile" ? "anteile" : hash === "#auflagen" || hash === "#folgetermine" ? "auflagen" : hash.startsWith("#top-") ? "agenda" : null;
+  const fromHash = hash === "#anteile" ? "anteile" : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);
-  const active = known(chosen) ?? known(fromHash) ?? panes[0]?.id ?? "";
+  const active = known(chosen) ?? known(fromHash) ?? known(start) ?? panes[0]?.id ?? "";
 
   return (
     <div className="ctabs" data-active={active}>
@@ -31,6 +31,7 @@ export function CompanyTabs({ panes, children }: { panes: CompanyPane[]; childre
         {panes.map((p) => (
           <button key={p.id} type="button" aria-pressed={active === p.id} onClick={() => setChosen(p.id)}>
             {p.label}
+            {p.count ? <b className="ctabs__n">{p.count}</b> : null}
           </button>
         ))}
       </div>

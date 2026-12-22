@@ -28,6 +28,9 @@ import { ventureEligible } from "@/lib/game/venture";
 import { corporatesView } from "@/lib/game/corporates";
 import { CorporateSeat } from "./CorporateSeat";
 
+/** So viele Entscheidungen stehen offen da, ältere sind eingeklappt. */
+const PAST_SHOWN = 4;
+
 const JUDGMENT_LABEL = {
   strong: "stark",
   fair: "vertretbar",
@@ -56,16 +59,36 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   // Family businesses valued on EBITDA: value drivers, trend and the owner's levers.
   const family = familyValueView(state, s, COVENANT);
   const canSit = view.agenda.length > 0 && (view.sitting || view.daysLeft >= ACTION_DAYS.meeting);
+  // Vier Bereiche statt acht: Was entschieden wird, wie es läuft, wie es wächst und wem es gehört.
+  const open = view.agenda.length + view.followUps.length;
+  const owners = view.offers.length + view.exits.filter((e) => e.status === "open").length + (view.round ? 1 : 0);
   const panes: CompanyPane[] = [
-    ...(view.agenda.length > 0 || active ? [{ id: "agenda", label: "Tagesordnung" }] : []),
+    { id: "agenda", label: board, count: open },
     { id: "zahlen", label: "Zahlen" },
-    ...(!corporate ? [{ id: "anteile", label: "Gesellschafter" }] : []),
     ...(ventureEligible(s) && (active || s.venture) ? [{ id: "wachstum", label: "Wachstum" }] : []),
-    ...(view.agenda.length > 0 || view.followUps.length > 0 ? [{ id: "auflagen", label: "Auflagen" }] : []),
-    ...(active && !corporate ? [{ id: "rechner", label: "Rechner" }] : []),
-    ...(view.past.length > 0 ? [{ id: "entscheidungen", label: "Entscheidungen" }] : []),
-    { id: "beirat", label: board },
+    ...(!corporate ? [{ id: "anteile", label: "Gesellschafter", count: owners }] : []),
   ];
+
+  const pastRow = (p: (typeof view.past)[number]) => (
+                    <li key={p.id}>
+                      <Link href={`/sitzung/${p.id}`} className="decision">
+                        <span className="decision__month">{monthLabel(p.month)}</span>
+                        <span className="decision__title">{p.title}</span>
+                        <span className="decision__meta">
+                          {p.status === "lapsed" ? (
+                            <span className="tag tag--no">ohne Beirat</span>
+                          ) : (
+                            <>
+                              {p.outcome && <span className={`tag tag--${p.outcome}`}>{p.outcomeLabel}</span>}
+                              {p.judgment && <span className={`tag tag--judgment-${p.judgment}`}>Urteil {p.close ? "knapp" : JUDGMENT_LABEL[p.judgment]}</span>}
+                              {p.delegated && <span className="tag">Operating Partner</span>}
+                            </>
+                          )}
+                        </span>
+                        {p.result && <span className={`decision__result decision__result--${p.result.good ? "good" : "bad"}`}>{p.result.text}</span>}
+                      </Link>
+                    </li>
+  );
 
   return (
     <div className="page company">
@@ -117,7 +140,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
         {corporate && active && <CorporateSeat view={corporatesView(state)} id={s.id} revision={revision} month={state.month} />}
       </header>
 
-      <CompanyTabs panes={panes}>
+      <CompanyTabs panes={panes} start={open > 0 || !active ? "agenda" : owners > 0 ? "anteile" : "zahlen"}>
         <section className="kpis" aria-label="Kennzahlen" data-pane="zahlen">
           <div>
             <small>Umsatz/Monat</small>
@@ -478,35 +501,22 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             {active && !corporate && <ForecastTool startup={s} />}
 
             {view.past.length > 0 && (
-              <section className="panel" data-pane="entscheidungen">
+              <section className="panel" data-pane="agenda">
                 <p className="eyebrow">Entscheidungen</p>
                 <ul className="decisions">
-                  {view.past.map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/sitzung/${p.id}`} className="decision">
-                        <span className="decision__month">{monthLabel(p.month)}</span>
-                        <span className="decision__title">{p.title}</span>
-                        <span className="decision__meta">
-                          {p.status === "lapsed" ? (
-                            <span className="tag tag--no">ohne Beirat</span>
-                          ) : (
-                            <>
-                              {p.outcome && <span className={`tag tag--${p.outcome}`}>{p.outcomeLabel}</span>}
-                              {p.judgment && <span className={`tag tag--judgment-${p.judgment}`}>Urteil {p.close ? "knapp" : JUDGMENT_LABEL[p.judgment]}</span>}
-                              {p.delegated && <span className="tag">Operating Partner</span>}
-                            </>
-                          )}
-                        </span>
-                        {p.result && <span className={`decision__result decision__result--${p.result.good ? "good" : "bad"}`}>{p.result.text}</span>}
-                      </Link>
-                    </li>
-                  ))}
+                  {view.past.slice(0, PAST_SHOWN).map(pastRow)}
                 </ul>
+                {view.past.length > PAST_SHOWN && (
+                  <details className="more-past">
+                    <summary>{view.past.length - PAST_SHOWN === 1 ? "Eine ältere Entscheidung" : `${view.past.length - PAST_SHOWN} ältere Entscheidungen`}</summary>
+                    <ul className="decisions">{view.past.slice(PAST_SHOWN).map(pastRow)}</ul>
+                  </details>
+                )}
               </section>
             )}
           </div>
 
-          <aside className="company__side" data-pane="beirat">
+          <aside className="company__side" data-pane="agenda">
             <section className="panel" aria-labelledby="board-title">
               <p className="eyebrow">{board}</p>
               <h2 id="board-title" className="panel__title">

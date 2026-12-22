@@ -5,7 +5,8 @@ import { monthlyCashFlow, runwayMonths, valuation } from "@/lib/game/sim";
 import { officeOf } from "@/lib/game/office";
 import { BUYOUT_LOAN_SHARE, BUYOUT_REPUTATION, FUND_MATCH, FUND_MAX_DEAL } from "@/lib/game/config";
 import { definitionIn } from "@/lib/game/engine";
-import { Inbox, type DealView, type MailView } from "./Inbox";
+import { postMails } from "@/lib/game/post-view";
+import { Inbox, type DealView } from "./Inbox";
 import { postNetwork } from "@/lib/game/network-views";
 import { activeSeats, CORP, corporatesRead } from "@/lib/game/corporates";
 import { coInvestOfferRead } from "@/lib/game/funds";
@@ -16,7 +17,7 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
   const firma = typeof params.firma === "string" ? params.firma : undefined;
   const wanted = typeof params.mail === "string" ? params.mail : undefined;
 
-  const mails: MailView[] = state.mails.map((m) => ({ ...m, when: monthLabel(m.month) }));
+  const mails = postMails(state);
   const deals: Record<string, DealView> = {};
   for (const s of state.startups) {
     if (!s.offer) continue;
@@ -54,16 +55,23 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
       board: s.board.map((b) => `${b.name} (${b.title})`),
     };
   }
-  const initial = (wanted && mails.find((m) => m.id === wanted)?.id) ?? (firma && mails.find((m) => m.startupId === firma && m.kind === "deal")?.id) ?? mails[0]?.id ?? null;
+  const initial = (wanted && mails.find((m) => m.id === wanted)?.id) ?? (firma && mails.find((m) => m.startupId === firma && m.kind === "deal")?.id) ?? (mails.find((m) => m.task) ?? mails.find((m) => !m.read) ?? mails[0])?.id ?? null;
+  const tasks = mails.filter((m) => m.task).length;
+  const news = mails.filter((m) => !m.read && !m.task).length;
 
   return (
     <div className="page post">
       <header className="page__head">
         <p className="eyebrow">Post</p>
         <h1 className="page__title">Posteingang</h1>
+        <p className="page__lead">
+          {tasks === 0 ? "Nichts wartet auf deine Entscheidung" : tasks === 1 ? "Eine Sache wartet auf deine Entscheidung" : `${tasks} Dinge warten auf deine Entscheidung`}
+          {news > 0 ? `, ${news === 1 ? "eine neue Nachricht ist" : `${news} neue Nachrichten sind`} nur zur Info.` : "."}
+        </p>
       </header>
       <Inbox
-        key={initial ?? "empty"}
+        key={wanted ?? firma ?? "alle"}
+        month={state.month}
         mails={mails}
         deals={deals}
         initial={initial}

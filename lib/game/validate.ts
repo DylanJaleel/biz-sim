@@ -246,6 +246,8 @@ export function parseAction(input: unknown): GameAction | null {
       };
     case "followUp":
       return id(a.itemId) ? { type: "followUp", itemId: a.itemId } : null;
+    case "readMails":
+      return Array.isArray(a.mailIds) && a.mailIds.length <= 100 && a.mailIds.every((m) => id(m)) ? { type: "readMails", mailIds: a.mailIds as string[] } : null;
     case "readMail":
       return id(a.mailId) ? { type: "readMail", mailId: a.mailId } : null;
     case "mandate": {

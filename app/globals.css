@@ -4244,7 +4244,6 @@ a.desk__item:focus-visible {
 .disc__hint,
 .disc__actions,
 .xp__btn,
-.ctabs__bar,
 .company__bar {
   display: none;
 }
@@ -4487,16 +4486,6 @@ a.desk__item:focus-visible {
     min-height: 36px;
     padding: 0 14px;
     white-space: nowrap;
-  }
-
-  .ctabs[data-active="agenda"] [data-pane]:not([data-pane="agenda"]),
-  .ctabs[data-active="zahlen"] [data-pane]:not([data-pane="zahlen"]),
-  .ctabs[data-active="anteile"] [data-pane]:not([data-pane="anteile"]),
-  .ctabs[data-active="rechner"] [data-pane]:not([data-pane="rechner"]),
-  .ctabs[data-active="auflagen"] [data-pane]:not([data-pane="auflagen"]),
-  .ctabs[data-active="entscheidungen"] [data-pane]:not([data-pane="entscheidungen"]),
-  .ctabs[data-active="beirat"] [data-pane]:not([data-pane="beirat"]) {
-    display: none;
   }
 
   .company__grid {
@@ -8718,16 +8707,6 @@ html:has(dialog.menu[open]) {
   }
 }
 
-@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
-  .ctabs[data-active="wachstum"] [data-pane]:not([data-pane="wachstum"]) {
-    display: none;
-  }
-
-  .ctabs:not([data-active="wachstum"]) [data-pane="wachstum"] {
-    display: none;
-  }
-}
-
 @media (max-width: 900px) {
   .fund-kpis,
   .venture__values {
@@ -8889,5 +8868,326 @@ html:has(dialog.menu[open]) {
 @media (max-width: 900px) {
   .ladder--full {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Firmenseite: vier Bereiche auf jedem Gerät, Kennzahlen bleiben auf breiten Bildschirmen stehen. */
+.ctabs__bar {
+  margin-bottom: 18px;
+}
+
+.ctabs__n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+}
+
+.ctabs[data-active="agenda"] [data-pane]:not([data-pane="agenda"], .kpis),
+.ctabs[data-active="zahlen"] [data-pane]:not([data-pane="zahlen"], .kpis),
+.ctabs[data-active="wachstum"] [data-pane]:not([data-pane="wachstum"], .kpis),
+.ctabs[data-active="anteile"] [data-pane]:not([data-pane="anteile"], .kpis) {
+  display: none;
+}
+
+.ctabs:not([data-active="agenda"]) .company__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
+  .ctabs:not([data-active="zahlen"]) .kpis {
+    display: none;
+  }
+}
+
+.more-past summary {
+  padding: 10px 0 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+/* Post: erst was wartet, dann nach Thema, Älteres eingeklappt. */
+.inbox__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.inbox__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inbox__filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inbox__filter button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.inbox__filter b {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.inbox__list {
+  gap: 10px;
+}
+
+.inbox__sec ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+}
+
+summary.inbox__h {
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+summary.inbox__h:hover {
+  background: var(--surface-2);
+}
+
+.inbox__h::-webkit-details-marker {
+  display: none;
+}
+
+.inbox__h small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.inbox__h > b {
+  flex: none;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.inbox__sec--task {
+  padding-bottom: 6px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+
+.inbox__sec--task .inbox__h > b {
+  color: var(--accent);
+}
+
+.inbox__sec--task .inbox__item.is-active {
+  background: var(--surface);
+}
+
+.inbox__teaser {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox__all {
+  justify-self: start;
+}
+
+.inbox__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+@media (min-width: 1101px) {
+  .inbox {
+    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  }
+
+  .inbox__read {
+    position: sticky;
+    top: calc(var(--topbar) + 16px);
+  }
+}
+
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
+  .inbox__filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .inbox__teaser {
+    display: none;
+  }
+
+  .inbox__sec .inbox__when {
+    display: inline;
+  }
+}
+
+/* Menü: gleich breite Spalten je Thema, Unterseiten unter ihrem Bereich, Hilfe als Zeile unten. */
+.menu {
+  width: min(1080px, calc(100vw - 32px));
+}
+
+.menu__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 6px 18px;
+  align-items: start;
+  columns: auto;
+}
+
+.menu__group {
+  margin: 0 0 10px;
+}
+
+.menu__heading {
+  margin: 6px 10px;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.menu__text small {
+  -webkit-line-clamp: 1;
+}
+
+.menu__sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px 55px;
+}
+
+.menu__sub a {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.menu__sub a:hover,
+.menu__sub a:focus-visible,
+.menu__sub a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.menu__group--foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.menu__group--foot ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.menu__group--foot .menu__text small,
+.menu__group--foot .menu__icon {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .menu {
+    width: 100%;
+  }
+
+  .menu__body {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .menu__sub {
+    margin-left: 48px;
+  }
+}
+
+/* Zurück aus dem Laptop ins Zimmer: immer sichtbar, auf kleinen Geräten nur als Symbol. */
+.topbar__lid {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.topbar__lid:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+@media (max-width: 1500px) {
+  .topbar__lid span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .topbar__lid {
+    padding: 0 9px;
   }
 }

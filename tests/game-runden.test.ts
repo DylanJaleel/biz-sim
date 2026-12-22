@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { earlyRoundLabel, postMoney, roundTerms } from "../lib/game/captable";
 import { applyAction, netWorth, newGame, startupOf, upgradeState } from "../lib/game/engine";
+import { boardGuides, putMoneyToWork } from "../lib/game/growth-levers";
 import { distributable } from "../lib/game/tax";
 import { parseAction } from "../lib/game/validate";
 import { ventureView } from "../lib/game/venture";
@@ -8,6 +9,11 @@ import { EARLY_DILUTION_MAX, EARLY_PUSH, SEED_POST } from "../lib/game/venture-c
 import type { GameState, Round } from "../lib/game/types";
 
 const base = () => applyAction({ ...newGame(7), cash: 1_000_000 }, { type: "invest", startupId: "pendelwerk" }).state;
+/** The board decided something in that month: only then does new money work fully. */
+const decided = (state: GameState, month = state.month): GameState => ({
+  ...state,
+  items: [{ id: "v1", startupId: "pendelwerk", templateId: "x", month, status: "decided", asked: [], pretalks: [], cfo: false, decision: { judgment: "fair" } } as unknown as GameState["items"][number]],
+});
 const old = (_: GameState, label: string, month: number, amount = 1_400_000, preMoney = 1_100_000): Round => ({
   id: `r-${label}-${month}`, startupId: "pendelwerk", month, status: "closed", label, amount, preMoney, leadId: "isar", lead: "Isar Capital", down: false,
 });
@@ -29,7 +35,7 @@ describe("early rounds are named after their size", () => {
   });
 
   it("closing one puts the money to work: more growth and more costs for a year", () => {
-    const state = base();
+    const state = decided(base());
     const s = startupOf(state, "pendelwerk");
     const round: Round = { ...old(state, "Pre-Seed", state.month, 600_000, 2_000_000), status: "open" };
     const next = applyAction({ ...state, rounds: [round] }, { type: "round", roundId: round.id, take: "none", vote: "go" }).state;
@@ -40,8 +46,17 @@ describe("early rounds are named after their size", () => {
     } else expect(after.push).toBeUndefined();
   });
 
+  it("without a board that decides, most of the money fizzles out", () => {
+    const s = startupOf(base(), "pendelwerk");
+    const led = putMoneyToWork(s, 600_000, 1, true);
+    const alone = putMoneyToWork(s, 600_000, 1, false);
+    expect(alone.push![0]!.growth).toBeCloseTo(led.push![0]!.growth * EARLY_PUSH.unguided);
+    expect(boardGuides(base(), "pendelwerk")).toBe(false);
+    expect(boardGuides(decided(base()), "pendelwerk")).toBe(true);
+  });
+
   it("old saves get the right names once, and the path shows the real rounds", () => {
-    const state = { ...base(), month: 14 };
+    const state = decided({ ...base(), month: 14 }, 11);
     const saved = { ...state, rounds: [old(state, "Seed", 2, 300_000, 900_000), old(state, "Serie A", 12)] };
     const up = upgradeState(saved);
     expect(up.rounds.map((r) => r.label)).toEqual(["Pre-Seed", "Seed"]);

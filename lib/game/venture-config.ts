@@ -121,8 +121,8 @@ export const VENTURE_STAGES: VentureStage[] = [
 export const SEED_POST = 2_500_000;
 /** No early investor takes more than this share: too much, and the founders stop caring. */
 export const EARLY_DILUTION_MAX = 0.35;
-/** Money of an early round goes to work: growth potential per month (scaled by its size), for so many months, and the spending behind it. */
-export const EARLY_PUSH = { growth: 0.02, months: 12, full: 600_000, min: 0.5, opex: 60, hire: 250_000 } as const;
+/** Money of an early round goes to work: growth potential per month (scaled by its size), for so many months, and the spending behind it. Without a board decision in the last `guided` months only the share `unguided` works. */
+export const EARLY_PUSH = { growth: 0.02, months: 12, full: 600_000, min: 0.5, opex: 60, hire: 250_000, guided: 6, unguided: 0.25 } as const;
 export const UNICORN_STAGE = VENTURE_STAGES.length - 1;
 /** A venture company enters the path (Seed level) at this valuation and growth. */
 export const VENTURE_ENTRY = { value: 6_000_000, growth: 0.04, age: 6 } as const;
