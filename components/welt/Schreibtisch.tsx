@@ -5,8 +5,8 @@ import { WELT } from "@/lib/welt";
 import { eur, eurShort } from "@/components/game/format";
 import { Szene } from "./Szene";
 
-// Der Startpunkt der Welt: du sitzt am Schreibtisch. Unten liegt, was du in die
-// Hand nimmst; das Bild darüber bleibt frei. Zettel öffnen sich als schmale
+// Der Startpunkt der Welt: du sitzt am Schreibtisch. Der Laptop im Bild zeigt deine
+// Zahlen und öffnet das Büro, unten liegt, was du in die Hand nimmst. Zettel öffnen sich als schmale
 // Tafel rechts (natives Popover: Escape und Klick daneben schließen).
 
 const ICON = {
@@ -29,25 +29,9 @@ export async function Schreibtisch() {
   const v = schreibtischView(state);
   return (
     <div className="zuhause">
-      <Szene bild={WELT.schreibtisch} />
-      <h1 className="zuhause__kopf">
-        Dein Schreibtisch
-        <small>
-          {v.monat} · {v.frei === 1 ? "1 Tag frei" : `${v.frei} Tage frei`}
-        </small>
-      </h1>
-
-      <nav className="zuhause__dinge" aria-label="Auf deinem Schreibtisch">
-        <button type="button" className="ding" popoverTarget="zettel-zeitung">
-          <Icon name="zeitung" />
-          <b>Zeitung</b>
-          <small>{v.schlagzeile}</small>
-        </button>
-        <button type="button" className="ding" popoverTarget="zettel-mappe">
-          <Icon name="mappe" />
-          <b>Terminmappe</b>
-          <small>{v.termine.length === 0 ? "nichts vor Ort" : `${v.termine.length === 1 ? "1 Termin" : `${v.termine.length} Termine`} vor Ort`}</small>
-        </button>
+      {/* Bild und Laptop teilen sich ein Seitenverhältnis: die Zahlen sitzen genau auf dem Bildschirm. */}
+      <div className="zuhause__bild">
+        <Szene bild={WELT.schreibtisch} fahrt={false} />
         <Link href="/" className="lap">
           <span className="lap__schirm">
             <span>
@@ -69,6 +53,25 @@ export async function Schreibtisch() {
           </span>
           <span className="lap__fuss">Laptop öffnen</span>
         </Link>
+      </div>
+      <h1 className="zuhause__kopf">
+        Dein Schreibtisch
+        <small>
+          {v.monat} · {v.frei === 1 ? "1 Tag frei" : `${v.frei} Tage frei`}
+        </small>
+      </h1>
+
+      <nav className="zuhause__dinge" aria-label="Auf deinem Schreibtisch">
+        <button type="button" className="ding" popoverTarget="zettel-zeitung">
+          <Icon name="zeitung" />
+          <b>Zeitung</b>
+          <small>{v.schlagzeile}</small>
+        </button>
+        <button type="button" className="ding" popoverTarget="zettel-mappe">
+          <Icon name="mappe" />
+          <b>Terminmappe</b>
+          <small>{v.termine.length === 0 ? "nichts vor Ort" : `${v.termine.length === 1 ? "1 Termin" : `${v.termine.length} Termine`} vor Ort`}</small>
+        </button>
         <button type="button" className="ding" popoverTarget="zettel-handy">
           <Icon name="handy" />
           <b>Handy</b>

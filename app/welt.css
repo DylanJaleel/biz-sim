@@ -43,6 +43,18 @@
 .zuhause {
   position: fixed;
   inset: calc(var(--topbar) + env(safe-area-inset-top)) 0 0 0;
+  overflow: hidden;
+  background: var(--hero-top);
+}
+
+/* Füllt die Fläche im Format 16:9, unten bündig, damit der Laptop immer zu sehen ist. */
+.zuhause__bild {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, (100dvh - var(--topbar)) * 16 / 9);
+  aspect-ratio: 16 / 9;
+  transform: translateX(-50%);
 }
 
 .zuhause__kopf {
@@ -69,15 +81,14 @@
   left: 50%;
   bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(1180px, calc(100% - 24px));
+  width: min(980px, calc(100% - 24px));
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(0, 1.7fr) 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
   gap: 10px;
 }
 
-.ding,
-.lap {
+.ding {
   position: relative;
   min-width: 0;
   border: 1px solid var(--line);
@@ -99,8 +110,7 @@
   cursor: pointer;
 }
 
-.ding:hover,
-.lap:hover {
+.ding:hover {
   transform: translateY(-3px);
 }
 
@@ -146,22 +156,26 @@
   text-align: center;
 }
 
-/* Der Laptop: dunkler Rahmen um den Bildschirm, darunter die Kante. */
+/* Der Bildschirm des modellierten Laptops, in Prozent des Bildes gemessen. */
 .lap {
-  display: block;
-  padding: 8px 8px 0;
-  border-color: #1c2b30;
-  border-radius: 14px 14px 8px 8px;
-  background: #1c2b30;
+  position: absolute;
+  left: 37.6%;
+  top: 56.4%;
+  width: 23%;
+  height: 25.8%;
+  container-type: size;
+  border-radius: 3px;
+  background: #f4f8f8;
+  color: #14272b;
 }
 
 .lap__schirm {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: var(--surface);
+  align-content: center;
+  gap: 5cqh 5cqw;
+  height: 78cqh;
+  padding: 0 6cqw;
 }
 
 .lap__schirm > span {
@@ -170,31 +184,39 @@
 
 .lap__schirm small {
   display: block;
-  color: var(--muted);
-  font-size: 11px;
+  overflow: hidden;
+  color: #4b6066;
+  font-size: max(9px, 4.2cqw);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lap__schirm b {
-  font-size: 18px;
+  font-size: 7.4cqw;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .lap__schirm .pos {
-  color: var(--pos);
+  color: #0b6b4a;
 }
 
 .lap__schirm .neg {
-  color: var(--neg);
+  color: #a5311f;
 }
 
 .lap__fuss {
-  display: block;
-  padding: 7px 0 8px;
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  height: 22cqh;
+  background: var(--accent);
   color: #fff;
-  font-size: 13px;
+  font-size: max(11px, 5cqw);
   font-weight: 600;
-  text-align: center;
 }
 
 /* Schmale Tafel: Zettel am Schreibtisch und der Tisch beim Notar. */
@@ -388,20 +410,6 @@
     -webkit-line-clamp: 1;
   }
 
-  .lap__schirm {
-    gap: 2px 10px;
-    padding: 6px 10px;
-  }
-
-  .lap__schirm b {
-    font-size: 14px;
-  }
-
-  .lap__fuss {
-    padding: 4px 0 5px;
-    font-size: 12px;
-  }
-
   .welt-tafel {
     padding: 12px;
   }
@@ -417,8 +425,7 @@
     animation: none;
   }
 
-  .ding,
-  .lap {
+  .ding {
     transition: none;
   }
 }

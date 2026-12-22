@@ -35,7 +35,7 @@
   padding: clamp(18px, 2.2vw, 26px);
 }
 
-.gwin a {
+.gwin a:where(:not(.gbtn, .btn)) {
   color: inherit;
 }
 
