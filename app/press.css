@@ -5,6 +5,11 @@
 
 /* ---------- Szene ---------- */
 
+/* In einer Szene bleibt nur das Bild; die Kopfleiste kommt danach zurück. */
+.app:has(.scene) .topbar {
+  visibility: hidden;
+}
+
 .scene {
   --surface: rgba(9, 21, 26, 0.86);
   --surface-2: rgba(255, 255, 255, 0.09);

@@ -271,7 +271,7 @@ function triggers(state: GameState, month: number): Trigger[] {
         chance: 1,
       });
     const crisis = momentsRead(state).crises?.[s.id];
-    if (crisis === month)
+    if (crisis === month && valuation(m) >= PRESS.bigDeal)
       out.push({
         key: `kri|${s.id}|${month}`,
         kind: "krise",
@@ -1027,7 +1027,7 @@ function stepStory(ctx: Ctx, st: Story, month: number, notes: string[]): boolean
       st.heat = clamp(st.heat - 7, 0, 100);
       remember(state, st.lead, 1);
       note(st, month, `${chief.name} ruft zurück, sagt wenig und bleibt freundlich.`);
-    } else if (!st.positive) st.heat = clamp(st.heat + 5, 0, 100);
+    } else st.heat = clamp(st.heat + (st.positive || st.heat < 40 ? -5 : 4), 0, 100); // like silence, at half strength
   }
   const target = state.startups.find((s) => s.id === st.ref?.id);
   // Some lies have an end date: a purchase is filed, a programme is felt.

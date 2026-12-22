@@ -997,7 +997,11 @@ function settleAudit(ctx: Ctx, day: ResultsDay, choice: "correct" | "explain", b
   const loan = a.kind === "darlehen";
   a.choice = choice;
   day.status = "done";
-  if (byCfo) day.delegated = true;
+  if (byCfo) {
+    day.delegated = true;
+    // The CFO and the auditor meet in the middle.
+    if (!loan) a.amount = Math.round(a.amount / 2 / 1000) * 1000;
+  }
   if (choice === "correct") {
     if (loan) {
       // The money goes back to the company; without a full account the CFO agrees on interest instead.
