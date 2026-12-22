@@ -1,6 +1,6 @@
 import { BUYOUT_REPUTATION } from "./config";
 import { integrationCapacity, leadOf, platformPrep, teamReviewer } from "./team";
-import { addonFit, addonVeto, FIT_CRITERIA, fitKnown, holdoutDiscount, type AddonFitLevel } from "./holdco";
+import { addonBuyers, addonFit, addonVeto, buyersOf, FIT_CRITERIA, fitKnown, holdoutDiscount, type AddonFitLevel, type Buyers } from "./holdco";
 import { bigFee } from "./mandate-big";
 import { annualEbitda, enterpriseValue, fairMultiple, sizeMultiple } from "./ebitda";
 import { daysLeft, netWorth } from "./engine";
@@ -348,6 +348,8 @@ export interface AcquisitionView {
   };
   lowBid: { discount: number; chance: number };
   cash: number;
+  /** Who can buy and pay: you or a holding. */
+  buyers: Buyers;
   daysLeft: number;
   acquireDays: number;
   blocker: string | null;
@@ -404,6 +406,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
   const partner = teamReviewer(state);
   const base = {
     cash: state.cash,
+    buyers: deal ? buyersOf(state) : addonBuyers(state, addon!.platformId),
     daysLeft: daysLeft(state),
     acquireDays: ACQUIRE_DAYS,
     integration: INTEGRATION,

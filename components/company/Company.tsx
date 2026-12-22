@@ -13,6 +13,8 @@ import { INTEREST_LABEL, PERSONALITY_LABEL, peopleOf } from "@/components/boardr
 import { VOTE_LABEL } from "@/components/boardroom/derive";
 import { CapTableBar } from "@/components/shares/CapTableBar";
 import { fmtPct } from "@/components/shares/holders";
+import { ShareOfferRow } from "@/components/shares/ShareOfferRow";
+import { shareBuyers } from "@/lib/game/holdco";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { CompanyTabs, type CompanyPane } from "./CompanyTabs";
 import { CovenantPrep } from "./CovenantPrep";
@@ -425,15 +427,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                   </Link>
                 )}
                 {view.offers.map((o) => (
-                  <div key={o.id} className="offer">
-                    <span>
-                      <b>{o.sellerName}</b> verkauft {fmtPct(o.pct)} für {eur(o.price)}
-                      <small className="muted"> · gilt bis Ende nächsten Monats</small>
-                    </span>
-                    <ActionButton action={{ type: "buyShares", offerId: o.id }} revision={revision} days={ACTION_DAYS.buyShares} size="sm" variant="primary">
-                      Kaufen
-                    </ActionButton>
-                  </div>
+                  <ShareOfferRow key={o.id} offer={o} buyers={shareBuyers(state, s.id)} revision={revision} />
                 ))}
                 {view.rounds.length > 0 && (
                   <ul className="rounds">

@@ -6,51 +6,10 @@ import type { ScrumView } from "@/lib/game/press-views";
 import type { ShoutAnswer } from "@/lib/game/press-texts";
 import { Clock } from "@/components/moments/MomentRoom";
 import { usePlay } from "@/components/game/usePlay";
-import { WELT } from "@/lib/welt";
 import { SceneError, SceneFrame, SceneOptions } from "./Scene";
 
 // Der Pulk vor der Tür: alle rufen zugleich, drei Antworten passen in den Weg
 // zum Wagen. Was liegen bleibt, schreiben die Häuser selbst zu Ende.
-
-const FLAGS = [
-  { label: "WB", color: "#0d3b66" },
-  { label: "PS", color: "#1d1d1f" },
-  { label: "BLITZ", color: "#b3261e" },
-  { label: "MR", color: "#2f5d3a" },
-  { label: "EINS", color: "#5b2a86" },
-  { label: "dna", color: "#8a5a12" },
-];
-
-/** Six microphones in front of you; only while the photo itself has none. */
-function Microphones() {
-  return (
-    <div className="mics" aria-hidden="true">
-      {FLAGS.map((f, i) => (
-        <svg key={f.label} viewBox="0 0 120 260" style={{ "--i": i } as React.CSSProperties}>
-          <defs>
-            <radialGradient id={`foam${i}`} cx="38%" cy="28%" r="80%">
-              <stop offset="0" stopColor="#5a6166" />
-              <stop offset=".45" stopColor="#23282c" />
-              <stop offset="1" stopColor="#0a0c0e" />
-            </radialGradient>
-            <linearGradient id={`flag${i}`} x1="0" x2="1">
-              <stop offset="0" stopColor={f.color} />
-              <stop offset="1" stopColor={f.color} stopOpacity=".78" />
-            </linearGradient>
-          </defs>
-          <rect x="47" y="120" width="26" height="150" rx="8" fill="#14181b" />
-          <rect x="51" y="120" width="5" height="150" fill="#3a4247" opacity=".7" />
-          <ellipse cx="60" cy="58" rx="42" ry="54" fill={`url(#foam${i})`} />
-          <rect x="22" y="112" width="76" height="46" rx="5" fill="#0a0c0e" />
-          <rect x="22" y="110" width="76" height="46" rx="5" fill={`url(#flag${i})`} />
-          <text x="60" y="140" textAnchor="middle" fontSize={f.label.length > 3 ? 20 : 25} fontWeight="800" fill="#fff" fontFamily="inherit">
-            {f.label}
-          </text>
-        </svg>
-      ))}
-    </div>
-  );
-}
 
 /** A few points of light in the crowd, never more than two a second, never full screen. */
 function Flashes() {
@@ -116,7 +75,6 @@ export function ScrumRoom({ view, revision, elapsed }: { view: ScrumView; revisi
     [picked, id, play],
   );
   const printed = view.shouts.filter((x) => x.print);
-  const plain = !WELT["presse-pulk"].img.startsWith("/boardroom/");
   return (
     <SceneFrame
       img="presse-pulk"
@@ -217,7 +175,6 @@ export function ScrumRoom({ view, revision, elapsed }: { view: ScrumView; revisi
           )}
         </>
       )}
-      {!plain && <Microphones />}
     </SceneFrame>
   );
 }

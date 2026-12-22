@@ -18,6 +18,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { taxTasks } from "@/lib/game/tax";
 import { grayTasks } from "@/lib/game/grauzone";
 import { pressTasks } from "@/lib/game/press";
+import { weltAn } from "@/lib/welt-an";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -44,6 +45,7 @@ export async function TopBar() {
   const pendingNews = pendingRelease(state);
   const news = pendingNews ? { latest: pendingNews.latest, releases: releaseViews(pendingNews.releases, state) } : null;
   const fresh = state.trophies.filter((t) => !t.seen);
+  const welt = await weltAn();
   return (
     <>
       <header className="topbar">
@@ -66,7 +68,7 @@ export async function TopBar() {
         <Link href="/konto#spielstand" className="topbar__saved" title={`Gespeichert am ${saved}`} aria-label={`Spielstand gespeichert am ${saved}`}>
           <span className="saves__dot" aria-hidden="true" />
         </Link>
-        <CloseMonth revision={revision} month={state.month} openItems={open} daysLeft={free} outlook={monthOutlook(state)} />
+        <CloseMonth revision={revision} month={state.month} openItems={open} daysLeft={free} outlook={monthOutlook(state)} welt={welt} />
       </header>
       <Onboarding autoStart={shouldAutoStartTour(state)} reputation={state.reputation} pending={pendingUnlocks(state).map((u) => u.id)} news={news} />
       {fresh.length > 0 && <AwardPopup ids={fresh.map((t) => t.id)} details={Object.fromEntries(fresh.map((t) => [t.id, t.detail]))} revision={revision} />}

@@ -32,6 +32,7 @@ import { between, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, roundT
 import { INTERIM, KARTELL } from "./network-config";
 import { cleared } from "./grauzone";
 import { applyDelta, valuation } from "./sim";
+import { holdingList, holdingOf } from "./tax";
 import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
 import { integrationBonus, integrationCapacity, platformPrep } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundId, fundsOf, logFundDeal } from "./funds";
@@ -394,7 +395,10 @@ export function platformMonth(ctx: Ctx, month: number, notes: string[], lines: M
       const refund = p ? paid - Math.round(p.ev * TRANSACTION_COST) : 0;
       // Player and fund carry the advisers' costs pro rata.
       const fundBack = p?.fromFund ? Math.max(0, (refund * p.fromFund) / Math.max(1, paid)) : 0;
-      state.cash += Math.max(0, refund - fundBack);
+      // The money goes back to whoever paid: the platform's holding or you.
+      const holding = p && s && holdingOf(state, s.id) ? holdingList(state).find((h) => h.companies.includes(s.id)) : undefined;
+      if (holding) holding.cash += Math.max(0, refund - fundBack);
+      else state.cash += Math.max(0, refund - fundBack);
       const f = p?.fundId ? fundsOf(state).find((x) => fundId(x) === p.fundId) : undefined;
       if (f && p?.fromFund) {
         f.cash += fundBack;

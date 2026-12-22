@@ -54,8 +54,8 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-29-presse",
-    date: "2026-12-29",
+    id: "2026-12-31-presse",
+    date: "2026-12-31",
     title: "Zahlentag und Presse",
     items: [
       {
@@ -79,6 +79,64 @@ export const RELEASES: Release[] = [
         href: "/presse",
         where: "Menü › Netzwerk & Termine › Presse & Zahlentag",
         isNew: true,
+      },
+    ],
+  },
+  {
+    id: "2026-12-30-welt",
+    date: "2026-12-30",
+    title: "Die Welt um den Laptop",
+    items: [
+      {
+        title: "Dein Schreibtisch zu Hause",
+        text: "Der Laptop zeigt Vermögen, Konto und den letzten Monat. Daneben liegen Zeitung, Terminmappe, Handy und deine Schlüssel. Nach dem Login und dem Monatsabschluss sitzt du hier; im Konto abschaltbar.",
+        href: "/schreibtisch",
+        where: "Menü › Start › Schreibtisch",
+        isNew: true,
+      },
+      {
+        title: "Reisen im Vollbild",
+        text: "Zum Auftrag fährst oder fliegst du jetzt in kurzen Szenen, mit den Kosten eingeblendet. Alles lässt sich überspringen, bekannte Strecken sind kürzer.",
+        where: "Auftrag annehmen › Losfahren",
+        isNew: false,
+      },
+      {
+        title: "Zum Signing anreisen",
+        text: "Konsortium und Übernahme unterschreibst du beim Notar. Du kommst mit dem Besten aus deinem Fuhrpark, sonst mit dem Zug. Die Anreise kostet nichts extra.",
+        where: "Konsortium oder Übernahme › Unterschreiben",
+        isNew: false,
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-zeichnen",
+    date: "2026-12-29",
+    title: "Anteile über die Holding zeichnen",
+    items: [
+      {
+        title: "Runden und angebotene Anteile",
+        text: "In der Gesellschafterversammlung und wenn dir jemand Anteile anbietet, wählst du jetzt, wer zahlt. Hängt die Firma schon unter einer Holding, zahlt sie. Gehört sie dir privat, kann eine Holding übernehmen: Deine Anteile ziehen dann mit um, heute ohne Steuer.",
+        where: "Firma › Gesellschafter und Gesellschafterversammlung",
+        isNew: true,
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-kaeufer",
+    date: "2026-12-29",
+    title: "Die Holding kauft Firmen direkt",
+    items: [
+      {
+        title: "Nachfolgen aus der Holding bezahlen",
+        text: "Beim Strukturieren wählst du jetzt, wer kauft: du privat oder eine deiner Holdings. Die Holding zahlt direkt von ihrem Konto, ohne Ausschüttung und ohne Steuer. Reicht es nicht, legst du nur den Rest privat ein.",
+        where: "Post › Nachfolge › Prüfen und strukturieren",
+        isNew: true,
+      },
+      {
+        title: "Auch Prüfung, Startups und Zukäufe",
+        text: "Die Wahl gilt auch für die Due Diligence und den Einstieg bei Startups. Zukäufe zahlt die Holding, der die Plattform gehört.",
+        where: "Post und Plattform",
+        isNew: false,
       },
     ],
   },

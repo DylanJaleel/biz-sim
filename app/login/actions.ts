@@ -70,7 +70,7 @@ export async function requestMagicLink(
     resultUrl = await signIn("resend", {
       email,
       redirect: false,
-      redirectTo: "/",
+      redirectTo: "/start",
     });
   } catch (error) {
     if (error instanceof AuthError) return { error: SEND_FAILED };

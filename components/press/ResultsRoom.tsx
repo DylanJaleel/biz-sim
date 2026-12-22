@@ -265,8 +265,7 @@ function Stage({ view, s, revision }: { view: ResultsDayView; s: StageView; revi
     subtitle = (
       <>
         <small>
-          {shown.who}, {shown.house}
-          {shown.by === "rival" ? " · Konkurrenz" : shown.by === "press" ? " · Presse" : ""}
+          {reacting ? "Deine Antwort" : `${shown.who}, ${shown.house}${shown.by === "rival" ? " · Konkurrenz" : shown.by === "press" ? " · Presse" : ""}`}
         </small>
         <p>{reacting ? (shown.quote ?? shown.answer) : `„${shown.text}“`}</p>
       </>

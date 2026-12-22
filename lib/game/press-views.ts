@@ -413,7 +413,7 @@ export function pressPageView(state: GameState): PressPageView {
       value: rs.cred,
       label: credLabel(rs.cred),
       log: rs.credLog.slice(0, 5).map((l) => ({ month: monthLabel(l.month), delta: l.delta, text: l.text })),
-      record: rs.hits + rs.misses + rs.kept + rs.broken === 0 ? "Noch hast du nichts angekündigt, woran man dich messen könnte." : `Prognosen: ${rs.hits} getroffen, ${rs.misses} verfehlt. Zusagen: ${rs.kept} gehalten, ${rs.broken} gebrochen.`,
+      record: rs.hits + rs.misses + rs.kept + rs.broken === 0 ? (rs.forecasts.length + rs.promises.length > 0 ? "Deine erste Ankündigung wird noch gemessen." : "Noch hast du nichts angekündigt, woran man dich messen könnte.") : `Prognosen: ${rs.hits} getroffen, ${rs.misses} verfehlt. Zusagen: ${rs.kept} gehalten, ${rs.broken} gebrochen.`,
     },
     next: { label: `${isAnnual(m) ? "Jahresabschluss" : "Zahlentag"} im ${monthLabel(m)}`, company: top ? refName(state, top) : null },
     forecasts: rs.forecasts.filter((f) => !f.cfo).map((f) => ({ name: f.name, value: pctText(f.value), due: monthLabel(f.due) })),

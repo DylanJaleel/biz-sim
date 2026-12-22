@@ -8,6 +8,8 @@ import { HoldingTopUp } from "@/components/holding/HoldingControls";
 import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
+import { SignButton } from "@/components/welt/SignButton";
+import type { Mittel } from "@/lib/reise";
 
 // Der Konsortial-Deal zum Anfassen: Zusage mit Rolle und Anteil, Prüfung, der Tisch mit
 // dem Verkäufer, Signing mit Mittelherkunft und danach Beirat, Streit und Exit.
@@ -17,6 +19,8 @@ const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { minimumF
 const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
 
 export interface ClubDeskData {
+  /** Womit du zum Signing anreist („Welt“ aus: nichts). */
+  weg?: { mittel: Mittel; name: string };
   id: string;
   name: string;
   status: ClubDeal["status"];
@@ -354,9 +358,16 @@ function Table({ d, play, pending, err }: Part) {
               </>
             )}
             {agreed && (
-              <button type="button" className="btn btn--primary" disabled={pending || short || d.daysLeft < d.limits.days.sign} onClick={() => play({ type: "consortium", dealId: d.id, move: "sign", payer })}>
-                Unterschreiben ({d.limits.days.sign} Tage)
-              </button>
+              <SignButton
+                action={{ type: "consortium", dealId: d.id, move: "sign", payer }}
+                revision={d.revision}
+                weg={d.weg}
+                vertrag={d.name}
+                days={d.limits.days.sign}
+                disabled={pending || short || d.daysLeft < d.limits.days.sign}
+              >
+                Unterschreiben
+              </SignButton>
             )}
             {(open || agreed) && (
               <button type="button" className="btn btn--ghost" disabled={pending} onClick={() => play({ type: "consortium", dealId: d.id, move: "leave" })}>

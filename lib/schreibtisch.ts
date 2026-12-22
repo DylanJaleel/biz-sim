@@ -1,0 +1,76 @@
+import { monthLabel } from "./game/config";
+import { clubRead } from "./game/consortium";
+import { daysLeft, netWorth } from "./game/engine";
+import { todayView } from "./game/moments-views";
+import { calendarEvents } from "./game/network-views";
+import { cityOf, garageOf, garageUpkeep, travelOptions } from "./game/travel";
+import type { GameState, IncomeLines } from "./game/types";
+import { formatCurrency } from "./format";
+import { besterWeg } from "./reise";
+
+// Was auf dem Schreibtisch liegt: Zahlen für den Laptop, die Zeitung, das
+// Handy, die Terminmappe und die Schlüssel. Reine Ansicht auf den Spielstand.
+
+/** Einnahmen und Ausgaben (negativ) eines Monatsberichts, wie im Monatsüberblick. */
+export function einAus(income: IncomeLines): { ein: number; aus: number } {
+  const werte = Object.values(income).filter((v): v is number => typeof v === "number");
+  return { ein: werte.reduce((s, v) => s + Math.max(0, v), 0), aus: werte.reduce((s, v) => s + Math.min(0, v), 0) };
+}
+
+export interface Termin {
+  id: string;
+  titel: string;
+  wo: string;
+  href: string;
+}
+
+/** Was diesen Monat vor Ort ansteht: offene Aufträge mit Reisekosten, Unterschriften, Einladungen. */
+export function termine(state: GameState): Termin[] {
+  const gigs = state.gigs
+    .filter((g) => g.month === state.month && g.status === "offered")
+    .map((g): Termin => {
+      const wege = travelOptions(state, g).filter((o) => !o.locked);
+      const billigster = Math.min(...wege.map((o) => o.cost));
+      const eigener = besterWeg(garageOf(state)).mittel;
+      const fahrt = eigener === "train" ? undefined : wege.find((o) => o.mode === eigener);
+      return {
+        id: g.id,
+        titel: g.title,
+        wo: `${g.client}, ${cityOf(g).name} · ${g.days === 1 ? "1 Tag" : `${g.days} Tage`} · Reise ab ${formatCurrency(billigster)}${fahrt ? `, ${fahrt.name} ${formatCurrency(fahrt.cost)}` : ""}`,
+        href: `/auftrag/${g.id}`,
+      };
+    });
+  const konsortien = clubRead(state)
+    .deals.filter((d) => d.status === "signing")
+    .map((d): Termin => ({ id: d.id, titel: `Signing ${d.name}`, wo: "Beim Notar", href: `/konsortium/${d.id}` }));
+  const uebernahmen = state.startups
+    .filter((s) => s.status === "offered" && s.takeover?.status === "agreed")
+    .map((s): Termin => ({ id: s.id, titel: `Signing ${s.name}`, wo: "Beim Notar", href: `/uebernahme/${s.id}` }));
+  const einladungen = calendarEvents(state)
+    .filter((e) => e.thisMonth)
+    .map((e): Termin => ({
+      id: e.id,
+      titel: e.name,
+      wo: `${e.city} · ${e.status === "invited" ? "Einladung offen" : e.status === "attended" ? "besucht" : `zugesagt, ${formatCurrency(e.money)}`}`,
+      href: "/netzwerk#termine",
+    }));
+  return [...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+}
+
+export function schreibtischView(state: GameState) {
+  const income = state.reports[0]?.income;
+  const fuhrpark = garageOf(state);
+  return {
+    monat: monthLabel(state.month),
+    frei: daysLeft(state),
+    vermoegen: netWorth(state),
+    konto: state.cash,
+    letzter: income ? einAus(income) : null,
+    zeitung: state.news[0] ?? null,
+    schlagzeile: state.news[0]?.title ?? state.market.headline,
+    momente: todayView(state).moments,
+    termine: termine(state),
+    weg: fuhrpark.length > 0 ? besterWeg(fuhrpark).name : "Bahncard",
+    unterhalt: garageUpkeep(state),
+  };
+}

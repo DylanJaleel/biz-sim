@@ -22,7 +22,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
         <section className="gwin onsite">
           <h1 style={{ margin: 0 }}>Dieser Auftrag ist nicht mehr zu haben</h1>
           <p className="glbl">Aufträge gelten nur im Monat, in dem sie angefragt werden.</p>
-          <Link href="/" className="gbtn">
+          <Link href="/schreibtisch" className="gbtn">
             Zum Schreibtisch
           </Link>
         </section>
@@ -72,7 +72,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
             </p>
           )}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/" className="gbtn gbtn--go">
+            <Link href="/schreibtisch" className="gbtn gbtn--go">
               Zum Schreibtisch
             </Link>
             <Link href="/fuhrpark" className="gbtn">
@@ -89,7 +89,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
     <TripPlanner
       revision={revision}
       gig={{ id: gig.id, title: gig.title, client: gig.client, text: gig.text, days: gig.days, fee: gig.fee, contact: !!gig.contactId }}
-      city={{ name: city.name, km: city.km, distance: city.distance }}
+      city={{ name: city.name, km: city.km, distance: city.distance, image: city.image }}
       options={options}
       approaches={approachesFor(gig)}
       brief={BRIEF[gig.kind] ?? gig.text}

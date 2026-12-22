@@ -3,19 +3,34 @@
 // passendes Bild aus public/boardroom. Nur eintragen, was als Datei existiert.
 
 export interface WeltBild {
+  /** Leer, solange die Szene noch nicht modelliert ist: dann bleibt der Hintergrund dunkel. */
   img: string;
   /** 2 bis 4 Sekunden, stumm; läuft einmal, das Standbild bleibt. */
   clip?: string;
   alt: string;
 }
 
+/** Selbst modellierte Szene, kein älteres Bild aus public/boardroom. */
+export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
+
 export const WELT = {
-  "laptop-abend": { img: "/boardroom/buero-stufe2.webp", alt: "Der Abend davor: dein Laptop am Fenster, draußen der Rhein" },
-  "buehne-saal": { img: "/boardroom/kunde-buehne.webp", alt: "Der volle Saal, bevor du ans Pult gehst" },
-  "buehne-pult": { img: "/boardroom/kunde-boardroom-redner.webp", alt: "Blick vom Pult in die Gesichter der Analysten" },
-  pruefer: { img: "/boardroom/kunde-boardroom-saal.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
-  "presse-pulk": { img: "/boardroom/kunde-lobby.webp", alt: "Kamerateams und Mikrofone direkt vor dir" },
-  "presse-teppich": { img: "/boardroom/kunde-lobby.webp", alt: "Der Weg zum Eingang der Oper" },
-  "presse-oper": { img: "/boardroom/kunde-buehne.webp", alt: "Der überfüllte Saal der Oper" },
-  "presse-foyer": { img: "/boardroom/kunde-begruessung.webp", alt: "Gespräche im Foyer" },
+  schreibtisch: { img: "/boardroom/buero-stufe2.webp", alt: "Dein Schreibtisch am Fenster mit Blick auf den Rhein" },
+  garage: { img: "/boardroom/reise-garage.webp", alt: "Dein Wagen in der Tiefgarage" },
+  "fahrt-selbst": { img: "/welt/fahrt-selbst.webp", clip: "/welt/fahrt-selbst.mp4", alt: "Am Steuer, durch die Stadt" },
+  "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
+  vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
+  einsteigen: { img: "/boardroom/reise-einsteigen.webp", alt: "Die Treppe in den Jet" },
+  abheben: { img: "/boardroom/reise-start.webp", alt: "Der Jet hebt ab" },
+  "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
+  "ankunft-stadt": { img: "/boardroom/stadt-frankfurt.webp", alt: "Ankunft in der Stadt" },
+  notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
+  // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.
+  "laptop-abend": { img: "", alt: "Der Abend davor: dein Laptop, draußen die Stadt" },
+  "buehne-saal": { img: "", alt: "Der volle Saal, bevor du ans Pult gehst" },
+  "buehne-pult": { img: "", alt: "Blick vom Pult in den vollen Saal" },
+  pruefer: { img: "", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
+  "presse-pulk": { img: "", alt: "Sechs Mikrofone direkt vor dir, dahinter die Kamerateams" },
+  "presse-teppich": { img: "", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
+  "presse-oper": { img: "", alt: "Der überfüllte Saal der Oper" },
+  "presse-foyer": { img: "", alt: "Gespräche im Foyer" },
 } satisfies Record<string, WeltBild>;

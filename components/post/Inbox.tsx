@@ -1,5 +1,7 @@
 "use client";
 
+import type { Buyers } from "@/lib/game/holdco";
+import { BuyerSelect, buyerFunds } from "@/components/mna/BuyerSelect";
 import Link from "next/link";
 import { useState } from "react";
 import { ACTION_DAYS, BUYOUT_REPUTATION } from "@/lib/game/config";
@@ -57,7 +59,7 @@ export function Inbox({
   deals,
   initial,
   revision,
-  cash,
+  buyers,
   ddDays,
   corporate,
   network,
@@ -66,7 +68,7 @@ export function Inbox({
   deals: Record<string, DealView>;
   initial: string | null;
   revision: number;
-  cash: number;
+  buyers: Buyers;
   ddDays: number;
   /** Open Konzern offer, active seats (id → name) and whether the maximum is reached. */
   corporate: { offer?: string; seats: Record<string, string>; full: boolean };
@@ -114,7 +116,7 @@ export function Inbox({
             {mail.subject}
           </h2>
           <p className="inbox__body">{mail.body}</p>
-          {deal && <Deal deal={deal} revision={revision} cash={cash} ddDays={ddDays} />}
+          {deal && <Deal deal={deal} revision={revision} buyers={buyers} ddDays={ddDays} />}
           {mail.exitId && (
             <Link className="btn btn--primary" href={`/verkauf/${mail.exitId}`}>
               Zum Verkauf
@@ -189,7 +191,9 @@ export function Inbox({
   );
 }
 
-function Deal({ deal, revision, cash }: { deal: DealView; revision: number; cash: number; ddDays: number }) {
+function Deal({ deal, revision, buyers }: { deal: DealView; revision: number; buyers: Buyers; ddDays: number }) {
+  const [payer, setPayer] = useState(buyers.start);
+  const cash = buyerFunds(buyers, payer);
   if (deal.status !== "offered") {
     const text: Record<StartupStatus, string> = {
       offered: "",
@@ -274,6 +278,7 @@ function Deal({ deal, revision, cash }: { deal: DealView; revision: number; cash
         </p>
       )}
       {deal.fundMatch > 0 && <p className="notice">Dein Fonds investiert bis zu {eur(deal.fundMatch)} mit, zum selben Preis wie du.</p>}
+      {!deal.structured && <BuyerSelect buyers={buyers} value={payer} onChange={setPayer} amount={deal.ticket - (deal.buyout ? deal.loan : 0)} />}
 
       <div className="deal__actions">
         {!deal.ddDone && !deal.structured && (
@@ -288,7 +293,7 @@ function Deal({ deal, revision, cash }: { deal: DealView; revision: number; cash
         ) : deal.buyout ? (
           <>
             <ActionButton
-              action={{ type: "buyout", startupId: deal.id, leverage: true }}
+              action={{ type: "buyout", startupId: deal.id, leverage: true, payer }}
               revision={revision}
               days={ACTION_DAYS.buyout}
               variant="primary"
@@ -297,7 +302,7 @@ function Deal({ deal, revision, cash }: { deal: DealView; revision: number; cash
               {`Mit Kaufkredit: ${eur(deal.ticket - deal.loan)} selbst, ${eur(deal.loan)} Bank`}
             </ActionButton>
             <ActionButton
-              action={{ type: "buyout", startupId: deal.id, leverage: false }}
+              action={{ type: "buyout", startupId: deal.id, leverage: false, payer }}
               revision={revision}
               days={ACTION_DAYS.buyout}
               disabled={!deal.canBuyout || cash < deal.ticket}
@@ -307,11 +312,11 @@ function Deal({ deal, revision, cash }: { deal: DealView; revision: number; cash
           </>
         ) : (
           <>
-            <ActionButton action={{ type: "invest", startupId: deal.id }} revision={revision} days={ACTION_DAYS.invest} variant="primary" disabled={cash < deal.ticket}>
+            <ActionButton action={{ type: "invest", startupId: deal.id, payer }} revision={revision} days={ACTION_DAYS.invest} variant="primary" disabled={cash < deal.ticket}>
               {cash < deal.ticket ? "Kapital reicht nicht" : `Für ${eur(deal.ticket)} einsteigen`}
             </ActionButton>
             {cash >= Math.round(deal.ticket / 2 / 1000) * 1000 && (
-              <ActionButton action={{ type: "invest", startupId: deal.id, size: "half" }} revision={revision} days={ACTION_DAYS.invest}>
+              <ActionButton action={{ type: "invest", startupId: deal.id, size: "half", payer }} revision={revision} days={ACTION_DAYS.invest}>
                 {`Halbes Ticket: ${eur(Math.round(deal.ticket / 2 / 1000) * 1000)} für ${(deal.stake / 2).toLocaleString("de-DE")} %`}
               </ActionButton>
             )}

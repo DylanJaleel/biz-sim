@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { WELT, type WeltBild } from "@/lib/welt";
+import { Szene } from "@/components/welt/Szene";
+import { modelliert, WELT } from "@/lib/welt";
 
 // Rahmen für die erlebten Szenen: Bild über den ganzen Schirm, kleine Tafel am
 // Rand, Untertitel unten. Der Blick auf die Menschen bleibt frei.
@@ -21,13 +21,11 @@ export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => true);
 }
 
+/** Nur modellierte Bilder; bis eins da ist, bleibt der Hintergrund dunkel. */
 function Backdrop({ name }: { name: WeltName }) {
-  const w: WeltBild = WELT[name];
-  const calm = useReducedMotion();
   return (
     <div className="scene__bg" key={name}>
-      <Image src={w.img} alt={w.alt} fill priority sizes="100vw" />
-      {w.clip && !calm && <video src={w.clip} poster={w.img} autoPlay muted playsInline aria-hidden="true" />}
+      {modelliert(WELT[name]) && <Szene bild={WELT[name]} fahrt={false} />}
     </div>
   );
 }

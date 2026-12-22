@@ -1,12 +1,12 @@
 "use client";
 
 import { useTransition } from "react";
-import { setOfficeStyleAction } from "@/app/(app)/konto/actions";
+import { setOfficeStyleAction, setWeltAction } from "@/app/(app)/konto/actions";
 import { Disclosure } from "@/components/ui/Disclosure";
 import type { OfficeStyle } from "@/lib/office-style";
 
 /** Switch between the new glass cockpit and the classic desk from above. */
-export function OfficeStyleCard({ current }: { current: OfficeStyle }) {
+export function OfficeStyleCard({ current, welt }: { current: OfficeStyle; welt: boolean }) {
   const [pending, startTransition] = useTransition();
   const choose = (style: OfficeStyle) => startTransition(() => setOfficeStyleAction(style));
   return (
@@ -29,6 +29,17 @@ export function OfficeStyleCard({ current }: { current: OfficeStyle }) {
             onClick={() => choose("klassisch")}
           >
             Klassischer Schreibtisch
+          </button>
+        </div>
+        <p className="muted">
+          „Welt“: Nach dem Login und nach dem Monatsabschluss sitzt du am Schreibtisch, und zum Signing reist du an. Aus heißt: direkt ins Dashboard, Verträge sofort.
+        </p>
+        <div className="panel__actions">
+          <button type="button" className={welt ? "btn btn--primary" : "btn"} aria-pressed={welt} disabled={pending} onClick={() => startTransition(() => setWeltAction(true))}>
+            Welt an
+          </button>
+          <button type="button" className={welt ? "btn" : "btn btn--primary"} aria-pressed={!welt} disabled={pending} onClick={() => startTransition(() => setWeltAction(false))}>
+            Welt aus
           </button>
         </div>
       </Disclosure>

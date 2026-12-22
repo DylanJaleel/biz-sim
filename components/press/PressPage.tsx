@@ -38,19 +38,19 @@ export async function PressPage() {
 
       <div className="press__grid">
         <div className="press__main">
-          <section className="paper" aria-labelledby="paper-title">
-            <header className="paper__masthead">
+          <section className="gazette" aria-labelledby="paper-title">
+            <header className="gazette__masthead">
               <span>{v.month}</span>
               <h2 id="paper-title">Wirtschaftsblatt</h2>
               <span>Unternehmen &amp; Märkte</span>
             </header>
-            <article className="paper__lead">
+            <article className="gazette__lead">
               {v.front.lead.house && <small>{v.front.lead.house}</small>}
               <h3>{v.front.lead.title}</h3>
               <p>{v.front.lead.text}</p>
             </article>
             {v.front.items.length > 0 && (
-              <div className="paper__items">
+              <div className="gazette__items">
                 {v.front.items.map((n, i) => (
                   <article key={i}>
                     <h4>{n.title}</h4>

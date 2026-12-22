@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { TravelOption } from "@/lib/game/travel";
 import type { GigApproach } from "@/lib/game/types";
 import { usePlay } from "@/components/game/usePlay";
 import { eur } from "@/components/game/format";
 import { sceneStyle } from "@/components/glass/Tomb";
+import { Reise } from "@/components/welt/Reise";
+import { kostenText } from "@/lib/reise";
 
 type Option = TravelOption & { chance: number };
 type Step = "plan" | "travel" | "onsite";
@@ -14,7 +16,7 @@ type Step = "plan" | "travel" | "onsite";
 interface Props {
   revision: number;
   gig: { id: string; title: string; client: string; text: string; days: number; fee: number; contact: boolean };
-  city: { name: string; km: number; distance: string };
+  city: { name: string; km: number; distance: string; image?: string };
   options: Option[];
   approaches: { id: GigApproach; label: string; text: string }[];
   brief: string;
@@ -23,7 +25,6 @@ interface Props {
   cash: number;
 }
 
-const SCENE_MS = 2400;
 const DISTANCE = { local: "In der Region", national: "Innerhalb Deutschlands", international: "Ins Ausland" } as const;
 
 function preview(o: Option): string {
@@ -44,46 +45,25 @@ export function TripPlanner({ revision, gig, city, options, approaches, brief, c
   const usable = options.filter((o) => !o.locked);
   const [step, setStep] = useState<Step>("plan");
   const [pick, setPick] = useState(usable[0]!.id);
-  const [scene, setScene] = useState(0);
   const { play, pending, error } = usePlay(revision);
   const chosen = options.find((o) => o.id === pick)!;
   const minDays = gig.days + chosen.days - (gig.days >= 3 ? 1 : 0);
   const tooBusy = Math.max(1, minDays) > daysLeft;
   const tooPoor = chosen.cost > cash;
 
-  useEffect(() => {
-    if (step !== "travel") return;
-    const timer = setTimeout(() => {
-      if (scene < chosen.scenes.length - 1) setScene(scene + 1);
-      else setStep("onsite");
-    }, SCENE_MS);
-    return () => clearTimeout(timer);
-  }, [step, scene, chosen.scenes.length]);
+  const arrived = useCallback(() => setStep("onsite"), []);
+  const ziel = useMemo(() => ({ name: city.name, ...(city.image ? { bild: { img: `/boardroom/${city.image}.webp`, alt: `Ankunft in ${city.name}` } } : {}) }), [city.name, city.image]);
 
   if (step === "travel") {
-    const s = chosen.scenes[scene]!;
     return (
-      <div className="glass-page journey" role="region" aria-label="Unterwegs">
-        <div key={scene} className="journey__frame" style={{ ["--img" as string]: `url(/boardroom/${s.image}.webp)` }} />
-        <div className="gwin journey__bar">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="glbl">
-              {chosen.name} · {chosen.duration}
-            </div>
-            <b style={{ fontSize: 16 }} aria-live="polite">
-              {s.caption}
-            </b>
-          </div>
-          <div className="journey__dots" aria-hidden="true">
-            {chosen.scenes.map((_, i) => (
-              <i key={i} className={i <= scene ? "is-on" : undefined} />
-            ))}
-          </div>
-          <button type="button" className="gbtn" onClick={() => setStep("onsite")}>
-            Überspringen
-          </button>
-        </div>
-      </div>
+      <Reise
+        ziel={ziel}
+        mittel={chosen.mode}
+        kabine={chosen.scenes.find((s) => s.scene === "kabine")?.image}
+        kosten={kostenText(chosen.mode, chosen.name, chosen.cost)}
+        unterlagen={brief}
+        onDone={arrived}
+      />
     );
   }
 
@@ -164,7 +144,7 @@ export function TripPlanner({ revision, gig, city, options, approaches, brief, c
             <b>Vor Ort entscheidest du, wie du den Auftrag angehst.</b> Wer unterwegs arbeiten konnte und ausgeruht ankommt, hat beim mutigen Weg bessere Karten. Ein großer
             Auftritt bringt etwas mehr Honorar.
           </div>
-          <Link href="/" className="gbtn" style={{ alignSelf: "flex-start" }}>
+          <Link href="/schreibtisch" className="gbtn" style={{ alignSelf: "flex-start" }}>
             Zurück zum Schreibtisch
           </Link>
         </section>
@@ -220,10 +200,7 @@ export function TripPlanner({ revision, gig, city, options, approaches, brief, c
               type="button"
               className="gbtn gbtn--go"
               disabled={tooBusy || tooPoor}
-              onClick={() => {
-                setScene(0);
-                setStep("travel");
-              }}
+              onClick={() => setStep("travel")}
             >
               Losfahren
             </button>
