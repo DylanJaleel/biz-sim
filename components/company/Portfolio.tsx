@@ -13,12 +13,8 @@ export async function Portfolio() {
   return (
     <div className="page">
       <header className="page__head">
-        <p className="eyebrow">Portfolio</p>
-        <h1 className="page__title">Deine Mandate</h1>
-        <p className="page__lead">
-          Jede Beteiligung ist ein Sitz im Beirat. Die Ampel zeigt dir auf einen Blick, wo es brennt. Dein Anteil steigt im Wert, wenn die Firma wächst und gesund bleibt. Team,
-          Fonds und Kredite verwaltest du in der <Link href="/holding">Holding</Link>.
-        </p>
+        <h1 className="page__title">Dein Portfolio</h1>
+        {rows.length === 0 && <p className="page__lead">Jede Beteiligung ist ein Sitz im Beirat. Dein Anteil steigt im Wert, wenn die Firma wächst und gesund bleibt.</p>}
       </header>
 
       {rows.length === 0 && (

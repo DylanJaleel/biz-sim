@@ -21,7 +21,7 @@ export function CompanyTabs({ panes, start, children }: { panes: CompanyPane[]; 
     () => window.location.hash,
     () => "",
   );
-  const fromHash = hash === "#anteile" ? "anteile" : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
+  const fromHash = ["#agenda", "#zahlen", "#wachstum", "#anteile"].includes(hash) ? hash.slice(1) : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);
   const active = known(chosen) ?? known(fromHash) ?? known(start) ?? panes[0]?.id ?? "";
 

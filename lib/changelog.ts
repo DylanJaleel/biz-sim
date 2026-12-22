@@ -72,6 +72,13 @@ export const RELEASES: Release[] = [
         where: "Arbeitszimmer, oder „Laptop zuklappen“ in der Kopfleiste",
         isNew: true,
       },
+      {
+        title: "Portfolio als Karte",
+        text: "Jede Firma ist so groß wie dein Anteil wert ist und trägt ihre Ampelfarbe. Oben steht, welche Firma dich heute braucht, daneben der nächste Schritt. Die Liste gibt es weiter.",
+        href: "/portfolio",
+        where: "Menü › Meine Firmen › Portfolio",
+        isNew: false,
+      },
     ],
   },
   {

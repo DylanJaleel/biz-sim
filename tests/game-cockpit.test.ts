@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assess, cockpitKind, cockpitRow, cockpitRows, COCKPIT_RULES, groupOf, groupRows, isSortKey, sortRows, summarize, whenText } from "../lib/game/cockpit";
+import { assess, cockpitKind, cockpitRow, cockpitRows, COCKPIT_RULES, groupOf, groupRows, isSortKey, sortRows, summarize, urgentRows, whenText } from "../lib/game/cockpit";
 import { corporateStartup } from "../lib/game/corporate";
 import { newGame } from "../lib/game/engine";
 import type { GameState, LboState, Startup } from "../lib/game/types";
@@ -203,5 +203,29 @@ describe("Zeilen, Sortierung und Summe", () => {
     expect(isSortKey("needs")).toBe(true);
     expect(isSortKey("foo")).toBe(false);
     expect(COCKPIT_RULES.startup.runwayRed).toBeLessThan(COCKPIT_RULES.startup.runwayYellow);
+  });
+});
+
+describe("Nächster Schritt", () => {
+  it("führt bei knapper Kasse zum Wachstum, bei Grün nirgendwohin", () => {
+    const knapp = burning(4);
+    expect(cockpitRow(game([knapp]), knapp).step?.hash).toBe("wachstum");
+    const gut = burning(30);
+    expect(cockpitRow(game([gut]), gut).step).toBeNull();
+  });
+
+  it("begründet in einem ganzen Satz ohne Fachbegriffe", () => {
+    const knapp = burning(4);
+    expect(cockpitRow(game([knapp]), knapp).satz).toBe("Die Kasse reicht noch 4 Monate.");
+    for (const s of [burning(0.5), burning(8), burning(30), buyout(), corporateStartup(1)]) {
+      const { satz } = cockpitRow(game([s]), s);
+      expect(satz).toMatch(/^[A-ZÄÖÜ].*\.$/);
+      expect(satz).not.toMatch(/EBITDA|Covenant|Runway|Zinsdeckung/);
+    }
+  });
+
+  it("die Firmen für heute: Rot vor Gelb, Grün ohne Anliegen fehlt", () => {
+    const [rot, gelb, gruen] = [burning(4), burning(8), burning(30)].map((s, i) => ({ ...s, id: `f${i}`, name: `F${i}` }));
+    expect(urgentRows(cockpitRows(game([gruen!, gelb!, rot!]))).map((r) => r.id)).toEqual(["f0", "f1"]);
   });
 });

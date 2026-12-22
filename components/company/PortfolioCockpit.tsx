@@ -1,39 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   COCKPIT_RULES,
   DEFAULT_SORT,
-  GROUP_HINT,
   GROUP_LABEL,
+  GROUP_ORDER,
   SORT_KEYS,
   SORT_LABEL,
-  groupRows,
   isSortKey,
+  reasonLine,
+  sortRows,
   summarize,
+  urgentRows,
   whenText,
+  type CockpitGroup,
   type CockpitRow,
   type Light,
   type SortKey,
 } from "@/lib/game/cockpit-view";
-import { eur, pct, runwayText, signed } from "@/components/game/format";
+import { flaechenkarte } from "@/lib/treemap";
+import { eur, eurShort, pct, runwayText, signed } from "@/components/game/format";
 import { PACE_LABEL } from "./labels";
 
-const STORAGE_KEY = "boardroom:portfolio-sort";
-const CHANGE_EVENT = "boardroom:portfolio-sort-change";
+// Das Portfolio auf einen Blick: Größe = Wert deines Anteils, Farbe = Ampel. Oben steht,
+// welche Firmen heute Zeit brauchen, daneben die gewählte Firma mit genau einem nächsten Schritt.
+
+type Ansicht = "karte" | "liste";
+const SORT_STORE = "boardroom:portfolio-sort";
+const VIEW_STORE = "boardroom:portfolio-ansicht";
+const CHANGE_EVENT = "boardroom:portfolio-change";
+/** Seitenverhältnis der Karte; die Felder liegen in Prozent darin. */
+const KARTE = { w: 150, h: 100 };
+const MAX_URGENT = 3;
 
 const LIGHT_LABEL: Record<Light, string> = { green: "Grün", yellow: "Gelb", red: "Rot" };
-const LIGHT_MARK: Record<Light, string> = { green: "✓", yellow: "!", red: "✕" };
-
-function readSort(): SortKey {
-  try {
-    const v = window.localStorage.getItem(STORAGE_KEY);
-    return isSortKey(v) ? v : DEFAULT_SORT;
-  } catch {
-    return DEFAULT_SORT;
-  }
-}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
@@ -44,48 +46,48 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/** Die zuletzt gewählte Sortierung bleibt im Browser; auf dem Server gilt „Handlungsbedarf“. */
-function useSort(): [SortKey, (key: SortKey) => void] {
-  const sort = useSyncExternalStore(subscribe, readSort, () => DEFAULT_SORT);
-  const set = useCallback((key: SortKey) => {
+/** Eine Einstellung, die im Browser bleibt; auf dem Server gilt der Standard. */
+function useMerker<T extends string>(key: string, valid: (v: unknown) => v is T, standard: T): [T, (v: T) => void] {
+  const read = () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, key);
+      const v = window.localStorage.getItem(key);
+      return valid(v) ? v : standard;
     } catch {
-      /* Speicher gesperrt: die Wahl gilt nur für diese Ansicht. */
+      return standard;
     }
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  }, []);
-  return [sort, set];
-}
-
-function Lamp({ light, reasons }: { light: Light; reasons: string[] }) {
-  return (
-    <span className={`cockpit-lamp cockpit-lamp--${light}`} role="img" aria-label={`Ampel ${LIGHT_LABEL[light]}: ${reasons.join(", ")}`} title={reasons.join("\n")}>
-      <span aria-hidden="true">{LIGHT_MARK[light]}</span>
-    </span>
+  };
+  const value = useSyncExternalStore(subscribe, read, () => standard);
+  const set = useCallback(
+    (v: T) => {
+      try {
+        window.localStorage.setItem(key, v);
+      } catch {
+        /* Speicher gesperrt: es bleibt beim Standard. */
+      }
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    },
+    [key],
   );
+  return [value, set];
 }
 
-function Trend({ values, up }: { values: number[]; up: boolean }) {
+const isAnsicht = (v: unknown): v is Ansicht => v === "karte" || v === "liste";
+const changeText = (c: number | null) => (c === null ? "–" : signed(Math.round(c * 1000) / 10, " %"));
+const worthText = (r: CockpitRow, f = eur) => (r.kind === "corporate" ? "ohne Anteil" : f(r.value));
+
+function Verlauf({ values }: { values: number[] }) {
   if (values.length < 2) return null;
-  const W = 56;
-  const H = 22;
   const min = Math.min(...values);
   const span = Math.max(1, Math.max(...values) - min);
-  const pts = values.map((v, i) => [2 + (i / (values.length - 1)) * (W - 8), H - 4 - ((v - min) / span) * (H - 8)] as const);
-  const last = pts[pts.length - 1]!;
+  const d = values.map((v, i) => `${i === 0 ? "M" : "L"}${((i / (values.length - 1)) * 300).toFixed(1)} ${(82 - ((v - min) / span) * 66).toFixed(1)}`).join("");
   return (
-    <svg className="cockpit-spark" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-      <path
-        d={pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}
-        fill="none"
-        stroke="var(--muted)"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <circle cx={last[0]} cy={last[1]} r="3" fill={up ? "var(--agree)" : "var(--disagree)"} />
-    </svg>
+    <figure className="pf-verlauf">
+      <svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true">
+        <path d={`${d}L300 96L0 96Z`} fill="var(--accent-soft)" />
+        <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption>Wert der letzten {values.length} Monate</figcaption>
+    </figure>
   );
 }
 
@@ -134,157 +136,252 @@ function factsOf(r: CockpitRow): Fact[] {
   return out;
 }
 
-function Row({ r }: { r: CockpitRow }) {
-  const facts = factsOf(r);
-  const [first, ...rest] = r.actions;
-  const valueSub =
-    r.kind === "corporate"
-      ? "kein Anteil"
-      : `${r.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %${r.fundPct > 0 ? ` · Fonds ${r.fundPct.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %` : ""}${r.paper ? ` · Papier ${eur(r.paper)}` : ""}`;
+function Detail({ r }: { r: CockpitRow }) {
+  // Der erste Grund steht schon als Satz da, außer etwas anderes wartet dringender.
+  const weitere = r.light === "green" ? [] : r.reasons.slice(r.actions.length > 0 ? 0 : 1);
   return (
-    <li>
-      <Link href={`/firma/${r.id}`} className={`cockpit-row cockpit-row--${r.light}`}>
-        <Lamp light={r.light} reasons={r.reasons} />
-        <span className="cockpit-main">
-          <span className="cockpit-name">
+    <>
+      <h2>{r.name}</h2>
+      <p className="muted pf-tags">
+        <span className="pill">{r.tag}</span>
+        {r.pace && <span className={`pill pill--pace-${r.pace}`}>{PACE_LABEL[r.pace]}</span>}
+        {r.lead && (
+          <span className={`cockpit-lead cockpit-lead--${r.lead.fit}`} style={{ ["--member" as string]: r.lead.color }}>
+            <i aria-hidden="true">{r.lead.initials}</i>
+            <span className="sr-only">Zuständig: </span>
+            {r.lead.name}
+          </span>
+        )}
+        <span>{r.tagline}</span>
+      </p>
+      <p className="pf-wert">{r.kind === "corporate" ? eur(r.companyValue) : eur(r.value)}</p>
+      <p className="pf-unter">
+        {r.change !== null && <b className={r.change >= 0 ? "is-up" : "is-down"}>{changeText(r.change)} zum Vormonat</b>}
+        <span className="muted">
+          {r.kind === "corporate" ? "Firmenwert, du hältst keinen Anteil" : `Dein Anteil ${r.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`}
+          {r.fundPct > 0 && ` · Fonds ${r.fundPct.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`}
+          {r.paper ? ` · Papierwert ${eur(r.paper)}` : ""}
+        </span>
+      </p>
+      <Verlauf values={r.trend} />
+      <div className={`pf-warum pf--${r.light}`}>
+        <b>{reasonLine(r)}</b>
+        {weitere.length > 0 && <span>{weitere.join(" · ")}</span>}
+      </div>
+      <dl className="pf-zahlen">
+        {factsOf(r).map((f) => (
+          <div key={f.label} className={f.tone && f.tone !== "green" ? `is-${f.tone}` : undefined}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+            {f.sub && <dd className="muted">{f.sub}</dd>}
+          </div>
+        ))}
+      </dl>
+      {r.next && (
+        <p className="muted pf-next">
+          Nächster Termin: {r.next.text}, {whenText(r.next)}
+        </p>
+      )}
+      <div className="row">
+        {r.step && (
+          <Link href={`/firma/${r.id}#${r.step.hash}`} className="btn btn--primary">
+            {r.step.label}
+          </Link>
+        )}
+        <Link href={`/firma/${r.id}`} className={r.step ? "btn" : "btn btn--primary"}>
+          Firma öffnen
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function Karte({ rows, chosen, onChoose }: { rows: CockpitRow[]; chosen: string; onChoose: (id: string) => void }) {
+  const felder = useMemo(() => flaechenkarte(rows, (r) => r.value, KARTE.w, KARTE.h, 0.09), [rows]);
+  return (
+    <div className="pf-karte">
+      {felder.map(({ item: r, x, y, w, h }) => (
+        <button
+          key={r.id}
+          type="button"
+          className={`pf-feld pf--${r.light}`}
+          aria-pressed={r.id === chosen}
+          aria-label={`${r.name}, ${worthText(r)}, Ampel ${LIGHT_LABEL[r.light]}: ${reasonLine(r)}`}
+          title={`${r.name}: ${reasonLine(r)}`}
+          style={{ left: `${(x / KARTE.w) * 100}%`, top: `${(y / KARTE.h) * 100}%`, width: `${(w / KARTE.w) * 100}%`, height: `${(h / KARTE.h) * 100}%` }}
+          onClick={() => onChoose(r.id)}
+        >
+          <span className="pf-feld__in">
             <b>{r.name}</b>
-            <span className="pill">{r.tag}</span>
-            {r.pace && <span className={`pill pill--pace-${r.pace}`}>{PACE_LABEL[r.pace]}</span>}
-            {r.lead && (
-              <span className={`cockpit-lead cockpit-lead--${r.lead.fit}`} title={`Zuständig: ${r.lead.name}`} style={{ ["--member" as string]: r.lead.color }}>
-                <i aria-hidden="true">{r.lead.initials}</i>
-                <span className="sr-only">Zuständig: </span>
-                {r.lead.name.split(" ").slice(-1)[0]}
-              </span>
-            )}
-          </span>
-          <span className={`cockpit-reason cockpit-reason--${r.light}`}>
-            {r.reason}
-            {r.reasons.length > 1 && <span className="muted"> · +{r.reasons.length - 1}</span>}
-          </span>
-          <span className="cockpit-tag">{r.tagline}</span>
-        </span>
-        <span className="cockpit-cell cockpit-val">
-          <small>{r.kind === "corporate" ? "Firmenwert" : "Dein Anteil"}</small>
-          <b>{eur(r.kind === "corporate" ? r.companyValue : r.value)}</b>
-          <span className="cockpit-sub">{valueSub}</span>
-        </span>
-        <span className="cockpit-cell cockpit-chg">
-          <small>Zum Vormonat</small>
-          <span className="cockpit-chg__row">
-            <Trend values={r.trend} up={(r.change ?? 0) >= 0} />
-            <b className={r.change === null ? "" : r.change >= 0 ? "is-up" : "is-down"}>{r.change === null ? "–" : signed(Math.round(r.change * 1000) / 10, " %")}</b>
-          </span>
-        </span>
-        <span className="cockpit-facts">
-          {facts.map((f) => (
-            <span key={f.label} className={`cockpit-cell cockpit-fact${f.tone && f.tone !== "green" ? ` is-${f.tone}` : ""}`}>
-              <small>{f.label}</small>
-              <b>{f.value}</b>
-              {f.sub && <span className="cockpit-sub">{f.sub}</span>}
+            <span className="pf-feld__wert">
+              {worthText(r, (v) => `${eurShort(v)} €`)}
+              {r.change !== null && <i> · {changeText(r.change)}</i>}
             </span>
-          ))}
-        </span>
-        <span className="cockpit-cell cockpit-next">
-          <small>Nächster Termin</small>
-          {r.next ? (
-            <>
-              <b>{r.next.text}</b>
-              <span className="cockpit-sub">{whenText(r.next)}</span>
-            </>
-          ) : (
-            <b className="muted">–</b>
-          )}
-        </span>
-        <span className={`cockpit-cell cockpit-todo${first ? "" : " cockpit-todo--empty"}`}>
-          <small>Handlungsbedarf</small>
-          {first ? (
-            <span className="cockpit-todo__list">
-              <span className="company-card__alert" title={r.actions.join(", ")}>
-                {first}
-              </span>
-              {rest.length > 0 && <span className="cockpit-sub">+{rest.length} weitere</span>}
-            </span>
-          ) : (
-            <b className="muted">–</b>
-          )}
-        </span>
-      </Link>
-    </li>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Liste({ rows, chosen, onChoose }: { rows: CockpitRow[]; chosen: string; onChoose: (id: string) => void }) {
+  return (
+    <div className="pf-tabelle">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Firma</th>
+            <th scope="col">Wert</th>
+            <th scope="col">Zum Vormonat</th>
+            <th scope="col" className="pf-weit">
+              Wichtigste Zahl
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const f = factsOf(r)[0]!;
+            return (
+              <tr key={r.id} className={r.id === chosen ? "is-on" : undefined}>
+                <th scope="row">
+                  <button type="button" aria-pressed={r.id === chosen} onClick={() => onChoose(r.id)}>
+                    <i className={`pf-punkt pf--${r.light}`} aria-hidden="true" />
+                    <span className="sr-only">Ampel {LIGHT_LABEL[r.light]}: </span>
+                    {r.name}
+                  </button>
+                </th>
+                <td>{worthText(r)}</td>
+                <td className={r.change === null ? undefined : r.change >= 0 ? "is-up" : "is-down"}>{changeText(r.change)}</td>
+                <td className="pf-weit">
+                  {f.label} {f.value}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 export function PortfolioCockpit({ rows }: { rows: CockpitRow[] }) {
-  const [sort, setSort] = useSort();
+  const [sort, setSort] = useMerker(SORT_STORE, isSortKey, DEFAULT_SORT);
+  const [view, setView] = useMerker<Ansicht>(VIEW_STORE, isAnsicht, "karte");
+  const [suche, setSuche] = useState("");
+  const [art, setArt] = useState<CockpitGroup | "">("");
+  const urgent = useMemo(() => urgentRows(rows), [rows]);
+  const [wahl, setWahl] = useState<string | null>(null);
+  const detail = useRef<HTMLElement>(null);
   const sum = summarize(rows);
-  const groups = groupRows(rows, sort);
+  const groups = GROUP_ORDER.filter((g) => rows.some((r) => r.group === g));
+  const chosen = rows.find((r) => r.id === wahl) ?? urgent[0] ?? sortRows(rows, "value")[0]!;
+  const shown = useMemo(() => {
+    const t = suche.trim().toLocaleLowerCase("de");
+    return sortRows(
+      rows.filter((r) => (!art || r.group === art) && (!t || r.name.toLocaleLowerCase("de").includes(t))),
+      sort,
+    );
+  }, [rows, art, suche, sort]);
+  const choose = (id: string) => {
+    setWahl(id);
+    // Untereinander (schmaler Schirm) liegt das Detail unter der Karte: dorthin rollen.
+    const el = detail.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.75) el.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
   const R = COCKPIT_RULES;
   const m = (v: number) => `${Math.round(v * 100)} %`;
   return (
-    <div className="cockpit">
-      <div className="cockpit-sum" role="group" aria-label="Summe über alle Beteiligungen">
-        <div className="cockpit-sum__item">
-          <small>Gesamtwert deiner Anteile</small>
-          <b>{eur(sum.value)}</b>
-          {sum.change !== null && <span className={sum.change >= 0 ? "is-up" : "is-down"}>{signed(Math.round(sum.change * 1000) / 10, " %")} zum Vormonat</span>}
+    <div className="pf">
+      <dl className="pf-summe">
+        <div>
+          <dt>Wert deiner Anteile</dt>
+          <dd>{eur(sum.value)}</dd>
+          {sum.change !== null && <dd className="pf-summe__sub">{changeText(sum.change)} zum Vormonat</dd>}
         </div>
-        <div className="cockpit-sum__item">
-          <small>{sum.count === 1 ? "1 Beteiligung" : `${sum.count} Beteiligungen`}</small>
-          <span className="cockpit-sum__lights">
-            <span className="cockpit-count cockpit-count--green">
-              <i aria-hidden="true">✓</i>
-              <b>{sum.green}</b> grün
-            </span>
-            <span className="cockpit-count cockpit-count--yellow">
-              <i aria-hidden="true">!</i>
-              <b>{sum.yellow}</b> gelb
-            </span>
-            <span className="cockpit-count cockpit-count--red">
-              <i aria-hidden="true">✕</i>
-              <b>{sum.red}</b> rot
-            </span>
-          </span>
+        <div>
+          <dt>Firmen</dt>
+          <dd>{sum.count}</dd>
         </div>
-        <div className="cockpit-sum__item">
-          <small>Wartet auf dich</small>
-          <b>{sum.needing === 0 ? "nichts" : sum.needing === 1 ? "1 Firma" : `${sum.needing} Firmen`}</b>
+        <div>
+          <dt>Läuft gut</dt>
+          <dd>{sum.green}</dd>
         </div>
-      </div>
+        <div>
+          <dt>Im Blick behalten</dt>
+          <dd>{sum.yellow}</dd>
+        </div>
+        <div>
+          <dt>Kritisch</dt>
+          <dd>{sum.red}</dd>
+        </div>
+      </dl>
 
-      <div className="cockpit-tools">
-        <span className="cockpit-tools__label" id="cockpit-sort-label">
-          Sortieren nach
-        </span>
-        <div className="cockpit-seg" role="group" aria-labelledby="cockpit-sort-label">
-          {SORT_KEYS.map((k) => (
-            <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}>
-              {SORT_LABEL[k]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <section className="card pf-heute" aria-labelledby="pf-heute">
+        <h2 id="pf-heute">{urgent.length === 0 ? "Heute braucht dich keine Firma" : "Hier brauchst du heute Zeit"}</h2>
+        {urgent.length > 0 && (
+          <ul>
+            {urgent.slice(0, MAX_URGENT).map((r) => (
+              <li key={r.id}>
+                <div>
+                  <b>{r.name}</b>
+                  <p>{reasonLine(r)}</p>
+                </div>
+                <button type="button" className="btn" onClick={() => choose(r.id)}>
+                  Ansehen<span className="sr-only">: {r.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {urgent.length > MAX_URGENT && <p className="muted pf-mehr">Dazu {urgent.length - MAX_URGENT === 1 ? "eine weitere Firma" : `${urgent.length - MAX_URGENT} weitere Firmen`}, gelb oder rot in der Karte.</p>}
+      </section>
 
-      {groups.map((g) => {
-        const value = g.rows.reduce((s, r) => s + r.value, 0);
-        return (
-          <section key={g.group} className="cockpit-group" aria-label={GROUP_LABEL[g.group]}>
-            <h2 className="section-title cockpit-group__title">
-              {GROUP_LABEL[g.group]}
-              <span className="muted">
-                {" "}
-                · {g.rows.length} {g.rows.length === 1 ? "Firma" : "Firmen"}
-                {value > 0 ? ` · ${eur(value)}` : ""}
-              </span>
-            </h2>
-            <p className="cockpit-group__hint">{GROUP_HINT[g.group]}</p>
-            <ul className="cockpit-list">
-              {g.rows.map((r) => (
-                <Row key={r.id} r={r} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <div className="pf-zwei">
+        <section className="card" aria-labelledby="pf-alle">
+          <div className="pf-leiste">
+            <h2 id="pf-alle">Alle Firmen</h2>
+            {rows.length > 6 && <input id="pf-suche" type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Firma suchen" aria-label="Firma suchen" />}
+            {groups.length > 1 && (
+              <select id="pf-art" value={art} onChange={(e) => setArt(groups.find((g) => g === e.target.value) ?? "")} aria-label="Art der Beteiligung">
+                <option value="">Alle Arten</option>
+                {groups.map((g) => (
+                  <option key={g} value={g}>
+                    {GROUP_LABEL[g]}
+                  </option>
+                ))}
+              </select>
+            )}
+            {view === "liste" && (
+              <select id="pf-sort" value={sort} onChange={(e) => isSortKey(e.target.value) && setSort(e.target.value as SortKey)} aria-label="Sortieren nach">
+                {SORT_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    Nach {SORT_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="pf-seg" role="group" aria-label="Ansicht">
+              <button type="button" aria-pressed={view === "karte"} onClick={() => setView("karte")}>
+                Karte
+              </button>
+              <button type="button" aria-pressed={view === "liste"} onClick={() => setView("liste")}>
+                Liste
+              </button>
+            </div>
+          </div>
+          {shown.length === 0 ? (
+            <p className="muted">Keine Firma passt zu deiner Suche.</p>
+          ) : view === "karte" ? (
+            <Karte rows={shown} chosen={chosen.id} onChoose={choose} />
+          ) : (
+            <Liste rows={shown} chosen={chosen.id} onChoose={choose} />
+          )}
+          {view === "karte" && shown.length > 0 && <p className="muted pf-mehr">Größe: Wert deines Anteils. Grün läuft, Gelb im Blick behalten, Rot braucht dich jetzt.</p>}
+        </section>
+        <aside ref={detail} className="card pf-detail" aria-live="polite" aria-label={`Ausgewählt: ${chosen.name}`}>
+          <Detail r={chosen} />
+        </aside>
+      </div>
 
       <details className="cockpit-legend">
         <summary>So liest du die Ampel</summary>

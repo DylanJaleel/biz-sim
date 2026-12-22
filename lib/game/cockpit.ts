@@ -17,12 +17,16 @@ export interface Check {
   id: string;
   light: Light;
   text: string;
+  /** Dasselbe als ganzer Satz, ohne Fachbegriffe. */
+  satz: string;
 }
 
 export interface Assessment {
   light: Light;
   /** Kurze Begründung, z. B. „Runway 5 Monate“. */
   reason: string;
+  /** Die Begründung als ganzer Satz für Karte und Detail. */
+  satz: string;
   /** Alle Prüfungen, die nicht grün sind, schwerste zuerst; bei Grün der Hinweis, warum alles gut ist. */
   reasons: string[];
   checks: Check[];
@@ -82,39 +86,46 @@ function worst(checks: Check[]): Light {
 function startupChecks(s: Startup, f: Facts): Check[] {
   const r = COCKPIT_RULES.startup;
   const checks: Check[] = [];
-  if (s.crisisMonths >= r.crisisRed) checks.push({ id: "crisis", light: "red", text: `Kasse seit ${s.crisisMonths} ${s.crisisMonths === 1 ? "Monat" : "Monaten"} im Minus` });
-  if (f.runway === null) checks.push({ id: "runway", light: "green", text: "Die Firma verdient Geld" });
+  if (s.crisisMonths >= r.crisisRed) checks.push({ id: "crisis", light: "red", text: `Kasse seit ${s.crisisMonths} ${s.crisisMonths === 1 ? "Monat" : "Monaten"} im Minus`, satz: `Die Kasse ist seit ${s.crisisMonths} ${s.crisisMonths === 1 ? "Monat" : "Monaten"} im Minus.` });
+  if (f.runway === null) checks.push({ id: "runway", light: "green", text: "Die Firma verdient Geld", satz: "Die Firma verdient Geld." });
   else {
     const text = f.runway < 1 ? "Runway unter 1 Monat" : `Runway ${num(f.runway)} ${Math.round(f.runway * 10) === 10 ? "Monat" : "Monate"}`;
     checks.push({
       id: "runway",
       light: f.runway < r.runwayRed ? "red" : f.runway < r.runwayYellow ? "yellow" : "green",
       text: f.runway >= r.runwayYellow ? `Runway über ${r.runwayYellow} Monate` : text,
+      satz: f.runway >= r.runwayYellow ? "Die Kasse reicht noch über ein Jahr." : f.runway < 1 ? "Das Geld in der Kasse reicht keinen Monat mehr." : `Die Kasse reicht noch ${text.slice(7)}.`,
     });
   }
-  if (f.growth <= r.shrinkYellow) checks.push({ id: "growth", light: "yellow", text: `Umsatz sinkt um ${num(-f.growth * 100)} % im Monat` });
+  if (f.growth <= r.shrinkYellow) checks.push({ id: "growth", light: "yellow", text: `Umsatz sinkt um ${num(-f.growth * 100)} % im Monat`, satz: `Der Umsatz sinkt um ${num(-f.growth * 100)} % im Monat.` });
   if (s.metrics.topCustomer >= r.topCustomerYellow)
-    checks.push({ id: "customer", light: "yellow", text: `Ein Kunde bringt ${Math.round(s.metrics.topCustomer * 100)} % des Umsatzes` });
-  if (s.metrics.morale < r.moraleYellow) checks.push({ id: "morale", light: "yellow", text: `Stimmung im Team nur ${Math.round(s.metrics.morale)} von 100` });
+    checks.push({ id: "customer", light: "yellow", text: `Ein Kunde bringt ${Math.round(s.metrics.topCustomer * 100)} % des Umsatzes`, satz: `Ein einziger Kunde bringt ${Math.round(s.metrics.topCustomer * 100)} % des Umsatzes.` });
+  if (s.metrics.morale < r.moraleYellow) checks.push({ id: "morale", light: "yellow", text: `Stimmung im Team nur ${Math.round(s.metrics.morale)} von 100`, satz: "Die Stimmung im Team ist schlecht." });
   return checks;
+}
+
+function margeSatz(f: Facts, r: { marginRed: number; marginYellow: number }): string {
+  if (f.margin <= 0) return "Die Firma macht Verlust.";
+  const marge = `${num(f.margin * 100)} %`;
+  return f.margin < r.marginYellow ? `Vom Umsatz bleiben nur ${marge} als Gewinn.` : `Läuft solide, vom Umsatz bleiben ${marge} als Gewinn.`;
 }
 
 function buyoutChecks(s: Startup, f: Facts): Check[] {
   const r = COCKPIT_RULES.buyout;
   const checks: Check[] = [];
-  if (s.lbo?.status === "cure") checks.push({ id: "cure", light: "red", text: "Die Bank verlangt frisches Eigenkapital" });
-  else if (s.lbo?.status === "watch") checks.push({ id: "watch", light: "yellow", text: "Covenant gebrochen, die Bank schaut genau hin" });
-  if (f.cash < 0) checks.push({ id: "cash", light: "red", text: "Kasse im Minus" });
-  else if (f.cash < s.metrics.opex * r.cashMonthsYellow) checks.push({ id: "cash", light: "yellow", text: "Kasse unter einem Monat Kosten" });
+  if (s.lbo?.status === "cure") checks.push({ id: "cure", light: "red", text: "Die Bank verlangt frisches Eigenkapital", satz: "Die Bank verlangt frisches Eigenkapital." });
+  else if (s.lbo?.status === "watch") checks.push({ id: "watch", light: "yellow", text: "Covenant gebrochen, die Bank schaut genau hin", satz: "Die Schulden sind über der Grenze der Bank, sie schaut genau hin." });
+  if (f.cash < 0) checks.push({ id: "cash", light: "red", text: "Kasse im Minus", satz: "Die Kasse ist im Minus." });
+  else if (f.cash < s.metrics.opex * r.cashMonthsYellow) checks.push({ id: "cash", light: "yellow", text: "Kasse unter einem Monat Kosten", satz: "Das Geld in der Kasse reicht keinen Monat." });
   const marginText = `EBITDA-Marge ${num(f.margin * 100)} %`;
-  checks.push({ id: "margin", light: f.margin < r.marginRed ? "red" : f.margin < r.marginYellow ? "yellow" : "green", text: marginText });
+  checks.push({ id: "margin", light: f.margin < r.marginRed ? "red" : f.margin < r.marginYellow ? "yellow" : "green", text: marginText, satz: margeSatz(f, r) });
   if (f.leverage !== null && f.limit !== null && f.leverage > 0) {
     const gap = (f.limit - f.leverage) / f.limit;
     const text = !Number.isFinite(f.leverage) ? "Kein positives EBITDA, Schulden nicht tragbar" : `Verschuldung ${num(f.leverage)}× EBITDA (Grenze ${num(f.limit)}×)`;
-    checks.push({ id: "leverage", light: gap < 0 ? "red" : gap < r.covenantGapYellow ? "yellow" : "green", text });
+    checks.push({ id: "leverage", light: gap < 0 ? "red" : gap < r.covenantGapYellow ? "yellow" : "green", text, satz: !Number.isFinite(f.leverage) ? "Ohne Gewinn sind die Schulden nicht tragbar." : gap < 0 ? "Die Schulden sind höher, als die Bank erlaubt." : "Die Schulden liegen nah an der Grenze der Bank." });
   }
   if (f.cover !== null) {
-    checks.push({ id: "cover", light: f.cover < r.coverRed ? "red" : f.cover < r.coverYellow ? "yellow" : "green", text: `Zinsdeckung ${num(f.cover)}×` });
+    checks.push({ id: "cover", light: f.cover < r.coverRed ? "red" : f.cover < r.coverYellow ? "yellow" : "green", text: `Zinsdeckung ${num(f.cover)}×`, satz: f.cover <= 0 ? "Der Gewinn reicht nicht für die Zinsen." : `Der Gewinn deckt die Zinsen nur ${num(f.cover)}-mal.` });
   }
   return checks;
 }
@@ -122,13 +133,13 @@ function buyoutChecks(s: Startup, f: Facts): Check[] {
 function corporateChecks(s: Startup, f: Facts): Check[] {
   const r = COCKPIT_RULES.corporate;
   const checks: Check[] = [];
-  checks.push({ id: "margin", light: f.margin < r.marginRed ? "red" : f.margin < r.marginYellow ? "yellow" : "green", text: `EBITDA-Marge ${num(f.margin * 100)} %` });
+  checks.push({ id: "margin", light: f.margin < r.marginRed ? "red" : f.margin < r.marginYellow ? "yellow" : "green", text: `EBITDA-Marge ${num(f.margin * 100)} %`, satz: margeSatz(f, r) });
   if (f.leverage !== null) {
     const text = Number.isFinite(f.leverage) ? `Schulden ${num(f.leverage)}× EBITDA` : "Schulden ohne positives EBITDA";
-    checks.push({ id: "leverage", light: f.leverage >= r.leverageRed ? "red" : f.leverage >= r.leverageYellow ? "yellow" : "green", text });
+    checks.push({ id: "leverage", light: f.leverage >= r.leverageRed ? "red" : f.leverage >= r.leverageYellow ? "yellow" : "green", text, satz: Number.isFinite(f.leverage) ? `Die Schulden sind mit dem ${num(f.leverage)}-Fachen des Jahresgewinns hoch.` : "Ohne Gewinn sind die Schulden nicht tragbar." });
   }
-  if (f.growth <= r.shrinkYellow) checks.push({ id: "growth", light: "yellow", text: `Umsatz sinkt um ${num(-f.growth * 100)} % im Monat` });
-  if (s.metrics.morale < r.moraleYellow) checks.push({ id: "morale", light: "yellow", text: `Stimmung in der Belegschaft nur ${Math.round(s.metrics.morale)} von 100` });
+  if (f.growth <= r.shrinkYellow) checks.push({ id: "growth", light: "yellow", text: `Umsatz sinkt um ${num(-f.growth * 100)} % im Monat`, satz: `Der Umsatz sinkt um ${num(-f.growth * 100)} % im Monat.` });
+  if (s.metrics.morale < r.moraleYellow) checks.push({ id: "morale", light: "yellow", text: `Stimmung in der Belegschaft nur ${Math.round(s.metrics.morale)} von 100`, satz: "Die Stimmung in der Belegschaft ist schlecht." });
   return checks;
 }
 
@@ -138,7 +149,7 @@ export function assess(s: Startup, kind: CockpitKind = cockpitKind(s), facts: Fa
   const light = worst(checks);
   const bad = checks.filter((c) => c.light !== "green").sort((a, b) => RANK[b.light] - RANK[a.light]);
   const reasons = bad.length > 0 ? bad.map((c) => c.text) : checks.map((c) => c.text);
-  return { light, reason: reasons[0] ?? "Keine Auffälligkeiten", reasons, checks };
+  return { light, reason: reasons[0] ?? "Keine Auffälligkeiten", satz: (bad[0] ?? checks.find((c) => c.id === "margin" || c.id === "runway"))?.satz ?? "Keine Auffälligkeiten.", reasons, checks };
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +217,17 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
   return { actions, points, openItems: items };
 }
 
+/** Offenes zuerst; sonst führt eine gelbe oder rote Ampel dorthin, wo man etwas ändern kann. */
+function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment): CockpitRow["step"] {
+  if (state.items.some((i) => i.status === "open" && i.startupId === s.id)) return { label: "Vorlage entscheiden", hash: "agenda" };
+  if (s.lbo?.status === "cure") return { label: "Forderung der Bank ansehen", hash: "zahlen" };
+  if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return { label: "Runde entscheiden", hash: "anteile" };
+  if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return { label: "Kaufangebot ansehen", hash: "anteile" };
+  if (state.shareOffers.some((o) => o.startupId === s.id && o.status === "open")) return { label: "Anteilsangebot ansehen", hash: "anteile" };
+  if (a.light === "green") return null;
+  return kind === "startup" ? { label: "Wachstum und Runde ansehen", hash: "wachstum" } : { label: "Zahlen ansehen", hash: "zahlen" };
+}
+
 export function cockpitRow(state: GameState, s: Startup): CockpitRow {
   const kind = cockpitKind(s);
   const facts = factsOf(s);
@@ -241,6 +263,7 @@ export function cockpitRow(state: GameState, s: Startup): CockpitRow {
     phase: s.phase,
     light: a.light,
     reason: a.reason,
+    satz: a.satz,
     reasons: a.reasons,
     tones,
     facts,
@@ -253,6 +276,7 @@ export function cockpitRow(state: GameState, s: Startup): CockpitRow {
     trend,
     next: nextDate(state, s, kind),
     actions: need.actions,
+    step: nextStep(state, s, kind, a),
     openItems: need.openItems,
     needs: need.points + (a.light === "red" ? NEEDS.red : a.light === "yellow" ? NEEDS.yellow : 0),
     fee: s.corporate ? corporateFee(state, s).mine : undefined,

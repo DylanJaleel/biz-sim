@@ -43,7 +43,7 @@ const STEPS: Step[] = [
   {
     title: "Dein Büro im Laptop",
     text: "Hier laufen Aufgaben, offene Tagesordnungen und bezahlte Aufträge zusammen. Am Anfang bringen kleine Aufträge das erste Geld.",
-    target: [".cockpit", ".office .desk"],
+    target: [".office .desk"],
   },
   {
     title: "Post",
@@ -52,7 +52,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Portfolio",
-    text: "Hier liegen deine Beteiligungen als Cockpit. Jede Firma hat eine Ampel, damit du auf einen Blick siehst, wo du hinschauen musst. Offene Vorlagen im Beirat erscheinen als Zahl am Eintrag.",
+    text: "Hier liegen deine Beteiligungen als Karte: je größer die Fläche, desto mehr ist dein Anteil wert. Jede Firma hat eine Ampelfarbe, damit du auf einen Blick siehst, wo du hinschauen musst. Offene Vorlagen im Beirat erscheinen als Zahl am Eintrag.",
     target: [".topbar__nav a[href='/portfolio']"],
     extra: "lamps",
   },

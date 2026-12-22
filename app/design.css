@@ -1437,12 +1437,6 @@ a.dl-link:hover b {
   border-color: transparent;
   color: var(--ink);
 }
-.cockpit-tools__label {
-  color: var(--ink-2);
-}
-.cockpit-tools {
-  margin-top: 8px;
-}
 .wl-note-warn {
   background: color-mix(in srgb, var(--maybe) 14%, var(--surface));
 }

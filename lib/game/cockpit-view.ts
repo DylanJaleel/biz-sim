@@ -91,6 +91,8 @@ export interface CockpitRow {
   phase: StartupPhase;
   light: Light;
   reason: string;
+  /** Die Begründung als ganzer Satz. */
+  satz: string;
   reasons: string[];
   /** Ampel je Kennzahl (Schlüssel wie in Facts), für die Färbung der Zahlen. */
   tones: Partial<Record<keyof Facts, Light>>;
@@ -109,6 +111,8 @@ export interface CockpitRow {
   next: NextDate | null;
   /** Was von dir gebraucht wird, kurz. */
   actions: string[];
+  /** Der eine nächste Schritt: Beschriftung und Bereich der Firmenseite; null, wenn nichts ansteht. */
+  step: { label: string; hash: string } | null;
   openItems: number;
   /** Punkte für die Sortierung „Handlungsbedarf“. */
   needs: number;
@@ -181,6 +185,16 @@ export function summarize(rows: CockpitRow[]): CockpitSummary {
     change: before > 0 && held.some((r) => r.change !== null) ? value / before - 1 : null,
     needing: rows.filter((r) => r.actions.length > 0).length,
   };
+}
+
+/** Was heute Zeit braucht: erst offene Entscheidungen und Rot, dann Gelb; Grün ohne Anliegen fehlt. */
+export function urgentRows(rows: CockpitRow[]): CockpitRow[] {
+  return sortRows(rows, "needs").filter((r) => r.actions.length > 0 || r.light !== "green");
+}
+
+/** Ein Satz, warum die Firma dich braucht oder nicht. */
+export function reasonLine(r: CockpitRow): string {
+  return r.actions[0] ? `${r.actions[0]}.` : r.satz;
 }
 
 /** „Dezember“, „in 2 Monaten“ für die Anzeige. */
