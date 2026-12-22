@@ -9,6 +9,8 @@ import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
 import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
 import { FundCoInvest } from "./FundCoInvest";
+import { SignButton } from "@/components/welt/SignButton";
+import type { Mittel } from "@/lib/reise";
 
 // Übernahme am Tisch: oben die Szene mit dem Inhaber und den Papieren, darunter dein Angebot
 // mit Schiebereglern und rechts Mittelherkunft und -verwendung mit dem Covenant der Bank.
@@ -28,6 +30,7 @@ export interface TakeoverTableProps {
   daysLeft: number;
   acquireDays: number;
   revision: number;
+  weg?: { mittel: Mittel; name: string };
   blocker: string | null;
   /** The player's fund invests alongside (null: no fund takes part). */
   fund: CoInvestOffer | null;
@@ -219,25 +222,25 @@ export function TakeoverTable(p: TakeoverTableProps) {
               </>
             )}
             {agreed && (
-              <button
-                type="button"
-                className="btn btn--primary"
+              <SignButton
+                action={{
+                  type: "acquire",
+                  targetId: t.id,
+                  bid: "ask",
+                  bank,
+                  vendor: agreed.vendor,
+                  earnout: agreed.earnout,
+                  ...(p.fund && !withFund ? { noFund: true } : {}),
+                  ...(premium > 0 ? { cover: "wi" as const } : {}),
+                }}
+                revision={p.revision}
+                weg={p.weg}
+                vertrag={p.name}
+                days={p.acquireDays}
                 disabled={pending || short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}
-                onClick={() =>
-                  play({
-                    type: "acquire",
-                    targetId: t.id,
-                    bid: "ask",
-                    bank,
-                    vendor: agreed.vendor,
-                    earnout: agreed.earnout,
-                    ...(p.fund && !withFund ? { noFund: true } : {}),
-                    ...(premium > 0 ? { cover: "wi" as const } : {}),
-                  })
-                }
               >
-                Kaufvertrag unterschreiben ({p.acquireDays} Tage)
-              </button>
+                Kaufvertrag unterschreiben
+              </SignButton>
             )}
           </div>
           {open && (

@@ -10,6 +10,8 @@ import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
 import { FundCoInvest } from "./FundCoInvest";
+import { SignButton } from "@/components/welt/SignButton";
+import type { Mittel } from "@/lib/reise";
 
 // Der Strukturierungs-Tisch: erst prüfen, dann Preis und Finanzierung wählen.
 // Die Rechnung im Browser ist dieselbe, die der Kauf danach verwendet.
@@ -18,6 +20,9 @@ export interface DealDeskProps {
   id: string;
   kind: "deal" | "addon";
   revision: number;
+  weg?: { mittel: Mittel; name: string };
+  /** Name der Firma, für den Vertrag auf dem Tisch. */
+  name: string;
   dd: { module: DdModule; title: string; text: string; cost: number; done: boolean }[];
   preview: PreviewInput;
   limits: {
@@ -259,15 +264,16 @@ export function DealDesk(p: DealDeskProps) {
         {short && <p className="notice notice--bad">Dafür fehlen dir {eur(fromPlayer - p.cash)}.</p>}
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}
         <div className="mna-bar">
-          <ActionButton
+          <SignButton
             action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && !withFund ? { noFund: true } : {}), ...(terms.cover ? { cover: terms.cover } : {}) }}
             revision={p.revision}
             days={p.acquireDays}
-            variant="primary"
+            weg={p.weg}
+            vertrag={p.name}
             disabled={short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}
           >
             {p.kind === "addon" ? "Zukauf unterschreiben" : "Kaufvertrag unterschreiben"}
-          </ActionButton>
+          </SignButton>
           <span className={`mna-bar__text${short ? " neg" : ""}`}>
             Dein Geld jetzt {eur(fromPlayer)}
             {fromFund > 0 ? ` · Fonds ${eur(fromFund)}` : ""}
