@@ -1,0 +1,90 @@
+import type { Blick } from "./rundblick";
+
+// Dein Zuhause: vier modellierte Räume mit Rundblick. Die Winkel der Dinge kommen aus
+// derselben 3D-Szene wie die Bilder (Länge 0 = Norden, −90 = Westen).
+
+export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang"] as const;
+export type RaumId = (typeof RAUM_IDS)[number];
+
+/** Was du an einem Ort tun kannst: in einen Raum gehen oder etwas in die Hand nehmen. */
+export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" } | { href: string };
+
+export interface Ding {
+  name: string;
+  lon: number;
+  lat: number;
+  griff: Griff;
+}
+
+export interface Raum {
+  name: string;
+  start: Blick;
+  dinge: Ding[];
+  /** Lage im Grundriss, in Prozent des Bildes: links, oben, Breite, Höhe. */
+  plan: [number, number, number, number];
+}
+
+/** Breitengrade, die jedes Raumbild abdeckt. */
+export const HEIM_LAT: [number, number] = [-48, 38];
+export const HEIM_FOV = 70;
+export const raumBasis = (raum: RaumId) => `/heim/${raum}-`;
+
+export const RAEUME: Record<RaumId, Raum> = {
+  schlafen: {
+    name: "Schlafzimmer",
+    start: { lon: -38, lat: -5, fov: HEIM_FOV },
+    dinge: [
+      { name: "Handy", lon: -64.5, lat: -11, griff: { nimm: "handy" } },
+      { name: "Wohnzimmer", lon: 117, lat: 0.5, griff: { geh: "wohnen" } },
+    ],
+    plan: [10, 5, 30, 20],
+  },
+  arbeiten: {
+    name: "Arbeitszimmer",
+    start: { lon: -90, lat: -8, fov: HEIM_FOV },
+    dinge: [
+      { name: "Zeitung", lon: -133.8, lat: -21.6, griff: { nimm: "zeitung" } },
+      { name: "Monatsbericht", lon: -68, lat: 5, griff: { nimm: "bericht" } },
+      { name: "Handy", lon: -59, lat: -26.1, griff: { nimm: "handy" } },
+      { name: "Terminmappe", lon: -41.6, lat: -20, griff: { nimm: "mappe" } },
+      { name: "Wohnzimmer", lon: 103.5, lat: 2.3, griff: { geh: "wohnen" } },
+    ],
+    plan: [8, 46, 32, 24],
+  },
+  wohnen: {
+    name: "Wohnzimmer",
+    start: { lon: 40, lat: -3, fov: HEIM_FOV },
+    dinge: [
+      { name: "Schlafzimmer", lon: -55.4, lat: -2.6, griff: { geh: "schlafen" } },
+      { name: "Arbeitszimmer", lon: -162.8, lat: -0.9, griff: { geh: "arbeiten" } },
+      { name: "Eingang", lon: 176, lat: 3, griff: { geh: "eingang" } },
+    ],
+    plan: [41, 5, 49, 65],
+  },
+  eingang: {
+    name: "Eingang",
+    start: { lon: 150, lat: -3, fov: HEIM_FOV },
+    dinge: [
+      { name: "Aufzug", lon: 180, lat: -4.1, griff: { nimm: "aufzug" } },
+      { name: "Autoschlüssel", lon: -85.9, lat: -8.1, griff: { href: "/fuhrpark" } },
+      { name: "Wohnzimmer", lon: 14, lat: 1, griff: { geh: "wohnen" } },
+      { name: "Arbeitszimmer", lon: -31.5, lat: -2.8, griff: { geh: "arbeiten" } },
+    ],
+    plan: [6, 71, 89, 23],
+  },
+};
+
+/** Der Laptop im Arbeitszimmer: Mitte und die vier Ecken seines Bildschirms. */
+export const LAPTOP = {
+  mitte: { lon: -90, lat: -13.7 },
+  ecken: [
+    [-99, -7.9],
+    [-81, -7.9],
+    [-80.4, -19.4],
+    [-99.6, -19.4],
+  ],
+} as const;
+
+export function raumAus(wert: string | string[] | undefined): RaumId {
+  return RAUM_IDS.find((r) => r === wert) ?? "arbeiten";
+}

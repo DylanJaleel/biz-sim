@@ -23,7 +23,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
           <h1 style={{ margin: 0 }}>Dieser Auftrag ist nicht mehr zu haben</h1>
           <p className="glbl">Aufträge gelten nur im Monat, in dem sie angefragt werden.</p>
           <Link href="/schreibtisch" className="gbtn">
-            Zum Schreibtisch
+            Laptop zuklappen
           </Link>
         </section>
       </div>
@@ -73,7 +73,7 @@ export async function TripPage({ params }: { params: Promise<{ gigId: string }> 
           )}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/schreibtisch" className="gbtn gbtn--go">
-              Zum Schreibtisch
+              Laptop zuklappen
             </Link>
             <Link href="/fuhrpark" className="gbtn">
               Fuhrpark

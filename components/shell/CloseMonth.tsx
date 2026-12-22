@@ -15,7 +15,7 @@ interface CloseMonthProps {
   daysLeft: number;
   /** Was im neuen Monat ansteht; wird nach dem Abschluss mit dem neuen Stand geliefert. */
   outlook?: MonthOutlook;
-  /** „Welt“ an: nach dem Abschluss sitzt du wieder am Schreibtisch, der Bericht liegt obenauf. */
+  /** „Welt“ an: nach dem Abschluss wachst du zu Hause auf und siehst dort den Bericht. */
   welt?: boolean;
 }
 
@@ -29,9 +29,9 @@ export function CloseMonth({ revision, month, openItems, daysLeft, outlook, welt
   const close = () => {
     play({ type: "closeMonth" }, (data) => {
       setConfirm(false);
-      if (data.result.kind === "report") setReport(data.result.report);
-      // Die Kopfleiste bleibt beim Seitenwechsel stehen, der Bericht also auch.
-      if (welt) router.push("/schreibtisch");
+      // In der Welt wachst du im neuen Monat auf; der Bericht liegt dort bereit.
+      if (welt) router.push("/schreibtisch?raum=schlafen");
+      else if (data.result.kind === "report") setReport(data.result.report);
     });
   };
 

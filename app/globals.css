@@ -6164,7 +6164,7 @@ a.desk__item:focus-visible {
 }
 
 /* Sehr schmal (Handy quer, kleinere Modelle): das vierte Hauptziel liegt nur noch im Menü. */
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .topbar__nav a.topbar__opt {
     display: none;
   }
@@ -8946,9 +8946,13 @@ html:has(dialog.menu[open]) {
 }
 
 .inbox__filter button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.75);
+  background: var(--hero-top);
+  color: #fff;
+}
+
+.inbox__filter button[aria-pressed="true"] b {
+  color: #fff;
 }
 
 .inbox__filter b {
@@ -9178,7 +9182,7 @@ summary.inbox__h:hover {
   background: rgba(255, 255, 255, 0.24);
 }
 
-@media (max-width: 1500px) {
+@media (max-width: 1240px) {
   .topbar__lid span {
     position: absolute;
     width: 1px;

@@ -36,8 +36,13 @@ const STEPS: Step[] = [
     extra: "stats",
   },
   {
-    title: "Dein Büro",
-    text: "Der Schreibtisch ist dein Startpunkt. Hier laufen Aufgaben, offene Tagesordnungen, Post, Portfolio und bezahlte Aufträge zusammen. Am Anfang bringen kleine Aufträge das erste Geld.",
+    title: "Dein Zuhause",
+    text: "Du wachst in deinem Penthouse auf und siehst dich um, indem du das Bild ziehst. Im Arbeitszimmer steht der Laptop. Darin liegen Büro, Post, Portfolio und Börse. „Zuklappen“ oben links bringt dich zurück ins Zimmer.",
+    target: [".heim-lap", ".topbar__lid"],
+  },
+  {
+    title: "Dein Büro im Laptop",
+    text: "Hier laufen Aufgaben, offene Tagesordnungen und bezahlte Aufträge zusammen. Am Anfang bringen kleine Aufträge das erste Geld.",
     target: [".cockpit", ".office .desk"],
   },
   {
@@ -63,7 +68,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Was später kommt",
-    text: "Dein Ruf schaltet nach und nach Neues frei. Sobald etwas aufgeht, bekommst du einen kurzen Hinweis. Diese Tour findest du jederzeit im Menü unter Wissen, Eintrag Einführung.",
+    text: "Dein Ruf schaltet nach und nach Neues frei. Sobald etwas aufgeht, bekommst du einen kurzen Hinweis. Diese Tour findest du jederzeit im Menü unter Hilfe und Konto, Eintrag Einführung.",
     extra: "ladder",
   },
 ];

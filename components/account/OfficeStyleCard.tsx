@@ -32,7 +32,7 @@ export function OfficeStyleCard({ current, welt }: { current: OfficeStyle; welt:
           </button>
         </div>
         <p className="muted">
-          „Welt“: Nach dem Login und nach dem Monatsabschluss sitzt du am Schreibtisch, und zum Signing reist du an. Aus heißt: direkt ins Dashboard, Verträge sofort.
+          „Welt“: Nach dem Login und nach dem Monatsabschluss wachst du zu Hause auf, und zum Signing reist du an. Aus heißt: direkt ins Dashboard, Verträge sofort.
         </p>
         <div className="panel__actions">
           <button type="button" className={welt ? "btn btn--primary" : "btn"} aria-pressed={welt} disabled={pending} onClick={() => startTransition(() => setWeltAction(true))}>

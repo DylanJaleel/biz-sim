@@ -105,7 +105,7 @@ export async function Garage() {
           <Specs v={star} />
           <p className="muted small mt">
             Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)} ·{" "}
-            <Link href="/schreibtisch">Zum Schreibtisch</Link>
+            <Link href="/schreibtisch">Laptop zuklappen</Link>
           </p>
         </div>
         <div className="hstage">

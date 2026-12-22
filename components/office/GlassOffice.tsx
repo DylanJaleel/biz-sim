@@ -131,7 +131,7 @@ export async function GlassOffice() {
         </div>
         <div className="row head-actions">
           <Link href="/schreibtisch" className="btn btn--hero-ghost">
-            Zum Schreibtisch
+            Laptop zuklappen
           </Link>
           <Link href="/kalender" className="btn btn--hero-ghost">
             Kalender

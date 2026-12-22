@@ -34,7 +34,7 @@ export async function Office() {
     <div className="office">
       <p>
         <Link href="/schreibtisch" className="btn btn--sm">
-          Zum Schreibtisch
+          Laptop zuklappen
         </Link>
       </p>
       <TodayBar today={todayView(state)} revision={revision} />

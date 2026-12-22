@@ -145,7 +145,7 @@ export function TripPlanner({ revision, gig, city, options, approaches, brief, c
             Auftritt bringt etwas mehr Honorar.
           </div>
           <Link href="/schreibtisch" className="gbtn" style={{ alignSelf: "flex-start" }}>
-            Zurück zum Schreibtisch
+            Laptop zuklappen
           </Link>
         </section>
 

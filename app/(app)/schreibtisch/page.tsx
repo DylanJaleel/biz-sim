@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageSkeleton } from "@/components/shell/PageSkeleton";
-import { Schreibtisch } from "@/components/welt/Schreibtisch";
+import { Zuhause } from "@/components/welt/Zuhause";
 
-export const metadata: Metadata = { title: "Schreibtisch · Boardroom" };
+export const metadata: Metadata = { title: "Zuhause · Boardroom" };
 
-export default function SchreibtischPage() {
+export default function SchreibtischPage({ searchParams }: PageProps<"/schreibtisch">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Schreibtisch />
+    <Suspense fallback={<div className="heim" aria-busy="true" />}>
+      <Zuhause searchParams={searchParams} />
     </Suspense>
   );
 }

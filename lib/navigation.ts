@@ -83,7 +83,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Büro", group: "work", icon: "desk", primary: 1, match: ["/auftrag", "/moment"], description: "Aufgaben, Aufträge und der Stand des Monats" },
-  { href: "/schreibtisch", label: "Schreibtisch", group: "work", icon: "house", description: "Laptop, Zeitung, Handy und Schlüssel" },
+  { href: "/schreibtisch", label: "Zuhause", group: "work", icon: "house", description: "Dein Penthouse: umsehen, Zeitung, Handy, Terminmappe" },
   {
     href: "/post",
     label: "Post",

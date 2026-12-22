@@ -54,6 +54,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-03-zuhause",
+    date: "2027-01-03",
+    title: "Dein Zuhause",
+    items: [
+      {
+        title: "Du wachst im Penthouse auf",
+        text: "Schlafzimmer, Arbeitszimmer, Wohnzimmer und Eingang sind modelliert. Zieh das Bild, um dich umzusehen, und geh durch die Türen oder über den Grundriss.",
+        href: "/schreibtisch",
+        where: "Nach dem Login und nach jedem Monatsabschluss",
+        isNew: true,
+      },
+      {
+        title: "Das bisherige Spiel lebt im Laptop",
+        text: "Im Arbeitszimmer öffnest du den Laptop. „Laptop zuklappen“ oben links bringt dich zurück ins Zimmer. Zeitung, Handy und Terminmappe liegen auf dem Tisch.",
+        href: "/schreibtisch",
+        where: "Arbeitszimmer, oder „Laptop zuklappen“ in der Kopfleiste",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-01-02-ordnung",
     date: "2027-01-02",
     title: "Mehr Ordnung",
@@ -153,7 +174,7 @@ export const RELEASES: Release[] = [
         title: "Dein Schreibtisch zu Hause",
         text: "Der Laptop zeigt Vermögen, Konto und den letzten Monat. Daneben liegen Zeitung, Terminmappe, Handy und deine Schlüssel. Nach dem Login und dem Monatsabschluss sitzt du hier; im Konto abschaltbar.",
         href: "/schreibtisch",
-        where: "Menü › Arbeitsplatz › Schreibtisch",
+        where: "Menü › Arbeitsplatz › Zuhause",
         isNew: true,
       },
       {

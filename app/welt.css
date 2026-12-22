@@ -1,4 +1,4 @@
-/* Die Welt um den Laptop: Szenenbilder, Schreibtisch, Reise. Das Bild trägt
+/* Die Welt um den Laptop: Zuhause, Szenenbilder, Reise. Das Bild trägt
    die Szene, die Oberfläche darüber bleibt schmal. */
 
 .szene {
@@ -39,184 +39,371 @@
   }
 }
 
-/* Schreibtisch: füllt alles unter der Kopfleiste. */
-.zuhause {
+/* Zuhause: der Raum füllt den ganzen Schirm, die Kopfleiste schwebt darüber. */
+.heim {
   position: fixed;
-  inset: calc(var(--topbar) + env(safe-area-inset-top)) 0 0 0;
+  inset: 0;
+  z-index: 40;
   overflow: hidden;
-  background: var(--hero-top);
+  background: #cfd3d4;
 }
 
-/* Füllt die Fläche im Format 16:9, unten bündig, damit der Laptop immer zu sehen ist. */
-.zuhause__bild {
+.heim__blick {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: max(100%, (100dvh - var(--topbar)) * 16 / 9);
-  aspect-ratio: 16 / 9;
-  transform: translateX(-50%);
+  inset: 0;
+  background-position: 25% center;
+  background-size: cover;
 }
 
-.zuhause__kopf {
-  position: absolute;
-  top: 14px;
-  left: max(16px, env(safe-area-inset-left));
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--hero-top) 78%, transparent);
-  color: var(--hero-ink);
-  font-size: 15px;
-}
-
-.zuhause__kopf small {
+.heim__blick canvas {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.85;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
 }
 
-.zuhause__dinge {
+.heim__blick canvas:active {
+  cursor: grabbing;
+}
+
+.heim__blick:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.heim__laedt {
   position: absolute;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(980px, calc(100% - 24px));
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  align-items: end;
-  gap: 10px;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  color: #1d2c30;
+  font-size: 14px;
+  transform: translate(-50%, -50%);
 }
 
-.ding {
-  position: relative;
-  min-width: 0;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  color: var(--ink);
-  box-shadow: var(--shadow);
-  text-align: left;
-  transition: transform 0.12s;
+.heim__blende {
+  position: absolute;
+  inset: 0;
+  background: #f3f1ed;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
 }
 
-.ding {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  min-height: 92px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  font: inherit;
+.heim__blende.is-an {
+  opacity: 1;
+}
+
+.heim__dinge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.heim__dinge.is-da {
+  opacity: 1;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #14272b;
+  box-shadow: 0 6px 20px rgba(10, 25, 30, 0.28);
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
+  pointer-events: auto;
 }
 
-.ding:hover {
-  transform: translateY(-3px);
+.pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.94);
 }
 
-.ding:focus-visible,
-.lap:focus-visible,
+.pin--tuer {
+  background: rgba(13, 58, 69, 0.92);
+  color: #fff;
+}
+
+.pin--tuer::after {
+  background: rgba(13, 58, 69, 0.92);
+}
+
+.pin__zahl {
+  min-width: 20px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--neg);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+}
+
+.pin:focus-visible,
+.heim-lap:focus-visible,
+.heim__wege button:focus-visible,
+.heim__grundriss button:focus-visible,
 .zettel a:focus-visible {
   outline: 3px solid #fff;
   box-shadow: 0 0 0 6px var(--accent);
 }
 
-.ding__icon {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.ding small {
-  max-width: 100%;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.ding__zahl {
+/* Echter Inhalt auf dem modellierten Bildschirm, per matrix3d auf dessen Ecken gelegt. */
+.heim-lap {
   position: absolute;
-  top: -8px;
-  right: -6px;
-  min-width: 22px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--neg);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-
-/* Der Bildschirm des modellierten Laptops, in Prozent des Bildes gemessen. */
-.lap {
-  position: absolute;
-  left: 37.6%;
-  top: 56.4%;
-  width: 23%;
-  height: 25.8%;
-  container-type: size;
-  border-radius: 3px;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 0;
+  border: 0;
   background: #f4f8f8;
   color: #14272b;
+  font: inherit;
+  text-align: left;
+  transform-origin: 0 0;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
-.lap__schirm {
+.heim-lap__zahlen {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-content: center;
-  gap: 5cqh 5cqw;
-  height: 78cqh;
-  padding: 0 6cqw;
+  gap: 26px 20px;
+  padding: 0 36px;
 }
 
-.lap__schirm > span {
-  min-width: 0;
-}
-
-.lap__schirm small {
+.heim-lap small {
   display: block;
-  overflow: hidden;
   color: #4b6066;
-  font-size: max(9px, 4.2cqw);
+  font-size: 25px;
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.lap__schirm b {
-  font-size: 7.4cqw;
-  line-height: 1.2;
+.heim-lap b {
+  font-size: 44px;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.lap__schirm .pos {
+.heim-lap .pos {
   color: #0b6b4a;
 }
 
-.lap__schirm .neg {
+.heim-lap .neg {
   color: #a5311f;
 }
 
-.lap__fuss {
-  position: absolute;
-  inset: auto 0 0;
+.heim-lap__fuss {
   display: grid;
   place-items: center;
-  height: 22cqh;
+  height: 92px;
   background: var(--accent);
   color: #fff;
-  font-size: max(11px, 5cqw);
+  font-size: 34px;
   font-weight: 600;
+}
+
+.heim__morgen {
+  position: absolute;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px);
+  left: max(20px, env(safe-area-inset-left));
+  width: min(360px, calc(100% - 40px));
+  padding: 18px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.heim__morgen h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.heim__morgen p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.heim__wege {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(13, 58, 69, 0.86);
+  transform: translateX(-50%);
+}
+
+.heim__wege button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.heim__wege button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.heim__wege button[aria-current] {
+  background: #fff;
+  color: #0d3a45;
+  font-weight: 600;
+}
+
+.heim__plan {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: calc(var(--topbar) + 8px) 16px 16px;
+  background: rgba(8, 30, 36, 0.78);
+}
+
+.heim__grundriss {
+  position: relative;
+  height: calc(100dvh - var(--topbar) - 96px);
+  aspect-ratio: 1400 / 1700;
+  max-width: 100%;
+}
+
+.heim__grundriss img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.heim__grundriss button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.heim__grundriss button:hover,
+.heim__grundriss button[aria-current] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.heim__grundriss span {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(13, 58, 69, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Ohne WebGL: Standbild, die Dinge stehen als Reihe darunter. */
+.heim--flach .heim__dinge {
+  inset: auto 16px 76px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.heim--flach .pin,
+.heim--flach .heim-lap {
+  position: static;
+}
+
+.heim--flach .pin::after,
+.heim--flach .heim-lap__zahlen {
+  display: none;
+}
+
+.heim--flach .heim-lap__fuss {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* In der Welt bleibt von der Kopfleiste nur Monat, Zahlen und Abschluss. */
+[data-heim] .topbar {
+  background: linear-gradient(rgba(8, 30, 36, 0.62), transparent);
+}
+
+[data-heim] :is(.topbar__lid, .topbar__nav, .topbar__saved) {
+  display: none;
+}
+
+/* Im Laptop: ein schmaler Gehäuserand, damit klar ist, wo du bist. */
+@media (min-width: 1100px) {
+  html:not([data-heim]):has(.topbar__lid) body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border: 7px solid #17191a;
+    border-radius: 16px;
+    box-shadow: 0 0 0 20px #17191a;
+    pointer-events: none;
+  }
+}
+
+html:not([data-heim]):has(.topbar__lid) .app__main {
+  animation: laptop-auf 0.32s ease-out;
+}
+
+@keyframes laptop-auf {
+  from {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heim__blende,
+  .heim__dinge {
+    transition: none;
+  }
+
+  html:not([data-heim]):has(.topbar__lid) .app__main {
+    animation: none;
+  }
 }
 
 /* Schmale Tafel: Zettel am Schreibtisch und der Tisch beim Notar. */
@@ -387,27 +574,12 @@
 
 /* Handy quer: flacher, damit das Bild frei bleibt. */
 @media (max-height: 500px) {
-  .zuhause__kopf {
-    top: 8px;
+  .heim__morgen {
+    padding: 12px;
   }
 
-  .zuhause__dinge {
-    bottom: max(8px, env(safe-area-inset-bottom));
-    gap: 8px;
-  }
-
-  .ding {
-    min-height: 64px;
-    padding: 8px;
-  }
-
-  .ding__icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .ding small {
-    -webkit-line-clamp: 1;
+  .heim__morgen h2 {
+    font-size: 18px;
   }
 
   .welt-tafel {
@@ -423,9 +595,5 @@
 @media (prefers-reduced-motion: reduce) {
   .szene__bild--fahrt {
     animation: none;
-  }
-
-  .ding {
-    transition: none;
   }
 }

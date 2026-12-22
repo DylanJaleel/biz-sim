@@ -14,7 +14,6 @@ export interface WeltBild {
 export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
 
 export const WELT = {
-  schreibtisch: { img: "/welt/schreibtisch.webp", alt: "Dein Schreibtisch am Abend, vor dir der Laptop, draußen die Stadt" },
   garage: { img: "/welt/garage.webp", alt: "Dein Wagen in der Tiefgarage" },
   "fahrt-selbst": { img: "/welt/fahrt-selbst.webp", clip: "/welt/fahrt-selbst.mp4", alt: "Am Steuer, durch die Stadt" },
   "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
