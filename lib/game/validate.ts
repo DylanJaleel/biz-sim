@@ -110,8 +110,9 @@ export function parseAction(input: unknown): GameAction | null {
     case "askShares":
       return id(a.startupId) ? { type: a.type, startupId: a.startupId } : null;
     case "round":
+      if (a.payer !== undefined && !id(a.payer)) return null;
       return id(a.roundId) && TAKES.includes(a.take as RoundTake) && GV_VOTES.includes(a.vote as GvVote)
-        ? { type: "round", roundId: a.roundId, take: a.take as RoundTake, vote: a.vote as GvVote }
+        ? { type: "round", roundId: a.roundId, take: a.take as RoundTake, vote: a.vote as GvVote, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
         : null;
     case "gig": {
       if (!id(a.gigId)) return null;
@@ -205,7 +206,8 @@ export function parseAction(input: unknown): GameAction | null {
     case "seenTrophies":
       return { type: a.type };
     case "buyShares":
-      return id(a.offerId) ? { type: "buyShares", offerId: a.offerId } : null;
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return id(a.offerId) ? { type: "buyShares", offerId: a.offerId, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) } : null;
     case "meetContact":
       return id(a.contactId) ? { type: "meetContact", contactId: a.contactId } : null;
     case "introContact":

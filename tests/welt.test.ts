@@ -4,7 +4,7 @@ import { newGame, planAgenda } from "@/lib/game/engine";
 import { vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, termine } from "@/lib/schreibtisch";
-import { WELT, type WeltBild } from "@/lib/welt";
+import { modelliert, WELT, type WeltBild } from "@/lib/welt";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
@@ -23,14 +23,19 @@ describe("Welt: Bilder", () => {
 });
 
 describe("Welt: Reise", () => {
-  it("der Jet fliegt Vorfeld, Einsteigen, Abheben, Kabine, Ankunft", () => {
+  it("der Jet fliegt Vorfeld, Einsteigen, Abheben, Kabine, Ankunft, soweit modelliert", () => {
     const bilder = etappen("jet", { name: "Wien" }).map((e) => e.bild);
-    expect(bilder).toEqual([WELT.vorfeld, WELT.einsteigen, WELT.abheben, WELT["kabine-jet"], WELT["ankunft-stadt"]]);
+    expect(bilder).toEqual([WELT.vorfeld, WELT.einsteigen, WELT.abheben, WELT["kabine-jet"], WELT["ankunft-stadt"]].filter(modelliert));
+  });
+
+  it("zeigt nie ein altes Bild, auch nicht als Ziel", () => {
+    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
+      expect(etappen(mittel, { name: "Wien", bild: { img: "/boardroom/stadt-frankfurt.webp", alt: "" } }).every((e) => modelliert(e.bild))).toBe(true);
   });
 
   it("bekannte Strecken haben nur noch zwei Szenen", () => {
-    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
-      expect(etappen(mittel, { name: "Wien", bild: WELT.notar }, true)).toHaveLength(2);
+    expect(etappen("chauffeur", { name: "Wien", bild: WELT.notar }, true)).toHaveLength(2);
+    expect(etappen("car", { name: "Wien", bild: WELT.notar }, true)).toHaveLength(2);
   });
 
   it("beim Fahrer liegen die Unterlagen daneben, beim Selbstfahren nicht", () => {

@@ -53,8 +53,8 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-29-welt",
-    date: "2026-12-29",
+    id: "2026-12-30-welt",
+    date: "2026-12-30",
     title: "Die Welt um den Laptop",
     items: [
       {
@@ -75,6 +75,19 @@ export const RELEASES: Release[] = [
         text: "Konsortium und Übernahme unterschreibst du beim Notar. Du kommst mit dem Besten aus deinem Fuhrpark, sonst mit dem Zug. Die Anreise kostet nichts extra.",
         where: "Konsortium oder Übernahme › Unterschreiben",
         isNew: false,
+      },
+    ],
+  },
+  {
+    id: "2026-12-29-zeichnen",
+    date: "2026-12-29",
+    title: "Anteile über die Holding zeichnen",
+    items: [
+      {
+        title: "Runden und angebotene Anteile",
+        text: "In der Gesellschafterversammlung und wenn dir jemand Anteile anbietet, wählst du jetzt, wer zahlt. Hängt die Firma schon unter einer Holding, zahlt sie. Gehört sie dir privat, kann eine Holding übernehmen: Deine Anteile ziehen dann mit um, heute ohne Steuer.",
+        where: "Firma › Gesellschafter und Gesellschafterversammlung",
+        isNew: true,
       },
     ],
   },

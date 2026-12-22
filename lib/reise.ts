@@ -1,5 +1,5 @@
 import { formatCurrency } from "./format";
-import { WELT, type WeltBild } from "./welt";
+import { modelliert, WELT, type WeltBild } from "./welt";
 import type { TravelOption, VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
@@ -28,6 +28,7 @@ const BILD_MS = 2400;
 /**
  * Die Etappen einer Reise. Wer die Strecke mit diesem Verkehrsmittel schon
  * kennt, sieht nur noch zwei Szenen: die typische und die Ankunft.
+ * Gezeigt wird nur, was modelliert ist (public/welt); ohne Szene geht es direkt ans Ziel.
  * `kabine`: Innenbild bei Zug und Flug (je nach Klasse).
  */
 export function etappen(mittel: Mittel, ziel: Ziel, kennt = false, kabine?: string): Etappe[] {
@@ -59,7 +60,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, kennt = false, kabine?: stri
                 [{ bild: innen("Am Platz im Zug", "kabine-zug2"), text: "Unterwegs gehst du die Unterlagen durch", ms: BILD_MS, unterlagen: true }, true],
               ];
   const vor = kennt ? weg.filter(([, typisch]) => typisch) : weg;
-  return [...vor.map(([e]) => e), ankunft];
+  return [...vor.map(([e]) => e), ankunft].filter((e) => modelliert(e.bild));
 }
 
 /** Womit du anreist, wenn niemand fragt: Jet vor Fahrer vor eigenem Wagen, sonst Zug. */

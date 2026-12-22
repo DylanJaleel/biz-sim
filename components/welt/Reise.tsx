@@ -37,7 +37,7 @@ export function Reise({ ziel, mittel, kabine, kosten, unterlagen, onDone }: Reis
   const szenen = useMemo(() => etappen(mittel, ziel, kennt, kabine), [mittel, ziel, kennt, kabine]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
-  const etappe = szenen[Math.min(i, szenen.length - 1)]!;
+  const etappe = szenen[Math.min(i, szenen.length - 1)];
 
   const ende = useCallback(() => {
     if (fertig.current) return;
@@ -49,9 +49,11 @@ export function Reise({ ziel, mittel, kabine, kosten, unterlagen, onDone }: Reis
   }, [key, onDone]);
 
   useEffect(() => {
-    const timer = setTimeout(() => (i < szenen.length - 1 ? setI(i + 1) : ende()), etappe.ms);
+    const timer = setTimeout(() => (i < szenen.length - 1 ? setI(i + 1) : ende()), etappe?.ms ?? 0);
     return () => clearTimeout(timer);
-  }, [i, szenen.length, etappe.ms, ende]);
+  }, [i, szenen.length, etappe?.ms, ende]);
+
+  if (!etappe) return null;
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>

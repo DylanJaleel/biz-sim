@@ -12,10 +12,10 @@ export function buyerFunds(buyers: Buyers, id: string): number {
   return id === "p" ? own : own + (buyers.list.find((b) => b.id === id)?.cash ?? 0);
 }
 
-export function BuyerSelect({ buyers, value, onChange, amount }: { buyers: Buyers; value: string; onChange: (id: string) => void; amount: number }) {
+export function BuyerSelect({ buyers, value, onChange, amount, moves }: { buyers: Buyers; value: string; onChange: (id: string) => void; amount: number; /** A private stake moves under the holding with this purchase. */ moves?: boolean }) {
   const chosen = buyers.list.find((b) => b.id === value) ?? buyers.list[0]!;
   if (buyers.list.length < 2) {
-    return buyers.fixed && chosen.id === "p" ? <p className="muted small">Diese Plattform gehört dir privat, deshalb zahlst du privat. Unter Menü › Holding kannst du sie umhängen, dann zahlt die Holding.</p> : null;
+    return buyers.fixed && chosen.id === "p" && !moves ? <p className="muted small">Diese Plattform gehört dir privat, deshalb zahlst du privat. Unter Menü › Holding kannst du sie umhängen, dann zahlt die Holding.</p> : null;
   }
   const fromHolding = chosen.id === "p" ? 0 : Math.min(amount, chosen.cash);
   const own = amount - fromHolding;
@@ -43,6 +43,7 @@ export function BuyerSelect({ buyers, value, onChange, amount }: { buyers: Buyer
           : own > 0
             ? `${eur(fromHolding)} zahlt die ${chosen.name}, die fehlenden ${eur(own)} legst du privat ein (ohne Steuer). Die Anteile gehören der Holding.`
             : `Die ${chosen.name} zahlt alles selbst, ohne Ausschüttung und ohne Steuer. Die Anteile gehören der Holding.`}
+        {moves && chosen.id !== "p" && !buyers.fixed && " Deine bisherigen privaten Anteile an der Firma hängen danach auch dort, heute ohne Steuer (Sperrfrist 7 Jahre)."}
       </span>
     </label>
   );

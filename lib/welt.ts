@@ -9,6 +9,9 @@ export interface WeltBild {
   alt: string;
 }
 
+/** Selbst modellierte Szene, kein älteres Bild aus public/boardroom. */
+export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
+
 export const WELT = {
   schreibtisch: { img: "/boardroom/buero-stufe2.webp", alt: "Dein Schreibtisch am Fenster mit Blick auf den Rhein" },
   garage: { img: "/boardroom/reise-garage.webp", alt: "Dein Wagen in der Tiefgarage" },

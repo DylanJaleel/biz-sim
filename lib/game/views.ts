@@ -3,7 +3,7 @@ import { saleTax, type SaleTax } from "./tax";
 import { termSheetView, type TermSheetView } from "./round-prep";
 import { playerAmount, postMoney, stakeAfter, syndicateAmount, waterfall } from "./captable";
 import { leadOf, teamCarry, teamView, type TeamView } from "./team";
-import { dragAlong } from "./holdco";
+import { dragAlong, shareBuyers, type Buyers } from "./holdco";
 import { outcomeViews, type OutcomeView } from "./cfo";
 import {
   ACTION_DAYS,
@@ -483,7 +483,8 @@ export interface RoundView {
   valueNow: number;
   holders: Holder[];
   options: RoundOption[];
-  cash: number;
+  /** Who can pay: you or the holding. */
+  buyers: Buyers;
   reputation: number;
   daysLeft: number;
   /** Negotiable conditions of a growth round. */
@@ -504,6 +505,10 @@ export function roundView(state: GameState, roundId: string): RoundView | null {
   const s = startupOf(state, round.startupId);
   const stake = round.status === "open" ? s.stake : (round.stakeBefore ?? s.stake);
   const post = postMoney(round);
+  const buyers = shareBuyers(state, s.id);
+  // A holding pays first, you add the rest: the most any buyer brings along.
+  const own = buyers.list[0]!.cash;
+  const most = own + Math.max(0, ...buyers.list.slice(1).map((b) => b.cash));
   const options: RoundOption[] = (["none", "half", "prorata", "lead", "syndicate"] as const).map((take) => {
     const amount = playerAmount(round, stake, take);
     const after = stakeAfter(round, stake, take);
@@ -511,7 +516,7 @@ export function roundView(state: GameState, roundId: string): RoundView | null {
     if (round.venture !== undefined && (take === "syndicate" || (take === "lead" && round.venture > VENTURE_LEAD_MAX_STAGE))) reason = "Wachstumsinvestor führt";
     else if (take === "lead" && state.reputation < LEAD_REPUTATION) reason = `Ab ${LEAD_REPUTATION} Ruf`;
     else if (take === "syndicate" && syndicateBlocker(state)) reason = state.reputation < SYNDICATE_REPUTATION ? `Ab ${SYNDICATE_REPUTATION} Ruf` : "Angel-Club zu kühl";
-    else if (amount > state.cash) reason = "Zu wenig Kapital";
+    else if (amount > most) reason = "Zu wenig Kapital";
     const syndicate = take === "syndicate" ? syndicateAmount(round, stake) : undefined;
     return { take, label: TAKE_LABEL[take], amount, stakeAfter: after, valueAfter: (post * after) / 100, allowed: !reason, reason, syndicate };
   });
@@ -524,7 +529,7 @@ export function roundView(state: GameState, roundId: string): RoundView | null {
     valueNow: (valuationOf(s) * stake) / 100,
     holders: s.capTable,
     options,
-    cash: state.cash,
+    buyers,
     reputation: state.reputation,
     daysLeft: daysLeft(state),
     termSheet: termSheetView(state, round),
