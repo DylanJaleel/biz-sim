@@ -104,7 +104,6 @@
   position: absolute;
   inset: -30px;
   z-index: -1;
-  background: url(/boardroom/buero-stufe2.webp) center / cover no-repeat;
   display: none;
 }
 .ddc-glass {
@@ -561,7 +560,7 @@ button.ddc-who:hover {
 }
 .nd--scene .nd__bg {
   inset: -8px;
-  background: url(/boardroom/buero-stufe3.webp) center 62% / cover no-repeat;
+  background: url(/welt/verhandlung.webp) center 62% / cover no-repeat;
   filter: blur(1.5px) saturate(1.08) brightness(calc(var(--nd-bright) * 0.95));
 }
 .nd--scene::after {

@@ -387,7 +387,7 @@ export async function GlassOffice() {
         <section className="card a-immo" aria-labelledby="immo-t">
           <div className="ph">
             {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-            <img src={`/boardroom/${showcase?.image ?? "buero-stufe2"}.webp`} alt="" loading="lazy" decoding="async" />
+            <img src={`/boardroom/${showcase?.image ?? "immo-buero"}.webp`} alt="" loading="lazy" decoding="async" />
             {showcase && <span className="chipov bl">{showcase.cityName}</span>}
           </div>
           <div className="foot">
@@ -418,7 +418,7 @@ export async function GlassOffice() {
         <Link href="/fuhrpark" className="qlink">
           {ride && (
             // eslint-disable-next-line @next/next/no-img-element -- small static thumbnail
-            <img src={`/boardroom/${ride.key}.webp`} alt="" />
+            <img src={`/boardroom/${ride.image}.webp`} alt="" />
           )}
           {ride ? `Fuhrpark · ${ride.name}` : "Fuhrpark"}
         </Link>

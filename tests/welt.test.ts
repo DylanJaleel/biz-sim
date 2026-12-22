@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
-import { GIG_CITY, vehicleOf } from "@/lib/game/travel";
+import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
+import { GIG_CITY, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
@@ -18,6 +19,10 @@ describe("Welt: Bilder", () => {
       expect(existsSync(`public${bild.img}`), bild.img).toBe(true);
       if (bild.clip) expect(existsSync(`public${bild.clip}`), bild.clip).toBe(true);
     }
+  });
+
+  it("jedes Fahrzeug und jede Objektart hat ihr Bild", () => {
+    for (const bild of [...VEHICLES.map((v) => v.image), ...ESTATE_KINDS.map(estateImage)]) expect(existsSync(`public/boardroom/${bild}.webp`), bild).toBe(true);
   });
 
   it("Zahlentag und Presse zeigen nie ein altes Bild", () => {

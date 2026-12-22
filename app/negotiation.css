@@ -47,7 +47,7 @@
   position: absolute;
   inset: -20px;
   z-index: -2;
-  background: url(/boardroom/buero-stufe3.webp) center 88% / cover no-repeat;
+  background: url(/welt/verhandlung.webp) center 88% / cover no-repeat;
   filter: blur(3px) saturate(1.05) brightness(var(--nd-bright));
 }
 .nd::after {

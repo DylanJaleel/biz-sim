@@ -42,10 +42,19 @@ export function Reise({ ziel, mittel, zubringer, kosten, unterlagen, onDone }: R
   }, [weiter, etappe?.ms]);
 
   if (!etappe) return null;
+  const danach = szenen[i + 1]?.bild;
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>
       <Szene key={i} bild={etappe.bild} />
+      {danach && (
+        // Die nächste Szene lädt schon mit, damit der Schnitt ohne Lücke kommt.
+        <div hidden key={danach.img}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+          <img src={danach.img} alt="" />
+          {danach.clip && <video src={danach.clip} preload="auto" muted />}
+        </div>
+      )}
       <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />
       <p className="reise__kosten">{kosten}</p>
       {etappe.unterlagen && unterlagen && (

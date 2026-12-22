@@ -90,7 +90,6 @@ export interface VehicleDef {
   reputation: number;
   needs?: "familyOffice" | "fund";
   image: string;
-  key: string;
   /** Hinten sitzt man gut: Damit kann dich dein Fahrer fahren. */
   fond?: boolean;
 }
@@ -99,7 +98,7 @@ export const VEHICLES: VehicleDef[] = [
   {
     id: "kompakt",
     kind: "car",
-    name: "Kompakter Sportler",
+    name: "VW Golf R32",
     text: "Flink, sparsam, unauffällig. Für den Anfang genau richtig.",
     price: 38_000,
     upkeep: 450,
@@ -107,13 +106,12 @@ export const VEHICLES: VehicleDef[] = [
     impress: 0,
     trip: { local: 25, national: 95, international: 130 },
     reputation: 0,
-    image: "car-kompakt",
-    key: "key-kompakt",
+    image: "wagen-golf",
   },
   {
     id: "kombi",
     kind: "car",
-    name: "Business-Kombi",
+    name: "Mercedes-AMG E 63 Kombi",
     text: "Viel Platz für Akten und Muster. Wirkt solide beim Mittelstand.",
     price: 62_000,
     upkeep: 700,
@@ -121,13 +119,12 @@ export const VEHICLES: VehicleDef[] = [
     impress: 1,
     trip: { local: 30, national: 110, international: 150 },
     reputation: 20,
-    image: "car-kombi",
-    key: "key-kompakt",
+    image: "wagen-e63",
   },
   {
     id: "elektro",
     kind: "car",
-    name: "Elektro-Sportlimousine",
+    name: "Porsche Taycan",
     text: "Leise, schnell und günstig im Verbrauch. Lädt, während du beim Kunden bist.",
     price: 112_000,
     upkeep: 900,
@@ -135,8 +132,7 @@ export const VEHICLES: VehicleDef[] = [
     impress: 1,
     trip: { local: 10, national: 40, international: 60 },
     reputation: 40,
-    image: "car-elektro",
-    key: "key-sport",
+    image: "wagen-taycan",
   },
   {
     id: "suv",
@@ -150,7 +146,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 40, national: 140, international: 190 },
     reputation: 45,
     image: "wagen-suv",
-    key: "key-suv",
     fond: true,
   },
   {
@@ -165,7 +160,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 55, national: 190, international: 260 },
     reputation: 50,
     image: "wagen-urus",
-    key: "key-suv",
     fond: true,
   },
   {
@@ -180,7 +174,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 45, national: 160, international: 220 },
     reputation: 55,
     image: "wagen-gls",
-    key: "key-suv",
     fond: true,
   },
   {
@@ -195,7 +188,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 60, national: 210, international: 290 },
     reputation: 55,
     image: "wagen-coupe",
-    key: "key-sport",
   },
   {
     id: "cabrio",
@@ -209,7 +201,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 60, national: 220, international: 300 },
     reputation: 60,
     image: "wagen-cabrio",
-    key: "key-sport",
   },
   {
     id: "maybach",
@@ -223,7 +214,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 45, national: 160, international: 220 },
     reputation: 60,
     image: "wagen-maybach",
-    key: "key-suv",
     fond: true,
   },
   {
@@ -238,7 +228,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 60, national: 210, international: 290 },
     reputation: 70,
     image: "wagen-ghost",
-    key: "key-suv",
     fond: true,
   },
   {
@@ -253,7 +242,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 75, national: 260, international: 350 },
     reputation: 75,
     image: "wagen-super",
-    key: "key-sport",
   },
   {
     id: "sian",
@@ -267,7 +255,6 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 90, national: 300, international: 400 },
     reputation: 85,
     image: "wagen-sian",
-    key: "key-sport",
   },
   {
     id: "fahrer",
@@ -281,8 +268,7 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 60, national: 250, international: 350 },
     reputation: 0,
     needs: "familyOffice",
-    image: "car-limousine",
-    key: "key-fahrer",
+    image: "fahrer",
   },
   {
     id: "jetkarte",
@@ -295,8 +281,7 @@ export const VEHICLES: VehicleDef[] = [
     impress: 3,
     trip: { local: 1_500, national: 3_500, international: 4_500 },
     reputation: 85,
-    image: "jet-light",
-    key: "key-jet",
+    image: "jetkarte",
   },
   {
     id: "jet",
@@ -310,8 +295,7 @@ export const VEHICLES: VehicleDef[] = [
     trip: { local: 600, national: 1_200, international: 1_800 },
     reputation: 85,
     needs: "fund",
-    image: "jet-long",
-    key: "key-jet",
+    image: "jet-eigen",
   },
 ];
 

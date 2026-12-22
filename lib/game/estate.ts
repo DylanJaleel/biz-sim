@@ -279,7 +279,6 @@ export const isPremium = (kind: EstateKind): kind is PremiumKind => KINDS[kind].
 export interface EstateCity {
   id: string;
   name: string;
-  image: string;
   /** Transfer tax, notary and agent as share of the price. */
   costs: number;
   /** Price level and yield level against the average. */
@@ -292,17 +291,15 @@ export const ESTATE_CITIES: EstateCity[] = [
   {
     id: "berlin",
     name: "Berlin",
-    image: "stadt-berlin",
     costs: 0.09,
     price: 1,
     yield: 1,
     districts: ["Prenzlauer Berg", "Friedrichshain", "Charlottenburg", "Schöneberg", "Mitte"],
   },
-  { id: "hamburg", name: "Hamburg", image: "stadt-hamburg", costs: 0.085, price: 1.1, yield: 0.95, districts: ["HafenCity", "Eimsbüttel", "Ottensen", "Winterhude", "Altona"] },
+  { id: "hamburg", name: "Hamburg", costs: 0.085, price: 1.1, yield: 0.95, districts: ["HafenCity", "Eimsbüttel", "Ottensen", "Winterhude", "Altona"] },
   {
     id: "muenchen",
     name: "München",
-    image: "stadt-muenchen",
     costs: 0.07,
     price: 1.3,
     yield: 0.85,
@@ -311,15 +308,17 @@ export const ESTATE_CITIES: EstateCity[] = [
   {
     id: "frankfurt",
     name: "Frankfurt",
-    image: "stadt-frankfurt",
     costs: 0.095,
     price: 1.05,
     yield: 1.05,
     districts: ["Westend", "Sachsenhausen", "Nordend", "Bockenheim", "Niederrad"],
   },
-  { id: "wien", name: "Wien", image: "stadt-wien", costs: 0.08, price: 0.95, yield: 0.95, districts: ["Josefstadt", "Neubau", "Wieden", "Leopoldstadt", "Döbling"] },
-  { id: "luzern", name: "Luzern", image: "stadt-luzern", costs: 0.045, price: 1.25, yield: 0.9, districts: ["Altstadt", "Tribschen", "Würzenbach", "Seeburg", "Hirschmatt"] },
+  { id: "wien", name: "Wien", costs: 0.08, price: 0.95, yield: 0.95, districts: ["Josefstadt", "Neubau", "Wieden", "Leopoldstadt", "Döbling"] },
+  { id: "luzern", name: "Luzern", costs: 0.045, price: 1.25, yield: 0.9, districts: ["Altstadt", "Tribschen", "Würzenbach", "Seeburg", "Hirschmatt"] },
 ];
+
+/** Bild der Objektart, selbst modelliert: public/boardroom/immo-<art>.webp. */
+export const estateImage = (kind: EstateKind) => `immo-${kind}`;
 
 export function estateCity(id: string): EstateCity {
   return ESTATE_CITIES.find((c) => c.id === id) ?? ESTATE_CITIES[0]!;

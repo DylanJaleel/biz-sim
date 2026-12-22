@@ -54,6 +54,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-06-jetfilm",
+    date: "2027-01-06",
+    title: "Der Flug als Film",
+    items: [
+      {
+        title: "Vorfeld, Einsteigen, Abheben",
+        text: "Der Weg zum Jet läuft jetzt als Film: Der Wagen hält neben der Treppe, du gehst auf die Tür zu, der Jet hebt ab. Ein Tipp springt weiter.",
+        href: "/schreibtisch",
+        where: "Zuhause › Garage, dann ein Auftrag mit weiter Anreise",
+        isNew: true,
+      },
+      {
+        title: "Neue Bilder im Fuhrpark",
+        text: "Golf R32, E 63 Kombi und Porsche Taycan stehen jetzt modelliert in deiner Garage, dazu Fahrer, Jet-Karte und eigener Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+      {
+        title: "Du siehst, was du kaufst",
+        text: "Jede Immobilie zeigt ihr Gebäude statt eines Stadtfotos: Altbau, Hotel, Einkaufszentrum, Quartier und mehr.",
+        href: "/immobilien",
+        where: "Menü › Vermögen anlegen › Immobilien",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-05-garage",
     date: "2027-01-05",
     title: "Deine Garage",
