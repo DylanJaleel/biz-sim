@@ -54,8 +54,8 @@ export function payerCash(state: GameState, payer: Payer): number {
 }
 
 /** Who could pay this amount: you and every holding, with a short note on the tax rule. */
-export function payerChoices(state: GameState, amount: number, kind: ConsumptionKind): { id: Payer; name: string; cash: number; blocker: string | null; note: string }[] {
-  const out: { id: Payer; name: string; cash: number; blocker: string | null; note: string }[] = [
+export function payerChoices(state: GameState, amount: number, kind: ConsumptionKind): { id: Payer; name: string; cash: number; blocker: string | null; note: string; missing?: number }[] {
+  const out: ReturnType<typeof payerChoices> = [
     { id: "p", name: "Privat", cash: state.cash, blocker: state.cash < amount ? "Dafür reicht dein Konto nicht." : null, note: "Aus versteuertem Geld, keine Regeln." },
   ];
   const share = CONSUMPTION.business[kind];
@@ -65,7 +65,7 @@ export function payerChoices(state: GameState, amount: number, kind: Consumption
       : share > 0
         ? `Nur ${Math.round(share * 100)} % sind betrieblich. Der Rest ist eine verdeckte Gewinnausschüttung: Bei einer Prüfung wird nachversteuert, mit 6 % Zinsen.`
         : "Privat genutzt: verdeckte Gewinnausschüttung. Bei einer Prüfung wird nachversteuert, mit 6 % Zinsen und Ruf-Delle.";
-  for (const h of holdingsOf(state)) out.push({ id: h.id, name: h.name, cash: Math.round(h.cash), blocker: h.cash < amount ? `So viel hat die ${h.name} nicht.` : null, note });
+  for (const h of holdingsOf(state)) out.push({ id: h.id, name: h.name, cash: Math.round(h.cash), blocker: h.cash < amount ? `So viel hat die ${h.name} nicht.` : null, note, ...(h.cash < amount ? { missing: amount - h.cash } : {}) });
   return out;
 }
 

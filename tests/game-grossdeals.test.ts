@@ -125,6 +125,43 @@ describe("Konsortium: Ablauf", () => {
   });
 });
 
+describe("Konsortium über die Holding", () => {
+  it("lässt fehlendes Geld steuerfrei aus Privat einlegen und den Zahler beim Signing wechseln", () => {
+    let { s, d } = withTeaser(rich());
+    s = act(s, { type: "holding", move: "found" });
+    const h = holdingsOf(s)[0]!;
+    // Pledged privately, paid by the holding after all.
+    s = act(s, { type: "consortium", dealId: d.id, move: "join", role: "lead", share: 30, fund: false });
+    s = act(s, { type: "consortium", dealId: d.id, move: "dd", modules: [] });
+    d = clubRead(s).deals.find((x) => x.id === d.id)!;
+    s = act(s, { type: "consortium", dealId: d.id, move: "offer", price: Math.round(Math.max(d.ask, d.rival?.max ?? 0, d.pain) * 1.1) });
+    expect(clubRead(s).deals.find((x) => x.id === d.id)!.status).toBe("signing");
+    const sign = { type: "consortium", dealId: d.id, move: "sign", payer: h.id } as const;
+    expect(() => act(s, sign)).toThrow(/Bei der Holding liegen/);
+    expect(() => act(s, { ...sign, payer: "fremd" })).toThrow(/gibt es nicht/);
+
+    const [cash, worth, taxLines] = [s.cash, netWorth(s), JSON.stringify(s.tax?.years ?? [])];
+    s = act(s, { type: "holding", move: "deposit", holdingId: h.id, amount: 200_000_000 });
+    expect(cash - s.cash).toBe(200_000_000);
+    expect(holdingsOf(s)[0]!.einlage).toBe(h.einlage + 200_000_000);
+    expect(netWorth(s)).toBe(worth);
+    expect(JSON.stringify(s.tax?.years ?? [])).toBe(taxLines);
+
+    const held = holdingsOf(s)[0]!.cash;
+    s = act(s, sign);
+    const done = clubRead(s).deals.find((x) => x.id === d.id)!;
+    expect(done.status).toBe("held");
+    expect(done.payer).toBe(h.id);
+    expect(held - holdingsOf(s)[0]!.cash).toBe(done.cost);
+  });
+
+  it("prüft den Zahler in der Anfrage", () => {
+    expect(parseAction({ type: "consortium", dealId: "c1", move: "sign" })).toEqual({ type: "consortium", dealId: "c1", move: "sign" });
+    expect(parseAction({ type: "consortium", dealId: "c1", move: "sign", payer: "h1" })).toMatchObject({ payer: "h1" });
+    expect(parseAction({ type: "consortium", dealId: "c1", move: "sign", payer: 7 })).toBeNull();
+  });
+});
+
 describe("Strategische Beteiligungen: Regeln", () => {
   it("kennt die Meldeschwellen und die Richtung", () => {
     expect(thresholdOf(2.9)).toBe(0);

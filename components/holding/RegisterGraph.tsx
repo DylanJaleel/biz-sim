@@ -108,7 +108,7 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
           </ActionButton>
         )}
         <details className="hg-more" open={h.distributable >= 1_000_000}>
-          <summary>Ausschütten, Geld und Depot</summary>
+          <summary>Geld einlegen, ausschütten, Depot</summary>
           <HoldingMoney
             holdingId={h.id}
             holdingName={h.name}

@@ -53,6 +53,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-28-einlage",
+    date: "2026-12-28",
+    title: "Privates Geld in die Holding einlegen",
+    items: [
+      {
+        title: "Direkt beim Kauf einlegen",
+        text: "Fehlt deiner Holding Geld für ein Konsortium, eine Immobilie, eine Anlage oder ein Aktienpaket, legst du den fehlenden Betrag mit einem Klick von deinem Privatkonto ein. Das kostet keine Steuer und keine Tage.",
+        where: "Konsortium, Immobilien, Anlagen, Börse › Wer zahlt",
+        isNew: true,
+      },
+      {
+        title: "Einlegen auf der Holding-Seite",
+        text: "Jede Holding hat jetzt ein eigenes Feld zum Einlegen, auch wenn ihr Konto leer ist. Bei einer Ausschüttung gehen zuerst die Gewinne raus (mit Steuer), danach kommen deine Einlagen steuerfrei zurück.",
+        href: "/holding",
+        where: "Menü › Holding",
+        isNew: false,
+      },
+      {
+        title: "Zahler beim Unterschreiben wechseln",
+        text: "Wer deinen Anteil am Konsortium zahlt, kannst du jetzt noch beim Signing ändern: du privat oder eine deiner Holdings.",
+        where: "Konsortium › Signing",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2026-12-27-momente",
     date: "2026-12-27",
     title: "Mehr Aktion im Monat",

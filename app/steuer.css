@@ -582,6 +582,11 @@ a.hg-node:focus-visible {
   gap: 6px;
 }
 
+/* In einer Listenzeile rückt .list__row .btn sonst jeden Knopf nach rechts. */
+.hg-form .hg-form__row .btn {
+  margin-left: 0;
+}
+
 .hg-list {
   margin-top: 8px;
 }

@@ -66,6 +66,76 @@ export function AssignCompany({ holdingId, holdingName, options, revision, cost,
   );
 }
 
+/**
+ * Fehlt der Holding Geld für einen Kauf: genau diesen Betrag vom Privatkonto einlegen.
+ * Einlegen kostet keine Steuer und keine Tage; die Einlage steht danach im Einlagekonto.
+ */
+export function HoldingTopUp({ holdingId, holdingName, missing, privateCash, revision }: { holdingId: string; holdingName: string; missing: number; privateCash: number; revision: number }) {
+  const { play, pending, error } = usePlay(revision);
+  const need = Math.ceil(missing);
+  if (need <= 0) return null;
+  const amount = Math.min(need, Math.floor(privateCash));
+  return (
+    <div className="hg-form" role="group" aria-label={`Geld in die ${holdingName} einlegen`}>
+      <p className="hg-form__hint">
+        Der {holdingName} fehlen {eur(need)}.{" "}
+        {amount >= need
+          ? "Du kannst sie von deinem Privatkonto einlegen: ohne Steuer, sofort auf ihrem Konto."
+          : amount > 0
+            ? `Privat hast du ${eur(amount)}, danach fehlen noch ${eur(need - amount)}.`
+            : "Auf deinem Privatkonto liegt gerade nichts zum Einlegen."}
+      </p>
+      {amount > 0 && (
+        <div className="hg-form__row">
+          <button type="button" className="btn btn--sm btn--primary" disabled={pending} onClick={() => play({ type: "holding", move: "deposit", holdingId, amount })}>
+            {eur(amount)} aus Privat einlegen
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="action__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Privates Geld in die Holding: eigener Betrag, getrennt vom Ausschütten. */
+function DepositForm({ holdingId, holdingName, privateCash, revision }: { holdingId: string; holdingName: string; privateCash: number; revision: number }) {
+  const { play, pending, error } = usePlay(revision);
+  const free = Math.max(0, Math.floor(privateCash));
+  const [amount, setAmount] = useState(() => Math.min(free, 1_000_000));
+  const id = useId();
+  return (
+    <div className="hg-form" role="group" aria-labelledby={`${id}-t`}>
+      <p id={`${id}-t`} className="hg-form__title">
+        Aus Privat in die {holdingName} einlegen: privat verfügbar {eur(free)}
+      </p>
+      <label htmlFor={`${id}-a`} className="hg-form__label">
+        Betrag
+      </label>
+      <input id={`${id}-a`} type="number" min={1000} step={10_000} value={amount} onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value))))} />
+      <p className="hg-form__hint">Kostet keine Steuer und keine Tage. Die Holding kauft damit Firmen, Konsortien und Immobilien. Zurück an dich gehen zuerst ihre Gewinne (mit Steuer), danach deine Einlagen steuerfrei.</p>
+      <div className="hg-form__row">
+        <button type="button" className="btn btn--sm btn--primary" disabled={pending || amount <= 0 || amount > free} onClick={() => play({ type: "holding", move: "deposit", holdingId, amount })}>
+          In die Holding einlegen
+        </button>
+        {free > 0 && amount !== free && (
+          <button type="button" className="btn btn--sm btn--ghost" onClick={() => setAmount(free)}>
+            Alles ({eur(free)})
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="action__error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface MoneyProps {
   holdingId: string;
   holdingName: string;
@@ -95,39 +165,38 @@ export function HoldingMoney({ holdingId, holdingName, cash, depot, privateCash,
   const tax = Math.round(taxable * payout.rate);
   const to = payout.parent ? `die ${payout.to}` : "dich";
   return (
-    <div className="hg-form" role="group" aria-labelledby={`${id}-t`}>
-      <p id={`${id}-t`} className="hg-form__title">
-        Geld der {holdingName}: ausschüttbar {eur(distributable)}
-      </p>
-      <label htmlFor={`${id}-a`} className="hg-form__label">
-        Betrag
-      </label>
-      <input id={`${id}-a`} type="number" min={1000} step={10_000} value={amount} onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value))))} />
-      <p className="hg-form__hint" aria-live="polite">
-        An {to}: {eur(taxable)} aus Gewinnen kosten {eur(tax)} Steuer ({pctText(payout.rate)}
-        {payout.parent ? ", 95 % steuerfrei nach § 8b KStG" : ""}){fromEinlage > 0 ? `, ${eur(fromEinlage)} Einlagen kommen steuerfrei zurück` : ""}.
-        {payout.parent ? " Das Geld bleibt in der Familie und arbeitet dort weiter." : ""}
-      </p>
-      <div className="hg-form__row">
-        <button type="button" className="btn btn--sm btn--primary" disabled={pending || amount <= 0 || amount > distributable} onClick={() => play({ type: "holding", move: "distribute", holdingId, amount })}>
-          Ausschütten an {payout.parent ? payout.to : "dich privat"}
-        </button>
-        {distributable > 0 && amount !== distributable && (
-          <button type="button" className="btn btn--sm btn--ghost" onClick={() => setAmount(distributable)}>
-            Alles ({eur(distributable)})
+    <>
+      <DepositForm holdingId={holdingId} holdingName={holdingName} privateCash={privateCash} revision={revision} />
+      <div className="hg-form" role="group" aria-labelledby={`${id}-t`}>
+        <p id={`${id}-t`} className="hg-form__title">
+          Geld der {holdingName}: ausschüttbar {eur(distributable)}
+        </p>
+        <label htmlFor={`${id}-a`} className="hg-form__label">
+          Betrag
+        </label>
+        <input id={`${id}-a`} type="number" min={1000} step={10_000} value={amount} onChange={(e) => setAmount(Math.max(0, Math.round(Number(e.target.value))))} />
+        <p className="hg-form__hint" aria-live="polite">
+          An {to}: {eur(taxable)} aus Gewinnen kosten {eur(tax)} Steuer ({pctText(payout.rate)}
+          {payout.parent ? ", 95 % steuerfrei nach § 8b KStG" : ""}){fromEinlage > 0 ? `, ${eur(fromEinlage)} Einlagen kommen steuerfrei zurück` : ""}.
+          {payout.parent ? " Das Geld bleibt in der Familie und arbeitet dort weiter." : ""}
+        </p>
+        <div className="hg-form__row">
+          <button type="button" className="btn btn--sm btn--primary" disabled={pending || amount <= 0 || amount > distributable} onClick={() => play({ type: "holding", move: "distribute", holdingId, amount })}>
+            Ausschütten an {payout.parent ? payout.to : "dich privat"}
           </button>
-        )}
-        {!compact && (
-          <>
-            <button type="button" className="btn btn--sm" disabled={pending || amount <= 0 || amount > privateCash} onClick={() => play({ type: "holding", move: "deposit", holdingId, amount })}>
-              Einlegen
+          {distributable > 0 && amount !== distributable && (
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => setAmount(distributable)}>
+              Alles ({eur(distributable)})
             </button>
-            <button type="button" className="btn btn--sm btn--ghost" disabled={pending || amount <= 0 || amount > cash} onClick={() => play({ type: "holding", move: "trade", holdingId, assetId: "tech", amount })}>
-              In Aktienfonds
-            </button>
-            <button type="button" className="btn btn--sm btn--ghost" disabled={pending || depot <= 0} onClick={() => play({ type: "holding", move: "trade", holdingId, assetId: "tech", amount: -Math.min(amount, Math.ceil(depot)) })}>
-              Aus Aktienfonds
-            </button>
+          )}
+          {!compact && (
+            <>
+              <button type="button" className="btn btn--sm btn--ghost" disabled={pending || amount <= 0 || amount > cash} onClick={() => play({ type: "holding", move: "trade", holdingId, assetId: "tech", amount })}>
+                In Aktienfonds
+              </button>
+              <button type="button" className="btn btn--sm btn--ghost" disabled={pending || depot <= 0} onClick={() => play({ type: "holding", move: "trade", holdingId, assetId: "tech", amount: -Math.min(amount, Math.ceil(depot)) })}>
+                Aus Aktienfonds
+              </button>
           </>
         )}
       </div>
@@ -137,6 +206,7 @@ export function HoldingMoney({ holdingId, holdingName, cash, depot, privateCash,
         </p>
       )}
     </div>
+    </>
   );
 }
 
@@ -189,6 +259,8 @@ interface PayerOption {
   cash: number;
   blocker: string | null;
   note: string;
+  /** Was auf dem Konto für diesen Kauf fehlt. */
+  missing?: number;
 }
 
 /** Kaufen mit Wahl, wer zahlt: du privat oder eine deiner Holdings. */
@@ -215,6 +287,9 @@ export function PayerBuy({ action, payers, revision, label, disabled }: { action
       <small id={`${id}-n`} className="muted payer__note">
         {chosen.blocker ?? chosen.note}
       </small>
+      {chosen.id !== "p" && (chosen.missing ?? 0) > 0 && (
+        <HoldingTopUp holdingId={chosen.id} holdingName={chosen.name} missing={chosen.missing!} privateCash={payers.find((p) => p.id === "p")?.cash ?? 0} revision={revision} />
+      )}
       {error && (
         <span className="action__error" role="alert">
           {error}

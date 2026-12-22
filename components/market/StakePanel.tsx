@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { HvVote, StakeCard, TalkTopic } from "@/lib/game/stakes";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
+import { HoldingTopUp } from "@/components/holding/HoldingControls";
 import { Spark } from "./Spark";
 
 // Eine börsennotierte Firma als strategische Beteiligung: Paket aufbauen mit Meldeschwellen,
@@ -52,7 +53,8 @@ export function StakePanel({ c, payers, revision }: { c: StakePanelCard; payers:
   const [topic, setTopic] = useState<TalkTopic>("dividende");
   const [premium, setPremium] = useState(0.15);
   const held = c.shares > 0;
-  const cash = payers.find((p) => p.id === (held ? c.owner : payer))?.cash ?? 0;
+  const buyer = payers.find((p) => p.id === (held ? c.owner : payer));
+  const cash = buyer?.cash ?? 0;
   const first = c.history[0] ?? c.price;
   const change = first ? c.price / first - 1 : 0;
   const offer = Math.round(c.minOffer * (1 + premium) * 100) / 100;
@@ -130,6 +132,9 @@ export function StakePanel({ c, payers, revision }: { c: StakePanelCard; payers:
           {c.watched ? "Von der Merkliste" : "Merken"}
         </button>
       </div>
+      {buyer && buyer.id !== "p" && amount > cash && (
+        <HoldingTopUp holdingId={buyer.id} holdingName={buyer.name} missing={amount - cash} privateCash={payers.find((p) => p.id === "p")?.cash ?? 0} revision={revision} />
+      )}
       <p className="muted small">
         Diesen Monat noch {c.volumeLeft.toLocaleString("de-DE")} Aktien handelbar
         {below !== null ? (below > 0 ? `, bis 29,9 % höchstens ${eur(below)}` : ", unter 30 % geht nichts mehr") : ""}. Jeder Kauf hebt den Kurs, jede Meldeschwelle steht in der Zeitung.

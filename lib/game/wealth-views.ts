@@ -332,6 +332,8 @@ export interface PayerChoice {
   cash: number;
   blocker: string | null;
   note: string;
+  /** Was auf dem Konto der Holding für diesen Kauf fehlt. */
+  missing?: number;
 }
 
 /** Du privat und jede Holding, mit Steuerhinweis für diese Anlageklasse. */
@@ -347,6 +349,7 @@ function altPayers(state: GameState, amount: number, cls: "infra" | "credit"): P
       name: h.name,
       cash: Math.round(h.cash),
       blocker: h.cash < amount ? `So viel hat die ${h.name} nicht.` : null,
+      ...(h.cash < amount ? { missing: amount - h.cash } : {}),
       note:
         cls === "infra"
           ? "In der Holding: rund 30 % Körperschaft- und Gewerbesteuer. Achtung: Die erweiterte Kürzung für Mieten dieser Holding entfällt."

@@ -21,7 +21,7 @@ export async function Holding() {
   const rec = mna.record;
   const fund = view.fund;
   const structure = structureView(state, netWorth(state));
-  const money = structure.holdings.filter((h) => h.cash > 0 || h.distributable > 0);
+  const money = structure.holdings;
   const held = structure.holdings.reduce((a, h) => a + h.cash, 0);
   return (
     <div className="page holding">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { clubStructure, type ClubDeal, type ClubTone, type DecisionOption } from "@/lib/game/consortium";
 import type { DdModule } from "@/lib/game/mna-config";
 import type { Regime } from "@/lib/game/types";
+import { HoldingTopUp } from "@/components/holding/HoldingControls";
 import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
@@ -80,6 +81,32 @@ function cashOf(d: ClubDeskData, id: string): number {
   return d.payers.find((p) => p.id === id)?.cash ?? 0;
 }
 
+/** Der gewählten Holding fehlt Geld: direkt vom Privatkonto einlegen. */
+function TopUp({ d, payer, amount }: { d: ClubDeskData; payer: string; amount: number }) {
+  const h = payer === "p" ? undefined : d.payers.find((p) => p.id === payer);
+  if (!h || amount <= h.cash) return null;
+  return <HoldingTopUp holdingId={h.id} holdingName={h.name} missing={amount - h.cash} privateCash={cashOf(d, "p")} revision={d.revision} />;
+}
+
+function PayerSelect({ d, payer, setPayer }: { d: ClubDeskData; payer: string; setPayer: (id: string) => void }) {
+  if (d.payers.length < 2) return null;
+  return (
+    <label className="tko-slider">
+      <span className="tko-slider__head">
+        <b>Wer zahlt und kassiert</b>
+      </span>
+      <select value={payer} onChange={(e) => setPayer(e.target.value)}>
+        {d.payers.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name} · {eur(p.cash)}
+          </option>
+        ))}
+      </select>
+      <span className="muted small">Über eine Holding sind Verkaufsgewinne zu 95 % steuerfrei, privat gilt das Teileinkünfteverfahren.</span>
+    </label>
+  );
+}
+
 function JoinForm({ d, play, pending, err }: Part) {
   const [role, setRole] = useState<"co" | "lead">(d.canLead ? "lead" : "co");
   const range = role === "lead" ? d.limits.leadShare : d.limits.coShare;
@@ -140,22 +167,9 @@ function JoinForm({ d, play, pending, err }: Part) {
               </span>
             </label>
           )}
-          {d.payers.length > 1 && (
-            <label className="tko-slider">
-              <span className="tko-slider__head">
-                <b>Wer zahlt und kassiert</b>
-              </span>
-              <select value={payer} onChange={(e) => setPayer(e.target.value)}>
-                {d.payers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {eur(p.cash)}
-                  </option>
-                ))}
-              </select>
-              <span className="muted small">Über eine Holding sind Verkaufsgewinne zu 95 % steuerfrei, privat gilt das Teileinkünfteverfahren.</span>
-            </label>
-          )}
+          <PayerSelect d={d} payer={payer} setPayer={setPayer} />
           {short && <p className="notice notice--warn">Heute fehlen dafür {eur(mine - cashOf(d, payer))}. Bezahlt wird erst beim Signing.</p>}
+          <TopUp d={d} payer={payer} amount={mine} />
           {err}
           <div className="tko__actions">
             <button
@@ -203,6 +217,7 @@ function DdForm({ d, play, pending, err }: Part) {
           );
         })}
       </div>
+      <TopUp d={d} payer={d.payer} amount={mine} />
       {err}
       <div className="tko__actions">
         <button
@@ -247,7 +262,8 @@ function Table({ d, play, pending, err }: Part) {
   });
   const st = clubStructure(shown, d.ebitda, d.regime, d.role ?? "co");
   const mine = Math.round((st.equity * (d.share ?? 0)) / 100);
-  const short = mine > cashOf(d, d.payer);
+  const [payer, setPayer] = useState(d.payer);
+  const short = mine > cashOf(d, payer);
   const fundAmount = d.fundOffer ? Math.min(mine, d.fundOffer.amount) : 0;
   return (
     <section className="tko" aria-label={`Verhandlung: ${d.name}`}>
@@ -315,7 +331,9 @@ function Table({ d, play, pending, err }: Part) {
               Kaufpreis {mio(agreed)}. Mit der Unterschrift zahlst du deinen Anteil am Eigenkapital{d.fundOffer ? ", dein Fonds legt dazu" : ""}. Danach hält das Konsortium die Firma mindestens drei Jahre.
             </p>
           )}
-          {short && (agreed || open) && <p className="notice notice--bad">Für deinen Anteil fehlen {eur(mine - cashOf(d, d.payer))}.</p>}
+          {short && (agreed || open) && <p className="notice notice--bad">Für deinen Anteil fehlen {eur(mine - cashOf(d, payer))}.</p>}
+          {agreed && <PayerSelect d={d} payer={payer} setPayer={setPayer} />}
+          {(agreed || open) && <TopUp d={d} payer={payer} amount={mine} />}
           {err}
           <div className="tko__actions">
             {open && (
@@ -336,7 +354,7 @@ function Table({ d, play, pending, err }: Part) {
               </>
             )}
             {agreed && (
-              <button type="button" className="btn btn--primary" disabled={pending || short || d.daysLeft < d.limits.days.sign} onClick={() => play({ type: "consortium", dealId: d.id, move: "sign" })}>
+              <button type="button" className="btn btn--primary" disabled={pending || short || d.daysLeft < d.limits.days.sign} onClick={() => play({ type: "consortium", dealId: d.id, move: "sign", payer })}>
                 Unterschreiben ({d.limits.days.sign} Tage)
               </button>
             )}

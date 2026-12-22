@@ -439,7 +439,7 @@ function parseStake(a: Record<string, unknown>): StakeAction | null {
   }
 }
 
-const CLUB_SIMPLE = ["accept", "leave", "decline", "sign", "sell"] as const;
+const CLUB_SIMPLE = ["accept", "leave", "decline", "sell"] as const;
 const CLUB_CHOICES = ["pay", "skip", "block", "yes", "no", "extern", "intern"] as const;
 
 /** Calls, crises, pitch days, talks and market moments (see moments.ts). The server sets the time, never the browser. */
@@ -476,6 +476,9 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
       if (a.tone !== undefined && !["follow", "harder", "softer"].includes(a.tone as string)) return null;
       return { type: "consortium", dealId, move: "offer", ...(price !== undefined ? { price: Math.round(price) } : {}), ...(a.tone !== undefined ? { tone: a.tone as "follow" | "harder" | "softer" } : {}) };
     }
+    case "sign":
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return { type: "consortium", dealId, move: "sign", ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
     case "decide":
       return oneOf(CLUB_CHOICES, a.choice) ? { type: "consortium", dealId, move: "decide", choice: a.choice } : null;
     case "conflict":

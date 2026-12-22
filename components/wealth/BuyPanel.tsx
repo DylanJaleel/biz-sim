@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { OfferView } from "@/lib/game/wealth-views";
 import type { Binding } from "@/lib/game/wealth-types";
+import { HoldingTopUp } from "@/components/holding/HoldingControls";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 
@@ -240,6 +241,9 @@ export function BuyPanel({
         ) : short > 0 ? (
           <p className="muted small">Es fehlen {eur(short)} Eigenkapital. Mehr Beleihung oder Geld aus dem Depot holen.</p>
         ) : null}
+        {!offer.blocker && payer.id !== "p" && (
+          <HoldingTopUp holdingId={payer.id} holdingName={payer.name} missing={short} privateCash={payers.find((p) => p.id === "p")?.cash ?? 0} revision={revision} />
+        )}
       </aside>
     </div>
   );

@@ -158,7 +158,9 @@ export type ConsortiumAction =
   | { type: "consortium"; dealId: string; move: "join"; role: ClubRole; share: number; fund?: boolean; payer?: string }
   | { type: "consortium"; dealId: string; move: "dd"; modules: DdModule[] }
   | { type: "consortium"; dealId: string; move: "offer"; price?: number; tone?: ClubTone }
-  | { type: "consortium"; dealId: string; move: "accept" | "leave" | "decline" | "sign" | "sell" }
+  | { type: "consortium"; dealId: string; move: "accept" | "leave" | "decline" | "sell" }
+  /** `payer`: who pays after all ("p" or a holding), instead of the one named at the pledge. */
+  | { type: "consortium"; dealId: string; move: "sign"; payer?: string }
   | { type: "consortium"; dealId: string; move: "decide"; choice: string }
   | { type: "consortium"; dealId: string; move: "conflict"; choice: "tag" | "buy" | "block" }
   | { type: "consortium"; dealId: string; move: "exit"; kind: "sale" | "ipo" };
@@ -407,7 +409,7 @@ export function playConsortium(ctx: Ctx, a: ConsortiumAction): void {
       return;
     }
     case "sign":
-      return sign(ctx, d);
+      return sign(ctx, d, a.payer);
     case "decide":
       return decide(ctx, d, a.choice);
     case "conflict":
@@ -572,16 +574,18 @@ export function clubFundAmount(state: GameState, mine: number, read = false): { 
   return amount > 0 ? { amount, name: f.name, id: fundId(f) } : null;
 }
 
-function sign(ctx: Ctx, d: ClubDeal): void {
+function sign(ctx: Ctx, d: ClubDeal, payerIn?: string): void {
   const state = ctx.state;
   if (d.status !== "signing" || !d.table?.agreed) ctx.fail("Es gibt noch keine Einigung zum Unterschreiben.");
   const price = d.table!.agreed!;
   const ebitda = knownEbitda(d);
   const st = clubStructure(price, ebitda, state.market.regime, d.role ?? "co");
   const mine = Math.round((st.equity * (d.share ?? 0)) / 100);
-  const payer = d.payer ?? "p";
+  const payer = payerIn ?? d.payer ?? "p";
+  if (payer !== "p" && !holdingsOf(state).some((h) => h.id === payer)) ctx.fail("Diese Holding gibt es nicht.");
   if (payerCashOf(state, payer) < mine) ctx.fail(`Dein Anteil am Eigenkapital: ${mio(mine)}. ${payer === "p" ? "Auf deinem Konto" : "Bei der Holding"} liegen ${mio(payerCashOf(state, payer))}.`);
   ctx.spend("consortium", `Signing ${d.name}`, CONSORTIUM.days.sign);
+  d.payer = payer;
   pay(state, payer, mine);
   let fundShare = 0;
   if (d.withFund) {
