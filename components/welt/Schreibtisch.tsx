@@ -52,19 +52,19 @@ export async function Schreibtisch() {
           <span className="lap__schirm">
             <span>
               <small>Vermögen</small>
-              <b>{eurShort(v.vermoegen)}</b>
+              <b>{eurShort(v.vermoegen)} €</b>
             </span>
             <span>
               <small>Konto</small>
-              <b>{eurShort(v.konto)}</b>
+              <b>{eurShort(v.konto)} €</b>
             </span>
             <span>
               <small>Ein, letzter Monat</small>
-              <b className="pos">{v.letzter ? `+${eurShort(v.letzter.ein)}` : "–"}</b>
+              <b className="pos">{v.letzter ? `${v.letzter.ein > 0 ? "+" : ""}${eurShort(v.letzter.ein)} €` : "–"}</b>
             </span>
             <span>
               <small>Aus, letzter Monat</small>
-              <b className="neg">{v.letzter ? eurShort(v.letzter.aus) : "–"}</b>
+              <b className="neg">{v.letzter ? `${eurShort(v.letzter.aus)} €` : "–"}</b>
             </span>
           </span>
           <span className="lap__fuss">Laptop öffnen</span>
