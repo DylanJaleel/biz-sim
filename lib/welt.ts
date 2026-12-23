@@ -2,11 +2,24 @@
 // (und .mp4). Nur eintragen, was als Datei existiert. Was noch auf public/boardroom
 // zeigt, wird nirgends eingeblendet (siehe modelliert).
 
+/** Ein Panorama-Streifen, der einmal rundherum geht. Lage in Prozent der Bildhöhe, so dass sein Horizont auf Augenhöhe liegt. */
+export interface Landschaft {
+  img: string;
+  /** Dauer einer ganzen Runde. */
+  sekunden: number;
+  oben: number;
+  hoehe: number;
+  /** Breite durch Höhe des Streifens. */
+  seiten: number;
+}
+
 export interface WeltBild {
   /** Leer, solange die Szene noch nicht modelliert ist: dann bleibt der Hintergrund dunkel. */
   img: string;
   /** 2 bis 4 Sekunden, stumm; läuft einmal, das Standbild bleibt. */
   clip?: string;
+  /** Landschaft, die hinter den durchsichtigen Fenstern des Bildes vorbeizieht. */
+  draussen?: Landschaft;
   alt: string;
 }
 
@@ -21,6 +34,9 @@ export const WELT = {
   einsteigen: { img: "/welt/einsteigen.webp", clip: "/welt/einsteigen.mp4", alt: "Die Treppe in den Jet" },
   abheben: { img: "/welt/abheben.webp", clip: "/welt/abheben.mp4", alt: "Der Jet hebt ab" },
   "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
+  zug: { img: "/welt/zug.webp", draussen: { img: "/welt/band-land.webp", sekunden: 36, oben: -12.5, hoehe: 83, seiten: 9 }, alt: "Dein Platz im Zug, draußen zieht das Land vorbei" },
+  linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
+  grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
   "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
@@ -41,9 +57,16 @@ export const WELT = {
 
 type Szenenname = keyof typeof WELT;
 
+/** Der Blick vom Fahrersitz je Wagen (Fahrzeug-Id); die übrigen teilen sich „fahrt-selbst“. */
+export const COCKPITS: Record<string, WeltBild> = {
+  cabrio: { img: "/welt/cockpit-812.webp", clip: "/welt/cockpit-812.mp4", alt: "Am Steuer des Ferrari 812, durch die Stadt" },
+  db11: { img: "/welt/cockpit-db11.webp", clip: "/welt/cockpit-db11.mp4", alt: "Am Steuer des Aston Martin DB11, durch die Stadt" },
+};
+
+
 /** Je Auftragsart: wo du vorfährst und wo du dann stehst oder sitzt. */
 const ORTE: Record<string, [Szenenname, Szenenname]> = {
-  workshop: ["vor-mittel", "sitzung"],
+  workshop: ["vor-mittel", "grossraum"],
   dd: ["vor-konzern", "sitzung"],
   corporate: ["vor-konzern", "sitzung"],
   board: ["vor-mittel", "sitzung"],
@@ -53,7 +76,7 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
   turnaround: ["vor-klein", "halle"],
   esg: ["vor-klein", "halle"],
   expert: ["vor-mittel", "cafe"],
-  mentor: ["vor-mittel", "cafe"],
+  mentor: ["vor-mittel", "grossraum"],
   podcast: ["vor-mittel", "cafe"],
   pitch: ["presse-foyer", "buehne-pult"],
   lecture: ["presse-foyer", "buehne-pult"],

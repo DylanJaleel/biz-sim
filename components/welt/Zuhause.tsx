@@ -3,6 +3,7 @@ import { monthOutlook } from "@/lib/game/month-view";
 import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
 import { RESALE, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
+import { hatMoebel, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { raumAus, STELLPLAETZE } from "@/lib/heim";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { eur, eurShort } from "@/components/game/format";
@@ -17,6 +18,14 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   const vorOrt = v.termine.length === 0 ? "nichts vor Ort" : v.termine.length === 1 ? "ein Termin vor Ort" : `${v.termine.length} Termine vor Ort`;
   const wahl = rideOf(state);
   const mitHolding = holdingsOf(state).length > 0;
+  const wohnen = wohnRead(state);
+  const wohnsitz = wohnen.lives;
+  const moebel = (Object.keys(PLAETZE) as Platz[]).map((platz) => ({
+    platz,
+    name: PLAETZE[platz],
+    steht: stehtDa(wohnen, platz).id,
+    wahl: MOEBEL.filter((m) => m.platz === platz).map((m) => ({ id: m.id, name: m.name, von: m.von, preis: hatMoebel(wohnen, m) ? 0 : m.preis, zuTeuer: !hatMoebel(wohnen, m) && state.cash < m.preis })),
+  }));
   const wagen = STELLPLAETZE.map((id) => {
     const d = vehicleOf(id)!;
     const deins = state.garage.includes(id);
@@ -40,12 +49,15 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   });
   return (
     <Heim
-      key={`${state.month}-${start}-${termin ?? ""}`}
+      key={`${wohnsitz}-${state.month}-${start}-${termin ?? ""}`}
       start={start}
       termin={typeof termin === "string" ? termin : undefined}
       bericht={state.reports[0]}
       ausblick={monthOutlook(state)}
       view={{
+        haus: wohnsitz ?? "penthouse",
+        hausName: (wohnsitz && hausOf(wohnsitz)?.name) || "Dein Penthouse",
+        moebel,
         monat: v.monat,
         frei,
         zahlen: [

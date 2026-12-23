@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MonthOutlook } from "@/lib/game/month-view";
+import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
-import { HEIM_FOV, HEIM_LAT, LAPTOP, RAEUME, platzFeld, platzMitte, RAUM_IDS, raumBasis, STELLPLAETZE, type Ding, type RaumId } from "@/lib/heim";
+import { HEIM_FOV, HEIM_LAT, LAPTOP, MOEBEL_FELD, moebelBild, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, STELLPLAETZE, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, Rundblick } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
+import { usePlay } from "@/components/game/usePlay";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
 import { WagenTafel, type WagenView } from "./WagenTafel";
@@ -16,6 +18,11 @@ import { WagenTafel, type WagenView } from "./WagenTafel";
 // Das bisherige Spiel lebt im Laptop: ein Klick fährt hinein, „Laptop zuklappen“ wieder heraus.
 
 export interface HeimView {
+  /** Wo du gerade wohnst und wie es heißt. */
+  haus: Wohnsitz;
+  hausName: string;
+  /** Was im Wohnzimmer steht und was du dafür aussuchen kannst (Preis 0: gehört dir). */
+  moebel: { platz: Platz; name: string; steht: string; wahl: { id: string; name: string; von: string; preis: number; zuTeuer: boolean }[] }[];
   monat: string;
   frei: string;
   /** Vier Werte für den Bildschirm des Laptops. */
@@ -34,7 +41,7 @@ export interface HeimView {
   fahrten: Fahrt[];
 }
 
-type Tafel = "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string };
+type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string };
 
 const SCHIRM = { w: 640, h: 412 };
 const NAH = { ...LAPTOP.mitte, fov: 13 };
@@ -42,6 +49,7 @@ const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 
 export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook }) {
   const router = useRouter();
+  const { haus } = view;
   const [raum, setRaum] = useState<RaumId>(start);
   const [tafel, setTafel] = useState<Tafel | null>(null);
   const [ziel, setZiel] = useState<string | null>(termin ?? null);
@@ -58,6 +66,8 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const warte = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
   const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins ? [i] : [])).join() : "";
+  // Die Grundausstattung (jeweils das erste Stück) ist schon im Raumbild.
+  const gestellt = raum === "wohnen" ? view.moebel.flatMap((m) => (m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join() : "";
   const letzterPlatz = useRef<number | null>(null);
   const ersterPlatz = Math.max(0, view.wagen.findIndex((w) => w.wahl) >= 0 ? view.wagen.findIndex((w) => w.wahl) : view.wagen.findIndex((w) => w.deins));
 
@@ -89,12 +99,12 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     const vonLaptop = raum === "arbeiten" && ausLaptop.current && !ruhig();
     ausLaptop.current = false;
     const garage = raum === "garage";
-    const start = garage ? { ...RAEUME.garage.start, lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : RAEUME[raum].start;
+    const start = garage ? { ...raumIn(haus, "garage").start, lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : raumIn(haus, raum).start;
     const setze = (r: Rundblick) => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       for (const [name, knopf] of pins.current) {
-        const d = RAEUME[raum].dinge.find((x) => x.name === name);
+        const d = raumIn(haus, raum).dinge.find((x) => x.name === name);
         const p = d && r.ort(d.lon, d.lat);
         const weg = !p || p[0] < 40 || p[0] > w - 40 || p[1] < 80 || p[1] > h - 60;
         knopf.style.visibility = weg ? "hidden" : "";
@@ -108,17 +118,18 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       if (a && b && c && d) s.style.transform = aufEcken(SCHIRM.w, SCHIRM.h, [a, b, c, d]);
     };
     const r = Rundblick.an(canvas, {
-      basis: raumBasis(raum),
+      basis: raumBasis(raum, haus),
       dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
+      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus), ...MOEBEL_FELD[m.platz] })),
       start: vonLaptop ? NAH : start,
-      lat: RAEUME[raum].lat ?? HEIM_LAT,
+      lat: raumIn(haus, raum).lat ?? HEIM_LAT,
       maxFov: garage ? 64 : HEIM_FOV + 6,
       ruhig: ruhig(),
       nach: setze,
       bereit: () => {
         setBereit(true);
         setBlende(false);
-        if (vonLaptop) r?.zu(RAEUME.arbeiten.start, 0.05);
+        if (vonLaptop) r?.zu(raumIn(haus, "arbeiten").start, 0.05);
       },
       fehler: () => setFlach(true),
     });
@@ -133,20 +144,20 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       setBlende(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- der erste Platz zählt nur beim Betreten
-  }, [raum, stehen]);
+  }, [raum, stehen, gestellt, haus]);
 
   const geh = useCallback(
     (ziel: RaumId) => {
       setTafel(null);
       letzterPlatz.current = null;
       if (ziel === raum) return;
-      const tuer = RAEUME[raum].dinge.find((d) => "geh" in d.griff && d.griff.geh === ziel);
+      const tuer = raumIn(haus, raum).dinge.find((d) => "geh" in d.griff && d.griff.geh === ziel);
       if (tuer) blick.current?.zu({ lon: tuer.lon, lat: tuer.lat, fov: 38 }, 0.09);
       setBlende(true);
       clearTimeout(warte.current);
       warte.current = setTimeout(() => setRaum(ziel), ruhig() || !tuer ? 0 : 420);
     },
-    [raum],
+    [raum, haus],
   );
 
   const oeffneLaptop = useCallback(() => {
@@ -172,7 +183,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
 
   const zurueck = () => {
     setTafel(null);
-    blick.current?.zu({ ...RAEUME[raum].start, ...(raum === "garage" ? { lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : {}) });
+    blick.current?.zu({ ...raumIn(haus, raum).start, ...(raum === "garage" ? { lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : {}) });
   };
 
   const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
@@ -184,7 +195,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     setZiel(id);
   };
   const dreh = raum === "garage" ? 34.5 : 18;
-  const dinge = RAEUME[raum].dinge.filter((d) => bericht || !("nimm" in d.griff) || d.griff.nimm !== "bericht");
+  const dinge = raumIn(haus, raum).dinge.filter((d) => bericht || !("nimm" in d.griff) || d.griff.nimm !== "bericht");
 
   return (
     <div
@@ -194,15 +205,15 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       }}
     >
       <h1 className="sr-only">
-        Dein Zuhause, {RAEUME[raum].name}. {view.monat}
+        {view.hausName}, {raumIn(haus, raum).name}. {view.monat}
       </h1>
       <div
         ref={flaeche}
         className="heim__blick"
         role="application"
         tabIndex={0}
-        aria-label={`Rundblick ${RAEUME[raum].name}. Ziehen oder Pfeiltasten zum Umsehen.`}
-        style={flach ? { backgroundImage: `url(${raumBasis(raum)}v.webp)` } : undefined}
+        aria-label={`Rundblick ${raumIn(haus, raum).name}. Ziehen oder Pfeiltasten zum Umsehen.`}
+        style={flach ? { backgroundImage: `url(${raumBasis(raum, haus)}v.webp)` } : undefined}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") blick.current?.dreh(-dreh);
           else if (e.key === "ArrowRight") blick.current?.dreh(dreh);
@@ -268,12 +279,14 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       )}
 
       <nav className="heim__wege" aria-label="Räume">
-        <button type="button" onClick={() => setTafel(tafel === "plan" ? null : "plan")} aria-expanded={tafel === "plan"}>
-          Grundriss
-        </button>
+        {haus === "penthouse" && (
+          <button type="button" onClick={() => setTafel(tafel === "plan" ? null : "plan")} aria-expanded={tafel === "plan"}>
+            Grundriss
+          </button>
+        )}
         {RAUM_IDS.map((r) => (
           <button key={r} type="button" aria-current={r === raum ? "true" : undefined} onClick={() => geh(r)}>
-            {RAEUME[r].name}
+            {raumIn(haus, r).name}
           </button>
         ))}
       </nav>
@@ -282,14 +295,14 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         <div className="heim__plan">
           <div className="heim__grundriss">
             {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-            <img src="/heim/grundriss.webp" alt="Dein Penthouse von oben" />
+            <img src="/heim/grundriss.webp" alt={`${view.hausName} von oben`} />
             {RAUM_IDS.map((r) => {
-              const plan = RAEUME[r].plan;
+              const plan = raumIn(haus, r).plan;
               if (!plan) return null;
               const [left, top, width, height] = plan;
               return (
                 <button key={r} type="button" aria-current={r === raum ? "true" : undefined} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }} onClick={() => geh(r)}>
-                  <span>{RAEUME[r].name}</span>
+                  <span>{raumIn(haus, r).name}</span>
                 </button>
               );
             })}
@@ -331,7 +344,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
 
       {tafel && typeof tafel === "string" && tafel !== "plan" && (
         <section className="welt-tafel zettel" aria-live="polite">
-          <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />
+          {tafel === "einrichten" ? <Einrichten view={view} /> : <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />}
           <div className="welt-tafel__tun">
             {tafel === "aufzug" && (
               <button type="button" className="btn btn--sm btn--primary" onClick={() => geh("garage")}>
@@ -339,7 +352,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
               </button>
             )}
             <button type="button" className="btn btn--sm" onClick={zurueck}>
-              Weglegen
+              {tafel === "einrichten" ? "Umsehen" : "Weglegen"}
             </button>
           </div>
         </section>
@@ -379,6 +392,33 @@ function Fahrten({ fahrten, waehle }: { fahrten: Fahrt[]; waehle: (id: string) =
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Möbel aussuchen und sofort im Raum sehen. */
+function Einrichten({ view }: { view: HeimView }) {
+  const { play, pending, error } = usePlay(view.revision);
+  return (
+    <>
+      <small>{view.hausName}</small>
+      <h2>Wohnzimmer einrichten</h2>
+      {view.moebel.map((m) => (
+        <fieldset key={m.platz} className="heim__moebel" disabled={pending}>
+          <legend>{m.name}</legend>
+          {m.wahl.map((w) => (
+            <button key={w.id} type="button" aria-pressed={w.id === m.steht} disabled={w.zuTeuer} onClick={() => w.id !== m.steht && play({ type: "lifestyle", move: "moebel", id: w.id })}>
+              <b>{w.name}</b>
+              <span>{w.preis > 0 ? eur(w.preis) : w.id === m.steht ? "steht hier" : "gehört dir"}</span>
+            </button>
+          ))}
+        </fieldset>
+      ))}
+      {error && (
+        <p className="action__error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -434,7 +474,7 @@ function Inhalt({ tafel, view, los, fahrt }: { tafel: "zeitung" | "handy" | "map
     );
   return (
     <>
-      <small>{tafel === "aufzug" ? "Aufzug nach unten" : `Terminmappe · ${view.frei}`}</small>
+      <small>{tafel === "aufzug" ? "Vor der Tür" : `Terminmappe · ${view.frei}`}</small>
       <h2>{tafel === "aufzug" ? "Wohin fährst du?" : "Diesen Monat vor Ort"}</h2>
       {view.termine.length === 0 && <p>Diesen Monat musst du für nichts das Haus verlassen.</p>}
       <Fahrten fahrten={view.fahrten} waehle={los} />

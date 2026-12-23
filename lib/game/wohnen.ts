@@ -1,0 +1,153 @@
+import type { GameState } from "./types";
+
+// Wohnen: fünf Häuser zum Kaufen und Einziehen, dazu Möbel, die danach im Wohnzimmer stehen.
+// Hier stehen nur Daten und Ablesungen; gekauft und bezahlt wird in lifestyle.ts.
+
+export type HausId = "stadt" | "land" | "provence" | "modern" | "toskana";
+export type Platz = "sofa" | "sessel" | "lampe";
+
+export interface HausDef {
+  id: HausId;
+  name: string;
+  ort: string;
+  text: string;
+  /** Was das Haus dir bringt, solange du dort wohnst. */
+  nutzen: string;
+  preis: number;
+  unterhalt: number;
+  ruf: number;
+  /** Sommerfest einmal im Jahr: so viele Gäste, so viel Wärme, so viel Ruf. */
+  fest: { gaeste: number; waerme: number; ruf: number };
+}
+
+export const HAEUSER: HausDef[] = [
+  {
+    id: "provence",
+    name: "Mas des Lavandes",
+    ort: "bei Gordes, Provence",
+    text: "Naturstein, Olivenbäume und Lavendel bis zur Terrasse. Das kleinste der fünf Häuser und das, in dem Gäste am längsten bleiben.",
+    nutzen: "Beim Sommerfest werden drei Kontakte deutlich wärmer.",
+    preis: 6_800_000,
+    unterhalt: 11_000,
+    ruf: 45,
+    fest: { gaeste: 3, waerme: 12, ruf: 0 },
+  },
+  {
+    id: "stadt",
+    name: "Stadtvilla Lindenhof",
+    ort: "Köln-Hahnwald",
+    text: "Heller Kalkstein, Mansarddach aus Schiefer, Bogenfenster über dem Portal. In der Halle brennen Kerzen, in der Garage stehen deine Wagen.",
+    nutzen: "Zum Sommerfest kommt die Kölner Wirtschaft: fünf Kontakte werden wärmer, dazu Ruf.",
+    preis: 9_500_000,
+    unterhalt: 15_000,
+    ruf: 50,
+    fest: { gaeste: 5, waerme: 6, ruf: 1 },
+  },
+  {
+    id: "land",
+    name: "Gut Eichenhain",
+    ort: "Bergisches Land",
+    text: "Landhaus mit Buchsgarten, Koppel und Wald bis zum Horizont. Am Wochenende ist die ganze Familie hier.",
+    nutzen: "Der Zusammenhalt in der Familie steigt jedes Quartal.",
+    preis: 13_500_000,
+    unterhalt: 24_000,
+    ruf: 55,
+    fest: { gaeste: 4, waerme: 5, ruf: 1 },
+  },
+  {
+    id: "modern",
+    name: "Casa Blanca",
+    ort: "Marbella, Sierra Blanca",
+    text: "Weiße Kuben hinter Zypressen, Tor aus Bronze, Glas vom Boden bis zur Decke. Architekten zeigen es ihren Studenten.",
+    nutzen: "Architekturmagazine berichten jedes Jahr über das Haus: spürbar mehr Ruf.",
+    preis: 16_000_000,
+    unterhalt: 21_000,
+    ruf: 60,
+    fest: { gaeste: 3, waerme: 5, ruf: 2 },
+  },
+  {
+    id: "toskana",
+    name: "Tenuta del Volo",
+    ort: "Val d’Orcia, Toskana",
+    text: "Travertin zwischen Weinbergen, Zypressenallee, und hinter dem Haus eine eigene Landebahn. Der Jet steht vor der Terrasse.",
+    nutzen: "Eigene Landebahn: Jeder Flug mit dem Jet kostet 40 % weniger.",
+    preis: 32_000_000,
+    unterhalt: 52_000,
+    ruf: 70,
+    fest: { gaeste: 6, waerme: 8, ruf: 1 },
+  },
+];
+
+export const LANDEBAHN = 0.6;
+/** Wertzuwachs im Jahr und Abschlag beim Verkauf (Makler, Notar, Zeit). */
+export const HAUS_WACHSTUM = 0.02;
+export const HAUS_VERKAUF = 0.95;
+/** Monat im Jahr (1 bis 12), in dem das Sommerfest stattfindet. */
+const FEST_MONAT = 7;
+
+export interface MoebelDef {
+  id: string;
+  platz: Platz;
+  name: string;
+  von: string;
+  preis: number;
+  /** Steht von Anfang an da und kostet nichts. */
+  dabei?: boolean;
+}
+
+export const PLAETZE: Record<Platz, string> = { sofa: "Sofa", sessel: "Sessel am Fenster", lampe: "Stehleuchte" };
+
+export const MOEBEL: MoebelDef[] = [
+  { id: "sofa-rund", platz: "sofa", name: "Rundes Sofa in Bouclé", von: "Maßanfertigung", preis: 0, dabei: true },
+  { id: "sofa-samt", platz: "sofa", name: "Rundes Sofa in Samt", von: "Maßanfertigung", preis: 18_500 },
+  { id: "sofa-camaleonda", platz: "sofa", name: "Camaleonda", von: "Mario Bellini, B&B Italia", preis: 29_000 },
+  { id: "sofa-minotti", platz: "sofa", name: "Freeman", von: "Rodolfo Dordoni, Minotti", preis: 46_000 },
+  { id: "sessel-eames", platz: "sessel", name: "Lounge Chair", von: "Charles & Ray Eames, Vitra", preis: 0, dabei: true },
+  { id: "sessel-wassily", platz: "sessel", name: "Wassily", von: "Marcel Breuer, Knoll", preis: 3_200 },
+  { id: "sessel-lc4", platz: "sessel", name: "LC4", von: "Le Corbusier, Cassina", preis: 6_400 },
+  { id: "sessel-swan", platz: "sessel", name: "Schwan", von: "Arne Jacobsen, Fritz Hansen", preis: 5_800 },
+  { id: "sessel-elda", platz: "sessel", name: "Elda", von: "Joe Colombo, Longhi", preis: 9_900 },
+  { id: "lampe-keine", platz: "lampe", name: "Keine Stehleuchte", von: "", preis: 0, dabei: true },
+  { id: "lampe-akari", platz: "lampe", name: "Akari 10A", von: "Isamu Noguchi, Vitra", preis: 1_100 },
+  { id: "lampe-panthella", platz: "lampe", name: "Panthella", von: "Verner Panton, Louis Poulsen", preis: 1_400 },
+  { id: "lampe-arco", platz: "lampe", name: "Arco", von: "Achille Castiglioni, Flos", preis: 3_100 },
+];
+
+export interface WohnState {
+  owned: { id: HausId; bought: number; paid: number }[];
+  /** Wo du wohnst; ohne Angabe im Penthouse in der Stadt. */
+  lives?: HausId;
+  /** Gekaufte Möbel und was gerade steht. */
+  moebel: string[];
+  steht: Partial<Record<Platz, string>>;
+}
+
+export const LEER: WohnState = { owned: [], moebel: [], steht: {} };
+
+export const hausOf = (id: string): HausDef | undefined => HAEUSER.find((h) => h.id === id);
+export const moebelOf = (id: string): MoebelDef | undefined => MOEBEL.find((m) => m.id === id);
+export const wohnRead = (state: Pick<GameState, "lifestyle">): WohnState => state.lifestyle?.wohnen ?? LEER;
+
+export function hausWert(h: { paid: number; bought: number }, month: number): number {
+  return Math.round(h.paid * (1 + HAUS_WACHSTUM) ** (Math.max(0, month - h.bought) / 12));
+}
+
+/** Zählt mit dem Verkaufserlös zum Vermögen. */
+export const hausErloes = (h: { paid: number; bought: number }, month: number) => Math.round(hausWert(h, month) * HAUS_VERKAUF);
+
+export function wohnWert(state: GameState): number {
+  return wohnRead(state).owned.reduce((sum, h) => sum + hausErloes(h, state.month), 0);
+}
+
+export const hatMoebel = (w: WohnState, m: MoebelDef) => m.dabei === true || w.moebel.includes(m.id);
+
+/** Das Stück, das auf diesem Platz steht. */
+export function stehtDa(w: WohnState, platz: Platz): MoebelDef {
+  const gewaehlt = w.steht[platz] && moebelOf(w.steht[platz]!);
+  return gewaehlt && hatMoebel(w, gewaehlt) ? gewaehlt : MOEBEL.find((m) => m.platz === platz && m.dabei)!;
+}
+
+/** Eigene Landebahn vor der Tür: Faktor auf die Flugkosten des Jets. */
+export const jetFaktor = (state: Pick<GameState, "lifestyle">) => (wohnRead(state).lives === "toskana" ? LANDEBAHN : 1);
+
+export const istFest = (month: number) => ((month - 1) % 12) + 1 === FEST_MONAT;

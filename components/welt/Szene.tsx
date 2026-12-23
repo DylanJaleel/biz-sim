@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import type { WeltBild } from "@/lib/welt";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import type { Landschaft, WeltBild } from "@/lib/welt";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -32,8 +32,9 @@ export function Szene({ bild, fahrt = true }: { bild: WeltBild; fahrt?: boolean 
   const clip = !still && bild.clip !== kaputt ? bild.clip : undefined;
   return (
     <div className="szene">
+      {bild.draussen && <Draussen {...bild.draussen} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-      <img className={fahrt && !clip ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
+      <img className={fahrt && !clip && !bild.draussen ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
       {clip && (
         <video
           key={clip}
@@ -49,4 +50,9 @@ export function Szene({ bild, fahrt = true }: { bild: WeltBild; fahrt?: boolean 
       )}
     </div>
   );
+}
+
+function Draussen({ img, sekunden, oben, hoehe, seiten }: Landschaft) {
+  const lage = { top: `${oben}%`, height: `${hoehe}%`, backgroundImage: `url(${img})`, animationDuration: `${sekunden}s`, "--runde": `${-hoehe * seiten}vh` } as CSSProperties;
+  return <div className="szene__draussen" style={lage} aria-hidden="true" />;
 }

@@ -1598,3 +1598,9 @@ body:has(.auth) {
 .room__header .room__agenda li.is-done {
   color: var(--hero-ink);
 }
+
+.ocard__foto {
+  display: block;
+  width: 100%;
+  height: auto;
+}

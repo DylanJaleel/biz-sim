@@ -808,3 +808,241 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
     animation: none;
   }
 }
+
+/* Wohnen: Häuser zum Kaufen, Möbel zum Aussuchen */
+.haeuser {
+  display: grid;
+  gap: 28px;
+}
+
+.haeuser__stadt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.haus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.haus > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.haus__text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 28px;
+}
+
+.haus__text > * {
+  margin: 0;
+}
+
+.haus h2 {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.haus__ort {
+  color: var(--muted);
+}
+
+.haus dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+.haus dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.haus dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.haus__tun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.moebel + .moebel {
+  margin-top: 32px;
+}
+
+.moebel h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+
+/* Der erste Abschnitt beginnt noch auf dem dunklen Seitenkopf. */
+.moebel:first-child h2,
+.haeuser__stadt {
+  color: #fff;
+}
+
+.page__lead + .btn {
+  margin-top: 14px;
+}
+
+.moebel ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moebel li {
+  display: grid;
+  gap: 4px;
+  padding: 0 0 14px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.moebel li > :not(img, .moebel__leer) {
+  padding-inline: 16px;
+}
+
+.moebel li > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.moebel li.is-da {
+  border-color: var(--accent);
+}
+
+.moebel img,
+.moebel__leer {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #edebe7;
+}
+
+.moebel__fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+
+@media (max-width: 760px) {
+  .haus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .haus > img {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.heim__moebel {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.heim__moebel legend {
+  padding: 8px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.heim__moebel button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.heim__moebel button[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+
+.heim__moebel button:disabled {
+  opacity: 0.5;
+}
+
+.autohaus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.autohaus button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.autohaus button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.autohaus > span {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.autohaus__karte {
+  display: grid;
+}
+
+/* Landschaft hinter den Fenstern von Zug und Flugzeug: ein Band, das vorbeizieht. */
+.szene__draussen {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  animation: welt-draussen 60s linear infinite;
+}
+
+@keyframes welt-draussen {
+  to {
+    background-position-x: var(--runde);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .szene__draussen {
+    animation: none;
+  }
+}

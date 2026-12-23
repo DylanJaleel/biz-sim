@@ -285,7 +285,8 @@ export async function Lifestyle() {
               const why = buy(y.id === "motor" ? "yacht-motor" : "yacht-super");
               return (
                 <article key={y.id} className={`card ocard${has ? " is-owned" : ""}`}>
-                  <Pic kind="yacht" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+                  <img className="ocard__foto" src={`/boardroom/yacht-${y.id}.webp`} alt="" width={888} height={528} loading="lazy" />
                   <div className="bd">
                     <div className="ch" style={{ margin: 0 }}>
                       <h3>{y.name}</h3>

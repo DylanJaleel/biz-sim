@@ -5,18 +5,19 @@ import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
 import { GIG_CITY, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
-import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { COCKPITS, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
 describe("Welt: Bilder", () => {
   it("trägt nur Dateien ein, die es gibt", () => {
-    for (const [name, bild] of Object.entries<WeltBild>(WELT)) {
+    for (const [name, bild] of Object.entries<WeltBild>({ ...WELT, ...COCKPITS })) {
       if (!bild.img) {
         expect(existsSync(`public/welt/${name}.webp`), `${name} liegt bereit, ist aber nicht eingetragen`).toBe(false);
         continue;
       }
       expect(existsSync(`public${bild.img}`), bild.img).toBe(true);
+      if (bild.draussen) expect(existsSync(`public${bild.draussen.img}`), bild.draussen.img).toBe(true);
       if (bild.clip) expect(existsSync(`public${bild.clip}`), bild.clip).toBe(true);
     }
   });
@@ -73,7 +74,7 @@ describe("Welt: Reise", () => {
 
   it("wählt Jet vor Fahrer vor Wagen, sonst Zug", () => {
     expect(besterWeg([]).mittel).toBe("train");
-    expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Lamborghini Aventador SVJ" });
+    expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Lamborghini Aventador SVJ", wagen: "super" });
     expect(besterWeg(own("super", "fahrer")).mittel).toBe("chauffeur");
     expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", name: "Eigener Jet", zubringer: "chauffeur" });
   });

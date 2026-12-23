@@ -13,6 +13,7 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { eur } from "@/components/game/format";
 import { Expander } from "@/components/ui/Expander";
+import { Autohaus, type Bauart } from "./Autohaus";
 
 // Der Fuhrpark: Was auf dem Schreibtisch als Schlüssel liegt, bestimmt, wie du
 // zu deinen Aufträgen kommst. Schnelle Autos sparen Reisetage, der Fahrer
@@ -22,10 +23,12 @@ const SPEED = (v: VehicleDef) =>
   v.kind === "jet" ? "sehr schnell" : v.fast ? "schnell" : "normal";
 const IMPRESS = ["–", "+", "++", "+++"];
 const KIND: Record<VehicleDef["kind"], string> = {
-  car: "Garage",
+  car: "Autohaus",
   chauffeur: "Chauffeur",
   jet: "Privatjet",
 };
+
+const BAUART: Record<string, Bauart> = { kompakt: "Alltag", kombi: "Alltag", elektro: "Limousine", rs5: "Sport", m4: "Sport", neunelf: "Sport", db11: "Sport", coupe: "Sport", cabrio: "Sport", super: "Sport", sian: "Sport", suv: "SUV", urus: "SUV", gls: "SUV", maybach: "Limousine", ghost: "Limousine" };
 
 function Specs({ v }: { v: VehicleDef }) {
   return (
@@ -68,81 +71,7 @@ export async function Garage() {
       vehicleBlocker(state, v) === null ||
       state.reputation >= v.reputation,
   );
-  return (
-    <div className="page fuhrpark">
-      <header className="page__head">
-        <p className="eyebrow">Auf deinem Schreibtisch</p>
-        <h1 className="page__title">Fuhrpark</h1>
-        <p className="page__lead">
-          Wie du zu deinen Aufträgen kommst, ändert, wie gut sie laufen. Im Zug
-          arbeitest du unterwegs, ein schneller Wagen spart den Reisetag, mit
-          Fahrer kommst du vorbereitet und ausgeruht an, der Jet macht Eindruck.
-          Die Bahncard hast du immer dabei.
-        </p>
-        <nav className="steps hero-steps" aria-label="Fuhrpark-Stufen">
-          {groups.map((g, i) => (
-            <a
-              key={g.kind}
-              href={`#fp-${g.kind}`}
-              className={i === 0 ? "on" : undefined}
-            >
-              {i + 1} · {KIND[g.kind]}
-            </a>
-          ))}
-        </nav>
-      </header>
-
-      <section
-        className="card feature herocar"
-        aria-label={starOwned ? "Dein bestes Fahrzeug" : "Empfehlung"}
-      >
-        <div>
-          <p className="lbl">
-            {starOwned ? "Dein bestes Fahrzeug" : "Zum Einstieg"}
-          </p>
-          <h2>{star.name}</h2>
-          <p className="muted small">{star.text}</p>
-          <Specs v={star} />
-          <p className="muted small mt">
-            Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)} ·{" "}
-            <Link href="/schreibtisch">Laptop zuklappen</Link>
-          </p>
-        </div>
-        <div className="hstage">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-          <img src={`/boardroom/${star.image}.webp`} alt={star.name} />
-        </div>
-      </section>
-
-      {groups.map((g, gi) => (
-        <section
-          key={g.kind}
-          id={`fp-${g.kind}`}
-          className="card mb"
-          aria-labelledby={`fp-h-${g.kind}`}
-        >
-          <div className="ch">
-            <h2
-              id={`fp-h-${g.kind}`}
-              className="panel__title"
-              style={{ margin: 0 }}
-            >
-              {gi + 1} · {KIND[g.kind]}
-            </h2>
-            {g.kind === "jet" && !jetOpen && (
-              <span className="schip k-warn">noch gesperrt</span>
-            )}
-          </div>
-          <Expander
-            count={
-              g.items.filter(
-                (v) => !owned.has(v.id) && vehicleBlocker(state, v) !== null,
-              ).length
-            }
-            noun="noch nicht verfügbar"
-          >
-            <div className="ocards">
-              {g.items.map((v) => {
+  const karte = (v: VehicleDef) => {
                 const has = owned.has(v.id);
                 const blocker = has ? null : vehicleBlocker(state, v);
                 return (
@@ -224,9 +153,79 @@ export async function Garage() {
                     </div>
                   </article>
                 );
-              })}
-            </div>
-          </Expander>
+  };
+  return (
+    <div className="page fuhrpark">
+      <header className="page__head">
+        <p className="eyebrow">Auf deinem Schreibtisch</p>
+        <h1 className="page__title">Fuhrpark</h1>
+        <p className="page__lead">
+          Wie du zu deinen Aufträgen kommst, ändert, wie gut sie laufen. Im Zug
+          arbeitest du unterwegs, ein schneller Wagen spart den Reisetag, mit
+          Fahrer kommst du vorbereitet und ausgeruht an, der Jet macht Eindruck.
+          Die Bahncard hast du immer dabei.
+        </p>
+        <nav className="steps hero-steps" aria-label="Fuhrpark-Stufen">
+          {groups.map((g, i) => (
+            <a
+              key={g.kind}
+              href={`#fp-${g.kind}`}
+              className={i === 0 ? "on" : undefined}
+            >
+              {i + 1} · {KIND[g.kind]}
+            </a>
+          ))}
+        </nav>
+      </header>
+
+      <section
+        className="card feature herocar"
+        aria-label={starOwned ? "Dein bestes Fahrzeug" : "Empfehlung"}
+      >
+        <div>
+          <p className="lbl">
+            {starOwned ? "Dein bestes Fahrzeug" : "Zum Einstieg"}
+          </p>
+          <h2>{star.name}</h2>
+          <p className="muted small">{star.text}</p>
+          <Specs v={star} />
+          <p className="muted small mt">
+            Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)} ·{" "}
+            <Link href="/schreibtisch">Laptop zuklappen</Link>
+          </p>
+        </div>
+        <div className="hstage">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+          <img src={`/boardroom/${star.image}.webp`} alt={star.name} />
+        </div>
+      </section>
+
+      {groups.map((g, gi) => (
+        <section
+          key={g.kind}
+          id={`fp-${g.kind}`}
+          className="card mb"
+          aria-labelledby={`fp-h-${g.kind}`}
+        >
+          <div className="ch">
+            <h2
+              id={`fp-h-${g.kind}`}
+              className="panel__title"
+              style={{ margin: 0 }}
+            >
+              {gi + 1} · {KIND[g.kind]}
+            </h2>
+            {g.kind === "jet" && !jetOpen && (
+              <span className="schip k-warn">noch gesperrt</span>
+            )}
+          </div>
+          {g.kind === "car" ? (
+            <Autohaus wagen={g.items.map((v) => ({ id: v.id, bauart: BAUART[v.id] ?? "Alltag", preis: v.price, deins: owned.has(v.id), frei: vehicleBlocker(state, v) === null, karte: karte(v) }))} />
+          ) : (
+            <Expander count={g.items.filter((v) => !owned.has(v.id) && vehicleBlocker(state, v) !== null).length} noun="noch nicht verfügbar">
+              <div className="ocards">{g.items.map(karte)}</div>
+            </Expander>
+          )}
         </section>
       ))}
     </div>

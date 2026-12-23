@@ -83,7 +83,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Büro", group: "work", icon: "desk", primary: 1, match: ["/auftrag", "/moment"], description: "Aufgaben, Aufträge und der Stand des Monats" },
-  { href: "/schreibtisch", label: "Zuhause", group: "work", icon: "house", description: "Dein Penthouse: umsehen, Zeitung, Handy, Terminmappe" },
+  { href: "/schreibtisch", label: "Zuhause", group: "work", icon: "house", description: "Dein Zuhause: umsehen, Zeitung, Handy, Terminmappe" },
   {
     href: "/post",
     label: "Post",
@@ -192,6 +192,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.grayTasks ?? null,
     badgeTone: "alert",
   },
+  { href: "/wohnen", label: "Wohnen", group: "life", icon: "house", description: "Häuser kaufen, umziehen und einrichten" },
   { href: "/fuhrpark", label: "Fuhrpark", group: "life", icon: "car", description: "Fahrzeuge kaufen und fahren" },
   {
     href: "/lebensstil",

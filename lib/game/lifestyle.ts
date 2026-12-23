@@ -5,6 +5,7 @@ import { payConsumption, payerCash, sellConsumption, type Payer } from "./consum
 import type { ConsumptionKind } from "./tax-types";
 import { calIndex } from "./tax";
 import { garageUpkeep } from "./travel";
+import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
 import type { GameState, IncomeLines } from "./types";
 
 // Lebensstil: Geld ausgeben mit Wirkung. Yacht (Dinner an Bord), Kunstsammlung mit
@@ -120,6 +121,8 @@ export interface LifestyleState {
   winery?: WineryState;
   racing?: RacingState;
   gala?: { last: number; count: number; patron?: number };
+  /** Häuser, Wohnsitz und Möbel (wohnen.ts). */
+  wohnen?: WohnState;
   /** Month the press called the player a show-off; cleared when spending calms down. */
   protz?: number;
   /** Month of the last praise for a measured lifestyle. */
@@ -135,7 +138,11 @@ export type LifestyleAction =
   | { type: "lifestyle"; move: "leave" }
   | { type: "lifestyle"; move: "host"; place: HostPlace; contactId: string }
   | { type: "lifestyle"; move: "budget"; level: ClubBudget }
-  | { type: "lifestyle"; move: "gala"; tier: GalaTier; payer?: string };
+  | { type: "lifestyle"; move: "gala"; tier: GalaTier; payer?: string }
+  | { type: "lifestyle"; move: "haus"; id: HausId; payer?: string }
+  | { type: "lifestyle"; move: "hausWeg"; id: HausId }
+  | { type: "lifestyle"; move: "umzug"; id: HausId | "penthouse" }
+  | { type: "lifestyle"; move: "moebel"; id: string };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const rand = (state: GameState, purpose: string) => netRandom(state.seed, `lifestyle|${purpose}`);
@@ -991,6 +998,84 @@ function sell(ctx: Ctx, item: SellItem): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Häuser und Möbel (Daten in wohnen.ts)
+// ---------------------------------------------------------------------------
+
+function wohnOf(state: GameState): WohnState {
+  const ls = lifestyleOf(state);
+  ls.wohnen ??= structuredClone(LEER);
+  return ls.wohnen;
+}
+
+export function hausBlocker(state: GameState, id: HausId, payer: Payer | null = "p"): string | null {
+  const def = hausOf(id);
+  if (!def) return "Dieses Haus gibt es nicht.";
+  if (wohnRead(state).owned.some((h) => h.id === id)) return "Das Haus gehört dir schon.";
+  if (state.reputation < def.ruf) return `Der Makler zeigt es ab ${def.ruf} Ruf.`;
+  return short(state, payer, def.preis) ? "Dafür reicht das Konto nicht." : null;
+}
+
+function kaufeHaus(ctx: Ctx, id: HausId, payer: Payer): void {
+  const why = hausBlocker(ctx.state, id, payer);
+  if (why) ctx.fail(why);
+  const def = hausOf(id)!;
+  payLifestyle(ctx, def.preis, def.name, 0.05, "villa", payer, `villa-${id}`);
+  const w = wohnOf(ctx.state);
+  w.owned.push({ id, bought: ctx.state.month, paid: def.preis });
+  w.lives = id;
+}
+
+function verkaufeHaus(ctx: Ctx, id: HausId): void {
+  const w = wohnOf(ctx.state);
+  const h = w.owned.find((x) => x.id === id);
+  if (!h) return ctx.fail("Dieses Haus gehört dir nicht.");
+  sellConsumption(ctx.state, `villa-${id}`, hausErloes(h, ctx.state.month));
+  w.owned = w.owned.filter((x) => x !== h);
+  if (w.lives === id) delete w.lives;
+}
+
+function zieheUm(ctx: Ctx, id: HausId | "penthouse"): void {
+  const w = wohnOf(ctx.state);
+  if (id === "penthouse") {
+    delete w.lives;
+    return;
+  }
+  if (!w.owned.some((h) => h.id === id)) ctx.fail("Dieses Haus gehört dir nicht.");
+  w.lives = id;
+}
+
+/** Kauft ein Stück, wenn es noch fehlt, und stellt es hin. */
+function stelleHin(ctx: Ctx, id: string): void {
+  const m = moebelOf(id);
+  if (!m) return ctx.fail("Dieses Stück gibt es nicht.");
+  const w = wohnOf(ctx.state);
+  if (!hatMoebel(w, m)) {
+    payLifestyle(ctx, m.preis, m.name);
+    w.moebel.push(id);
+  }
+  w.steht[m.platz] = id;
+}
+
+/** Was der Wohnsitz im Lauf des Jahres bewirkt. */
+function wohnMonat(ctx: Ctx, month: number, notes: string[]): void {
+  const { state } = ctx;
+  const def = wohnRead(state).lives && hausOf(wohnRead(state).lives!);
+  if (!def) return;
+  if (def.id === "land" && state.wealth?.dynasty && month % 3 === 0) {
+    cohesion(state, 1);
+    notes.push(`Familienwochenende auf ${def.name}: Der Zusammenhalt wächst.`);
+  }
+  if (!istFest(month)) return;
+  const gaeste = guestsOf(state)
+    .filter((g) => g.warmth < 95)
+    .reverse()
+    .slice(0, def.fest.gaeste);
+  for (const g of gaeste) contactOf(state, g.id)!.warmth = clamp(g.warmth + def.fest.waerme, 0, 100);
+  if (def.fest.ruf > 0) ctx.reputation(def.fest.ruf);
+  notes.push(`Sommerfest in ${def.name}: ${gaeste.length > 0 ? `${gaeste.map((g) => g.name).join(", ")} feiern mit.` : "Nachbarn und Freunde kommen."}${def.fest.ruf > 0 ? ` Ruf +${def.fest.ruf}.` : ""}`);
+}
+
 export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
   switch (action.move) {
     case "buy":
@@ -1015,6 +1100,14 @@ export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
     }
     case "gala":
       return gala(ctx, action.tier, action.payer ?? "p");
+    case "haus":
+      return kaufeHaus(ctx, action.id, action.payer ?? "p");
+    case "hausWeg":
+      return verkaufeHaus(ctx, action.id);
+    case "umzug":
+      return zieheUm(ctx, action.id);
+    case "moebel":
+      return stelleHin(ctx, action.id);
   }
 }
 
@@ -1026,7 +1119,7 @@ export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
 export function lifestyleValue(state: GameState): number {
   const ls = state.lifestyle;
   if (!ls) return 0;
-  let sum = 0;
+  let sum = wohnWert(state);
   for (const o of ls.art?.owned ?? []) sum += artProceeds(workValue(state.seed, state.month, workOf(o.id)!));
   if (ls.club) sum += clubStake(ls.club);
   if (ls.yacht) sum += Math.round(YACHTS[ls.yacht.id].price * YACHTS[ls.yacht.id].resale);
@@ -1054,6 +1147,10 @@ export function monthlyCosts(state: GameState): CostLine[] {
   if (art > 0) out.push({ id: "art", label: "Kunst: Versicherung und Lager", amount: Math.round(art * ART_UPKEEP), show: 0.2 });
   if (ls.club) out.push({ id: "club", label: `${clubOf(ls.club.id)?.name ?? "Verein"}: Zuschuss`, amount: -LEAGUES[ls.club.league].net[ls.club.budget], show: 0.5 });
   if (ls.winery) out.push({ id: "winery", label: "Weingut: Kellerei und Lohn", amount: WINERY.upkeep, show: 0.5 });
+  for (const h of ls.wohnen?.owned ?? []) {
+    const def = hausOf(h.id)!;
+    out.push({ id: `haus-${h.id}`, label: `${def.name}: Personal, Garten, Heizung`, amount: def.unterhalt, show: 0.3 });
+  }
   if (ls.racing) out.push({ id: "racing", label: "Rennstall: Team und Transport", amount: RACING[ls.racing.tier].upkeep, show: 1 });
   return out;
 }
@@ -1153,6 +1250,7 @@ export function lifestyleMonth(ctx: Ctx, month: number, income: IncomeLines, not
       ctx.reputation(-1);
       notes.push(`Fans von ${clubOf(ls.club.id)?.name} protestieren vor der Geschäftsstelle. Ruf −1.`);
     }
+    wohnMonat(ctx, month, notes);
     protzCheck(ctx, month, notes);
   }
   // A lot that nobody took up goes to the next buyer; a new one may come for next month.

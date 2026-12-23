@@ -1,19 +1,32 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { VEHICLES, vehicleOf } from "@/lib/game/travel";
-import { LAPTOP, platzFeld, RAEUME, RAUM_IDS, raumAus, raumBasis, STELLPLAETZE, type RaumId } from "@/lib/heim";
+import { HAEUSER, MOEBEL } from "@/lib/game/wohnen";
+import { YACHTS } from "@/lib/game/lifestyle";
+import { LAPTOP, moebelBild, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, projektion } from "@/lib/rundblick";
 
+const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id)];
+
 describe("Zuhause", () => {
-  it("hat zu jedem Raum Vorschau und vier Kacheln, dazu den Grundriss", () => {
-    for (const r of RAUM_IDS) for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public${raumBasis(r)}${k}.webp`), `${r} ${k}`).toBe(true);
+  it("hat zu jedem Raum in jedem Haus Vorschau und vier Kacheln, dazu den Grundriss", () => {
+    for (const h of WOHNSITZE) for (const r of RAUM_IDS) for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public${raumBasis(r, h)}${k}.webp`), `${h} ${r} ${k}`).toBe(true);
     expect(existsSync("public/heim/grundriss.webp")).toBe(true);
   });
 
-  it("jeder Raum ist von jedem anderen aus zu Fuß erreichbar", () => {
+  it("jedes Haus, jede Yacht und jedes Möbelstück hat ein Bild, und jedes gekaufte Stück steht auch im Zimmer", () => {
+    for (const h of HAEUSER) expect(existsSync(`public/boardroom/haus-${h.id}.webp`), h.id).toBe(true);
+    for (const y of Object.keys(YACHTS)) expect(existsSync(`public/boardroom/yacht-${y}.webp`), y).toBe(true);
+    for (const m of MOEBEL) {
+      if (m.id !== "lampe-keine") expect(existsSync(`public/boardroom/${m.id}.webp`), m.id).toBe(true);
+      if (!m.dabei) for (const h of WOHNSITZE) expect(existsSync(`public${moebelBild(m.id, h)}`), `${h} ${m.id}`).toBe(true);
+    }
+  });
+
+  it.each(WOHNSITZE)("%s: jeder Raum ist von jedem anderen aus zu Fuß erreichbar", (haus) => {
     for (const start of RAUM_IDS) {
       const da = new Set<RaumId>([start]);
-      for (const r of da) for (const d of RAEUME[r].dinge) if ("geh" in d.griff) da.add(d.griff.geh);
+      for (const r of da) for (const d of raumIn(haus, r).dinge) if ("geh" in d.griff) da.add(d.griff.geh);
       expect(da.size, start).toBe(RAUM_IDS.length);
     }
   });

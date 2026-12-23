@@ -4,6 +4,7 @@ import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
+import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
@@ -558,6 +559,7 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
 }
 
 const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk", ...CLUBS.map((c) => `club-${c.id}`)];
+const HAUS_IDS: readonly HausId[] = HAEUSER.map((h) => h.id);
 const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
 
 /** Yacht, art, club, winery, racing team and gala moves (see lifestyle.ts). */
@@ -583,6 +585,14 @@ function parseLifestyle(a: Record<string, unknown>): LifestyleAction | null {
       return typeof a.level === "string" && a.level in BUDGETS ? { type: "lifestyle", move: "budget", level: a.level as keyof typeof BUDGETS } : null;
     case "gala":
       return typeof a.tier === "string" && a.tier in GALAS ? { type: "lifestyle", move: "gala", tier: a.tier as keyof typeof GALAS, ...payer } : null;
+    case "haus":
+      return oneOf(HAUS_IDS, a.id) ? { type: "lifestyle", move: "haus", id: a.id, ...payer } : null;
+    case "hausWeg":
+      return oneOf(HAUS_IDS, a.id) ? { type: "lifestyle", move: "hausWeg", id: a.id } : null;
+    case "umzug":
+      return a.id === "penthouse" || oneOf(HAUS_IDS, a.id) ? { type: "lifestyle", move: "umzug", id: a.id } : null;
+    case "moebel":
+      return typeof a.id === "string" && moebelOf(a.id) ? { type: "lifestyle", move: "moebel", id: a.id } : null;
     default:
       return null;
   }

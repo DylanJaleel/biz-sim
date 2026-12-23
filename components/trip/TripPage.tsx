@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { approachesFor, boldChance, BRIEF, cityOf, travelOptions } from "@/lib/game/travel";
+import { approachesFor, boldChance, BRIEF, cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
+import { besterWeg } from "@/lib/reise";
 import { currentGame } from "@/lib/current-game";
 import { vorOrt } from "@/lib/welt";
 import { eur } from "@/components/game/format";
@@ -83,6 +84,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       stadt={stadt}
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
       zubringer={zu === "selbst" ? "car" : "chauffeur"}
+      wagen={option.mode === "car" ? option.id : besterWeg(garageOf(state), rideOf(state)).wagen}
       ankunft={ankunft}
       raum={raum}
       brief={BRIEF[gig.kind] ?? gig.text}

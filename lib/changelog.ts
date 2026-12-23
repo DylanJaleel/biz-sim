@@ -54,6 +54,35 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-08-haeuser",
+    date: "2027-01-08",
+    title: "Fünf Häuser und deine Möbel",
+    items: [
+      {
+        title: "Kauf dir ein Haus und zieh ein",
+        text: "Stadtvilla, Landhaus, Provence, Marbella oder Toskana mit eigener Landebahn. Wo du wohnst, wachst du auf, und jedes Haus bringt dir etwas anderes.",
+        href: "/wohnen",
+        where: "Menü › Privat › Wohnen",
+        unlock: (s) => (s.reputation >= 45 ? null : "ab Ruf 45"),
+        isNew: true,
+      },
+      {
+        title: "Möbel, die im Zimmer stehen",
+        text: "Sofas, Sessel und Leuchten vom Camaleonda bis zur Arco. Was du kaufst, steht sofort in deinem Wohnzimmer.",
+        href: "/schreibtisch",
+        where: "Zuhause › Wohnzimmer › Einrichten",
+        isNew: true,
+      },
+      {
+        title: "Autohaus, Yacht, Zug und Linienflug",
+        text: "Vier neue Wagen mit Filter nach Bauart, eigene Cockpits für Ferrari 812 und Aston Martin, die Yachten von außen, und im Zug oder Flugzeug zieht die Landschaft am Fenster vorbei.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-06-jetfilm",
     date: "2027-01-06",
     title: "Der Flug als Film",

@@ -14,6 +14,8 @@ interface Optionen {
   start: Blick;
   /** Zweites Bild gleicher Größe, das nur in diesen Längengraden (von, bis) über dem ersten liegt. */
   dazu?: { basis: string; felder: [number, number][] };
+  /** Ausschnitte mit Transparenz (Möbel), die an ihrem Platz über dem Raumbild liegen. */
+  stuecke?: { bild: string; lon: [number, number]; lat: [number, number] }[];
   /** Unterster und oberster Breitengrad des Bildes. */
   lat: [number, number];
   maxFov: number;
@@ -88,27 +90,32 @@ export class Rundblick {
 
   /** Kachel „0“ bis „3“ oder Vorschau „v“, bei Bedarf aus zwei Bildern zusammengesetzt. */
   private async bild(kachel: string): Promise<TexImageSource> {
-    const hol = async (basis: string) => {
+    const hol = async (src: string) => {
       const b = new Image();
-      b.src = `${basis}${kachel}.webp`;
+      b.src = src;
       await b.decode();
       return b;
     };
-    const { basis, dazu } = this.q;
+    const { basis, dazu, lat } = this.q;
     const [von, breite] = kachel === "v" ? [-180, 360] : [-180 + 90 * Number(kachel), 90];
     const teile = (dazu?.felder ?? []).map(([a, b]) => [Math.max(0, (a - von) / breite), Math.min(1, (b - von) / breite)] as const).filter(([a, b]) => b > a);
-    if (!dazu || teile.length === 0) return hol(basis);
-    const [unten, oben] = await Promise.all([hol(basis), hol(dazu.basis)]);
+    const stuecke = (this.q.stuecke ?? []).filter((s) => s.lon[1] > von && s.lon[0] < von + breite);
+    if (teile.length + stuecke.length === 0) return hol(`${basis}${kachel}.webp`);
+    const [unten, oben, ...drauf] = await Promise.all([hol(`${basis}${kachel}.webp`), teile.length > 0 ? hol(`${dazu!.basis}${kachel}.webp`) : null, ...stuecke.map((s) => hol(s.bild))]);
     const c = document.createElement("canvas");
     c.width = unten.naturalWidth;
     c.height = unten.naturalHeight;
     const x = c.getContext("2d")!;
     x.drawImage(unten, 0, 0);
-    for (const [a, b] of teile) {
-      const l = Math.round(a * c.width);
-      const w = Math.round(b * c.width) - l;
-      x.drawImage(oben, l, 0, w, c.height, l, 0, w, c.height);
-    }
+    if (oben)
+      for (const [a, b] of teile) {
+        const l = Math.round(a * c.width);
+        const w = Math.round(b * c.width) - l;
+        x.drawImage(oben, l, 0, w, c.height, l, 0, w, c.height);
+      }
+    const px = c.width / breite;
+    const py = c.height / (lat[1] - lat[0]);
+    stuecke.forEach((s, i) => x.drawImage(drauf[i]!, (s.lon[0] - von) * px, (lat[1] - s.lat[1]) * py, (s.lon[1] - s.lon[0]) * px, (s.lat[1] - s.lat[0]) * py));
     return c;
   }
 

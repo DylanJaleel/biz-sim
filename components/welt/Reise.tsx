@@ -10,6 +10,8 @@ interface ReiseProps {
   mittel: Mittel;
   /** Wer dich zum Jet bringt. */
   zubringer?: "car" | "chauffeur";
+  /** Der Wagen, den du selbst fährst: sein Cockpit ist zu sehen. */
+  wagen?: string;
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
   kosten: string;
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
@@ -22,8 +24,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, zubringer, kosten, unterlagen, onDone }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, zubringer), [mittel, ziel, zubringer]);
+export function Reise({ ziel, mittel, zubringer, wagen, kosten, unterlagen, onDone }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, zubringer, wagen), [mittel, ziel, zubringer, wagen]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];
@@ -50,8 +52,10 @@ export function Reise({ ziel, mittel, zubringer, kosten, unterlagen, onDone }: R
       {danach && (
         // Die nächste Szene lädt schon mit, damit der Schnitt ohne Lücke kommt.
         <div hidden key={danach.img}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+          {/* eslint-disable @next/next/no-img-element -- static, pre-sized WebP */}
           <img src={danach.img} alt="" />
+          {danach.draussen && <img src={danach.draussen.img} alt="" />}
+          {/* eslint-enable @next/next/no-img-element */}
           {danach.clip && <video src={danach.clip} preload="auto" muted />}
         </div>
       )}

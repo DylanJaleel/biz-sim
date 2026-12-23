@@ -1,13 +1,14 @@
+import type { HausId, Platz } from "./game/wohnen";
 import type { Blick } from "./rundblick";
 
-// Dein Zuhause: vier modellierte Räume und die Garage darunter mit Rundblick. Die Winkel der Dinge kommen aus
+// Dein Zuhause, im Penthouse oder in einem deiner Häuser: vier modellierte Räume und die Garage darunter mit Rundblick. Die Winkel der Dinge kommen aus
 // derselben 3D-Szene wie die Bilder (Länge 0 = Norden, −90 = Westen).
 
 export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang", "garage"] as const;
 export type RaumId = (typeof RAUM_IDS)[number];
 
 /** Was du an einem Ort tun kannst: in einen Raum gehen oder etwas in die Hand nehmen. */
-export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" } | { href: string } | { wagen: string };
+export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" | "einrichten" } | { href: string } | { wagen: string };
 
 export interface Ding {
   name: string;
@@ -29,7 +30,6 @@ export interface Raum {
 /** Breitengrade, die jedes Raumbild abdeckt. */
 export const HEIM_LAT: [number, number] = [-48, 38];
 export const HEIM_FOV = 70;
-export const raumBasis = (raum: RaumId) => `/heim/${raum}-`;
 
 /** Die Stellplätze der runden Garage, vom Lichthof aus gegen den Uhrzeigersinn. */
 export const STELLPLAETZE = ["coupe", "cabrio", "super", "sian", "urus", "suv", "gls", "maybach", "ghost"] as const;
@@ -64,6 +64,7 @@ export const RAEUME: Record<RaumId, Raum> = {
     name: "Wohnzimmer",
     start: { lon: 40, lat: -3, fov: HEIM_FOV },
     dinge: [
+      { name: "Einrichten", lon: 40, lat: -9, griff: { nimm: "einrichten" } },
       { name: "Schlafzimmer", lon: -55.4, lat: -2.6, griff: { geh: "schlafen" } },
       { name: "Arbeitszimmer", lon: -162.8, lat: -0.9, griff: { geh: "arbeiten" } },
       { name: "Eingang", lon: 176, lat: 3, griff: { geh: "eingang" } },
@@ -91,6 +92,44 @@ export const RAEUME: Record<RaumId, Raum> = {
     ],
     lat: [-38, 32],
   },
+};
+
+/** Häuser empfangen dich in der hohen Halle mit Treppe statt am Aufzug. */
+const HALLE: Raum = {
+  name: "Halle",
+  start: { lon: 4, lat: 2, fov: HEIM_FOV },
+  dinge: [
+    { name: "Treppe zum Schlafzimmer", lon: 0.5, lat: 2.1, griff: { geh: "schlafen" } },
+    { name: "Autoschlüssel", lon: 67.5, lat: -8.6, griff: { geh: "garage" } },
+    { name: "Wohnzimmer", lon: 155.5, lat: -1.8, griff: { geh: "wohnen" } },
+    { name: "Haustür", lon: 179, lat: -0.5, griff: { nimm: "aufzug" } },
+    { name: "Arbeitszimmer", lon: -157.1, lat: -1.8, griff: { geh: "arbeiten" } },
+  ],
+  plan: RAEUME.eingang.plan,
+};
+
+export type Wohnsitz = HausId | "penthouse";
+/** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten. */
+const aussicht = (haus: Wohnsitz) => (haus === "penthouse" ? "" : "garten-");
+
+/** Der Raum, wie er in diesem Haus aussieht. */
+export function raumIn(haus: Wohnsitz, raum: RaumId): Raum {
+  return raum === "eingang" && haus !== "penthouse" ? HALLE : RAEUME[raum];
+}
+
+export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse"): string {
+  if (raum === "garage") return "/heim/garage-";
+  if (raum === "eingang" && haus !== "penthouse") return "/heim/halle-";
+  return `/heim/${aussicht(haus)}${raum}-`;
+}
+
+/** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */
+export const moebelBild = (id: string, haus: Wohnsitz) => `/heim/moebel/${aussicht(haus)}${id}.webp`;
+/** Längen- und Breitengrade der Ausschnitte im Wohnzimmer. */
+export const MOEBEL_FELD: Record<Platz, { lon: [number, number]; lat: [number, number] }> = {
+  sofa: { lon: [10, 100], lat: [-46, 8] },
+  sessel: { lon: [78, 112], lat: [-26, 6] },
+  lampe: { lon: [-20, 14], lat: [-26, 22] },
 };
 
 /** Der Laptop im Arbeitszimmer: Mitte und die vier Ecken seines Bildschirms. */
