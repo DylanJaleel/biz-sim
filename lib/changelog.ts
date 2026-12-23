@@ -54,6 +54,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-10-ziele",
+    date: "2027-01-10",
+    title: "Höhere Ziele",
+    items: [
+      {
+        title: "Tombstones bis zehn Milliarden",
+        text: "Neue Stücke für Vermögen, Verkäufe und Zukäufe, dazu ein eigenes Regal für Immobilien. Oben siehst du, welche drei Ziele am nächsten sind.",
+        href: "/vitrine",
+        where: "Büro › Vitrine",
+        isNew: true,
+      },
+      {
+        title: "Immobilien-Magnat: Platin, Diamant, Imperium",
+        text: "Nach Gold geht es weiter: ab 75 Mio. €, 250 Mio. € und 1 Mrd. € Marktwert deiner Anlageobjekte.",
+        href: "/immobilien",
+        where: "Menü › Immobilien",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-01-09-abend",
     date: "2027-01-09",
     title: "Abend zuhause",

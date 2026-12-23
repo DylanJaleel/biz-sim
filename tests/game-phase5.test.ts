@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { FAMILY_OFFICE_REPUTATION, FAMILY_OFFICE_WORTH } from "../lib/game/config";
 import { applyAction, closeMonth, netWorth, newGame, upgradeState } from "../lib/game/engine";
 import { emptyRecord } from "../lib/game/mna-core";
-import { awardTrophies, TROPHIES } from "../lib/game/trophies";
+import { estateOf } from "../lib/game/estate";
+import type { Property } from "../lib/game/wealth-types";
+import { awardTrophies, nextGoals, TROPHIES } from "../lib/game/trophies";
 import { boldChance, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
 import type { BoardItem, ExitOffer, GameAction, GameState, Gig, MeetingDecision } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
@@ -71,9 +73,9 @@ describe("more tombstones", () => {
   const sold = (price: number, n = 1): ExitOffer[] =>
     Array.from({ length: n }, (_, k) => ({ id: `x${k}`, startupId: "pendelwerk", month: 1, buyer: "B", price, status: "accepted" as const }));
 
-  it("has about twenty more, in five shelves, each with a story", () => {
+  it("fills six shelves, each piece with a story", () => {
     expect(TROPHIES.length).toBeGreaterThanOrEqual(33);
-    expect(new Set(TROPHIES.map((t) => t.shelf))).toEqual(new Set(["worth", "deals", "career", "mna", "board"]));
+    expect(new Set(TROPHIES.map((t) => t.shelf))).toEqual(new Set(["worth", "estate", "deals", "career", "mna", "board"]));
     for (const t of TROPHIES) expect(t.story.length).toBeGreaterThan(20);
   });
 
@@ -86,6 +88,30 @@ describe("more tombstones", () => {
     expect(earnedIds(state, 99_000_000)).not.toContain("worth-100m");
     expect(earnedIds(state, 100_000_000)).toContain("worth-100m");
     expect(earnedIds(state, 250_000_000)).toContain("worth-250m");
+    expect(earnedIds(state, 466_000_000)).not.toContain("worth-500m");
+    expect(earnedIds(state, 10_000_000_000)).toContain("worth-10b");
+  });
+
+  it("shows the goals the player is closest to", () => {
+    const state = newGame(5);
+    const goals = nextGoals(state, 466_000_000);
+    expect(goals[0]!.def.id).toBe("worth-500m");
+    expect(goals[0]!.goal).toEqual({ now: 466_000_000, target: 500_000_000, unit: "eur" });
+    expect(new Set(goals.map((g) => g.def.shelf)).size).toBe(goals.length);
+    for (const g of goals) expect(g.goal.now).toBeLessThan(g.goal.target);
+  });
+
+  it("counts property without the penthouse", () => {
+    const state = newGame(5);
+    const house = (id: string, kind: string, city: string, value: number, loan = 0) =>
+      ({ id, kind, city, name: id, district: "Mitte", price: value, costs: 0, bought: 1, rent: value * 0.05, rent0: value * 0.05, condition: 3, condition0: 3, units: 10, area: 100, rate0: 0.04, invested: value, occupancy: 1, ...(loan ? { loan: { balance: loan } } : {}) }) as unknown as Property;
+    estateOf(state).owned = [house("a", "mfh", "berlin", 90_000_000), house("b", "penthouse", "berlin", 900_000_000)];
+    const got = earnedIds(state);
+    expect(got).toContain("estate-75m");
+    expect(got).not.toContain("estate-250m");
+    expect(got).toContain("estate-free-50m");
+    estateOf(state).owned[0]!.loan = { balance: 1_000_000 } as never;
+    expect(earnedIds(state)).not.toContain("estate-free-50m");
   });
 
   it("counts sales and big sales", () => {

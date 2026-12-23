@@ -1,4 +1,5 @@
 import { platformBuilt } from "./career";
+import { ESTATE_CITIES, estateRead, estateTotals, isPremium, MAGNATE_TIERS, PREMIUM_KINDS } from "./estate";
 import { mnaRead } from "./mna-core";
 import { CITIES, gigStats } from "./travel";
 import type { GameState } from "./types";
@@ -7,9 +8,15 @@ import type { GameState } from "./types";
 // Banken nach einem Abschluss einen Acrylblock verschenken. Einmal verdient,
 // bleibt er stehen, auch wenn das Vermögen später wieder fällt.
 
-export type TrophyShelf = "worth" | "deals" | "career" | "mna" | "board";
+export type TrophyShelf = "worth" | "estate" | "deals" | "career" | "mna" | "board";
 /** Where the engraving sits on a blank piece. */
 export type TrophyPlate = "block" | "kristall" | "gold";
+
+export interface TrophyGoal {
+  now: number;
+  target: number;
+  unit: "eur" | "count";
+}
 
 export interface TrophyDef {
   id: string;
@@ -25,18 +32,23 @@ export interface TrophyDef {
   requirement: string;
   story: string;
   earned: (state: GameState, worth: number) => boolean;
+  /** How far along: shown as a bar while the piece is missing. */
+  goal?: (state: GameState, worth: number) => TrophyGoal;
   /** A detail engraved at the moment it is earned. */
   detail?: (state: GameState) => string | undefined;
 }
 
-export const SHELF_ORDER: TrophyShelf[] = ["worth", "deals", "career", "mna", "board"];
+export const SHELF_ORDER: TrophyShelf[] = ["worth", "estate", "deals", "career", "mna", "board"];
 export const SHELF_LABEL: Record<TrophyShelf, string> = {
   worth: "Vermögen",
+  estate: "Immobilien",
   deals: "Deals und Verkäufe",
   career: "Karriere",
   mna: "M&A und Private Equity",
   board: "Beirat und unterwegs",
 };
+
+const eurText = (n: number) => (n >= 1_000_000_000 ? `${(n / 1_000_000_000).toLocaleString("de-DE")} Mrd. €` : `${(n / 1_000_000).toLocaleString("de-DE")} Mio. €`);
 
 const worthStep = (id: string, amount: number, image: string, plate: TrophyPlate | undefined, face: string, title: string, story: string): TrophyDef => ({
   id,
@@ -45,10 +57,28 @@ const worthStep = (id: string, amount: number, image: string, plate: TrophyPlate
   plate,
   face,
   title,
-  requirement: `Vermögen über ${(amount / 1_000_000).toLocaleString("de-DE")} Mio. €`,
+  requirement: `Vermögen über ${eurText(amount)}`,
   story,
   earned: (_s, worth) => worth >= amount,
+  goal: (_s, worth) => ({ now: worth, target: amount, unit: "eur" }),
 });
+
+/** A piece that comes with a number: earned as soon as `now` reaches `target`. */
+const reach = (def: Omit<TrophyDef, "earned" | "goal">, target: number, unit: TrophyGoal["unit"], now: (s: GameState) => number): TrophyDef => ({
+  ...def,
+  earned: (s) => now(s) >= target,
+  goal: (s) => ({ now: now(s), target, unit }),
+});
+
+const estateValue = (s: GameState) => estateTotals(s).investValue;
+/** Rent of the investment property per year, as it is paid today. */
+const estateRent = (s: GameState) => estateTotals(s).rentMonth * 12;
+const invested = (s: GameState) => estateRead(s).owned.filter((p) => p.kind !== "penthouse");
+/** Market value of the investment property without a cent of debt on it. */
+const debtFree = (s: GameState) => (invested(s).some((p) => (p.loan?.balance ?? 0) > 0) ? 0 : estateValue(s));
+const biggestExit = (s: GameState) => Math.max(0, ...accepted(s).map((x) => x.price));
+/** Everything the player got out of sales and listings together. */
+const exitMoney = (s: GameState) => accepted(s).reduce((sum, x) => sum + (x.payouts?.find((p) => p.id === "you")?.amount ?? 0), 0);
 
 /** Months without any grey-zone move for the clean record (grauzone.ts). */
 export const CLEAN_MONTHS = 120;
@@ -110,6 +140,77 @@ export const TROPHIES: TrophyDef[] = [
     "Portfolio\n250 Mio €",
     "Eine Viertelmilliarde",
     "Vermögen dieser Größe verwaltet man über Generationen. Das oberste Ziel heißt dann nicht mehr Rendite, sondern Erhalt.",
+  ),
+  worthStep("worth-500m", 500_000_000, "tombstone-gold-blank", "gold", "Portfolio\n500 Mio €", "Eine halbe Milliarde", "Ab hier führen Wirtschaftsmagazine dich in ihren Listen, ob du willst oder nicht."),
+  worthStep("worth-1b", 1_000_000_000, "tombstone-gold-blank", "gold", "Portfolio\n1 Mrd €", "Milliardär/in", "Neun Nullen. In Deutschland kommen darauf nur ein paar Hundert Menschen und Familien."),
+  worthStep("worth-2500m", 2_500_000_000, "tombstone-gold-blank", "gold", "Portfolio\n2,5 Mrd €", "Zweieinhalb Milliarden", "Deine Entscheidungen bewegen jetzt ganze Branchen, und jede davon steht am nächsten Morgen in der Zeitung."),
+  worthStep("worth-5b", 5_000_000_000, "tombstone-gold-blank", "gold", "Portfolio\n5 Mrd €", "Fünf Milliarden", "Regierungen laden dich ein, bevor sie Gesetze schreiben. Umso genauer schaut jeder hin."),
+  worthStep("worth-10b", 10_000_000_000, "tombstone-gold-blank", "gold", "Portfolio\n10 Mrd €", "Zehn Milliarden", "Mehr gibt es in dieser Vitrine nicht zu gewinnen. Die Frage ist nur noch, was davon bleibt, wenn du gehst."),
+  reach(
+    { id: "estate-first", shelf: "estate", image: "tombstone-gebaeude", face: "Erstes\nObjekt", title: "Erstes Anlageobjekt", requirement: "Eine Immobilie als Anlage kaufen", story: "Steine statt Aktien: Der Mieter zahlt deine Raten, die Bank gibt den Hebel." },
+    1,
+    "count",
+    (s) => estateRead(s).record.bought,
+  ),
+  reach(
+    { id: "estate-20m", shelf: "estate", image: "tombstone-block-blank", plate: "block", face: "20 Mio €\nBestand", title: "Bestandshalter/in", requirement: "Anlageobjekte im Wert von 20 Mio. €", story: "Ab dieser Größe rufen Makler dich an, bevor ein Haus im Internet steht. Das nennt man Off-Market." },
+    MAGNATE_TIERS[2].value,
+    "eur",
+    estateValue,
+  ),
+  reach(
+    { id: "estate-premium", shelf: "estate", image: "tombstone-turm", face: "Anker-\nmieter", title: "Erstes Großobjekt", requirement: "Ein großes Objekt mit Ankermieter besitzen, etwa Bürohaus, Logistikzentrum oder Hotel", story: "Ein einziger Mietvertrag entscheidet jetzt über Millionen. Zieht der Ankermieter aus, steht das halbe Haus leer." },
+    1,
+    "count",
+    (s) => invested(s).filter((p) => isPremium(p.kind)).length,
+  ),
+  reach(
+    { id: "estate-rent-1m", shelf: "estate", image: "tombstone-kristall-blank", plate: "kristall", face: "1 Mio €\nMiete", title: "Eine Million Miete", requirement: "1 Mio. € gezahlte Miete im Jahr", story: "Eine Million im Jahr, ohne dass du aufstehst. Fast jedenfalls: Irgendwo tropft immer eine Leitung." },
+    1_000_000,
+    "eur",
+    estateRent,
+  ),
+  reach(
+    { id: "estate-75m", shelf: "estate", image: "tombstone-gold-blank", plate: "gold", face: "Platin\n75 Mio €", title: "Platin-Bestand", requirement: "Anlageobjekte im Wert von 75 Mio. €", story: "Das ist kein Nebenverdienst mehr, sondern eine Immobiliengesellschaft. Banken schicken eigene Teams." },
+    MAGNATE_TIERS[3].value,
+    "eur",
+    estateValue,
+  ),
+  reach(
+    { id: "estate-250m", shelf: "estate", image: "tombstone-gold-blank", plate: "gold", face: "Diamant\n250 Mio €", title: "Diamant-Bestand", requirement: "Anlageobjekte im Wert von 250 Mio. €", story: "Ganze Straßenzüge gehören dir. Steigt der Zins um einen Punkt, spürst du das in Millionen." },
+    MAGNATE_TIERS[4].value,
+    "eur",
+    estateValue,
+  ),
+  reach(
+    { id: "estate-1b", shelf: "estate", image: "tombstone-gold-blank", plate: "gold", face: "Imperium\n1 Mrd €", title: "Immobilien-Imperium", requirement: "Anlageobjekte im Wert von 1 Mrd. €", story: "Eine Milliarde in Beton, Glas und Mietverträgen. Dieser Bestand überlebt dich." },
+    MAGNATE_TIERS[5].value,
+    "eur",
+    estateValue,
+  ),
+  reach(
+    { id: "estate-rent-10m", shelf: "estate", image: "tombstone-kristall-blank", plate: "kristall", face: "10 Mio €\nMiete", title: "Zehn Millionen Miete", requirement: "10 Mio. € gezahlte Miete im Jahr", story: "Davon könnte ein mittelgroßes Unternehmen seine ganze Belegschaft bezahlen." },
+    10_000_000,
+    "eur",
+    estateRent,
+  ),
+  reach(
+    { id: "estate-kinds", shelf: "estate", image: "tombstone-turm", face: "Alle\nKlassen", title: "Alle Klassen im Bestand", requirement: "Logistik, Büro, Hotel, Einkaufszentrum und Quartier gleichzeitig besitzen", story: "Fällt der Einzelhandel, trägt die Logistik. Genau dafür streut man über Nutzungsarten." },
+    PREMIUM_KINDS.length,
+    "count",
+    (s) => PREMIUM_KINDS.filter((k) => invested(s).some((p) => p.kind === k)).length,
+  ),
+  reach(
+    { id: "estate-cities", shelf: "estate", image: "tombstone-block-blank", plate: "block", face: `${ESTATE_CITIES.length} Städte`, title: "In jeder Stadt ein Haus", requirement: `Anlageobjekte in ${ESTATE_CITIES.map((c) => c.name).join(", ")}`, story: "Jede Stadt hat ihren eigenen Zyklus. Wer überall besitzt, muss den nächsten Aufschwung nicht erraten." },
+    ESTATE_CITIES.length,
+    "count",
+    (s) => ESTATE_CITIES.filter((c) => invested(s).some((p) => p.city === c.id)).length,
+  ),
+  reach(
+    { id: "estate-free-50m", shelf: "estate", image: "tombstone-gold-blank", plate: "gold", face: "Schulden-\nfrei", title: "Schuldenfrei", requirement: "Anlageobjekte im Wert von 50 Mio. € ohne einen Euro Kredit", story: "Kein Zins kann dir mehr etwas anhaben. Mit Hebel wäre es mehr Rendite, so ist es mehr Schlaf." },
+    50_000_000,
+    "eur",
+    debtFree,
   ),
   {
     id: "first-deal",
@@ -184,6 +285,7 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "Drei Firmen aus dem Portfolio verkaufen oder an die Börse bringen",
     story: "Ein Verkauf kann Glück sein, drei sind ein Muster. Genau das fragen Geldgeber später als Erstes: den Track Record.",
     earned: (s) => accepted(s).length >= 3,
+    goal: (s) => ({ now: accepted(s).length, target: 3, unit: "count" }),
   },
   {
     id: "exit-10m",
@@ -200,6 +302,42 @@ export const TROPHIES: TrophyDef[] = [
       return x ? `${mio(x.price / 1_000_000)} Mio €` : undefined;
     },
   },
+  reach(
+    { id: "exit-100m", shelf: "deals", image: "tombstone-gold-blank", plate: "gold", face: "Exit\n100 Mio €", title: "Verkauf über hundert Millionen", requirement: "Eine Firma für mindestens 100 Mio. € verkaufen oder an die Börse bringen", story: "Neunstellig. Auf der Gegenseite sitzen jetzt eigene Abteilungen, die nichts anderes tun als Firmen kaufen." },
+    100_000_000,
+    "eur",
+    biggestExit,
+  ),
+  reach(
+    { id: "exit-500m", shelf: "deals", image: "tombstone-gold-blank", plate: "gold", face: "Exit\n500 Mio €", title: "Verkauf über eine halbe Milliarde", requirement: "Eine Firma für mindestens 500 Mio. € verkaufen oder an die Börse bringen", story: "Das Kartellamt liest mit, die Zeitung auch. Solche Verkäufe dauern Monate und machen Karrieren." },
+    500_000_000,
+    "eur",
+    biggestExit,
+  ),
+  reach(
+    { id: "exits-10", shelf: "deals", image: "tombstone-kristall-blank", plate: "kristall", face: "10 Exits", title: "Zehnmal verkauft", requirement: "Zehn Firmen aus dem Portfolio verkaufen oder an die Börse bringen", story: "Bei zehn Verkäufen fragt niemand mehr nach Glück, sondern nach deiner Methode." },
+    10,
+    "count",
+    (s) => accepted(s).length,
+  ),
+  reach(
+    { id: "exits-25", shelf: "deals", image: "tombstone-kristall-blank", plate: "kristall", face: "25 Exits", title: "Fünfundzwanzig Verkäufe", requirement: "25 Firmen aus dem Portfolio verkaufen oder an die Börse bringen", story: "Ein halbes Berufsleben voller Unterschriften. Manche Käufer rufen inzwischen zum dritten Mal an." },
+    25,
+    "count",
+    (s) => accepted(s).length,
+  ),
+  reach(
+    { id: "exit-money-100m", shelf: "deals", image: "tombstone-gold-blank", plate: "gold", face: "Erlöse\n100 Mio €", title: "Hundert Millionen Erlöse", requirement: "Aus allen Verkäufen zusammen 100 Mio. € für dich", story: "Bewertungen stehen auf Papier. Das hier ist überwiesen worden." },
+    100_000_000,
+    "eur",
+    exitMoney,
+  ),
+  reach(
+    { id: "ipo-3", shelf: "deals", image: "tombstone-turm", face: "3 IPOs", title: "Drei Börsengänge", requirement: "Drei Firmen aus dem Portfolio an die Börse bringen", story: "Beim dritten Mal kennst du den Klang der Glocke. Die Analysten kennen dich auch." },
+    3,
+    "count",
+    (s) => accepted(s).filter((x) => x.ipo).length,
+  ),
   {
     id: "lead",
     shelf: "career",
@@ -332,7 +470,14 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "Zehn M&A-Mandate erfolgreich abschließen",
     story: "Zehn Abschlüsse sind eine Referenzliste. In den Banken heißt sie „Credentials“, und ohne sie gewinnt man kein neues Mandat.",
     earned: (s) => record(s).mandatesDone >= 10,
+    goal: (s) => ({ now: record(s).mandatesDone, target: 10, unit: "count" }),
   },
+  reach(
+    { id: "mna-30", shelf: "mna", image: "tombstone-kristall-blank", plate: "kristall", face: "30 Mandate", title: "Dreißig Mandate", requirement: "Dreißig M&A-Mandate erfolgreich abschließen", story: "So viele Abschlüsse schaffen manche Beratungshäuser nicht in einem Jahrzehnt." },
+    30,
+    "count",
+    (s) => record(s).mandatesDone,
+  ),
   {
     id: "mna-auction",
     shelf: "mna",
@@ -386,7 +531,14 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "Fünf Zukäufe für Plattformen abschließen",
     story: "Viele Plattformen scheitern nicht beim Kaufen, sondern beim Zusammenwachsen: Systeme, Preise, Menschen.",
     earned: (s) => record(s).addons >= 5,
+    goal: (s) => ({ now: record(s).addons, target: 5, unit: "count" }),
   },
+  reach(
+    { id: "mna-addons-15", shelf: "mna", image: "tombstone-gold-blank", plate: "gold", face: "15 Zukäufe", title: "Fünfzehn Zukäufe", requirement: "Fünfzehn Zukäufe für Plattformen abschließen", story: "Aus Handwerksbetrieben ist eine Gruppe geworden, die Konkurrenten auf dem Zettel haben müssen." },
+    15,
+    "count",
+    (s) => record(s).addons,
+  ),
   {
     id: "mna-moic-3",
     shelf: "mna",
@@ -419,6 +571,7 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "Zehnmal im Beirat „Ja, aber“ sagen und dabei die Auflage wählen, die das Risiko trifft",
     story: "Gute Beiräte sagen nicht nur Ja oder Nein. Sie knüpfen Geld an Bedingungen, die zum Risiko passen: Meilensteine, Budgetdeckel, Vetorechte.",
     earned: (s) => fittingConditions(s) >= 10,
+    goal: (s) => ({ now: fittingConditions(s), target: 10, unit: "count" }),
   },
   {
     id: "board-strong-25",
@@ -430,7 +583,14 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "25 eigene Beiratsentscheidungen treffen, die als stark bewertet werden",
     story: "Ein guter Beirat sieht Risiken, bevor sie in den Zahlen stehen. Gründer rufen dich an, weil deine Entscheidungen halten.",
     earned: (s) => strongDecisions(s) >= 25,
+    goal: (s) => ({ now: strongDecisions(s), target: 25, unit: "count" }),
   },
+  reach(
+    { id: "board-strong-100", shelf: "board", image: "tombstone-gold-blank", plate: "gold", face: "100 starke\nEntscheidungen", title: "Hundert starke Entscheidungen", requirement: "Hundert eigene Beiratsentscheidungen treffen, die als stark bewertet werden", story: "Erfahrung ist, was übrig bleibt, wenn man hundertmal richtig lag und die anderen Male nicht vergessen hat." },
+    100,
+    "count",
+    strongDecisions,
+  ),
   {
     id: "weisse-weste",
     shelf: "career",
@@ -452,7 +612,14 @@ export const TROPHIES: TrophyDef[] = [
     requirement: "Zehn bezahlte Aufträge außerhalb des Portfolios erledigen",
     story: "Vorträge, Interim-Rollen, Gutachten: Das Honorar ist das eine, die Empfehlung danach oft mehr wert.",
     earned: (s) => gigStats(s).done >= 10,
+    goal: (s) => ({ now: gigStats(s).done, target: 10, unit: "count" }),
   },
+  reach(
+    { id: "trips-50", shelf: "board", image: "tombstone-block-blank", plate: "block", face: "50 Aufträge", title: "Fünfzig Aufträge", requirement: "Fünfzig bezahlte Aufträge außerhalb des Portfolios erledigen", story: "Dein Kalender ist dein teuerstes Gut, und trotzdem wollen alle einen Termin." },
+    50,
+    "count",
+    (s) => gigStats(s).done,
+  ),
   {
     id: "trips-all-cities",
     shelf: "board",
@@ -481,6 +648,14 @@ export const TROPHIES: TrophyDef[] = [
 
 export function trophyOf(id: string): TrophyDef | undefined {
   return TROPHIES.find((t) => t.id === id);
+}
+
+/** The missing pieces the player is closest to, nearest first, one per shelf. */
+export function nextGoals(state: GameState, worth: number, count = 3): { def: TrophyDef; goal: TrophyGoal }[] {
+  const have = new Set(state.trophies.map((t) => t.id));
+  const open = TROPHIES.filter((t) => !have.has(t.id) && t.goal).map((def) => ({ def, goal: def.goal!(state, worth) }));
+  const near = open.filter((g) => g.goal.now > 0 && g.goal.now < g.goal.target).sort((a, b) => b.goal.now / b.goal.target - a.goal.now / a.goal.target);
+  return near.filter((g, i) => near.findIndex((x) => x.def.shelf === g.def.shelf) === i).slice(0, count);
 }
 
 /** Adds every newly earned trophy; returns their ids so the game can announce them. */

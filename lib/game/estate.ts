@@ -460,6 +460,9 @@ export const MAGNATE_TIERS = [
   { name: "Bronze", value: 2_000_000 },
   { name: "Silber", value: 8_000_000 },
   { name: "Gold", value: 20_000_000 },
+  { name: "Platin", value: 75_000_000 },
+  { name: "Diamant", value: 250_000_000 },
+  { name: "Imperium", value: 1_000_000_000 },
 ] as const;
 
 // ---------------------------------------------------------------------------

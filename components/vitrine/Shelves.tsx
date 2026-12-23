@@ -7,7 +7,7 @@ import { Tomb } from "@/components/glass/Tomb";
 interface ShelfView {
   shelf: TrophyShelf;
   title: string;
-  items: { id: string; earned: boolean; when: string; detail?: string }[];
+  items: { id: string; earned: boolean; when: string; detail?: string; progress?: { text: string; share: number } }[];
 }
 
 function chunks<T>(xs: T[], size: number): T[][] {
@@ -52,6 +52,14 @@ export function Shelves({ shelves }: { shelves: ShelfView[] }) {
         </div>
         <h2 style={{ margin: 0, fontSize: 22 }}>{def.title}</h2>
         <div className="glbl">{pick.earned ? `Verliehen: ${pick.when}` : `Bedingung: ${def.requirement}`}</div>
+        {pick.progress && (
+          <div className="goals__one">
+            <span>{pick.progress.text}</span>
+            <span className="goals__bar" aria-hidden="true">
+              <i style={{ width: `${pick.progress.share * 100}%` }} />
+            </span>
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>
           {pick.earned ? def.story : "Noch nicht verdient. Sobald du ihn hast, steht er hier im Licht, und jeder Gast in deinem Büro sieht ihn."}
         </p>

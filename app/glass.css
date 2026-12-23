@@ -218,6 +218,50 @@ a.grow:hover {
 
 /* --- Vitrine ------------------------------------------------------------- */
 
+/* Nächste Ziele über den Regalen: drei Balken, die am weitesten sind. */
+.goals {
+  display: grid;
+  gap: 10px;
+}
+
+.goals__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.goals ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goals li,
+.goals__one {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.goals__bar {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.goals__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
 .cabinet {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

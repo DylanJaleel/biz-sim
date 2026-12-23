@@ -1,21 +1,31 @@
 import Link from "next/link";
 import { monthLabel } from "@/lib/game/config";
-import { SHELF_LABEL, SHELF_ORDER, TROPHIES } from "@/lib/game/trophies";
+import { netWorth } from "@/lib/game/engine";
+import { nextGoals, SHELF_LABEL, SHELF_ORDER, TROPHIES, type TrophyGoal } from "@/lib/game/trophies";
+import { eurShort } from "@/components/game/format";
 import { currentGame } from "@/lib/current-game";
 import { sceneStyle } from "@/components/glass/Tomb";
 import { Shelves } from "./Shelves";
 
-// Die Vitrine hinter dem Schreibtisch: fünf Regale. Was
+// Die Vitrine hinter dem Schreibtisch: sechs Regale. Was
 // verdient ist, steht im Licht; der Rest wartet als Umriss.
+
+/** „466 Mio. € von 500 Mio. €“ und der Füllstand des Balkens. */
+function progress(g: TrophyGoal) {
+  const n = g.unit === "eur" ? eurShort : (x: number) => x.toLocaleString("de-DE");
+  return { text: `${n(Math.max(0, g.now))} von ${n(g.target)}${g.unit === "eur" ? " €" : ""}`, share: Math.max(0, Math.min(1, g.now / g.target)) };
+}
 
 export async function Vitrine() {
   const { state } = await currentGame();
+  const worth = netWorth(state);
+  const next = nextGoals(state, worth);
   const shelves = SHELF_ORDER.map((shelf) => ({
     shelf,
     title: SHELF_LABEL[shelf],
     items: TROPHIES.filter((t) => t.shelf === shelf).map((t) => {
       const got = state.trophies.find((x) => x.id === t.id);
-      return { id: t.id, earned: !!got, when: got ? monthLabel(got.month) : "Noch offen", detail: got?.detail };
+      return { id: t.id, earned: !!got, when: got ? monthLabel(got.month) : "Noch offen", detail: got?.detail, progress: !got && t.goal ? progress(t.goal(state, worth)) : undefined };
     }),
   }));
   const earned = state.trophies.length;
@@ -39,6 +49,25 @@ export async function Vitrine() {
           </Link>
         </div>
       </header>
+      {next.length > 0 && (
+        <section className="gwin goals" aria-label="Deine nächsten Ziele">
+          <h2 className="goals__title">Als Nächstes</h2>
+          <ul>
+            {next.map(({ def, goal }) => {
+              const p = progress(goal);
+              return (
+                <li key={def.id}>
+                  <b>{def.title}</b>
+                  <span className="glbl">{p.text}</span>
+                  <span className="goals__bar" aria-hidden="true">
+                    <i style={{ width: `${p.share * 100}%` }} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <Shelves shelves={shelves} />
     </div>
   );
