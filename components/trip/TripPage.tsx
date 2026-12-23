@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand/BrandMark";
 import { gueteWort } from "@/lib/game/standort-regeln";
 import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
@@ -44,7 +45,10 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
   const folie = (
     <>
-      <small>{gig.client}</small>
+      <i>
+        <BrandMark size={26} />
+        {gig.client}
+      </i>
       <b>{gig.title}</b>
       <span>
         {stadt}, {monthLabel(state.month)}

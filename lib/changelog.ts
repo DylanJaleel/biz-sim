@@ -56,6 +56,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-23-saal",
+    date: "2027-01-23",
+    title: "Neuer Sitzungssaal",
+    items: [
+      {
+        title: "Der Sitzungssaal ist neu gebaut",
+        text: "Die Leute sitzen jetzt richtig am Tisch, und der große Bildschirm hängt mittig an der Wand. Darauf läuft dein Termin.",
+        href: "/schreibtisch",
+        where: "Bei Terminen vor Ort, etwa Beirat, Due Diligence oder Konzern",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-22-vorfeld",
     date: "2027-01-22",
     title: "Einsteigen, bitte",

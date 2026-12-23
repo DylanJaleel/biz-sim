@@ -43,31 +43,44 @@
   translate: -50% -50%;
 }
 
+/* Der Bildschirm im Raum läuft in den Farben von Boardroom; oben links spiegelt sich das Deckenlicht. */
 .szene__wand {
   position: absolute;
   display: grid;
-  align-content: center;
+  grid-template-rows: auto 1fr auto;
   gap: 4%;
-  padding: 0 8%;
+  padding: 2.2% 2.2% 1.8%;
   container-type: size;
-  color: #dfeaec;
+  background: linear-gradient(112deg, #ffffff26, #fff0 36%), var(--feat);
+  color: #fff;
   line-height: 1.15;
 }
 
-.szene__wand small {
-  color: #7fb4bd;
-  font-size: 5.2cqw;
+.szene__wand i {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  font-size: 4.2cqw;
+  font-style: normal;
+}
+
+.szene__wand i svg {
+  width: 6cqw;
+  height: 6cqw;
+  filter: brightness(0) invert(1);
 }
 
 .szene__wand b {
-  font-size: 9.5cqw;
+  align-self: center;
+  font-size: 8.6cqw;
   font-weight: 600;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .szene__wand span {
-  color: #d9b277;
-  font-size: 4.6cqw;
+  color: #cfe8ec;
+  font-size: 4cqw;
 }
 
 @keyframes welt-fahrt {
@@ -324,6 +337,11 @@
   pointer-events: none;
 }
 
+/* Hängt ein Bildschirm im Raum, steht niemand davor. */
+.vollbild:has(.szene__wand) .mensch {
+  left: 16%;
+}
+
 .mensch img {
   position: absolute;
   inset: 0;
@@ -340,8 +358,12 @@
 }
 
 .vollbild:has(.mensch) .szene {
-  filter: blur(1.6px) brightness(0.94);
   scale: 1.01;
+}
+
+/* Der Bildschirm im Raum bleibt scharf und lesbar. */
+.vollbild:has(.mensch) .szene > :not(.szene__flaeche) {
+  filter: blur(1.6px) brightness(0.94);
 }
 
 /* Das Gespräch: ruhige Tafel rechts, was gesagt wird, steht groß. */
@@ -591,6 +613,11 @@
     width: min(460px, 58vw);
     max-height: calc(100dvh - 24px);
     padding: 14px 16px 16px;
+  }
+
+  /* Hier läge die Gesprächskarte halb über dem Titel. */
+  .vollbild:has(.gespraech) .szene__wand :is(b, span) {
+    visibility: hidden;
   }
 
   .mensch {

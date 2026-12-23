@@ -1,0 +1,33 @@
+# Prüfliste vor jeder Abgabe
+
+Aus der Kritik an früheren Ständen. Jeder Punkt nennt den Fehler, die Ursache und
+was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
+
+## Szenen und 3D
+
+| Fehler | Ursache | Vorher prüfen |
+|---|---|---|
+| Leute saßen vor statt in den Stühlen, Hände steckten im Tisch | Haltung nach Augenmaß gesetzt, nur das kleine Gesamtbild angesehen | Abstand zu Sitz, Lehne und Tischplatte messen. Jede Person einmal nah ansehen |
+| Bildschirm hing neben der Mitte und hinter Köpfen | Raum gebaut, ohne an die Einblendung zu denken | Mitte auf die Blickachse, Unterkante über Augenhöhe. Mit eingeblendetem Text ansehen |
+| Stühle ohne Leute, Leute ohne Stuhl | Stühle und Leute getrennt aufgestellt | Ein Sitzplan für beides |
+| Fahrer mit Kopf an der Decke, schwebender Wagen | Modelle ohne echtes Maß übernommen | Größe, Bodenkontakt und Kopffreiheit messen |
+| Vorlagen lagen vor und wurden nicht genutzt | Aus dem Gedächtnis gebaut | Passende Vorlage öffnen und danebenlegen. Gibt es keine, vorher danach fragen |
+| Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
+
+## Funktionen
+
+| Fehler | Ursache | Vorher prüfen |
+|---|---|---|
+| Entscheidung ohne Folge („Und was passiert dann?“) | Beim Antworttext aufgehört | Jede Wahl ändert Geld, Termin, Ziel oder Beziehung, und man sieht später das Ergebnis |
+| Vorschlag ohne Grund („Wieso Lyon?“) | Text zuerst geschrieben, Zahlen danach | Jeder Vorschlag nennt den Anlass aus dem Spielstand und ist nachfragbar |
+| Eine Antwort war immer die beste | Optionen nach Freundlichkeit sortiert | Jede Option hat einen echten Preis |
+| Einladung ohne Ereignis | Knopf ohne Anschluss | Was zugesagt wird, steht im Kalender und findet statt |
+| Bereich war da, aber nicht erreichbar | Nur die Regel getestet, nicht den Weg dorthin | Mit einem reichen Spielstand vom Schreibtisch aus hinklicken |
+| Grenze aus dem frühen Spiel bremst das späte | Feste Obergrenzen | Bei 1, 50 und 500 Mio. € Vermögen durchspielen |
+| Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
+
+## Aussehen
+
+- Alles, was im Raum auf einem Bildschirm steht, nutzt Farben, Schrift und Logo des Spiels.
+- Nichts verdeckt Gesichter, Zahlen oder Knöpfe: iPad quer, Handy quer und Desktop ansehen.
+- Große Karten lassen genug vom Raum frei.

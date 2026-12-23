@@ -28,6 +28,9 @@ export interface WeltBild {
 /** Selbst modellierte Szene, kein älteres Bild aus public/boardroom. */
 export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
 
+/** Bildschirm im Sitzungssaal: genau mittig über dem Tisch, über den Köpfen. */
+const SCHIRM = [33.4, 9.1, 33.2, 33.2] as const;
+
 export const WELT = {
   garage: { img: "/welt/garage.webp", alt: "Dein Wagen in der Tiefgarage" },
   "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
@@ -48,7 +51,7 @@ export const WELT = {
   "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
-  sitzung: { img: "/welt/sitzung.webp", alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
+  sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
