@@ -54,6 +54,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-09-abend",
+    date: "2027-01-09",
+    title: "Abend zuhause",
+    items: [
+      {
+        title: "Wenn deine Tage verplant sind, wird es dunkel",
+        text: "Dann brennt zuhause Licht, und draußen leuchtet die Skyline oder der Garten. Schließ den Monat ab, und es ist wieder Morgen.",
+        href: "/schreibtisch",
+        where: "Zuhause › Wohnzimmer",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-08-haeuser",
     date: "2027-01-08",
     title: "Fünf Häuser und deine Möbel",

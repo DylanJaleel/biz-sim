@@ -109,25 +109,25 @@ const HALLE: Raum = {
 };
 
 export type Wohnsitz = HausId | "penthouse";
-/** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten. */
-const aussicht = (haus: Wohnsitz) => (haus === "penthouse" ? "" : "garten-");
+/** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten, beides am Tag oder am Abend. */
+const aussicht = (haus: Wohnsitz, abend: boolean) => (abend ? "abend-" : "") + (haus === "penthouse" ? "" : "garten-");
 
 /** Der Raum, wie er in diesem Haus aussieht. */
 export function raumIn(haus: Wohnsitz, raum: RaumId): Raum {
   return raum === "eingang" && haus !== "penthouse" ? HALLE : RAEUME[raum];
 }
 
-export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse"): string {
+export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse", abend = false): string {
   if (raum === "garage") return "/heim/garage-";
   if (raum === "eingang" && haus !== "penthouse") return "/heim/halle-";
-  return `/heim/${aussicht(haus)}${raum}-`;
+  return `/heim/${aussicht(haus, abend)}${raum}-`;
 }
 
 /** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */
-export const moebelBild = (id: string, haus: Wohnsitz) => `/heim/moebel/${aussicht(haus)}${id}.webp`;
+export const moebelBild = (id: string, haus: Wohnsitz, abend = false) => `/heim/moebel/${aussicht(haus, abend)}${id}.webp`;
 /** Längen- und Breitengrade der Ausschnitte im Wohnzimmer. */
 const MOEBEL_FELD: Record<Platz, { lon: [number, number]; lat: [number, number] }> = {
-  sofa: { lon: [10, 100], lat: [-46, 8] },
+  sofa: { lon: [4, 100], lat: [-48, 8] },
   sessel: { lon: [78, 112], lat: [-26, 6] },
   lampe: { lon: [-20, 14], lat: [-26, 22] },
 };

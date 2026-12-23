@@ -49,7 +49,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   });
   return (
     <Heim
-      key={`${wohnsitz}-${state.month}-${start}-${termin ?? ""}`}
+      key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}`}
       start={start}
       termin={typeof termin === "string" ? termin : undefined}
       bericht={state.reports[0]}
@@ -60,13 +60,14 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         moebel,
         monat: v.monat,
         frei,
+        abend: v.frei <= 0,
         zahlen: [
           { name: "Vermögen", wert: `${eurShort(v.vermoegen)} €` },
           { name: "Konto", wert: `${eurShort(v.konto)} €` },
           { name: "Ein, letzter Monat", wert: v.letzter ? `${eurShort(v.letzter.ein)} €` : "–", ton: "pos" },
           { name: "Aus, letzter Monat", wert: v.letzter ? `${eurShort(v.letzter.aus)} €` : "–", ton: "neg" },
         ],
-        morgen: `${v.monat}: ${frei}, ${vorOrt}.${v.momente.length > 0 ? ` ${v.momente.length === 1 ? "Eine Sache wartet" : `${v.momente.length} Sachen warten`} auf dem Handy.` : ""}`,
+        morgen: v.frei <= 0 ? `Deine Tage im ${v.monat} sind verplant. Schließ den Monat ab, dann wird es wieder Morgen.` : `${v.monat}: ${frei}, ${vorOrt}.${v.momente.length > 0 ? ` ${v.momente.length === 1 ? "Eine Sache wartet" : `${v.momente.length} Sachen warten`} auf dem Handy.` : ""}`,
         schlagzeile: v.schlagzeile,
         zeitung: v.zeitung?.text,
         termine: v.termine,

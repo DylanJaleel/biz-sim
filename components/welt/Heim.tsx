@@ -25,6 +25,8 @@ export interface HeimView {
   moebel: { platz: Platz; name: string; steht: string; wahl: { id: string; name: string; von: string; preis: number; zuTeuer: boolean }[] }[];
   monat: string;
   frei: string;
+  /** Alle Tage des Monats sind verbraucht: draußen ist es dunkel. */
+  abend: boolean;
   /** Vier Werte für den Bildschirm des Laptops. */
   zahlen: { name: string; wert: string; ton?: "pos" | "neg" }[];
   morgen: string;
@@ -49,7 +51,7 @@ const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 
 export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook }) {
   const router = useRouter();
-  const { haus } = view;
+  const { haus, abend } = view;
   const [raum, setRaum] = useState<RaumId>(start);
   const [tafel, setTafel] = useState<Tafel | null>(null);
   const [ziel, setZiel] = useState<string | null>(termin ?? null);
@@ -118,9 +120,9 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       if (a && b && c && d) s.style.transform = aufEcken(SCHIRM.w, SCHIRM.h, [a, b, c, d]);
     };
     const r = Rundblick.an(canvas, {
-      basis: raumBasis(raum, haus),
+      basis: raumBasis(raum, haus, abend),
       dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
-      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus), ...moebelFeld(m.steht, m.platz) })),
+      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus, abend), ...moebelFeld(m.steht, m.platz) })),
       start: vonLaptop ? NAH : start,
       lat: raumIn(haus, raum).lat ?? HEIM_LAT,
       maxFov: garage ? 64 : HEIM_FOV + 6,
@@ -144,7 +146,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       setBlende(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- der erste Platz zählt nur beim Betreten
-  }, [raum, stehen, gestellt, haus]);
+  }, [raum, stehen, gestellt, haus, abend]);
 
   const geh = useCallback(
     (ziel: RaumId) => {
@@ -213,7 +215,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         role="application"
         tabIndex={0}
         aria-label={`Rundblick ${raumIn(haus, raum).name}. Ziehen oder Pfeiltasten zum Umsehen.`}
-        style={flach ? { backgroundImage: `url(${raumBasis(raum, haus)}v.webp)` } : undefined}
+        style={flach ? { backgroundImage: `url(${raumBasis(raum, haus, abend)}v.webp)` } : undefined}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") blick.current?.dreh(-dreh);
           else if (e.key === "ArrowRight") blick.current?.dreh(dreh);
@@ -263,7 +265,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
 
       {raum === "schlafen" && !tafel && (
         <section className="heim__morgen">
-          <h2>Guten Morgen</h2>
+          <h2>{abend ? "Guten Abend" : "Guten Morgen"}</h2>
           <p>{view.morgen}</p>
           <div className="welt-tafel__tun">
             <button type="button" className="btn btn--primary" onClick={() => geh("arbeiten")}>

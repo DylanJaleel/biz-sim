@@ -10,7 +10,8 @@ const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id)];
 
 describe("Zuhause", () => {
   it("hat zu jedem Raum in jedem Haus Vorschau und vier Kacheln, dazu den Grundriss", () => {
-    for (const h of WOHNSITZE) for (const r of RAUM_IDS) for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public${raumBasis(r, h)}${k}.webp`), `${h} ${r} ${k}`).toBe(true);
+    for (const h of WOHNSITZE) for (const abend of [false, true]) for (const r of RAUM_IDS) for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public${raumBasis(r, h, abend)}${k}.webp`), `${h} ${r} ${k} ${abend ? "abends" : "tags"}`).toBe(true);
+    for (const h of WOHNSITZE) for (const r of ["schlafen", "arbeiten", "wohnen"] as const) expect(raumBasis(r, h, true), `${h} ${r}`).not.toBe(raumBasis(r, h));
     expect(existsSync("public/heim/grundriss.webp")).toBe(true);
   });
 
@@ -19,7 +20,7 @@ describe("Zuhause", () => {
     for (const y of Object.keys(YACHTS)) expect(existsSync(`public/boardroom/yacht-${y}.webp`), y).toBe(true);
     for (const m of MOEBEL) {
       if (m.id !== "lampe-keine") expect(existsSync(`public/boardroom/${m.id}.webp`), m.id).toBe(true);
-      if (!m.dabei) for (const h of WOHNSITZE) expect(existsSync(`public${moebelBild(m.id, h)}`), `${h} ${m.id}`).toBe(true);
+      if (!m.dabei) for (const h of WOHNSITZE) for (const abend of [false, true]) expect(existsSync(`public${moebelBild(m.id, h, abend)}`), `${h} ${m.id} ${abend ? "abends" : "tags"}`).toBe(true);
     }
   });
 
