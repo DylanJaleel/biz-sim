@@ -1,0 +1,101 @@
+/* Europakarte: Reliefkarte mit Häusern, Firmen und Standorten (components/karte) */
+.karte-seite { max-width: 1480px; }
+.karte-seite .page__title { margin-bottom: 16px; }
+.karte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 18px; align-items: start; }
+.karte__rahmen { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #74aab4; }
+.karte__feld { overflow: auto; aspect-ratio: 1.3; max-height: calc(100dvh - var(--topbar) - 110px); width: 100%; scrollbar-width: none; cursor: grab; overscroll-behavior: contain; }
+.karte__feld::-webkit-scrollbar { display: none; }
+.karte__feld:active { cursor: grabbing; }
+.karte__blatt { position: relative; aspect-ratio: 1.3; background: url("/welt/karte-europa.webp") center / 100% 100%; user-select: none; }
+.karte__blatt > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.karte__region { fill: rgba(255, 255, 255, 0.34); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.karte__bogen { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0.75; }
+.karte__bogen.ist-plan { stroke-dasharray: 5 6; opacity: 0.6; }
+.karte__bogen.ist-an { stroke-width: 3; opacity: 1; stroke-dasharray: none; }
+.nadel { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; z-index: 1; }
+.nadel i { display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 99px; background: var(--accent); color: #fff; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(8, 40, 50, 0.45), 0 6px 14px rgba(8, 40, 50, 0.25); font: 700 12px/1 var(--font-body); }
+.nadel span { position: absolute; top: calc(50% + 14px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 650; color: var(--ink); background: rgba(255, 255, 255, 0.9); border-radius: 8px; padding: 2px 7px; box-shadow: 0 1px 4px rgba(8, 40, 50, 0.22); pointer-events: none; }
+.nadel--firma i:not(:empty), .nadel--haus i { min-width: 26px; height: 26px; }
+.nadel--haus i { background: #fff; color: var(--accent); border-color: var(--accent); }
+.nadel--haus.ist-zuhause i { background: var(--c1); color: #fff; border-color: #fff; }
+.nadel--standort { z-index: 2; }
+.nadel--standort i { width: 24px; height: 24px; background: var(--agree); }
+.nadel--standort.ist-mittel i { background: var(--maybe); }
+.nadel--standort.ist-schlecht i { background: var(--disagree); }
+.nadel--standort.ist-bau i { background: repeating-linear-gradient(45deg, var(--c3) 0 4px, var(--c4) 4px 8px); }
+.nadel--standort.ist-ruf { z-index: 3; }
+.nadel--standort.ist-ruf i { background: var(--disagree); animation: nadel-ruf 1.8s ease-out infinite; }
+.nadel--plan { z-index: 3; }
+.nadel--plan i { width: 22px; height: 22px; background: #fff; border-color: var(--accent); }
+.nadel--plan.ist-an i { background: var(--accent); border-color: #fff; }
+.nadel.ist-an { z-index: 4; }
+.nadel.ist-an i { transform: scale(1.25); }
+.nadel.ist-an span { background: var(--c1); color: #fff; }
+.nadel:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; border-radius: 99px; }
+@keyframes nadel-ruf { from { box-shadow: 0 0 0 0 rgba(191, 59, 51, 0.6); } to { box-shadow: 0 0 0 20px rgba(191, 59, 51, 0); } }
+.karte__zoom { position: absolute; right: 14px; bottom: 14px; display: grid; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-lift); }
+.karte__zoom button { width: 44px; height: 44px; border: 0; background: rgba(255, 255, 255, 0.94); font-size: 22px; color: var(--ink); cursor: pointer; }
+.karte__zoom button + button { border-top: 1px solid var(--line); }
+.karte__zoom button:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
+.karte__tafel { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; max-height: calc(100dvh - var(--topbar) - 110px); overflow: auto; }
+.ort { display: grid; gap: 16px; }
+.ort h2, .plan h2 { font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+.ort header p, .ort__hinweis { color: var(--muted); margin: 4px 0 0; }
+.ort p { margin: 0; }
+.ort__liste, .ort__log, .plan ul { list-style: none; margin: 0; padding: 0; }
+.ort__liste { display: grid; gap: 8px; }
+.ort__liste button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.ort__liste button:hover, .ort__liste button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.ort__liste small, .ort__grund, .ort__log small { color: var(--muted); }
+.ort__anlass { background: var(--disagree-soft); border-radius: var(--radius-sm); padding: 14px; display: grid; gap: 8px; }
+.ort__tun { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; }
+.ort__bau p { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; margin-bottom: 8px; }
+.ort__bau b { font-size: 20px; }
+.ort__bau span { color: var(--muted); }
+.ort__bau progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: var(--surface-3); }
+.ort__bau progress::-webkit-progress-bar { background: var(--surface-3); }
+.ort__bau progress::-webkit-progress-value { background: var(--accent); }
+.ort__bau progress::-moz-progress-bar { background: var(--accent); }
+.ort dl, .plan dl { display: grid; gap: 8px; margin: 0; }
+.ort dl div, .plan dl div { display: flex; justify-content: space-between; gap: 14px; }
+.ort dt, .plan dt { color: var(--muted); }
+.ort dd, .plan dd { margin: 0; font-weight: 650; text-align: right; }
+.ort__log { display: grid; gap: 6px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ort__log small { margin-right: 6px; }
+.ort__eintrag { display: grid; gap: 8px; justify-items: start; }
+.ort__eintrag + .ort__eintrag { border-top: 1px solid var(--line); padding-top: 14px; }
+.ort__leise { border: 0; background: none; padding: 10px 0; color: var(--accent); font-weight: 600; cursor: pointer; justify-self: start; }
+.ist-gut { color: var(--agree); }
+.ist-mittel { color: var(--maybe); }
+.ist-schlecht { color: var(--disagree); }
+.nadel.ist-gut, .nadel.ist-mittel, .nadel.ist-schlecht { color: inherit; }
+.plan { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 28px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; scroll-margin: calc(var(--topbar) + 12px) 0 12px; }
+.plan__wahl { display: grid; gap: 22px; }
+.plan fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.plan legend { font-weight: 700; font-size: 17px; padding: 0; margin-bottom: 8px; }
+.plan__laender { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.plan__laender p { margin: 0 0 4px; }
+.plan__laender p span { color: var(--muted); }
+.plan label { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; position: relative; }
+.plan label:hover { border-color: var(--accent); }
+.plan label.ist-an { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.plan label:focus-within { outline: 3px solid var(--accent-soft); }
+.plan input[type="radio"] { position: absolute; opacity: 0; }
+.plan label small { color: var(--ink-2); }
+.plan__reihe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.plan__reihe--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plan__reihe legend { grid-column: 1 / -1; }
+.plan__rechnung { display: grid; gap: 16px; align-content: start; background: var(--surface-2); border-radius: var(--radius-sm); padding: 20px; position: sticky; top: calc(var(--topbar) + 12px); align-self: start; }
+.plan__chance { margin: 0; display: grid; }
+.plan__chance b { font-size: 28px; letter-spacing: -0.02em; line-height: 1.1; }
+.plan__chance span { color: var(--muted); }
+.plan ul { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; }
+.plan li { display: flex; justify-content: space-between; gap: 12px; }
+.plan__stopp { margin: 0; color: var(--disagree); font-weight: 600; }
+@media (max-width: 1000px) {
+  .karte { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 12px; }
+  .karte__tafel { padding: 16px; }
+  .plan { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 18px; padding: 18px; }
+  .plan__laender, .plan__reihe { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .nadel--standort.ist-ruf i { animation: none; } }

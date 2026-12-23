@@ -2,6 +2,7 @@ import { gendered, personOf } from "./network";
 import { FAELLE } from "./faelle-texte";
 import { bilanz, FallFehler, gibtZuSehen, spiele, zuZweit, type Fall, type Figur, type Wirkung } from "./fall-regeln";
 import { applyDelta } from "./sim";
+import { standortFall } from "./standorte";
 import type { Ctx } from "./mna-core";
 import type { TravelOption, TripResult } from "./travel";
 import type { GameState, Gig, IncomeLines, Nachspiel, Startup } from "./types";
@@ -15,6 +16,7 @@ const TEAM_ANTEIL = 0.6;
 
 /** Der Fall zu einem Auftrag: der passende, der am längsten nicht dran war. Namen aus dem Netzwerk werden eingesetzt. */
 export function fallFuer(state: GameState, gig: Gig): Fall | null {
+  if (gig.standort) return standortFall(state, gig);
   const alle = FAELLE.filter((f) => (f.stadt ? f.stadt === gig.city : f.kind === gig.kind));
   const pool = alle.some((f) => f.stadt) ? alle.filter((f) => f.stadt) : alle;
   if (!pool.length) return null;
@@ -45,7 +47,7 @@ export function besuche(fall: Fall, zuege: readonly number[], gig: Gig, option: 
   const b = bilanz(s.wirkungen);
   // Wer groß vorfährt, darf etwas mehr verlangen.
   const auftritt = option.impress >= 2 ? 0.05 : 0;
-  const gut = b.honorar * 10 + b.ruf + b.waerme / 10;
+  const gut = b.honorar * 10 + b.ruf + b.waerme / 10 + s.wirkungen.reduce((a, w) => a + (w.guete ?? 0), 0) / 4;
   // Wo es nichts zu entdecken gibt, macht ihr zu zweit Eindruck, wenn es gut läuft.
   const eindruck = zweit && gut > 0 && !gibtZuSehen(fall) ? 1 : 0;
   return {
@@ -86,7 +88,7 @@ export function wirkeUnterwegs(ctx: Ctx, gig: Gig, fall: Fall & { kontaktId?: st
 export function merkeFall(state: GameState, gig: Gig, fall: Fall, wirkungen: readonly Wirkung[]): void {
   const f = (state.faelle ??= { log: [], nach: [] });
   f.log = [...f.log, { id: fall.id, month: state.month }].slice(-60);
-  const firma = deineFirma(state);
+  const firma = gig.standort ? state.startups.find((x) => x.name === gig.client && x.status === "active") : deineFirma(state);
   for (const { spaeter: s } of wirkungen) {
     if (!s) continue;
     const n: Nachspiel = { month: state.month + s.monate, von: s.von, betreff: s.betreff, text: s.text, geld: s.geld ? Math.round((gig.fee * s.geld) / 50) * 50 : undefined, ruf: s.ruf };

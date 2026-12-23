@@ -78,6 +78,15 @@ export const HAEUSER: HausDef[] = [
   },
 ];
 
+/** Wo die Häuser stehen. `region`: so weit kostet ein Termin keinen Reisetag; `land`: Städte im selben Land. Ohne `land` gilt Köln. */
+export const HAUS_ORT: Record<HausId, { name: string; region: number; land?: string[] }> = {
+  stadt: { name: "Köln", region: 60 },
+  land: { name: "Bergisches Land", region: 60 },
+  provence: { name: "Gordes", region: 420, land: ["lyon", "paris"] },
+  modern: { name: "Marbella", region: 650, land: ["madrid", "barcelona"] },
+  toskana: { name: "Val d’Orcia", region: 480, land: ["mailand", "bologna"] },
+};
+
 export const LANDEBAHN = 0.6;
 /** Wertzuwachs im Jahr und Abschlag beim Verkauf (Makler, Notar, Zeit). */
 export const HAUS_WACHSTUM = 0.02;

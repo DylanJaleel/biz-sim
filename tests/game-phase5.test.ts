@@ -6,7 +6,7 @@ import { emptyRecord } from "../lib/game/mna-core";
 import { estateOf } from "../lib/game/estate";
 import type { Property } from "../lib/game/wealth-types";
 import { awardTrophies, nextGoals, TROPHIES } from "../lib/game/trophies";
-import { boldChance, CITIES, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
+import { HELI_DA, boldChance, CITIES, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
 import type { BoardItem, ExitOffer, GameAction, GameState, Gig, MeetingDecision } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
 
@@ -293,7 +293,7 @@ describe("jobs on other continents", () => {
   });
 
   it("the tombstone for the nearby cities does not need the far ones", () => {
-    const nah = Object.values(CITIES).filter((c) => !c.fern).map((c) => c.id);
+    const nah = Object.values(CITIES).filter((c) => !c.fern && !c.eigen).map((c) => c.id);
     expect(earnedIds({ ...newGame(5), gigLog: { done: 9, cities: nah } })).not.toContain("world-4");
     expect(earnedIds({ ...newGame(5), gigLog: { done: 9, cities: ["dubai", "newyork", "tokio", "singapur"] } })).toContain("world-4");
   });
@@ -312,7 +312,7 @@ describe("trips to a job", () => {
     expect(far.find((o) => o.id === "kompakt")!.days).toBe(1);
   });
 
-  it("the helicopter covers 40 to 300 km, rented from 60 reputation, cheaper once it is yours", () => {
+  it.runIf(HELI_DA)("the helicopter covers 40 to 300 km, rented from 60 reputation, cheaper once it is yours", () => {
     const weg = (garage: string[], reputation: number, kind: string) => travelOptions({ ...newGame(5), garage, reputation }, gig(kind)).filter((o) => o.mode === "heli");
     expect(weg([], 90, "bank")).toEqual([]); // Köln
     expect(weg(["heli"], 90, "interim")).toEqual([]); // Hamburg

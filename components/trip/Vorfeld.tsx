@@ -33,9 +33,9 @@ const TEXT: Record<Schritt, string> = { vorfahrt: "Dein Wagen rollt aufs Vorfeld
 /** Vorfahrt, offene Tür, Begleitung, Einsteigen. Ein Tipp aufs Bild geht einen Schritt weiter. */
 export function Vorfeld({ fahrt, kosten, team, nutzen, onAbflug }: Props) {
   const b = useMemo(() => vorfahrtBilder(fahrt), [fahrt]);
-  const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : "tuer");
-  const [mit, setMit] = useState("");
   const waehlen = team.length > 0;
+  const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein");
+  const [mit, setMit] = useState("");
   const nachTuer = useCallback(() => setSchritt(waehlen ? "wahl" : "rein"), [waehlen]);
   const zurTuer = useCallback(() => setSchritt("tuer"), []);
   const einsteigen = (id: string) => {
@@ -51,7 +51,7 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, onAbflug }: Props) {
   return (
     <Vollbild label="Auf dem Vorfeld" onEscape={() => (schritt === "wahl" || !waehlen ? onAbflug("") : setSchritt("wahl"))}>
       {schritt === "vorfahrt" && b.rollt && <Freisteller key="v" bild={b.platz} film={b.rollt} onEnde={zurTuer} />}
-      {schritt === "tuer" && <Freisteller key="t" bild={b.blick} film={b.tuerFilm} onEnde={nachTuer} />}
+      {schritt === "tuer" && b.tuerFilm && <Freisteller key="t" bild={b.blick} film={b.tuerFilm} onEnde={nachTuer} />}
       {(schritt === "wahl" || schritt === "rein") && (
         <div className={schritt === "rein" ? "einstieg is-rein" : "einstieg"}>
           <Szene bild={b.blick} fahrt={false} />

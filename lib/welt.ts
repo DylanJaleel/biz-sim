@@ -76,6 +76,7 @@ export const VORBEI: Record<string, WeltBild> = Object.fromEntries(
 /** Je Auftragsart: wo du vorfährst und wo du dann stehst oder sitzt. */
 const ORTE: Record<string, [Szenenname, Szenenname]> = {
   workshop: ["vor-mittel", "grossraum"],
+  standort: ["vor-mittel", "grossraum"],
   dd: ["vor-konzern", "sitzung"],
   corporate: ["vor-konzern", "sitzung"],
   board: ["vor-mittel", "sitzung"],

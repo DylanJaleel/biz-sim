@@ -115,6 +115,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: `Firmen kaufen, Plattformen (ab Ruf ${PLATFORM_REPUTATION}), Mandate`,
     locked: (s) => (s.reputation < Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION) ? `ab Ruf ${Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION)}` : null),
   },
+  { href: "/karte", label: "Europakarte", group: "firms", icon: "map", description: "Firmen, Häuser und Standorte im Ausland" },
   {
     href: "/studio",
     label: "Venture Studio",

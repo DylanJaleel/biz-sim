@@ -1,4 +1,6 @@
 import type { PressAction } from "./press";
+import { LAENDER } from "./standort-regeln";
+import type { StandortAction } from "./standorte";
 import type { ResultsAction } from "./results";
 import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
@@ -361,6 +363,8 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.ipo === true ? { ipo: true } : {}),
       };
     }
+    case "standort":
+      return parseStandort(a);
     case "studio": {
       if (!["found", "tranche", "fundAsk"].includes(a.move as string)) return null;
       if (a.ideaId !== undefined && !id(a.ideaId)) return null;
@@ -461,6 +465,19 @@ const POLITICS = ["foerder", "auftrag", "bau", "kartell"] as const;
 const LAWYER_IDS = ["local", "network", "top"] as const;
 
 /** Grey-zone moves (see grauzone.ts). */
+const WEGE = ["aufbau", "kauf", "partner"] as const;
+function parseStandort(a: Record<string, unknown>): StandortAction | null {
+  if (a.move === "pruefen") return id(a.startupId) ? { type: "standort", move: "pruefen", startupId: a.startupId } : null;
+  if (!id(a.id)) return null;
+  if (a.move === "ablehnen" || a.move === "schicken" || a.move === "schliessen") return { type: "standort", move: a.move, id: a.id };
+  if (a.move !== "gruenden") return null;
+  const land = LAENDER.find((l) => l.id === a.land);
+  const stadt = land?.staedte.find((s) => s.id === a.stadt);
+  const weg = WEGE.find((w) => w === a.weg);
+  if (!land || !stadt || !weg || (a.budget !== 0 && a.budget !== 1 && a.budget !== 2) || (a.leitung !== "intern" && a.leitung !== "lokal")) return null;
+  return { type: "standort", move: "gruenden", id: a.id, land: land.id, stadt: stadt.id, weg, budget: a.budget, leitung: a.leitung };
+}
+
 function parseGray(a: Record<string, unknown>): GrayAction | null {
   switch (a.move) {
     case "accept":

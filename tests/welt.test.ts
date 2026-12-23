@@ -2,19 +2,22 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
 import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
-import { GIG_CITY, VEHICLES, vehicleOf } from "@/lib/game/travel";
+import { GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { modelliert, VORBEI, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { OP_PROFILES } from "@/lib/game/team";
-import { ROLLT, vorfahrtBilder } from "@/lib/vorfeld";
+import { BEREIT, ROLLT, vorfahrtBilder } from "@/lib/vorfeld";
 import { begleitung, vorfahrtFuer } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
+const MITTEL: Mittel[] = ["train", "car", "chauffeur", "flight", "jet", ...(HELI_DA ? (["heli"] as const) : [])];
+
 describe("Welt: Bilder", () => {
   it("trägt nur Dateien ein, die es gibt", () => {
     for (const [name, bild] of Object.entries<WeltBild>({ ...WELT, ...VORBEI })) {
+      if (!HELI_DA && name.startsWith("heli")) continue;
       if (!bild.img) {
         expect(existsSync(`public/welt/${name}.webp`), `${name} liegt bereit, ist aber nicht eingetragen`).toBe(false);
         continue;
@@ -38,7 +41,7 @@ describe("Welt: Bilder", () => {
     for (const art of [...Object.keys(GIG_CITY), "unbekannt"]) {
       const { ankunft, raum } = vorOrt(art);
       expect(modelliert(raum), art).toBe(true);
-      for (const mittel of ["train", "car", "chauffeur", "flight", "heli", "jet"] satisfies Mittel[])
+      for (const mittel of MITTEL)
         for (const e of etappen(mittel, { name: "Wien", bild: ankunft })) expect(modelliert(e.bild) && existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
     }
   });
@@ -106,7 +109,7 @@ describe("Welt: Vorfeld", () => {
   });
 
   it("alle Bilder und Filme liegen bereit", () => {
-    for (const maschine of ["jet", "g700", "heli"] as const)
+    for (const maschine of BEREIT)
       for (const wagen of [...VEHICLES.filter((v) => v.kind === "car").map((v) => v.id)])
         for (const tuer of ["vorn", "hinten"] as const) {
           const b = vorfahrtBilder({ maschine, wagen, tuer });

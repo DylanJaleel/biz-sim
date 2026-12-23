@@ -1,3 +1,5 @@
+import { gueteWort } from "@/lib/game/standort-regeln";
+import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
@@ -52,6 +54,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
 
   if (gig.status === "booked") {
     const t = gig.trip;
+    const standort = standortRead(state).liste.find((x) => x.id === gig.standort && x.status !== "zu");
     const ruf = (gig.reputation ?? 0) + (t?.reputation ?? 0);
     return (
       <OrtSzene bild={raum} wand={folie} label={`${gig.title} bei ${gig.client}`} figur={t?.fall && fall ? { id: fall.person.figur, laune: t.success ? 1 : t.reputation < 0 || gig.fee < t.offeredFee ? -1 : 0 } : undefined}>
@@ -61,13 +64,20 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
         <h2>{t ? t.head : "Gebucht"}</h2>
         <p>{t ? t.text : "Der Auftrag ist gebucht. Bezahlt wird am Monatsende."}</p>
         <dl className="wagen__daten">
-          <div>
-            <dt>Honorar am Monatsende</dt>
-            <dd>
-              {eur(gig.fee)}
-              {t && gig.fee !== t.offeredFee && <small> statt {eur(t.offeredFee)}</small>}
-            </dd>
-          </div>
+          {gig.standort ? (
+            <div>
+              <dt>Der Standort</dt>
+              <dd>{standort ? gueteWort(standort.guete) : "geschlossen"}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt>Honorar am Monatsende</dt>
+              <dd>
+                {eur(gig.fee)}
+                {t && gig.fee !== t.offeredFee && <small> statt {eur(t.offeredFee)}</small>}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Anreise</dt>
             <dd>{t ? `${t.travelName}, ${eur(t.travelCost)}` : "–"}</dd>
@@ -86,8 +96,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
           <Link href="/schreibtisch?raum=eingang" className="btn btn--primary">
             Nach Hause
           </Link>
-          <Link href="/schreibtisch?raum=garage" className="btn">
-            Zum nächsten Termin
+          <Link href={gig.standort ? `/karte?ort=${gig.standort}` : "/schreibtisch?raum=garage"} className="btn">
+            {gig.standort ? "Auf der Karte ansehen" : "Zum nächsten Termin"}
           </Link>
         </div>
       </OrtSzene>

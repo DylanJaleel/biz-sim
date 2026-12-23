@@ -63,7 +63,7 @@ const worthStep = (id: string, amount: number, image: string, plate: TrophyPlate
   goal: (_s, worth) => ({ now: worth, target: amount, unit: "eur" }),
 });
 
-const NAHE_STAEDTE = Object.values(CITIES).filter((c) => !c.fern);
+const NAHE_STAEDTE = Object.values(CITIES).filter((c) => !c.fern && !c.eigen);
 const FERNE_STAEDTE = Object.values(CITIES).filter((c) => c.fern);
 
 /** A piece that comes with a number: earned as soon as `now` reaches `target`. */

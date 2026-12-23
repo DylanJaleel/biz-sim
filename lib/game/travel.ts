@@ -1,4 +1,5 @@
-import { jetFaktor } from "./wohnen";
+import { HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
+import { ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 
@@ -18,6 +19,8 @@ export interface City {
   km: number;
   /** Fernziel: nur mit dem Flugzeug zu erreichen. */
   fern?: true;
+  /** Nur für eigene Standorte (standorte.ts), nicht für Aufträge. */
+  eigen?: true;
 }
 
 export const CITIES: Record<string, City> = {
@@ -29,6 +32,25 @@ export const CITIES: Record<string, City> = {
   muenchen: { id: "muenchen", name: "München", distance: "national", km: 575 },
   luzern: { id: "luzern", name: "Luzern", distance: "international", km: 520 },
   wien: { id: "wien", name: "Wien", distance: "international", km: 910 },
+  graz: { id: "graz", name: "Graz", distance: "international", km: 1050, eigen: true },
+  zuerich: { id: "zuerich", name: "Zürich", distance: "international", km: 585, eigen: true },
+  basel: { id: "basel", name: "Basel", distance: "international", km: 490, eigen: true },
+  amsterdam: { id: "amsterdam", name: "Amsterdam", distance: "international", km: 265, eigen: true },
+  rotterdam: { id: "rotterdam", name: "Rotterdam", distance: "international", km: 245, eigen: true },
+  paris: { id: "paris", name: "Paris", distance: "international", km: 495, eigen: true },
+  lyon: { id: "lyon", name: "Lyon", distance: "international", km: 730, eigen: true },
+  mailand: { id: "mailand", name: "Mailand", distance: "international", km: 850, eigen: true },
+  bologna: { id: "bologna", name: "Bologna", distance: "international", km: 1040, eigen: true },
+  madrid: { id: "madrid", name: "Madrid", distance: "international", km: 1745, eigen: true },
+  barcelona: { id: "barcelona", name: "Barcelona", distance: "international", km: 1360, eigen: true },
+  warschau: { id: "warschau", name: "Warschau", distance: "international", km: 1195, eigen: true },
+  breslau: { id: "breslau", name: "Breslau", distance: "international", km: 860, eigen: true },
+  prag: { id: "prag", name: "Prag", distance: "international", km: 665, eigen: true },
+  bruenn: { id: "bruenn", name: "Brünn", distance: "international", km: 870, eigen: true },
+  kopenhagen: { id: "kopenhagen", name: "Kopenhagen", distance: "international", km: 785, eigen: true },
+  aarhus: { id: "aarhus", name: "Aarhus", distance: "international", km: 755, eigen: true },
+  london: { id: "london", name: "London", distance: "international", km: 605, eigen: true },
+  manchester: { id: "manchester", name: "Manchester", distance: "international", km: 840, eigen: true },
   dubai: { id: "dubai", name: "Dubai", distance: "international", km: 5_000, fern: true },
   newyork: { id: "newyork", name: "New York", distance: "international", km: 6_050, fern: true },
   tokio: { id: "tokio", name: "Tokio", distance: "international", km: 9_350, fern: true },
@@ -106,7 +128,10 @@ export interface VehicleDef {
   fond?: boolean;
 }
 
-export const VEHICLES: VehicleDef[] = [
+/** Der Hubschrauber wird erst angeboten, wenn seine Bilder und Filme fertig sind. */
+export const HELI_DA: boolean = false;
+
+const ALLE: VehicleDef[] = [
   {
     id: "kompakt",
     kind: "car",
@@ -393,6 +418,7 @@ export const VEHICLES: VehicleDef[] = [
     image: "jet-g700",
   },
 ];
+export const VEHICLES: VehicleDef[] = ALLE.filter((v) => HELI_DA || v.kind !== "heli");
 
 export const RESALE = 0.6;
 /** Flugzeuge halten ihren Wert besser als Wagen. */
@@ -470,15 +496,28 @@ function hours(km: number, speed: number, extra = 0): string {
   return `${whole}:${String(min === 60 ? 0 : min).padStart(2, "0")} h`;
 }
 
+/** Über dieser Strecke dauert die Fahrt am Boden zwei Tage. */
+const ZWEI_TAGE_KM = 1_100;
+
+/** Die Stadt, gesehen von dem Haus, in dem du gerade wohnst: In der Region kostet ein Termin keinen Reisetag. */
+export function vonZuhause(state: Pick<GameState, "lifestyle">, city: City): City {
+  const lives = wohnRead(state).lives;
+  const ort = lives && HAUS_ORT[lives];
+  if (!ort || !ort.land || city.fern) return city;
+  const km = wegKm(ortVon(ort.name), ortVon(city.name));
+  return { ...city, km, distance: km <= ort.region ? "local" : ort.land.includes(city.id) ? "national" : "international" };
+}
+
 /** Every way to get to this job, cheapest first; locked ones say why. */
 export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
-  const city = cityOf(gig);
+  const city = vonZuhause(state, cityOf(gig));
   const d = city.distance;
   const far = d !== "local";
   if (city.fern) return fernWege(state, city);
   const options: TravelOption[] = [];
   const trainCost = { local: 30, national: 120, international: 160 }[d];
-  const trainDays = far ? 1 : 0;
+  const boden = city.km > ZWEI_TAGE_KM ? 2 : 1;
+  const trainDays = far ? boden : 0;
   options.push({
     id: "bahn2",
     name: "Zug, 2. Klasse",
@@ -508,7 +547,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       id: v.id,
       name: v.name,
       mode: "car",
-      days: far && !v.fast ? 1 : 0,
+      days: !far ? 0 : v.fast ? boden - 1 : boden,
       cost: v.trip[d],
       prep: false,
       // Fast cars are comfortable: you arrive rested even from far away.
@@ -524,7 +563,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       id: fahrer.id,
       name: wagen ? `Fahrer im ${wagen.name}` : fahrer.name,
       mode: "chauffeur",
-      days: far ? 1 : 0,
+      days: far ? boden : 0,
       cost: fahrer.trip[d],
       prep: true,
       rest: true,
@@ -560,7 +599,7 @@ export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200
 
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
 function heliWeg(state: GameState, city: City): TravelOption[] {
-  if (city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
+  if (!HELI_DA || city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
   const eigener = garageOf(state).find((v) => v.kind === "heli");
   const d = city.distance === "local" ? "local" : "national";
   return [

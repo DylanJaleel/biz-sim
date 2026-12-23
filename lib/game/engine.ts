@@ -149,6 +149,7 @@ import { leagueMonth } from "./league";
 import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
 import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, stopSale } from "./platform";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
+import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
 import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
@@ -645,6 +646,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playLpac(ctxOf(state), action.voteId, action.choice);
       return { state, result: { kind: "none" } };
     }
+    case "standort": {
+      playStandort(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
     case "studio": {
       playStudio(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -945,6 +950,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         ...(fall && trip.wirkungen ? { fall: fall.id, spaeter: trip.wirkungen.filter((w) => w.spaeter).length } : {}),
       };
       if (fall && trip.wirkungen) merkeFall(state, gig, fall, trip.wirkungen);
+      if (gig.standort) standortBesuch(ctxOf(state), gig, trip.wirkungen ?? []);
       gig.fee = trip.fee;
       gig.days = trip.days;
       if (trip.warmth && gig.contactId) gig.warmth = (gig.warmth ?? 0) + trip.warmth;
@@ -2071,6 +2077,7 @@ export function closeMonth(state: GameState): MonthReport {
   ];
 
   nachspielMonat(mna, state.month, income, notes);
+  standortMonat(mna, notes);
 
   state.daysUsed = 0;
   state.calendar = [];

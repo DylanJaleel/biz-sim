@@ -253,6 +253,11 @@ export function Inbox({
               Zum Konsortium
             </Link>
           )}
+          {mail.standortId && (
+            <Link className="btn btn--primary" href={`/karte?ort=${mail.standortId}`}>
+              Auf der Karte ansehen
+            </Link>
+          )}
           {mail.listedId && (
             <Link className="btn btn--primary" href={`/boerse#b-${mail.listedId}`}>
               Zur Beteiligung

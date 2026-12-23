@@ -445,6 +445,8 @@ export interface Mail {
   consortiumId?: string;
   /** Listed company the mail is about (stakes.ts): links to the stake on the exchange page. */
   listedId?: string;
+  /** Standort oder Vorschlag auf der Europakarte (standorte.ts). */
+  standortId?: string;
   read: boolean;
 }
 
@@ -512,6 +514,8 @@ export interface Gig {
   status: "offered" | "booked" | "expired";
   /** Where the job takes place (missing in older games: derived from the kind). */
   city?: string;
+  /** Ein Besuch am eigenen Standort (standorte.ts): kein Honorar, dafür ändert er dort etwas. */
+  standort?: string;
   /** How you got there and how it went; set when booked with a trip. */
   trip?: GigTrip;
 }
@@ -1124,6 +1128,8 @@ export interface GameState {
   lifestyle?: import("./lifestyle").LifestyleState;
   /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
   home?: import("./home-life").HomeState;
+  /** Standorte der Firmen im Ausland (standorte.ts). */
+  standorte?: import("./standorte").StandortState;
   /** Termine vor Ort: gespielte Fälle und was davon noch zurückkommt. */
   faelle?: { log: { id: string; month: number }[]; nach: Nachspiel[] };
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
@@ -1312,6 +1318,7 @@ export type GameAction =
       investor?: number;
       lever?: "price" | "pref" | "seat";
     }
+  | import("./standorte").StandortAction
   | { type: "studio"; move: StudioMove; ideaId?: string; ceo?: number; keep?: number; startupId?: string; size?: "lean" | "plan" | "big" }
   | {
       type: "mandate";

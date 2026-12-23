@@ -355,8 +355,8 @@ export async function GlassOffice() {
               {gigs.map((g) => (
                 <li key={g.id}>
                   <span className="date" aria-hidden="true">
-                    <small>Auftrag</small>
-                    <b>{eurShort(g.fee)}</b>
+                    <small>{g.standort ? "Standort" : "Auftrag"}</small>
+                    <b>{g.standort ? "Besuch" : eurShort(g.fee)}</b>
                   </span>
                   <Link href={`/auftrag/${g.id}`} className="tx">
                     <b>{g.title}</b>

@@ -9,6 +9,7 @@ import { shouldAutoStartTour, UNLOCKS } from "./game/onboarding";
 import { RIVAL_REPUTATION } from "./game/rivals";
 import { GRAY, grayOpen } from "./game/grauzone";
 import { reporters, RESULTS } from "./game/results";
+import { STANDORT } from "./game/standort-regeln";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
@@ -54,6 +55,42 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-01-21-karte",
+    date: "2027-01-21",
+    title: "Deine Firmen in Europa",
+    items: [
+      {
+        title: "Die Europakarte",
+        text: "Alle deine Firmen, Häuser und Standorte liegen an ihrem echten Ort. Du siehst, wie weit es ist und womit sich die Reise lohnt.",
+        href: "/karte",
+        where: "Menü › Meine Firmen › Europakarte",
+        isNew: true,
+      },
+      {
+        title: "Große Firmen gehen ins Ausland",
+        text: "Sie schlagen dir zwei Länder vor, du entscheidest über Stadt, Weg, Budget und Leitung. Der Standort kostet erst Geld, bringt dann Umsatz oder scheitert.",
+        href: "/karte",
+        where: "Auf der Karte eine Firma antippen",
+        unlock: (state) => (state.startups.some((s) => s.status === "active" && !s.corporate && s.metrics.revenue >= STANDORT.umsatz && s.stake >= STANDORT.anteil) ? null : `ab ${STANDORT.umsatz.toLocaleString("de-DE")} € Monatsumsatz einer Firma`),
+        isNew: true,
+      },
+      {
+        title: "Man ruft dich nur, wenn es zählt",
+        text: "Eröffnung, Krise oder Führungswechsel: Du reist hin, siehst dich um und findest heraus, was wirklich los ist. Davon hängt ab, ob der Standort überlebt.",
+        href: "/karte",
+        where: "Rote Nadel auf der Karte, auch in der Terminmappe",
+        isNew: true,
+      },
+      {
+        title: "Wo du wohnst, zählt jetzt",
+        text: "Entfernungen gelten ab deinem Wohnsitz. Rund um dein Haus kostet ein Termin keinen Reisetag, von Marbella aus also Madrid statt Köln.",
+        href: "/wohnen",
+        where: "Menü › Privat › Wohnen",
+        isNew: false,
+      },
+    ],
+  },
   {
     id: "2027-01-20-begegnungen",
     date: "2027-01-20",

@@ -23,6 +23,8 @@ export interface Wirkung {
   ruf?: number;
   tage?: number;
   waerme?: number;
+  /** Hebt oder senkt einen eigenen Standort (standorte.ts), in Punkten von 100. */
+  guete?: number;
   /** Trifft deine größte Beteiligung sofort. */
   jetzt?: Delta;
   spaeter?: Spaeter;
@@ -83,7 +85,7 @@ export class FallFehler extends Error {}
 
 /** Ob eine Änderung der Firma eher hilft, grob gewichtet. */
 const hilft = (d: Delta) => (d.revenuePct ?? 0) * 50 + (d.cash ?? 0) / 40_000 - (d.opex ?? 0) / 1_500 + (d.grossMargin ?? 0) * 100 + ((d.trust ?? 0) + (d.morale ?? 0)) / 4 + Object.values(d.axes ?? {}).reduce((a, v) => a + (v ?? 0), 0) / 4;
-const wert = (w: Wirkung) => (w.honorar ?? 0) * 10 + (w.ruf ?? 0) + (w.waerme ?? 0) / 10 + (w.jetzt ? hilft(w.jetzt) : 0);
+const wert = (w: Wirkung) => (w.honorar ?? 0) * 10 + (w.ruf ?? 0) + (w.waerme ?? 0) / 10 + (w.guete ?? 0) / 4 + (w.jetzt ? hilft(w.jetzt) : 0);
 export const offen = (w: Pick<Weg, "nur" | "ohne">, merkt: readonly string[]) => (!w.nur || merkt.includes(w.nur)) && (!w.ohne || !merkt.includes(w.ohne));
 
 /** Spielt die Züge nach. Wahl: Nummer des Wegs. Umsehen: Nummer der Stelle, −1 bricht ab. Zahl: der Wert. Prüfen: die Zeile, −1 „alles in Ordnung“. */
@@ -93,7 +95,7 @@ export function spiele(fall: Fall, zuege: readonly number[], vorab: boolean): St
     const v = wert(w);
     if (v !== 0) s.laune = v > 0 ? 1 : -1;
     if (w.merkt) s.merkt.push(w.merkt);
-    s.wirkungen.push({ honorar: w.honorar, ruf: w.ruf, tage: w.tage, waerme: w.waerme, jetzt: w.jetzt, spaeter: w.spaeter });
+    s.wirkungen.push({ honorar: w.honorar, ruf: w.ruf, tage: w.tage, waerme: w.waerme, guete: w.guete, jetzt: w.jetzt, spaeter: w.spaeter });
     s.verlauf.push({ wer: "person", text: w.antwort });
     s.knoten = w.dann ? (fall.knoten[w.dann] ?? null) : null;
     s.gesehen = [];
