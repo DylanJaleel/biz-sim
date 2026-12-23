@@ -1104,6 +1104,8 @@ export interface GameState {
   wealth?: import("./wealth-types").WealthState;
   /** Yacht, art, club, winery, racing team and the press about them (lifestyle.ts; missing in older games). */
   lifestyle?: import("./lifestyle").LifestyleState;
+  /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
+  home?: import("./home-life").HomeState;
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
   reputationRest?: number;
   /** Reputation won in this month so far (the monthly cap of reputationGain). */
@@ -1325,6 +1327,7 @@ export type GameAction =
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
+  | import("./home-life").HomeAction
   | import("./stakes").StakeAction
   | import("./consortium").ConsortiumAction
   | import("./grauzone").GrayAction

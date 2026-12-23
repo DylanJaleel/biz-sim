@@ -24,3 +24,5 @@ export function formatHours(hours: number): string {
 export function formatPercent(share: number): string {
   return `${Math.round(share * 100)} %`;
 }
+
+export const reisetageText = (tage: number) => (tage === 1 ? "1 Reisetag" : `${tage} Reisetage`);

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FAMILY_OFFICE_REPUTATION, FAMILY_OFFICE_WORTH } from "../lib/game/config";
-import { applyAction, closeMonth, netWorth, newGame, upgradeState } from "../lib/game/engine";
+import { applyAction, closeMonth, netWorth, newGame, randomFor, upgradeState } from "../lib/game/engine";
+import { drawFernGig } from "../lib/game/gigs";
 import { emptyRecord } from "../lib/game/mna-core";
 import { estateOf } from "../lib/game/estate";
 import type { Property } from "../lib/game/wealth-types";
 import { awardTrophies, nextGoals, TROPHIES } from "../lib/game/trophies";
-import { boldChance, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
+import { boldChance, CITIES, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
 import type { BoardItem, ExitOffer, GameAction, GameState, Gig, MeetingDecision } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
 
@@ -19,6 +20,8 @@ function gig(kind: string, extra: Partial<Gig> = {}): Gig {
 function withGig(state: GameState, g: Gig): GameState {
   return { ...state, gigs: [...state.gigs, g] };
 }
+
+const earnedIds = (state: GameState, worth = 0) => awardTrophies(structuredClone(state), worth);
 
 describe("display cabinet", () => {
   it("awards a tombstone once and keeps it", () => {
@@ -57,7 +60,6 @@ describe("display cabinet", () => {
 });
 
 describe("more tombstones", () => {
-  const earnedIds = (state: GameState, worth = 0) => awardTrophies(structuredClone(state), worth);
   const decided = (n: number, over: Partial<MeetingDecision>): BoardItem[] =>
     Array.from({ length: n }, (_, k) => ({
       id: `i${k}`,
@@ -262,6 +264,38 @@ describe("der gewählte Wagen", () => {
     expect(rideOf(act(s, { type: "sellVehicle", vehicleId: "fahrer" }))).toMatchObject({ driven: false });
     expect(parseAction({ type: "chooseRide", vehicleId: "ghost", driven: true })).toEqual({ type: "chooseRide", vehicleId: "ghost", driven: true });
     expect(parseAction({ type: "chooseRide", vehicleId: "ghost" })).toBeNull();
+  });
+});
+
+describe("jobs on other continents", () => {
+  const fern = (city: string) => ({ ...gig("dd"), city });
+
+  it("only planes get there, and only the G700 costs no day", () => {
+    const state = { ...newGame(5), garage: ["super", "fahrer", "jetkarte", "jet", "g700"] };
+    const wege = travelOptions(state, fern("tokio"));
+    expect(wege.map((o) => o.id)).toEqual(["eco", "business", "first", "g700", "jet"]);
+    expect(wege.map((o) => o.days)).toEqual([2, 1, 1, 0, 1]);
+    expect(travelOptions({ ...state, garage: [] }, fern("tokio")).find((o) => o.mode === "jet")!.locked).toBeTruthy();
+    expect(travelOptions(state, gig("interim")).filter((o) => o.mode === "jet").map((o) => o.id)).toEqual(["g700", "jet"]);
+  });
+
+  it("invites come rarely, and only once the player is known", () => {
+    let n = 0;
+    const id = () => `f${n++}`;
+    const viele = (month: number, ruf: number) => Array.from({ length: 200 }, (_, i) => drawFernGig(month, ruf, randomFor(9, `t${i}`), id)).flat();
+    expect(viele(60, 79)).toHaveLength(0);
+    expect(viele(12, 95)).toHaveLength(0);
+    const da = viele(60, 90);
+    expect(da.length).toBeGreaterThan(35);
+    expect(da.length).toBeLessThan(85);
+    expect(new Set(da.map((g) => g.city)).size).toBe(4);
+    for (const g of da) expect(cityOf(g).fern).toBe(true);
+  });
+
+  it("the tombstone for the nearby cities does not need the far ones", () => {
+    const nah = Object.values(CITIES).filter((c) => !c.fern).map((c) => c.id);
+    expect(earnedIds({ ...newGame(5), gigLog: { done: 9, cities: nah } })).not.toContain("world-4");
+    expect(earnedIds({ ...newGame(5), gigLog: { done: 9, cities: ["dubai", "newyork", "tokio", "singapur"] } })).toContain("world-4");
   });
 });
 

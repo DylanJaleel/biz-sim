@@ -85,9 +85,10 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
       zubringer={zu === "selbst" ? "car" : "chauffeur"}
       wagen={option.mode === "car" ? option.id : besterWeg(garageOf(state), rideOf(state)).wagen}
+      fern={cityOf(gig).fern === true}
       ankunft={ankunft}
       raum={raum}
-      brief={BRIEF[gig.kind] ?? gig.text}
+      brief={cityOf(gig).fern ? gig.text : (BRIEF[gig.kind] ?? gig.text)}
       chance={Math.round(boldChance(option) * 100)}
       approaches={approachesFor(gig)}
     />

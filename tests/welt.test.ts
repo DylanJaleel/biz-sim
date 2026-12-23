@@ -50,6 +50,14 @@ describe("Welt: Reise", () => {
     expect(etappen("jet", wien, "car").map((e) => e.bild)).toEqual([WELT["fahrt-selbst"], ...flug]);
   });
 
+  it("der G700 hat eigene Bilder, auf Fernflügen isst und schläfst du an Bord", () => {
+    const kurz = etappen("jet", wien, "chauffeur", undefined, "g700");
+    const fern = etappen("jet", wien, "chauffeur", undefined, "g700", true);
+    expect(kurz.map((e) => e.bild)).toContain(WELT["g700-kabine"]);
+    expect(fern.map((e) => e.bild).slice(-3)).toEqual([WELT["g700-tisch"], WELT["g700-suite"], wien.bild]);
+    for (const e of fern) expect(existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
+  });
+
   it("der Zubringer zum Jet folgt der Wahl in der Garage", () => {
     const jet = own("maybach", "fahrer", "jetkarte");
     expect(besterWeg(jet)).toMatchObject({ mittel: "jet", zubringer: "chauffeur" });
@@ -76,7 +84,8 @@ describe("Welt: Reise", () => {
     expect(besterWeg([]).mittel).toBe("train");
     expect(besterWeg(own("kompakt", "super"))).toEqual({ mittel: "car", name: "Lamborghini Aventador SVJ", wagen: "super" });
     expect(besterWeg(own("super", "fahrer")).mittel).toBe("chauffeur");
-    expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", name: "Eigener Jet", zubringer: "chauffeur" });
+    expect(besterWeg(own("fahrer", "jetkarte", "jet"))).toEqual({ mittel: "jet", jet: "jet", name: "Bombardier Challenger 650", zubringer: "chauffeur" });
+    expect(besterWeg(own("jet", "g700", "jetkarte"))).toMatchObject({ jet: "g700", name: "Gulfstream G700" });
   });
 
   it("nennt die Kosten", () => {

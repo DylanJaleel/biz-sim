@@ -2,8 +2,10 @@ import { currentGame } from "@/lib/current-game";
 import { monthOutlook } from "@/lib/game/month-view";
 import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
-import { RESALE, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
+import { resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
 import { hatMoebel, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
+import { abendView } from "@/lib/home-view";
+import { monitorView } from "@/lib/monitor-view";
 import { raumAus, STELLPLAETZE } from "@/lib/heim";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { eur, eurShort } from "@/components/game/format";
@@ -35,7 +37,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       text: d.text,
       bild: d.image,
       preis: d.price,
-      erloes: Math.round(d.price * RESALE),
+      erloes: resaleValue(d),
       unterhalt: d.upkeep,
       fahrt: d.trip.national,
       schnell: d.fast,
@@ -77,6 +79,8 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         hatFahrer: state.garage.includes("fahrer"),
         revision,
         fahrten: fahrten(state),
+        zuhause: abendView(state),
+        monitore: monitorView(state),
       }}
     />
   );

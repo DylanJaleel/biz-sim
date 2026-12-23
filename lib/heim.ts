@@ -8,7 +8,7 @@ export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang", "garage"] 
 export type RaumId = (typeof RAUM_IDS)[number];
 
 /** Was du an einem Ort tun kannst: in einen Raum gehen oder etwas in die Hand nehmen. */
-export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" | "einrichten" } | { href: string } | { wagen: string };
+export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" | "einrichten" } | { abend: "tisch" | "keller" | "training" | "akten" | "kamin" | "personal" } | { href: string } | { wagen: string };
 
 export interface Ding {
   name: string;
@@ -44,6 +44,7 @@ export const RAEUME: Record<RaumId, Raum> = {
     start: { lon: -38, lat: -5, fov: HEIM_FOV },
     dinge: [
       { name: "Handy", lon: -64.5, lat: -11, griff: { nimm: "handy" } },
+      { name: "Training", lon: 74, lat: 1, griff: { abend: "training" } },
       { name: "Wohnzimmer", lon: 117, lat: 0.5, griff: { geh: "wohnen" } },
     ],
     plan: [10, 5, 30, 20],
@@ -53,9 +54,10 @@ export const RAEUME: Record<RaumId, Raum> = {
     start: { lon: -90, lat: -8, fov: HEIM_FOV },
     dinge: [
       { name: "Zeitung", lon: -133.8, lat: -21.6, griff: { nimm: "zeitung" } },
-      { name: "Monatsbericht", lon: -68, lat: 5, griff: { nimm: "bericht" } },
+      { name: "Monatsbericht", lon: -114, lat: -17, griff: { nimm: "bericht" } },
       { name: "Handy", lon: -59, lat: -26.1, griff: { nimm: "handy" } },
       { name: "Terminmappe", lon: -41.6, lat: -20, griff: { nimm: "mappe" } },
+      { name: "Aktenregal", lon: -160, lat: 3, griff: { abend: "akten" } },
       { name: "Wohnzimmer", lon: 103.5, lat: 2.3, griff: { geh: "wohnen" } },
     ],
     plan: [8, 46, 32, 24],
@@ -65,6 +67,9 @@ export const RAEUME: Record<RaumId, Raum> = {
     start: { lon: 40, lat: -3, fov: HEIM_FOV },
     dinge: [
       { name: "Einrichten", lon: 40, lat: -9, griff: { nimm: "einrichten" } },
+      { name: "Kamin", lon: 126, lat: -11, griff: { abend: "kamin" } },
+      { name: "Esstisch", lon: 145, lat: -2, griff: { abend: "tisch" } },
+      { name: "Weinkeller", lon: 158, lat: 6, griff: { abend: "keller" } },
       { name: "Schlafzimmer", lon: -55.4, lat: -2.6, griff: { geh: "schlafen" } },
       { name: "Arbeitszimmer", lon: -162.8, lat: -0.9, griff: { geh: "arbeiten" } },
       { name: "Eingang", lon: 176, lat: 3, griff: { geh: "eingang" } },
@@ -77,6 +82,7 @@ export const RAEUME: Record<RaumId, Raum> = {
     dinge: [
       { name: "Aufzug", lon: 180, lat: -4.1, griff: { nimm: "aufzug" } },
       { name: "Autoschlüssel", lon: -85.9, lat: -8.1, griff: { geh: "garage" } },
+      { name: "Personal", lon: 136, lat: -5, griff: { abend: "personal" } },
       { name: "Wohnzimmer", lon: 14, lat: 1, griff: { geh: "wohnen" } },
       { name: "Arbeitszimmer", lon: -31.5, lat: -2.8, griff: { geh: "arbeiten" } },
     ],
@@ -101,6 +107,7 @@ const HALLE: Raum = {
   dinge: [
     { name: "Treppe zum Schlafzimmer", lon: 0.5, lat: 2.1, griff: { geh: "schlafen" } },
     { name: "Autoschlüssel", lon: 67.5, lat: -8.6, griff: { geh: "garage" } },
+    { name: "Personal", lon: 100, lat: -2, griff: { abend: "personal" } },
     { name: "Wohnzimmer", lon: 155.5, lat: -1.8, griff: { geh: "wohnen" } },
     { name: "Haustür", lon: 179, lat: -0.5, griff: { nimm: "aufzug" } },
     { name: "Arbeitszimmer", lon: -157.1, lat: -1.8, griff: { geh: "arbeiten" } },
@@ -109,8 +116,10 @@ const HALLE: Raum = {
 };
 
 export type Wohnsitz = HausId | "penthouse";
+/** Häuser mit eigenen Räumen; die übrigen teilen sich die Räume mit Garten. */
+export const EIGENE: HausId[] = [];
 /** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten, beides am Tag oder am Abend. */
-const aussicht = (haus: Wohnsitz, abend: boolean) => (abend ? "abend-" : "") + (haus === "penthouse" ? "" : "garten-");
+const aussicht = (haus: Wohnsitz, abend: boolean) => (abend ? "abend-" : "") + (haus === "penthouse" ? "" : EIGENE.includes(haus) ? `${haus}-` : "garten-");
 
 /** Der Raum, wie er in diesem Haus aussieht. */
 export function raumIn(haus: Wohnsitz, raum: RaumId): Raum {
@@ -125,11 +134,12 @@ export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse", abend = fa
 
 /** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */
 export const moebelBild = (id: string, haus: Wohnsitz, abend = false) => `/heim/moebel/${aussicht(haus, abend)}${id}.webp`;
-/** Längen- und Breitengrade der Ausschnitte im Wohnzimmer. */
+/** Längen- und Breitengrade der Ausschnitte in ihrem Raum. */
 const MOEBEL_FELD: Record<Platz, { lon: [number, number]; lat: [number, number] }> = {
   sofa: { lon: [4, 100], lat: [-48, 8] },
   sessel: { lon: [78, 112], lat: [-26, 6] },
   lampe: { lon: [-20, 14], lat: [-26, 22] },
+  arbeit: { lon: [-146, -34], lat: [-26, 34] },
 };
 /** Der Bogen der Arco reicht weit über den Platz der Leuchte hinaus. */
 export const moebelFeld = (id: string, platz: Platz) => (id === "lampe-arco" ? { ...MOEBEL_FELD.lampe, lon: [-20, 38] as [number, number] } : MOEBEL_FELD[platz]);
@@ -144,6 +154,34 @@ export const LAPTOP = {
     [-99.6, -19.4],
   ],
 } as const;
+
+export type Blatt = "vermoegen" | "boerse" | "firmen" | "termine" | "post" | "immobilien";
+export interface Schirm {
+  w: number;
+  h: number;
+  /** Ecken des Bildschirms im Raum: oben links, oben rechts, unten rechts, unten links. */
+  ecken: readonly [Ecke, Ecke, Ecke, Ecke];
+  /** Was darauf läuft; bei mehreren lässt es sich umschalten. */
+  blaetter: Blatt[];
+}
+type Ecke = readonly [lon: number, lat: number];
+
+/** Die Bildschirme je Arbeitsplatz. Die Ecken stammen aus derselben 3D-Szene wie die Bilder. */
+export const SCHIRME: Record<string, Schirm[]> = {
+  "arbeit-duo": [
+    { w: 1100, h: 640, blaetter: ["vermoegen", "boerse"], ecken: [[-130.85, 4.67], [-104.13, 4.97], [-104.13, -10.93], [-130.85, -10.28]] },
+    { w: 1100, h: 640, blaetter: ["firmen", "termine"], ecken: [[-75.87, 4.97], [-49.15, 4.67], [-49.15, -10.28], [-75.87, -10.93]] },
+  ],
+};
+
+/** Blick, mit dem dieser Bildschirm die Fläche füllt, egal ob breit oder hochkant. */
+export function vorSchirm({ ecken }: Schirm, breiteDurchHoehe: number): Blick {
+  const lons = ecken.map((e) => e[0]);
+  const lats = ecken.map((e) => e[1]);
+  const [l, r, u, o] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
+  const quer = (2 * Math.atan(Math.tan((((r - l) / 2) * 1.1 * Math.PI) / 180) / breiteDurchHoehe) * 180) / Math.PI;
+  return { lon: (l + r) / 2, lat: (u + o) / 2, fov: Math.max((o - u) * 1.36, quer) };
+}
 
 export function raumAus(wert: string | string[] | undefined): RaumId {
   return RAUM_IDS.find((r) => r === wert) ?? "arbeiten";

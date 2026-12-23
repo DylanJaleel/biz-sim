@@ -4,7 +4,7 @@ import type { GameState } from "./types";
 // Hier stehen nur Daten und Ablesungen; gekauft und bezahlt wird in lifestyle.ts.
 
 export type HausId = "stadt" | "land" | "provence" | "modern" | "toskana";
-export type Platz = "sofa" | "sessel" | "lampe";
+export type Platz = "sofa" | "sessel" | "lampe" | "arbeit";
 
 export interface HausDef {
   id: HausId;
@@ -95,7 +95,7 @@ export interface MoebelDef {
   dabei?: boolean;
 }
 
-export const PLAETZE: Record<Platz, string> = { sofa: "Sofa", sessel: "Sessel am Fenster", lampe: "Stehleuchte" };
+export const PLAETZE: Record<Platz, string> = { sofa: "Sofa", sessel: "Sessel am Fenster", lampe: "Stehleuchte", arbeit: "Arbeitsplatz" };
 
 export const MOEBEL: MoebelDef[] = [
   { id: "sofa-rund", platz: "sofa", name: "Rundes Sofa in Bouclé", von: "Maßanfertigung", preis: 0, dabei: true },
@@ -111,6 +111,7 @@ export const MOEBEL: MoebelDef[] = [
   { id: "lampe-akari", platz: "lampe", name: "Akari 10A", von: "Isamu Noguchi, Vitra", preis: 1_100 },
   { id: "lampe-panthella", platz: "lampe", name: "Panthella", von: "Verner Panton, Louis Poulsen", preis: 1_400 },
   { id: "lampe-arco", platz: "lampe", name: "Arco", von: "Achille Castiglioni, Flos", preis: 3_100 },
+  { id: "arbeit-duo", platz: "arbeit", name: "Zwei Monitore", von: "Je zwei Ansichten zum Umschalten", preis: 0, dabei: true },
 ];
 
 export interface WohnState {

@@ -6,12 +6,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { MonthOutlook } from "@/lib/game/month-view";
 import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
-import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, STELLPLAETZE, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, STELLPLAETZE, vorSchirm, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, Rundblick } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
+import { reisetageText } from "@/lib/format";
+import type { AbendView } from "@/lib/home-view";
+import type { MonitorView } from "@/lib/monitor-view";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
+import { AbendAnzeige, Abendessen, AbendTafel, type AbendOrt } from "./Abend";
+import { Monitor } from "./Monitore";
 import { WagenTafel, type WagenView } from "./WagenTafel";
 
 // Dein Zuhause: du siehst dich um, gehst von Raum zu Raum und nimmst Dinge in die Hand.
@@ -41,9 +46,13 @@ export interface HeimView {
   revision: number;
   /** Offene Aufträge und die Wege dorthin. */
   fahrten: Fahrt[];
+  /** Deine Abende: Gäste, Keller, Training, Akten, Personal. */
+  zuhause: AbendView;
+  /** Was auf den Monitoren im Arbeitszimmer steht. */
+  monitore: MonitorView;
 }
 
-type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string };
+type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string } | { ort: AbendOrt };
 
 const SCHIRM = { w: 640, h: 412 };
 const NAH = { ...LAPTOP.mitte, fov: 13 };
@@ -55,6 +64,10 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const [raum, setRaum] = useState<RaumId>(start);
   const [tafel, setTafel] = useState<Tafel | null>(null);
   const [ziel, setZiel] = useState<string | null>(termin ?? null);
+  // Ein Abendessen lässt sich mit Escape kurz verlassen und am Esstisch fortsetzen.
+  const [pause, setPause] = useState(false);
+  const [nah, setNah] = useState<number | null>(null);
+  const monitore = useRef<(HTMLDivElement | null)[]>([]);
   const [zeigBericht, setZeigBericht] = useState(false);
   const [blende, setBlende] = useState(false);
   const [bereit, setBereit] = useState(false);
@@ -69,7 +82,11 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
   const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins ? [i] : [])).join() : "";
   // Die Grundausstattung (jeweils das erste Stück) ist schon im Raumbild.
-  const gestellt = raum === "wohnen" ? view.moebel.flatMap((m) => (m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join() : "";
+  const gestellt = view.moebel.flatMap((m) => (raum === (m.platz === "arbeit" ? "arbeiten" : "wohnen") && m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join();
+  const arbeit = view.moebel.find((m) => m.platz === "arbeit")!.steht;
+  const schirme = SCHIRME[arbeit]!;
+  // Hohe Aufbauten brauchen einen höheren Blick, sonst liegt die obere Reihe unter der Kopfleiste.
+  const startIn = (r: RaumId) => ({ ...raumIn(haus, r).start, ...(r === "arbeiten" && schirme.length > 2 ? { lat: 1 } : {}) });
   const letzterPlatz = useRef<number | null>(null);
   const ersterPlatz = Math.max(0, view.wagen.findIndex((w) => w.wahl) >= 0 ? view.wagen.findIndex((w) => w.wahl) : view.wagen.findIndex((w) => w.deins));
 
@@ -86,6 +103,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     () => () => {
       setRaum(start);
       setTafel(null);
+      setNah(null);
       setZiel(termin ?? null);
       letzterPlatz.current = null;
       ausLaptop.current = start === "arbeiten";
@@ -101,7 +119,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     const vonLaptop = raum === "arbeiten" && ausLaptop.current && !ruhig();
     ausLaptop.current = false;
     const garage = raum === "garage";
-    const start = garage ? { ...raumIn(haus, "garage").start, lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : raumIn(haus, raum).start;
+    const start = garage ? { ...raumIn(haus, "garage").start, lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : startIn(raum);
     const setze = (r: Rundblick) => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -112,6 +130,13 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         knopf.style.visibility = weg ? "hidden" : "";
         if (p && !weg) knopf.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
       }
+      schirme.forEach((mo, i) => {
+        const el = monitore.current[i];
+        if (!el) return;
+        const [a, b, c, d] = mo.ecken.map(([lon, lat]) => r.ort(lon, lat));
+        el.style.visibility = a && b && c && d ? "" : "hidden";
+        if (a && b && c && d) el.style.transform = aufEcken(mo.w, mo.h, [a, b, c, d]);
+      });
       const s = schirm.current;
       if (!s) return;
       const e = LAPTOP.ecken.map(([lon, lat]) => r.ort(lon, lat));
@@ -131,7 +156,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       bereit: () => {
         setBereit(true);
         setBlende(false);
-        if (vonLaptop) r?.zu(raumIn(haus, "arbeiten").start, 0.05);
+        if (vonLaptop) r?.zu(startIn("arbeiten"), 0.05);
       },
       fehler: () => setFlach(true),
     });
@@ -151,6 +176,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const geh = useCallback(
     (ziel: RaumId) => {
       setTafel(null);
+      setNah(null);
       letzterPlatz.current = null;
       if (ziel === raum) return;
       const tuer = raumIn(haus, raum).dinge.find((d) => "geh" in d.griff && d.griff.geh === ziel);
@@ -178,19 +204,31 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       blick.current?.zu({ lon: d.lon + (window.innerWidth > 700 ? 7 : 0), lat: -4, fov: 38 });
       return setTafel({ wagen: d.griff.wagen });
     }
+    if ("abend" in d.griff) {
+      blick.current?.zu({ lon: d.lon + (window.innerWidth > 700 ? 9 : 0), lat: Math.min(d.lat, -4), fov: 46 });
+      if (d.griff.abend === "tisch" && view.zuhause.dinner) return setPause(false);
+      return setTafel({ ort: d.griff.abend });
+    }
     if (d.griff.nimm === "bericht") return setZeigBericht(true);
     blick.current?.zu({ lon: d.lon, lat: d.lat, fov: 46 });
     setTafel(d.griff.nimm);
   };
 
+  const heran = (i: number, ja: boolean) => {
+    setTafel(null);
+    setNah(ja ? i : null);
+    blick.current?.zu(ja ? vorSchirm(schirme[i]!, window.innerWidth / window.innerHeight) : startIn("arbeiten"), 0.1);
+  };
+
   const zurueck = () => {
     setTafel(null);
-    blick.current?.zu({ ...raumIn(haus, raum).start, ...(raum === "garage" ? { lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : {}) });
+    setNah(null);
+    blick.current?.zu({ ...startIn(raum), ...(raum === "garage" ? { lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : {}) });
   };
 
   const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
   const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name) : undefined);
-  const offen = tafel && typeof tafel === "object" ? view.wagen.find((w) => w.id === tafel.wagen) : undefined;
+  const offen = tafel && typeof tafel === "object" && "wagen" in tafel ? view.wagen.find((w) => w.id === tafel.wagen) : undefined;
   const fahrt = view.fahrten.find((f) => f.id === ziel);
   const los = (id: string) => {
     geh("garage");
@@ -203,7 +241,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     <div
       className={flach ? "heim heim--flach" : "heim"}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && tafel) zurueck();
+        if (e.key === "Escape" && (tafel || nah !== null)) zurueck();
       }}
     >
       <h1 className="sr-only">
@@ -243,6 +281,21 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
             <span className="heim-lap__fuss">Laptop öffnen</span>
           </button>
         )}
+        {raum === "arbeiten" &&
+          !flach &&
+          schirme.map((s, i) => (
+            <Monitor
+              key={`${arbeit}-${i}`}
+              nr={i}
+              schirm={s}
+              view={view.monitore}
+              nah={nah === i}
+              onNah={heran}
+              ref={(el) => {
+                monitore.current[i] = el;
+              }}
+            />
+          ))}
         {dinge.map((d) => (
           <button
             key={`${raum}-${d.name}`}
@@ -280,6 +333,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         </section>
       )}
 
+      {raum !== "garage" && !tafel && nah === null && <AbendAnzeige abend={view.zuhause} />}
       <nav className="heim__wege" aria-label="Räume">
         {haus === "penthouse" && (
           <button type="button" onClick={() => setTafel(tafel === "plan" ? null : "plan")} aria-expanded={tafel === "plan"}>
@@ -344,10 +398,27 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         </section>
       )}
 
+      {tafel && typeof tafel === "object" && "ort" in tafel && !view.zuhause.dinner && (
+        <section key={tafel.ort} className="welt-tafel zettel" aria-live="polite">
+          <AbendTafel ort={tafel.ort} abend={view.zuhause} revision={view.revision} waehle={(ort) => setTafel({ ort })} />
+          <div className="welt-tafel__tun">
+            <button type="button" className="btn btn--sm" onClick={zurueck}>
+              Umsehen
+            </button>
+          </div>
+        </section>
+      )}
+      {view.zuhause.dinner && !pause && <Abendessen abend={view.zuhause} haus={haus} revision={view.revision} onPause={() => setPause(true)} />}
+
       {tafel && typeof tafel === "string" && tafel !== "plan" && (
         <section className="welt-tafel zettel" aria-live="polite">
-          {tafel === "einrichten" ? <Einrichten view={view} /> : <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />}
+          {tafel === "einrichten" ? <Einrichten view={view} raum={raum} /> : <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />}
           <div className="welt-tafel__tun">
+            {tafel === "handy" && (
+              <button type="button" className="btn btn--sm btn--primary" onClick={() => setTafel({ ort: "anruf" })}>
+                Jemanden anrufen
+              </button>
+            )}
             {tafel === "aufzug" && (
               <button type="button" className="btn btn--sm btn--primary" onClick={() => geh("garage")}>
                 In die Garage
@@ -398,13 +469,13 @@ function Fahrten({ fahrten, waehle }: { fahrten: Fahrt[]; waehle: (id: string) =
 }
 
 /** Möbel aussuchen und sofort im Raum sehen. */
-function Einrichten({ view }: { view: HeimView }) {
+function Einrichten({ view, raum }: { view: HeimView; raum: RaumId }) {
   const { play, pending, error } = usePlay(view.revision);
   return (
     <>
       <small>{view.hausName}</small>
-      <h2>Wohnzimmer einrichten</h2>
-      {view.moebel.map((m) => (
+      <h2>{raum === "arbeiten" ? "Arbeitszimmer" : "Wohnzimmer"} einrichten</h2>
+      {view.moebel.filter((m) => (m.platz === "arbeit") === (raum === "arbeiten")).map((m) => (
         <fieldset key={m.platz} className="heim__moebel" disabled={pending}>
           <legend>{m.name}</legend>
           {m.wahl.map((w) => (
@@ -449,7 +520,7 @@ function Inhalt({ tafel, view, los, fahrt }: { tafel: "zeitung" | "handy" | "map
                     </b>
                     <span>
                       {WEG_ART[w.mode]} · {w.dauer}
-                      {w.reisetag ? " · 1 Reisetag" : ""}
+                      {w.reisetage > 0 ? ` · ${reisetageText(w.reisetage)}` : ""}
                     </span>
                   </Link>
                 )}

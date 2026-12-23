@@ -1,5 +1,6 @@
 import { BUYOUT_REPUTATION, CORPORATE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION, LIFESTYLE_REPUTATION, REPUTATION_GAIN_STEPS } from "./game/config";
 import { CONSORTIUM } from "./game/consortium";
+import { FERN_RUF } from "./game/gigs";
 import { ESTATE_WORTH, KINDS, PREMIUM_WORTH, premiumUnlocked } from "./game/estate";
 import { netWorth } from "./game/engine";
 import { FOUNDATION } from "./game/legacy";
@@ -53,6 +54,49 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-01-12-abende",
+    date: "2027-01-12",
+    title: "Abende zuhause und lebendige Monitore",
+    items: [
+      {
+        title: "Vier Abende im Monat gehören dir",
+        text: "Lade Gäste zum Essen ein, lies Akten am Kamin, ruf jemanden an oder trainiere. Wer fit ist, hat im nächsten Monat einen Arbeitstag mehr, wer sich übernimmt, einen weniger.",
+        href: "/schreibtisch",
+        where: "Zuhause › Wohnzimmer",
+        isNew: true,
+      },
+      {
+        title: "Monitore mit deinen echten Zahlen",
+        text: "Vermögen, Börse, Firmen und Termine laufen jetzt live auf dem Schreibtisch. Tipp einen Schirm an, um ihn heranzuholen.",
+        href: "/schreibtisch",
+        where: "Zuhause › Arbeitszimmer",
+        isNew: true,
+      },
+    ],
+  },
+  {
+    id: "2027-01-11-langstrecke",
+    date: "2027-01-11",
+    title: "Gulfstream G700",
+    items: [
+      {
+        title: "Ein zweiter Jet für die Langstrecke",
+        text: "Der G700 fliegt nonstop bis Singapur. An Bord isst du am Tisch und schläfst in der eigenen Suite, deshalb kostet dich der Flug keinen Tag.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: true,
+      },
+      {
+        title: "Einladungen nach New York, Dubai, Tokio und Singapur",
+        text: "Ab dem dritten Jahr rufen Kunden von anderen Kontinenten an. Gut bezahlt und gut für den Ruf.",
+        href: "/",
+        where: "Büro › Aufträge",
+        unlock: (state) => (state.reputation >= FERN_RUF ? null : `ab Ruf ${FERN_RUF}`),
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2027-01-10-ziele",
     date: "2027-01-10",

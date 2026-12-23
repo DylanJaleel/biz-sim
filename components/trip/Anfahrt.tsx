@@ -17,6 +17,8 @@ interface Props {
   /** Wie du zum Jet kommst. */
   zubringer: "car" | "chauffeur";
   wagen?: string;
+  /** Der Auftrag liegt auf einem anderen Kontinent. */
+  fern: boolean;
   ankunft: WeltBild;
   raum: WeltBild;
   brief: string;
@@ -25,12 +27,12 @@ interface Props {
 }
 
 /** Von der Garage bis an den Tisch beim Kunden: erst der Film, dann die Entscheidung vor Ort. */
-export function Anfahrt({ revision, gig, stadt, weg, zubringer, wagen, ankunft, raum, brief, chance, approaches }: Props) {
+export function Anfahrt({ revision, gig, stadt, weg, zubringer, wagen, fern, ankunft, raum, brief, chance, approaches }: Props) {
   const [da, setDa] = useState(false);
   const { play, pending, error } = usePlay(revision);
   const angekommen = useCallback(() => setDa(true), []);
   const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, bild: ankunft }), [gig.client, stadt, ankunft]);
-  if (!da) return <Reise ziel={ziel} mittel={weg.mode} zubringer={zubringer} wagen={wagen} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={brief} onDone={angekommen} />;
+  if (!da) return <Reise ziel={ziel} mittel={weg.mode} zubringer={zubringer} wagen={wagen} jet={weg.id} fern={fern} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={brief} onDone={angekommen} />;
   return (
     <OrtSzene bild={raum} label={`Vor Ort bei ${gig.client}`}>
       <small>

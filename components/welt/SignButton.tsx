@@ -48,6 +48,7 @@ export function SignButton({ action, revision, weg, vertrag, days, disabled, chi
       )}
       {weg && schritt === "reise" && (
         <Reise
+          jet={weg.jet}
           ziel={NOTARIAT}
           mittel={weg.mittel}
           zubringer={weg.zubringer}

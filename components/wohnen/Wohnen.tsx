@@ -103,7 +103,7 @@ export async function Wohnen() {
         </section>
 
         <section aria-label="Möbel">
-          {(Object.keys(PLAETZE) as Platz[]).map((platz) => {
+          {(Object.keys(PLAETZE) as Platz[]).filter((platz) => MOEBEL.filter((m) => m.platz === platz).length > 1).map((platz) => {
             const steht = stehtDa(w, platz);
             return (
               <section key={platz} className="moebel">
@@ -124,7 +124,7 @@ export async function Wohnen() {
                         <span className="moebel__fuss">
                           <span>{hat ? "" : eur(m.preis)}</span>
                           {steht === m ? (
-                            <span className="pill">Steht im Wohnzimmer</span>
+                            <span className="pill">{platz === "arbeit" ? "Steht im Arbeitszimmer" : "Steht im Wohnzimmer"}</span>
                           ) : (
                             <ActionButton action={{ type: "lifestyle", move: "moebel", id: m.id }} revision={revision} size="sm" disabled={!hat && state.cash < m.preis}>
                               {hat ? "Hinstellen" : "Kaufen"}

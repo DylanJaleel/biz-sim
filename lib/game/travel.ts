@@ -15,6 +15,8 @@ export interface City {
   name: string;
   distance: Distance;
   km: number;
+  /** Fernziel: nur mit dem Flugzeug zu erreichen. */
+  fern?: true;
 }
 
 export const CITIES: Record<string, City> = {
@@ -26,6 +28,10 @@ export const CITIES: Record<string, City> = {
   muenchen: { id: "muenchen", name: "München", distance: "national", km: 575 },
   luzern: { id: "luzern", name: "Luzern", distance: "international", km: 520 },
   wien: { id: "wien", name: "Wien", distance: "international", km: 910 },
+  dubai: { id: "dubai", name: "Dubai", distance: "international", km: 5_000, fern: true },
+  newyork: { id: "newyork", name: "New York", distance: "international", km: 6_050, fern: true },
+  tokio: { id: "tokio", name: "Tokio", distance: "international", km: 9_350, fern: true },
+  singapur: { id: "singapur", name: "Singapur", distance: "international", km: 10_250, fern: true },
 };
 
 /** Where each kind of job takes place. */
@@ -88,6 +94,10 @@ export interface VehicleDef {
   impress: number;
   /** Cost of one trip by distance (fuel, crew, landing fees). */
   trip: Record<Distance, number>;
+  /** Jets: ein Flug auf einen anderen Kontinent. */
+  fern?: number;
+  /** Fliegt jedes Fernziel ohne Zwischenlandung: Du schläfst an Bord und verlierst keinen Tag. */
+  nonstop?: true;
   reputation: number;
   needs?: "familyOffice" | "fund";
   image: string;
@@ -333,26 +343,51 @@ export const VEHICLES: VehicleDef[] = [
     fast: true,
     impress: 3,
     trip: { local: 1_500, national: 3_500, international: 4_500 },
+    fern: 58_000,
     reputation: 85,
     image: "jetkarte",
   },
   {
     id: "jet",
     kind: "jet",
-    name: "Eigener Jet",
-    text: "Langstrecke, eigene Crew, eigener Hangar. Fliegt, wann du willst.",
+    name: "Bombardier Challenger 650",
+    text: "Dein eigener Jet mit eigener Crew. In Europa überall in zwei Stunden, auf andere Kontinente mit einer Zwischenlandung.",
     price: 4_500_000,
     upkeep: 45_000,
     fast: true,
     impress: 3,
     trip: { local: 600, national: 1_200, international: 1_800 },
+    fern: 21_000,
     reputation: 85,
     needs: "fund",
     image: "jet-eigen",
   },
+  {
+    id: "g700",
+    kind: "jet",
+    name: "Gulfstream G700",
+    text: "33 Meter, vier Bereiche, am Ende eine Suite mit Bett. Nonstop nach New York, Tokio oder Singapur: Du schläfst an Bord und verlierst keinen Tag.",
+    price: 72_000_000,
+    upkeep: 165_000,
+    fast: true,
+    impress: 3,
+    trip: { local: 900, national: 1_900, international: 2_900 },
+    fern: 34_000,
+    nonstop: true,
+    reputation: 90,
+    needs: "fund",
+    image: "jet-g700",
+  },
 ];
 
 export const RESALE = 0.6;
+/** Flugzeuge halten ihren Wert besser als Wagen. */
+const RESALE_JET = 0.8;
+
+/** Was ein Händler heute dafür zahlt. */
+export function resaleValue(v: VehicleDef): number {
+  return Math.round(v.price * (v.id === "jet" || v.id === "g700" ? RESALE_JET : RESALE));
+}
 
 export function vehicleOf(id: string): VehicleDef | undefined {
   return VEHICLES.find((v) => v.id === id);
@@ -377,7 +412,7 @@ export function chauffeurCar(state: Pick<GameState, "garage" | "ride">): Vehicle
 }
 
 export function garageValue(state: GameState): number {
-  return garageOf(state).reduce((sum, v) => sum + Math.round(v.price * RESALE), 0);
+  return garageOf(state).reduce((sum, v) => sum + resaleValue(v), 0);
 }
 
 export function garageUpkeep(state: GameState): number {
@@ -426,6 +461,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
   const city = cityOf(gig);
   const d = city.distance;
   const far = d !== "local";
+  if (city.fern) return fernWege(state, city);
   const options: TravelOption[] = [];
   const trainCost = { local: 30, national: 120, international: 160 }[d];
   const trainDays = far ? 1 : 0;
@@ -499,21 +535,57 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
     options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0));
     options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0));
     options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, state.reputation < 70 ? "Ab 70 Ruf" : undefined));
-    const jet = owned.find((x) => x.kind === "jet" && x.id === "jet") ?? owned.find((x) => x.kind === "jet");
-    options.push({
-      id: jet?.id ?? "jetkarte",
-      name: jet?.id === "jet" ? jet.name : "Privatjet",
+    options.push(...jetWege(state, (jet) => ({ days: 0, cost: jet.trip[d], duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })));
+  }
+  return options;
+}
+
+/** Womit du fliegen kannst: deine eigenen Jets, der größte zuerst; ohne eigenen die Jet-Karte. */
+export function jetsOf(owned: readonly VehicleDef[]): VehicleDef[] {
+  const jets = owned.filter((v) => v.kind === "jet").sort((a, b) => b.price - a.price);
+  const eigene = jets.filter((v) => v.id !== "jetkarte");
+  return eigene.length > 0 ? eigene : jets;
+}
+
+function jetWege(state: GameState, flug: (jet: VehicleDef) => Pick<TravelOption, "days" | "cost" | "duration">): TravelOption[] {
+  const jets = jetsOf(garageOf(state));
+  return (jets.length > 0 ? jets : [vehicleOf("jetkarte")!]).map((jet) => {
+    const { days, cost, duration } = flug(jet);
+    return {
+      id: jet.id,
+      name: jet.id === "jetkarte" ? "Privatjet" : jet.name,
       mode: "jet",
-      days: 0,
-      cost: Math.round((jet ?? vehicleOf("jetkarte")!).trip[d] * jetFaktor(state)),
+      days,
+      cost: Math.round(cost * jetFaktor(state)),
       prep: true,
       rest: true,
       impress: 3,
-      duration: `${hours(city.km, 750, 0.8)} Tür zu Tür`,
-      locked: jet ? undefined : "Braucht eine Jet-Karte (Fuhrpark)",
-    });
-  }
-  return options;
+      duration,
+      locked: jets.length > 0 ? undefined : "Braucht eine Jet-Karte (Fuhrpark)",
+    };
+  });
+}
+
+/** Auf einen anderen Kontinent geht es nur mit dem Flugzeug, und die Reise kostet Tage. Nur der G700 fliegt durch. */
+function fernWege(state: GameState, city: City): TravelOption[] {
+  const linie = (id: string, name: string, days: number, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
+    id,
+    name,
+    mode: "flight",
+    days,
+    cost,
+    prep,
+    rest,
+    impress,
+    duration: `${hours(city.km, 850, 3.5)} Tür zu Tür`,
+    locked,
+  });
+  return [
+    linie("eco", "Flug, Economy", 2, 950, false, false, 0),
+    linie("business", "Flug, Business", 1, 4_300, true, true, 0),
+    linie("first", "Flug, First", 1, 11_500, true, true, 1, state.reputation < 70 ? "Ab 70 Ruf" : undefined),
+    ...jetWege(state, (jet) => ({ days: jet.nonstop ? 0 : 1, cost: jet.fern ?? jet.trip.international, duration: `${hours(city.km, 890, jet.nonstop ? 0.8 : 2.3)}, ${jet.nonstop ? "nonstop" : "eine Zwischenlandung"}` })),
+  ];
 }
 
 // ---------------------------------------------------------------------------

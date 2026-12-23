@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
+import { reisetageText } from "@/lib/format";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
 // Was am Stellplatz steht: dein Wagen mit „selbst fahren“ und „fahren lassen“, sonst das Angebot vom Autohaus.
@@ -36,41 +37,51 @@ const EINDRUCK = ["unauffällig", "solide", "stark", "der große Auftritt"];
 function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; fahrt: Fahrt }) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
-  const jet = fahrt.wege.find((x) => x.mode === "jet" && x.sperre === null);
-  const [flug, setFlug] = useState(jet !== undefined);
-  const selbst = fahrt.wege.find((x) => x.id === w.id);
-  const gefahren = w.fond && hatFahrer ? fahrt.wege.find((x) => x.mode === "chauffeur") : undefined;
+  const jets = fahrt.wege.filter((x) => x.mode === "jet" && x.sperre === null);
+  const [flug, setFlug] = useState(jets[0]?.id ?? "");
+  const jet = jets.find((x) => x.id === flug);
+  // Auf einen anderen Kontinent bringt dich der Wagen nur bis zum Jet.
+  const zumJet = fahrt.nurFlug ? jet : undefined;
+  const selbst = fahrt.wege.find((x) => x.id === w.id) ?? zumJet;
+  const gefahren = w.fond && hatFahrer ? (fahrt.wege.find((x) => x.mode === "chauffeur") ?? zumJet) : undefined;
   const id = useId();
   const los = (weg: FahrtWeg, driven: boolean) =>
-    play({ type: "chooseRide", vehicleId: w.id, driven }, () => router.push(`/auftrag/${fahrt.id}?weg=${flug && jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
-  const zeile = (weg: FahrtWeg) => (flug && jet ? "bis zum Jet" : `${eur(weg.kosten)}${weg.reisetag ? ", 1 Reisetag" : ""}`);
+    play({ type: "chooseRide", vehicleId: w.id, driven }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
+  const zeile = (weg: FahrtWeg) => (jet ? "bis zum Jet" : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}`);
   return (
     <div className="wagen__los">
       <h3>
         {fahrt.titel}, {fahrt.stadt}
       </h3>
-      {jet && (
-        <label htmlFor={id} className="wagen__flug">
-          <input id={id} type="checkbox" checked={flug} onChange={(e) => setFlug(e.target.checked)} />
+      {jets.map((j) => (
+        <label key={j.id} htmlFor={`${id}${j.id}`} className="wagen__flug">
+          <input
+            id={`${id}${j.id}`}
+            type={fahrt.nurFlug ? "radio" : "checkbox"}
+            name={id}
+            checked={flug === j.id}
+            onChange={(e) => setFlug(e.target.checked ? j.id : "")}
+          />
           <span>
-            <b>Ab Köln/Bonn mit dem Jet</b>
-            Flug {eur(jet.kosten)}, kein Reisetag
+            <b>Ab Köln/Bonn mit dem {jets.length > 1 ? j.name : "Jet"}</b>
+            Flug {eur(j.kosten)}, {j.reisetage > 0 ? reisetageText(j.reisetage) : "kein Reisetag"}
           </span>
         </label>
-      )}
+      ))}
+      {fahrt.nurFlug && jets.length === 0 && <p>Nach {fahrt.stadt} kommst du nur mit dem Flugzeug. Linienflüge findest du unter „Anders reisen“.</p>}
       <div className="welt-tafel__tun">
         {gefahren && (
-          <button type="button" className="btn btn--primary" disabled={pending || (!flug && gefahren.sperre !== null)} onClick={() => los(gefahren, true)}>
+          <button type="button" className="btn btn--primary" disabled={pending || (!jet && gefahren.sperre !== null)} onClick={() => los(gefahren, true)}>
             Fahren lassen <small>{zeile(gefahren)}</small>
           </button>
         )}
         {selbst && (
-          <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!flug && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
+          <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!jet && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
             Selbst fahren <small>{zeile(selbst)}</small>
           </button>
         )}
       </div>
-      {!flug && selbst?.sperre && <p>{selbst.sperre}</p>}
+      {!jet && selbst?.sperre && <p>{selbst.sperre}</p>}
       {error && (
         <p className="action__error" role="alert">
           {error}

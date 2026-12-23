@@ -1,3 +1,4 @@
+import { formDays } from "./home-life";
 import { DAYS_PER_MONTH } from "./config";
 import { teamDays } from "./team";
 import type { GameState } from "./types";
@@ -80,5 +81,5 @@ export function officeOf(state: GameState): OfficeLevel {
 const ABROAD_DAYS = 2;
 
 export function monthDays(state: GameState): number {
-  return DAYS_PER_MONTH + officeOf(state).extraDays + teamDays(state) - (state.tax?.abroad ? ABROAD_DAYS : 0);
+  return DAYS_PER_MONTH + officeOf(state).extraDays + teamDays(state) + formDays(state) - (state.tax?.abroad ? ABROAD_DAYS : 0);
 }

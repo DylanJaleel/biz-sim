@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import {
-  RESALE,
+  resaleValue,
   VEHICLES,
   vehicleBlocker,
   garageUpkeep,
@@ -114,7 +114,7 @@ export async function Garage() {
                               variant="ghost"
                             >
                               {v.price > 0
-                                ? `Verkaufen für ${eur(Math.round(v.price * RESALE))}`
+                                ? `Verkaufen für ${eur(resaleValue(v))}`
                                 : "Kündigen"}
                             </ActionButton>
                             {consumptionPayer(state, v.id) !== "p" && (

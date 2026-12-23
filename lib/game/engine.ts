@@ -105,9 +105,9 @@ import { NEWS, targetsOf } from "./news";
 import { monthDays, OFFICES, officeOf } from "./office";
 import { addBal, contactDef, contactOf, helpStrength, initialContacts, introCooldown, introWarmthCost, personOf, refuses, ringOpen } from "./network";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
-import { boardFee, drawGigs } from "./gigs";
+import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { cityOf, ensureGigLog, garageUpkeep, garageValue, RESALE, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { cityOf, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { playStake, stakePush, stakesMonth } from "./stakes";
 import { consortiumMonth, consortiumValue, playConsortium } from "./consortium";
@@ -162,6 +162,7 @@ import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consum
 import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
+import { homeMonth, kellerWert, playHome } from "./home-life";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -410,7 +411,8 @@ export function netWorth(state: GameState): number {
     debt +
     estateEquity(state) +
     altValue(state) +
-    lifestyleValue(state) -
+    lifestyleValue(state) +
+    kellerWert(state) -
     taxLiability(state) -
     grayDebt(state)
   );
@@ -532,6 +534,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "consortium": {
       playConsortium(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "home": {
+      playHome(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "lifestyle": {
@@ -937,7 +943,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "sellVehicle": {
       const v = vehicleOf(action.vehicleId);
       if (!v || !state.garage.includes(v.id)) throw new GameRuleError("Das hast du nicht.");
-      sellConsumption(state, v.id, Math.round(v.price * RESALE));
+      sellConsumption(state, v.id, resaleValue(v));
       state.garage = state.garage.filter((id) => id !== v.id);
       if (state.ride?.id === v.id) delete state.ride;
       return { state, result: { kind: "none" } };
@@ -1967,6 +1973,7 @@ export function closeMonth(state: GameState): MonthReport {
   holdingMonth(state, month, income, notes, payouts);
   wealthMonth(mna, month, income, notes);
   lifestyleMonth(mna, month, income, notes);
+  homeMonth(mna, income, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
   // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.
@@ -2037,6 +2044,7 @@ export function closeMonth(state: GameState): MonthReport {
   state.gigs = [
     ...state.gigs.filter((g) => g.month > state.month - 6),
     ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs),
+    ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g")),
   ];
 
   state.daysUsed = 0;

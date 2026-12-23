@@ -3,6 +3,7 @@ import type { ResultsAction } from "./results";
 import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
+import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
@@ -381,6 +382,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseWealth(a);
     case "lifestyle":
       return parseLifestyle(a);
+    case "home":
+      return parseHome(a);
     case "stake":
       return parseStake(a);
     case "consortium":
@@ -561,6 +564,34 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
 const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk", ...CLUBS.map((c) => `club-${c.id}`)];
 const HAUS_IDS: readonly HausId[] = HAEUSER.map((h) => h.id);
 const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
+
+/** Abende zuhause (home-life.ts). */
+function parseHome(a: Record<string, unknown>): HomeAction | null {
+  const type = "home" as const;
+  switch (a.move) {
+    case "dinner":
+      if (!Array.isArray(a.guests) || a.guests.length < 1 || a.guests.length > 3 || !a.guests.every(id)) return null;
+      if (typeof a.menu !== "string" || !Object.hasOwn(MENUS, a.menu)) return null;
+      if (a.wine !== undefined && !(typeof a.wine === "string" && wineOf(a.wine))) return null;
+      return { type, move: "dinner", guests: a.guests as string[], menu: a.menu as MenuId, ...(a.wine !== undefined ? { wine: a.wine as WineId } : {}) };
+    case "answer":
+      return small(a.choice) ? { type, move: "answer", choice: a.choice } : null;
+    case "solo":
+      return oneOf(["sport", "familie"] as const, a.what) ? { type, move: "solo", what: a.what } : null;
+    case "akte":
+      return id(a.itemId) ? { type, move: "akte", itemId: a.itemId } : null;
+    case "anruf":
+      return id(a.contactId) ? { type, move: "anruf", contactId: a.contactId } : null;
+    case "staff":
+      return oneOf(["koch", "haushalt", "trainer"] as const, a.id) ? { type, move: "staff", id: a.id } : null;
+    case "wein":
+      return typeof a.id === "string" && wineOf(a.id) ? { type, move: "wein", id: a.id as WineId } : null;
+    case "weinWeg":
+      return typeof a.index === "number" && Number.isInteger(a.index) && a.index >= 0 && a.index < 100 ? { type, move: "weinWeg", index: a.index } : null;
+    default:
+      return null;
+  }
+}
 
 /** Yacht, art, club, winery, racing team and gala moves (see lifestyle.ts). */
 function parseLifestyle(a: Record<string, unknown>): LifestyleAction | null {

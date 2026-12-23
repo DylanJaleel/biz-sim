@@ -63,6 +63,9 @@ const worthStep = (id: string, amount: number, image: string, plate: TrophyPlate
   goal: (_s, worth) => ({ now: worth, target: amount, unit: "eur" }),
 });
 
+const NAHE_STAEDTE = Object.values(CITIES).filter((c) => !c.fern);
+const FERNE_STAEDTE = Object.values(CITIES).filter((c) => c.fern);
+
 /** A piece that comes with a number: earned as soon as `now` reaches `target`. */
 const reach = (def: Omit<TrophyDef, "earned" | "goal">, target: number, unit: TrophyGoal["unit"], now: (s: GameState) => number): TrophyDef => ({
   ...def,
@@ -627,11 +630,11 @@ export const TROPHIES: TrophyDef[] = [
     plate: "kristall",
     face: "8 Städte",
     title: "Einmal quer durchs Land",
-    requirement: `Aufträge in allen ${Object.keys(CITIES).length} Städten erledigen: ${Object.values(CITIES)
+    requirement: `Aufträge in allen ${NAHE_STAEDTE.length} Städten erledigen: ${NAHE_STAEDTE
       .map((c) => c.name)
       .join(", ")}`,
     story: "Wer überall schon am Tisch gesessen hat, kennt die Menschen hinter den Firmen. Im Mittelstand zählt der persönliche Besuch.",
-    earned: (s) => Object.keys(CITIES).every((c) => gigStats(s).cities.includes(c)),
+    earned: (s) => NAHE_STAEDTE.every((c) => gigStats(s).cities.includes(c.id)),
   },
   {
     id: "own-jet",
@@ -642,8 +645,25 @@ export const TROPHIES: TrophyDef[] = [
     title: "Eigener Jet",
     requirement: "Einen eigenen Jet kaufen",
     story: "Zeit ist das knappste Gut. Ein Jet kauft sie zurück, und der Unterhalt kostet im Monat so viel wie ein Neuwagen.",
-    earned: (s) => s.garage.includes("jet"),
+    earned: (s) => s.garage.includes("jet") || s.garage.includes("g700"),
   },
+  {
+    id: "own-g700",
+    shelf: "board",
+    image: "tombstone-gold-blank",
+    plate: "gold",
+    face: "Gulfstream\nG700",
+    title: "Nonstop um die halbe Welt",
+    requirement: "Einen Gulfstream G700 kaufen",
+    story: "Abends in Köln einsteigen, im eigenen Bett aufwachen, zum Frühstück in Singapur landen. Mehr Zeit kann man nicht kaufen.",
+    earned: (s) => s.garage.includes("g700"),
+  },
+  reach(
+    { id: "world-4", shelf: "board", image: "tombstone-kristall-blank", plate: "kristall", face: "Einmal um\ndie Welt", title: "Einmal um die Welt", requirement: `Aufträge in ${FERNE_STAEDTE.map((c) => c.name).join(", ")} erledigen`, story: "Vier Kontinente, vier Arten zu verhandeln. In Tokio wartet man, in New York nicht." },
+    FERNE_STAEDTE.length,
+    "count",
+    (s) => FERNE_STAEDTE.filter((c) => gigStats(s).cities.includes(c.id)).length,
+  ),
 ];
 
 export function trophyOf(id: string): TrophyDef | undefined {

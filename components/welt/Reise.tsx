@@ -12,6 +12,10 @@ interface ReiseProps {
   zubringer?: "car" | "chauffeur";
   /** Der Wagen, den du selbst fährst: sein Cockpit ist zu sehen. */
   wagen?: string;
+  /** Welcher Jet dich fliegt. */
+  jet?: string;
+  /** Auf einen anderen Kontinent. */
+  fern?: boolean;
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
   kosten: string;
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
@@ -24,8 +28,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, zubringer, wagen, kosten, unterlagen, onDone }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, zubringer, wagen), [mittel, ziel, zubringer, wagen]);
+export function Reise({ ziel, mittel, zubringer, wagen, jet, fern, kosten, unterlagen, onDone }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, zubringer, wagen, jet, fern), [mittel, ziel, zubringer, wagen, jet, fern]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];

@@ -196,6 +196,57 @@ const GIGS: GigDef[] = [
   },
 ];
 
+/** Einladungen auf andere Kontinente: selten, gut bezahlt und gut für den Ruf. */
+const FERN_GIGS: (Pick<GigDef, "kind" | "client" | "title" | "text" | "days" | "rate"> & { city: string })[] = [
+  {
+    kind: "dd",
+    city: "newyork",
+    client: "Hudson Pension Partners",
+    title: "Zweitmeinung für einen Pensionsfonds",
+    text: "Der Fonds will eine Milliarde in den deutschen Mittelstand stecken und vorher hören, was du davon hältst. Der Ausschuss tagt im 41. Stock.",
+    days: 2,
+    rate: 34,
+  },
+  {
+    kind: "keynote",
+    city: "dubai",
+    client: "Gulf Investment Forum",
+    title: "Eröffnungsrede am Golf",
+    text: "Dreitausend Gäste, in der ersten Reihe die Staatsfonds. Zwanzig Minuten über Unternehmer, die ihre Firma nicht verkaufen wollen.",
+    days: 1,
+    rate: 58,
+  },
+  {
+    kind: "board",
+    city: "singapur",
+    client: "Reederei Tan & Söhne",
+    title: "Nachfolge in dritter Generation",
+    text: "Vier Geschwister, eine Reederei, kein Testament. Die Familie will jemanden am Tisch, der in Asien niemandem etwas schuldet.",
+    days: 2,
+    rate: 38,
+  },
+  {
+    kind: "talk",
+    city: "tokio",
+    client: "Wirtschaftsforum Marunouchi",
+    title: "Vortrag vor den Handelshäusern",
+    text: "Die großen Handelshäuser suchen Partner in Europa. Ein Vortrag, danach stehen alle mit Visitenkarten Schlange.",
+    days: 1,
+    rate: 50,
+  },
+];
+export const FERN_RUF = 80;
+const FERN_MONAT = 24;
+const FERN_CHANCE = 0.3;
+
+/** Etwa alle drei Monate ruft jemand von einem anderen Kontinent an, sobald man dich dort kennt. */
+export function drawFernGig(month: number, reputation: number, random: () => number, nextId: () => string): Gig[] {
+  if (month < FERN_MONAT || reputation < FERN_RUF || random() >= FERN_CHANCE) return [];
+  const g = FERN_GIGS[Math.floor(random() * FERN_GIGS.length) % FERN_GIGS.length]!;
+  const { rate, ...rest } = g;
+  return [{ ...rest, id: nextId(), month, fee: Math.round((g.days * dayRate(reputation) * rate * (0.9 + random() * 0.25)) / 500) * 500, reputation: 2, status: "offered" }];
+}
+
 export function dayRate(reputation: number): number {
   return Math.round((DAY_RATE_BASE + reputation * DAY_RATE_PER_REPUTATION) / 10) * 10;
 }

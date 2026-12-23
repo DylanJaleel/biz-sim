@@ -64,7 +64,8 @@ export interface FahrtWeg {
   mode: TravelOption["mode"];
   dauer: string;
   kosten: number;
-  reisetag: boolean;
+  /** Reisetage, die der Weg zusätzlich kostet. */
+  reisetage: number;
   /** Warum es gerade nicht geht. */
   sperre: string | null;
 }
@@ -76,6 +77,8 @@ export interface Fahrt {
   stadt: string;
   /** Weit genug für einen Flug. */
   fern: boolean;
+  /** Anderer Kontinent: Ohne Flugzeug kommst du nicht hin. */
+  nurFlug: boolean;
   wege: FahrtWeg[];
 }
 
@@ -90,13 +93,14 @@ export function fahrten(state: GameState): Fahrt[] {
       kunde: g.client,
       stadt: cityOf(g).name,
       fern: cityOf(g).distance !== "local",
+      nurFlug: cityOf(g).fern === true,
       wege: travelOptions(state, g).map((o) => ({
         id: o.id,
         name: o.name,
         mode: o.mode,
         dauer: o.duration,
         kosten: o.cost,
-        reisetag: o.days > 0,
+        reisetage: o.days,
         sperre: o.locked ?? (Math.max(1, g.days + o.days - (g.days >= 3 ? 1 : 0)) > frei ? "Dafür fehlen dir diesen Monat Tage." : o.cost > state.cash ? "Dafür reicht dein Konto nicht." : null),
       })),
     }));
