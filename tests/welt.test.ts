@@ -113,7 +113,7 @@ describe("Welt: Vorfeld", () => {
       for (const wagen of [...VEHICLES.filter((v) => v.kind === "car").map((v) => v.id)])
         for (const tuer of ["vorn", "hinten"] as const) {
           const b = vorfahrtBilder({ maschine, wagen, tuer });
-          for (const f of [b.platz.img, b.blick.img, b.tuerFilm, ...(b.rollt ? [b.rollt] : [])]) expect(existsSync(`public${f}`), f).toBe(true);
+          for (const f of [b.platz.img, b.blick.img, ...[b.tuerFilm, b.rollt].flatMap((x) => (x ? [x] : []))]) expect(existsSync(`public${f}`), f).toBe(true);
         }
     for (const id of ROLLT) expect(vehicleOf(id)?.kind, id).toBe("car");
   });

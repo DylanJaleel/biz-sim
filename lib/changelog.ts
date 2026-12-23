@@ -56,6 +56,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-22-vorfeld",
+    date: "2027-01-22",
+    title: "Einsteigen, bitte",
+    items: [
+      {
+        title: "Du stehst wirklich vor deinem Jet",
+        text: "Treppe unten, Tür offen, Kabine erleuchtet: Hier wählst du, wer aus deinem Team mitfliegt. Beide Jets sind neu und scharf, der kleinere hat auch einen neuen Start.",
+        href: "/schreibtisch",
+        where: "Bei jedem Flug mit einem eigenen Jet oder der Jetkarte",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-21-karte",
     date: "2027-01-21",
     title: "Deine Firmen in Europa",
