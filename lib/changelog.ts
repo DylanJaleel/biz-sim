@@ -56,6 +56,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-25-tuer",
+    date: "2027-01-25",
+    title: "Aussteigen am Jet",
+    items: [
+      {
+        title: "Dir wird die Tür aufgemacht",
+        text: "Am Flughafen geht die Wagentür auf, und du blickst direkt auf deinen Jet. Mit Fahrer steigst du hinten aus, selbst gefahren vorn. Der BMW M4 und der Ferrari 812 rollen vorher selbst aufs Vorfeld, die anderen Wagen folgen.",
+        href: "/schreibtisch",
+        where: "Bei jedem Flug mit einem eigenen Jet oder der Jetkarte",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-24-besprechung",
     date: "2027-01-24",
     title: "Ein zweiter Sitzungsraum",

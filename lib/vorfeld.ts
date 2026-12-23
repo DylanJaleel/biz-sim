@@ -4,14 +4,14 @@ import { WELT, type WeltBild } from "./welt";
 // Wagen und Türen sind freigestellte Filme, deshalb passt jeder Wagen vor jede Maschine.
 
 /** Wagen, deren Vorfahrt fertig gerechnet ist. Fehlt einer, beginnt die Szene an der Tür. */
-export const ROLLT: readonly string[] = [];
+export const ROLLT: readonly string[] = ["m4", "cabrio"];
 
 /** Maschinen, deren Vorfeld fertig ist. */
 export const BEREIT: readonly Maschine[] = ["jet", "g700"];
 
 export type Tuer = "hinten" | "vorn";
 /** Fertige Türfilme. Fehlt einer, stehst du gleich vor der Maschine und wählst die Begleitung. */
-export const TUEREN: readonly Tuer[] = [];
+export const TUEREN: readonly Tuer[] = ["hinten", "vorn"];
 
 export type Maschine = "jet" | "g700" | "heli";
 
