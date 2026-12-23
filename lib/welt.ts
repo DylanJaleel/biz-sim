@@ -28,7 +28,7 @@ export interface WeltBild {
 /** Selbst modellierte Szene, kein älteres Bild aus public/boardroom. */
 export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
 
-/** Bildschirm im Sitzungssaal: genau mittig über dem Tisch, über den Köpfen. */
+/** Bildschirm der Sitzungsräume: genau mittig über dem Tisch, über den Köpfen. */
 const SCHIRM = [33.4, 9.1, 33.2, 33.2] as const;
 
 export const WELT = {
@@ -52,6 +52,7 @@ export const WELT = {
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
   sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
+  besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
@@ -82,7 +83,7 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
   standort: ["vor-mittel", "grossraum"],
   dd: ["vor-konzern", "sitzung"],
   corporate: ["vor-konzern", "sitzung"],
-  board: ["vor-mittel", "sitzung"],
+  board: ["vor-mittel", "besprechung"],
   bank: ["vor-konzern", "pruefer"],
   mna: ["vor-konzern", "notar"],
   interim: ["vor-klein", "halle"],
@@ -98,7 +99,7 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
 };
 
 export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
-  const [ankunft, raum] = ORTE[auftrag] ?? ["vor-mittel", "sitzung"];
+  const [ankunft, raum] = ORTE[auftrag] ?? ["vor-mittel", "besprechung"];
   return { ankunft: WELT[ankunft], raum: WELT[raum] };
 }
 

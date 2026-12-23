@@ -205,7 +205,8 @@ export function Onboarding({ autoStart, reputation, pending, news }: Props) {
       await saveNewsSeenAction(news.latest);
     });
   };
-  const showNews = news !== null && !newsClosed && !open && path !== "/einfuehrung";
+  // Unterwegs und beim Termin öffnet jede Szene ihr eigenes Vollbild darüber: dann warten die Neuigkeiten bis danach.
+  const showNews = news !== null && !newsClosed && !open && path !== "/einfuehrung" && !path.startsWith("/auftrag/");
 
   return (
     <>
