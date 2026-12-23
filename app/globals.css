@@ -6202,7 +6202,9 @@ a.desk__item:focus-visible {
 }
 
 /* Menü: Glas, oben unter der Leiste; auf kleinen Geräten als Vollbild-Sheet von oben. */
-html:has(dialog.menu[open]) {
+html:has(dialog.menu[open]),
+html:has(dialog.tour[open]),
+html:has(dialog.news__card[open]) {
   overflow: hidden;
 }
 
@@ -7631,18 +7633,27 @@ html:has(dialog.menu[open]) {
 
 /* „Das ist neu“ (components/shell/NewsPopup.tsx) und Seite /neu: nutzt die Karte der Einführung */
 
-.tour--news .tour__dim {
-  animation: none;
-}
-
-.tour--news .news__card {
-  left: 50%;
-  top: 50%;
+.news__card {
+  position: fixed;
+  inset: 0;
   width: min(580px, calc(100vw - 24px));
-  transform: translate(-50%, -50%);
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
 }
 
-.tour--news .tour__scroll {
+.news__card:not([open]) {
+  display: none;
+}
+
+.news__card::backdrop {
+  background: rgba(8, 10, 16, 0.64);
+}
+
+.news__card .tour__scroll {
   padding-bottom: 10px;
 }
 
@@ -7752,11 +7763,11 @@ html:has(dialog.menu[open]) {
 }
 
 @media (max-height: 460px) {
-  .tour--news .news__card {
+  .news__card {
     width: min(640px, calc(100vw - 24px));
   }
 
-  .tour--news .tour__text {
+  .news__card .tour__text {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -7788,7 +7799,7 @@ html:has(dialog.menu[open]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tour--news .news__card {
+  .news__card {
     animation: news-in 0.25s ease both;
   }
 }
@@ -7796,7 +7807,7 @@ html:has(dialog.menu[open]) {
 @keyframes news-in {
   from {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 10px));
+    transform: translateY(10px);
   }
 }
 

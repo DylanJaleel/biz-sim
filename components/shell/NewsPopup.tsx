@@ -18,14 +18,21 @@ export function NewsPopup({ releases, onClose }: { releases: ReleaseView[]; onCl
 
   useEffect(() => {
     const d = dialog.current;
-    if (d && !d.open) d.showModal();
-    primary.current?.focus({ preventScroll: true });
+    // Erst nach dem Seitenwechsel öffnen: Safari auf dem iPad hält einen Dialog sonst an der alten
+    // Scrollstelle fest, und er hängt halb über dem oberen Rand.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (d && !d.open) d.showModal();
+        primary.current?.focus({ preventScroll: true });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
     <dialog
       ref={dialog}
-      className="tour tour--news"
+      className="tour__card news__card"
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={textId}
@@ -34,26 +41,23 @@ export function NewsPopup({ releases, onClose }: { releases: ReleaseView[]; onCl
         onClose();
       }}
     >
-      <div className="tour__dim" aria-hidden="true" />
-      <div className="tour__card news__card">
-        <div className="tour__scroll">
-          <p className="tour__count">{single ? `Update vom ${single.dateLabel}` : `${releases.length} Updates seit deinem letzten Besuch`}</p>
-          <h2 id={titleId} className="tour__title">
-            Das ist neu
-          </h2>
-          <p id={textId} className="tour__text">
-            {single ? `${single.title}. ` : ""}
-            {count} {count === 1 ? "Neuerung" : "Neuerungen"}: was es ist, wo du sie findest und ab wann sie offen sind.
-          </p>
-          <ReleaseList releases={releases} headings={!single} onNavigate={onClose} />
-        </div>
-        <div className="tour__foot">
-          <p className="news__again">Alles später wieder unter Menü › Hilfe und Konto › Neuigkeiten.</p>
-          <div className="tour__buttons">
-            <button ref={primary} type="button" className="btn btn--primary btn--sm" onClick={onClose}>
-              Verstanden
-            </button>
-          </div>
+      <div className="tour__scroll">
+        <p className="tour__count">{single ? `Update vom ${single.dateLabel}` : `${releases.length} Updates seit deinem letzten Besuch`}</p>
+        <h2 id={titleId} className="tour__title">
+          Das ist neu
+        </h2>
+        <p id={textId} className="tour__text">
+          {single ? `${single.title}. ` : ""}
+          {count} {count === 1 ? "Neuerung" : "Neuerungen"}: was es ist, wo du sie findest und ab wann sie offen sind.
+        </p>
+        <ReleaseList releases={releases} headings={!single} onNavigate={onClose} />
+      </div>
+      <div className="tour__foot">
+        <p className="news__again">Alles später wieder unter Menü › Hilfe und Konto › Neuigkeiten.</p>
+        <div className="tour__buttons">
+          <button ref={primary} type="button" className="btn btn--primary btn--sm" onClick={onClose}>
+            Verstanden
+          </button>
         </div>
       </div>
     </dialog>
