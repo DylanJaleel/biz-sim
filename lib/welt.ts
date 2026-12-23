@@ -53,6 +53,7 @@ export const WELT = {
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
   sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
   besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
+  verhandlung: { img: "/welt/raum-lang.webp", wand: SCHIRM, alt: "Langer Tisch mit acht Leuten, vier auf jeder Seite, dahinter der Bildschirm" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
@@ -81,7 +82,7 @@ export const VORBEI: Record<string, WeltBild> = Object.fromEntries(
 const ORTE: Record<string, [Szenenname, Szenenname]> = {
   workshop: ["vor-mittel", "grossraum"],
   standort: ["vor-mittel", "grossraum"],
-  dd: ["vor-konzern", "sitzung"],
+  dd: ["vor-konzern", "verhandlung"],
   corporate: ["vor-konzern", "sitzung"],
   board: ["vor-mittel", "besprechung"],
   bank: ["vor-konzern", "pruefer"],

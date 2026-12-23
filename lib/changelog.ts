@@ -57,6 +57,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-27-tisch",
+    date: "2027-01-27",
+    title: "Verhandlungsraum und Aston Martin auf dem Vorfeld",
+    items: [
+      {
+        title: "Ein eigener Raum für Due Diligence",
+        text: "Bei Gutachten vor Ort sitzen dir jetzt acht Leute an einem langen Tisch gegenüber. Fliegst du hin, rollt nach BMW und Ferrari auch der Aston Martin DB11 bis an den Jet.",
+        where: "Büro › Aufträge mit Reise",
+        isNew: false,
+      },
+      {
+        title: "Esstisch im Penthouse",
+        text: "Die Stühle stehen tagsüber endlich mit dem Sitz zum Tisch. Abends und in den Häusern folgt das noch.",
+        href: "/schreibtisch",
+        where: "Menü › Arbeitsplatz › Zuhause",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-26-runde",
     date: "2027-01-26",
     title: "Dein Team am Tisch, und Ruf geht nicht mehr verloren",
