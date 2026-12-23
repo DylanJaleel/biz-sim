@@ -8,6 +8,7 @@ import { familyValueView } from "@/lib/game/family";
 import { COVENANT } from "@/lib/game/mna-config";
 import { FamilyValue } from "./FamilyValue";
 import { ActionButton } from "@/components/game/ActionButton";
+import { Quartale } from "./Quartale";
 import { annualGrowth, eur, pct, runwayText } from "@/components/game/format";
 import { INTEREST_LABEL, PERSONALITY_LABEL, peopleOf } from "@/components/boardroom/people";
 import { VOTE_LABEL } from "@/components/boardroom/derive";
@@ -391,6 +392,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             <CovenantPrep view={view} revision={revision} hints={view.agenda.map((i) => hintsFor(state, i.id))} />
 
             {family && <FamilyValue view={family} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+
+            <Quartale s={s} />
 
             <section className="panel" data-pane="zahlen">
               <div className="panel__row">

@@ -55,6 +55,7 @@ export const RAEUME: Record<RaumId, Raum> = {
     dinge: [
       { name: "Zeitung", lon: -133.8, lat: -21.6, griff: { nimm: "zeitung" } },
       { name: "Monatsbericht", lon: -114, lat: -17, griff: { nimm: "bericht" } },
+      { name: "Laptop öffnen", lon: -90, lat: -25.5, griff: { href: "/" } },
       { name: "Handy", lon: -59, lat: -26.1, griff: { nimm: "handy" } },
       { name: "Terminmappe", lon: -41.6, lat: -20, griff: { nimm: "mappe" } },
       { name: "Aktenregal", lon: -160, lat: 3, griff: { abend: "akten" } },
@@ -175,12 +176,12 @@ export const SCHIRME: Record<string, Schirm[]> = {
 };
 
 /** Blick, mit dem dieser Bildschirm die Fläche füllt, egal ob breit oder hochkant. */
-export function vorSchirm({ ecken }: Schirm, breiteDurchHoehe: number): Blick {
+export function vorSchirm({ ecken }: { ecken: readonly (readonly [number, number])[] }, breiteDurchHoehe: number, rand = 1.36): Blick {
   const lons = ecken.map((e) => e[0]);
   const lats = ecken.map((e) => e[1]);
   const [l, r, u, o] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
   const quer = (2 * Math.atan(Math.tan((((r - l) / 2) * 1.1 * Math.PI) / 180) / breiteDurchHoehe) * 180) / Math.PI;
-  return { lon: (l + r) / 2, lat: (u + o) / 2, fov: Math.max((o - u) * 1.36, quer) };
+  return { lon: (l + r) / 2, lat: (u + o) / 2, fov: Math.max((o - u) * rand, quer) };
 }
 
 export function raumAus(wert: string | string[] | undefined): RaumId {

@@ -19,6 +19,7 @@ import { taxTasks } from "@/lib/game/tax";
 import { grayTasks } from "@/lib/game/grauzone";
 import { pressTasks } from "@/lib/game/press";
 import { weltAn } from "@/lib/welt-an";
+import { rang } from "@/lib/game/ruf";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -31,7 +32,7 @@ export async function TopBar() {
     return s?.name ?? "";
   });
   const nav: NavState = {
-    reputation: state.reputation,
+    reputation: rang(state),
     unread,
     openItems: open.length,
     networkTasks: networkTasks(state).filter((t) => t.hurry).length,
@@ -41,6 +42,7 @@ export async function TopBar() {
     taxTasks: taxTasks(state),
     grayTasks: grayTasks(state),
     pressTasks: pressTasks(state),
+    runde: state.runde?.offen !== undefined,
   };
   const pendingNews = pendingRelease(state);
   const news = pendingNews ? { latest: pendingNews.latest, releases: releaseViews(pendingNews.releases, state) } : null;
@@ -71,6 +73,7 @@ export async function TopBar() {
             cash: eur(state.cash),
             worth: eur(netWorth(state)),
             reputation: state.reputation,
+            rang: rang(state),
           }}
         />
         <Link href="/konto#spielstand" className="topbar__saved" title={`Gespeichert am ${saved}`} aria-label={`Spielstand gespeichert am ${saved}`}>
@@ -78,7 +81,7 @@ export async function TopBar() {
         </Link>
         <CloseMonth revision={revision} month={state.month} openItems={open} daysLeft={free} outlook={monthOutlook(state)} welt={welt} />
       </header>
-      <Onboarding autoStart={shouldAutoStartTour(state)} reputation={state.reputation} pending={pendingUnlocks(state).map((u) => u.id)} news={news} />
+      <Onboarding autoStart={shouldAutoStartTour(state)} reputation={state.reputation} rang={rang(state)} pending={pendingUnlocks(state).map((u) => u.id)} news={news} />
       {fresh.length > 0 && <AwardPopup ids={fresh.map((t) => t.id)} details={Object.fromEntries(fresh.map((t) => [t.id, t.detail]))} revision={revision} />}
     </>
   );

@@ -10,6 +10,7 @@ import { RIVAL_REPUTATION } from "./game/rivals";
 import { GRAY, grayOpen } from "./game/grauzone";
 import { reporters, RESULTS } from "./game/results";
 import { STANDORT } from "./game/standort-regeln";
+import { rang } from "./game/ruf";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
@@ -43,7 +44,7 @@ export interface Release {
 }
 
 const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE")} Mio. €`;
-const reputationLock = (needed: number) => (state: GameState) => (state.reputation >= needed ? null : `ab Ruf ${needed}`);
+const reputationLock = (needed: number) => (state: GameState) => (rang(state) >= needed ? null : `ab Ruf ${needed}`);
 const unlockOf = (id: string) => {
   const u = UNLOCKS.find((x) => x.id === id);
   if (!u) throw new Error(`Unbekannte Freischaltung: ${id}`);
@@ -55,6 +56,48 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-01-26-runde",
+    date: "2027-01-26",
+    title: "Dein Team am Tisch, und Ruf geht nicht mehr verloren",
+    items: [
+      {
+        title: "Quartalsrunde",
+        text: "Alle drei Monate sitzt dein Team im Sitzungssaal. Jeder zeigt dir auf dem Bildschirm die Zahlen seiner Firmen und bringt eine Sache mit. Du fragst nach, entscheidest und setzt das Ziel. In der nächsten Runde steht, was daraus geworden ist.",
+        href: "/gehaelter",
+        where: "Menü › Holding und Steuern › Team & Gehälter",
+        unlock: (state) => (state.team.length > 0 ? null : "ab dem ersten Operating Partner"),
+        isNew: true,
+      },
+      {
+        title: "Team ohne Obergrenze, Assistenz und Gehaltsliste",
+        text: "Stell so viele Leute ein, wie du bezahlen kannst, auch aus den großen Häusern. Eine Assistenz spart dir Tage, legt nahe Reisen zusammen und führt die Liste aller, die du bezahlst.",
+        href: "/gehaelter",
+        where: "Menü › Holding und Steuern › Team & Gehälter",
+        isNew: true,
+      },
+      {
+        title: "Freigeschaltet bleibt freigeschaltet",
+        text: "Dein höchster Ruf zählt jetzt für immer. Sinkt er, verlierst du nichts, was offen war. Nur Honorare, Einladungen und Mandatsgrößen richten sich nach heute, und verlorener Ruf kommt schneller zurück.",
+        where: "Oben in der Leiste, Pfeil neben dem Vermögen",
+        isNew: false,
+      },
+      {
+        title: "Europakarte mit allen Orten, Bilanz im Portfolio",
+        text: "Neben der Karte steht jetzt jede Firma, jeder Standort und jedes Haus mit Entfernung und Wert. Im Portfolio siehst du bei abgeschlossenen Beteiligungen, was hineinging und was herauskam.",
+        href: "/portfolio",
+        where: "Menü › Meine Firmen",
+        isNew: false,
+      },
+      {
+        title: "Laptop zeigt, was auf dich wartet",
+        text: "Auf dem Laptop im Arbeitszimmer stehen die dringendsten Sachen. Tipp ihn an, dann kommt er näher, und jede Zeile führt direkt dorthin.",
+        href: "/schreibtisch",
+        where: "Menü › Arbeitsplatz › Zuhause",
+        isNew: false,
+      },
+    ],
+  },
   {
     id: "2027-01-25-tuer",
     date: "2027-01-25",

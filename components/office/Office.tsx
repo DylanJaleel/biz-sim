@@ -13,6 +13,7 @@ import { mandateLines } from "@/lib/game/mna-views";
 import { REGIME_LABEL } from "@/lib/game/market";
 import { todayView } from "@/lib/game/moments-views";
 import { TodayBar } from "@/components/moments/TodayBar";
+import { rang } from "@/lib/game/ruf";
 
 // Dein Schreibtisch von oben. Alles, was zu tun ist, liegt als Gegenstand darauf.
 
@@ -173,7 +174,7 @@ export async function Office() {
                 action={{ type: "moveOffice", level: upgrade.level }}
                 revision={revision}
                 size="sm"
-                disabled={state.reputation < upgrade.reputation || worth < upgrade.worth || state.cash < upgrade.rent}
+                disabled={rang(state) < upgrade.reputation || worth < upgrade.worth || state.cash < upgrade.rent}
               >
                 Umziehen
               </ActionButton>

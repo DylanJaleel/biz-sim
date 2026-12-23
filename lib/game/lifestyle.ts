@@ -7,6 +7,7 @@ import { calIndex } from "./tax";
 import { garageUpkeep } from "./travel";
 import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
 import type { GameState, IncomeLines } from "./types";
+import { rang } from "./ruf";
 
 // Lebensstil: Geld ausgeben mit Wirkung. Yacht (Dinner an Bord), Kunstsammlung mit
 // Marktindex und Live-Auktion, Fußballclub mit Saison, Weingut, Rennstall und
@@ -364,7 +365,7 @@ export function artBlocker(state: GameState, workId: string, payer: Payer | null
   const w = workOf(workId);
   if (!w) return "Dieses Werk gibt es nicht.";
   if (state.lifestyle?.art?.owned.some((o) => o.id === workId)) return "Das Werk hängt schon bei dir.";
-  if (state.reputation < ART_REPUTATION) return `Galerien nehmen dich ab ${ART_REPUTATION} Ruf ernst.`;
+  if (rang(state) < ART_REPUTATION) return `Galerien nehmen dich ab ${ART_REPUTATION} Ruf ernst.`;
   if (short(state, payer, artPrice(state, w))) return "Dafür reicht das Konto nicht.";
   return null;
 }
@@ -394,7 +395,7 @@ function sellArt(ctx: Ctx, workId: string): void {
 }
 
 function planAuction(state: GameState, month: number): void {
-  if (state.reputation < ART_REPUTATION) return;
+  if (rang(state) < ART_REPUTATION) return;
   const art = state.lifestyle?.art;
   const r = rand(state, `auction|${month}`);
   if (r() > ((art?.owned.length ?? 0) > 0 ? 0.35 : 0.15)) return;
@@ -881,7 +882,7 @@ export function galaWait(state: GameState, tier: GalaTier): number {
 
 export function galaBlocker(state: GameState, tier: GalaTier, payer: Payer | null = "p"): string | null {
   const def = GALAS[tier];
-  if (state.reputation < def.reputationNeeded) return `Dafür kennt dich die Stadt noch nicht gut genug (ab ${def.reputationNeeded} Ruf).`;
+  if (rang(state) < def.reputationNeeded) return `Dafür kennt dich die Stadt noch nicht gut genug (ab ${def.reputationNeeded} Ruf).`;
   const wait = galaWait(state, tier);
   if (wait > 0) return `Frühestens in ${wait} ${wait === 1 ? "Monat" : "Monaten"} wieder, sonst wirkt es bestellt.`;
   if (short(state, payer, def.cost)) return "Dafür reicht das Konto nicht.";
@@ -933,7 +934,7 @@ function gala(ctx: Ctx, tier: GalaTier, payer: Payer): void {
 /** Why something cannot be bought right now, or null. */
 export function buyBlocker(state: GameState, item: BuyItem, payer: Payer | null = "p"): string | null {
   const ls = state.lifestyle;
-  const need = (reputation: number, who: string) => (state.reputation < reputation ? `${who} nimmt dich ab ${reputation} Ruf.` : null);
+  const need = (reputation: number, who: string) => (rang(state) < reputation ? `${who} nimmt dich ab ${reputation} Ruf.` : null);
   if (item.startsWith("club-")) {
     const def = clubOf(item.slice(5));
     if (!def) return "Diesen Verein gibt es nicht.";
@@ -1012,7 +1013,7 @@ export function hausBlocker(state: GameState, id: HausId, payer: Payer | null = 
   const def = hausOf(id);
   if (!def) return "Dieses Haus gibt es nicht.";
   if (wohnRead(state).owned.some((h) => h.id === id)) return "Das Haus gehört dir schon.";
-  if (state.reputation < def.ruf) return `Der Makler zeigt es ab ${def.ruf} Ruf.`;
+  if (rang(state) < def.ruf) return `Der Makler zeigt es ab ${def.ruf} Ruf.`;
   return short(state, payer, def.preis) ? "Dafür reicht das Konto nicht." : null;
 }
 

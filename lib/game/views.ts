@@ -76,6 +76,7 @@ import type {
   Vote,
   PaceKind,
 } from "./types";
+import { rang, rufZeile } from "./ruf";
 
 // Was eine Seite vom Spielstand braucht, als einfache Daten für den Browser.
 
@@ -514,8 +515,8 @@ export function roundView(state: GameState, roundId: string): RoundView | null {
     const after = stakeAfter(round, stake, take);
     let reason: string | undefined;
     if (round.venture !== undefined && (take === "syndicate" || (take === "lead" && round.venture > VENTURE_LEAD_MAX_STAGE))) reason = "Wachstumsinvestor führt";
-    else if (take === "lead" && state.reputation < LEAD_REPUTATION) reason = `Ab ${LEAD_REPUTATION} Ruf`;
-    else if (take === "syndicate" && syndicateBlocker(state)) reason = state.reputation < SYNDICATE_REPUTATION ? `Ab ${SYNDICATE_REPUTATION} Ruf` : "Angel-Club zu kühl";
+    else if (take === "lead" && rang(state) < LEAD_REPUTATION) reason = `Ab ${LEAD_REPUTATION} Ruf`;
+    else if (take === "syndicate" && syndicateBlocker(state)) reason = rang(state) < SYNDICATE_REPUTATION ? `Ab ${SYNDICATE_REPUTATION} Ruf` : "Angel-Club zu kühl";
     else if (amount > most) reason = "Zu wenig Kapital";
     const syndicate = take === "syndicate" ? syndicateAmount(round, stake) : undefined;
     return { take, label: TAKE_LABEL[take], amount, stakeAfter: after, valueAfter: (post * after) / 100, allowed: !reason, reason, syndicate };
@@ -656,7 +657,7 @@ export function holdingView(state: GameState): HoldingView {
   return {
     founded: state.familyOffice !== undefined,
     foundRequirements: [
-      { label: `${FAMILY_OFFICE_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= FAMILY_OFFICE_REPUTATION },
+      { label: rufZeile(state, FAMILY_OFFICE_REPUTATION), done: rang(state) >= FAMILY_OFFICE_REPUTATION },
       { label: `${FAMILY_OFFICE_WORTH.toLocaleString("de-DE")} € Vermögen (du: ${Math.round(worth).toLocaleString("de-DE")} €)`, done: worth >= FAMILY_OFFICE_WORTH },
       { label: "Büroetage mit Analyst oder höher", done: state.office >= 3 },
       { label: `${FAMILY_OFFICE_COST.toLocaleString("de-DE")} € für Gründung und Anwälte`, done: state.cash >= FAMILY_OFFICE_COST },
@@ -712,7 +713,7 @@ export function nextStepView(state: GameState): NextStepView | null {
         title: next.title,
         text: "Führe eine Finanzierungsrunde an. Runden kommen, wenn einer deiner Firmen das Geld ausgeht.",
         requirements: [
-          { label: `${LEAD_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= LEAD_REPUTATION },
+          { label: rufZeile(state, LEAD_REPUTATION), done: rang(state) >= LEAD_REPUTATION },
           { label: "Eine Runde in deinem Portfolio ist offen", done: !!round },
         ],
         link: round ? { href: `/gv/${round.id}`, label: "Zur Runde" } : undefined,
@@ -723,7 +724,7 @@ export function nextStepView(state: GameState): NextStepView | null {
         title: next.title,
         text: "Kauf die Mehrheit an einem Familienbetrieb, der eine Nachfolge sucht. Solche Angebote kommen in die Post.",
         requirements: [
-          { label: `${BUYOUT_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= BUYOUT_REPUTATION },
+          { label: rufZeile(state, BUYOUT_REPUTATION), done: rang(state) >= BUYOUT_REPUTATION },
           { label: `${eur(BUYOUT_WORTH)} Vermögen (du: ${eur(worth)})`, done: worth >= BUYOUT_WORTH },
           { label: "Ein Nachfolge-Angebot liegt vor", done: state.startups.some((s) => s.status === "offered" && s.offer?.buyout) },
         ],
@@ -735,7 +736,7 @@ export function nextStepView(state: GameState): NextStepView | null {
         title: next.title,
         text: "Ein Konzern fragt an, sobald du genug Ruf und Erfolge hast. Die Anfrage kommt per Post.",
         requirements: [
-          { label: `${CORPORATE_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= CORPORATE_REPUTATION },
+          { label: rufZeile(state, CORPORATE_REPUTATION), done: rang(state) >= CORPORATE_REPUTATION },
           { label: "Eine Runde angeführt, eine Mehrheit oder ein Verkauf", done: record },
         ],
         link: corporatesRead(state).offer ? { href: "/post", label: "Anfrage beantworten" } : undefined,
@@ -743,7 +744,7 @@ export function nextStepView(state: GameState): NextStepView | null {
     }
     case "Family Office": {
       const requirements: Requirement[] = [
-        { label: `${FAMILY_OFFICE_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= FAMILY_OFFICE_REPUTATION },
+        { label: rufZeile(state, FAMILY_OFFICE_REPUTATION), done: rang(state) >= FAMILY_OFFICE_REPUTATION },
         { label: `${eur(FAMILY_OFFICE_WORTH)} Vermögen (du: ${eur(worth)})`, done: worth >= FAMILY_OFFICE_WORTH },
         { label: "Büroetage mit Analyst (Stufe 3) oder höher", done: state.office >= 3 },
         { label: `${eur(FAMILY_OFFICE_COST)} auf dem Konto für Notar und Anwälte`, done: state.cash >= FAMILY_OFFICE_COST },
@@ -755,7 +756,7 @@ export function nextStepView(state: GameState): NextStepView | null {
               move: { type: "moveOffice", level: 3 } as GameAction,
               label: `Umziehen: ${floor.name}`,
               text: `Braucht ${floor.reputation} Ruf und ${eur(floor.worth)} Vermögen, ${eur(floor.rent)} Miete im Monat.`,
-              ready: state.reputation >= floor.reputation && worth >= floor.worth && state.cash >= floor.rent,
+              ready: rang(state) >= floor.reputation && worth >= floor.worth && state.cash >= floor.rent,
             }
           : undefined;
       return {
@@ -773,7 +774,7 @@ export function nextStepView(state: GameState): NextStepView | null {
         title: next.title,
         text: "Leg einen eigenen Fonds auf. Fremdes Geld investiert neben dir, du bekommst Gebühr und Carry.",
         requirements: [
-          { label: `${FUND_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= FUND_REPUTATION },
+          { label: rufZeile(state, FUND_REPUTATION), done: rang(state) >= FUND_REPUTATION },
           { label: `${FUND_EXITS} erfolgreiche Verkäufe (du: ${accepted})`, done: accepted >= FUND_EXITS },
           { label: `Family Office seit ${FUND_OFFICE_MONTHS} Monaten`, done: state.familyOffice !== undefined && state.month - state.familyOffice >= FUND_OFFICE_MONTHS },
         ],
@@ -789,7 +790,7 @@ export function nextStepView(state: GameState): NextStepView | null {
         text: "Buy-and-Build: Eine gekaufte Firma wird Plattform, kleinere aus derselben Branche kommen dazu. Klein kaufen, als Gruppe teurer verkaufen. Aber Schulden, Integration und Bank machen jeden Schritt riskant.",
         requirements: [
           { label: "Family Office gegründet", done: state.familyOffice !== undefined },
-          { label: `${PLATFORM_REPUTATION} Ruf (du: ${state.reputation})`, done: state.reputation >= PLATFORM_REPUTATION },
+          { label: rufZeile(state, PLATFORM_REPUTATION), done: rang(state) >= PLATFORM_REPUTATION },
           { label: `Mehrheit an einer Firma aus dem Nachfolge-Programm mit mindestens ${eur(PLATFORM_MIN_EBITDA)} EBITDA`, done: !!base || !!platform },
           { label: base && !platform ? `Plattform ausgerufen (${base.name} erfüllt alles)` : "Plattform ausgerufen", done: !!platform },
           { label: `Mindestens ${PLATFORM_VALUE_ADDONS} Zukäufe über die Plattform (bisher ${addons})`, done: addons >= PLATFORM_VALUE_ADDONS },

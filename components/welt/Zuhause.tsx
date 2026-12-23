@@ -8,14 +8,22 @@ import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
 import { raumAus, STELLPLAETZE } from "@/lib/heim";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
-import { eur, eurShort } from "@/components/game/format";
+import { eur } from "@/components/game/format";
+import { LESSONS } from "@/lib/game/lessons";
+import { deskView } from "@/lib/game/views";
 import { Heim } from "./Heim";
+
+/** Der erste Satz, ohne Punkt: Auf dem Laptop zählt das Stichwort, der Rest steht dahinter. */
+const kurzSatz = (t: string) => (t.match(/^.*?[^\d][.?!](?=\s|$)/)?.[0] ?? t).replace(/\s*\(„.*$|\.$/, "");
 
 /** Liest den Spielstand und stellt ihn ins Zimmer: Laptop, Zeitung, Handy, Terminmappe. */
 export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[] }> }) {
   const [{ state, revision }, { raum, termin }] = await Promise.all([currentGame(), searchParams]);
   const v = schreibtischView(state);
   const start = raumAus(raum);
+  // Dringendes zuerst, in der Reihenfolge des Büros.
+  const alle = deskView(state, LESSONS.length).tasks;
+  const aufgaben = [...alle.filter((t) => t.tone === "urgent"), ...alle.filter((t) => t.tone !== "urgent")];
   const frei = v.frei === 1 ? "1 Tag frei" : `${v.frei} Tage frei`;
   const vorOrt = v.termine.length === 0 ? "nichts vor Ort" : v.termine.length === 1 ? "ein Termin vor Ort" : `${v.termine.length} Termine vor Ort`;
   const wahl = rideOf(state);
@@ -63,11 +71,14 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         monat: v.monat,
         frei,
         abend: v.frei <= 0,
-        zahlen: [
-          { name: "Vermögen", wert: `${eurShort(v.vermoegen)} €` },
-          { name: "Konto", wert: `${eurShort(v.konto)} €` },
-          { name: "Ein, letzter Monat", wert: v.letzter ? `${eurShort(v.letzter.ein)} €` : "–", ton: "pos" },
-          { name: "Aus, letzter Monat", wert: v.letzter ? `${eurShort(v.letzter.aus)} €` : "–", ton: "neg" },
+        heute: aufgaben.slice(0, 4).map((t) => ({ text: kurzSatz(t.text), href: t.href, dringend: t.tone === "urgent" })),
+        wartet: aufgaben.length,
+        bereiche: [
+          { name: "Portfolio", href: "/portfolio", zahl: state.startups.filter((s) => s.status === "active").length },
+          { name: "Post", href: "/post", zahl: state.mails.filter((m) => !m.read).length },
+          { name: "Netzwerk", href: "/netzwerk", zahl: 0 },
+          { name: "Börse", href: "/boerse", zahl: 0 },
+          { name: "Holding", href: "/holding", zahl: 0 },
         ],
         morgen: v.frei <= 0 ? `Deine Tage im ${v.monat} sind verplant. Schließ den Monat ab, dann wird es wieder Morgen.` : `${v.monat}: ${frei}, ${vorOrt}.${v.momente.length > 0 ? ` ${v.momente.length === 1 ? "Eine Sache wartet" : `${v.momente.length} Sachen warten`} auf dem Handy.` : ""}`,
         schlagzeile: v.schlagzeile,

@@ -22,7 +22,7 @@ interface GigDef {
   warmth?: number;
 }
 
-const GIGS: GigDef[] = [
+export const GIGS: GigDef[] = [
   {
     kind: "workshop",
     client: "Metallbau Kröger",
@@ -252,8 +252,9 @@ export function dayRate(reputation: number): number {
 }
 
 /** This month's offers: two simple ones at the start, three later, drawn from what fits the reputation. */
-export function drawGigs(month: number, reputation: number, random: () => number, nextId: () => string, extra = 0): Gig[] {
-  const pool = GIGS.filter((g) => g.fromMonth <= month && g.minReputation <= reputation);
+export function drawGigs(month: number, reputation: number, random: () => number, nextId: () => string, extra = 0, zugang = reputation): Gig[] {
+  // Was angeboten wird, richtet sich nach dem erreichten Rang, was gezahlt wird nach dem Ruf von heute.
+  const pool = GIGS.filter((g) => g.fromMonth <= month && g.minReputation <= zugang);
   // Early months stay simple; later the offers vary in number and size.
   const count = (month <= 2 ? 2 : random() < 0.35 ? 3 : 2) + extra;
   const picked: GigDef[] = [];

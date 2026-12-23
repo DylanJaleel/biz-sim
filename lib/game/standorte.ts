@@ -89,18 +89,22 @@ const INTERN: [string, string][] = [["Sabine Kellermann", "Martin Oswald"], ["Na
 
 const speicher = (state: GameState): StandortState => (state.standorte ??= { liste: [], vorschlaege: [], zuletzt: {} });
 
-function schlageVor(ctx: Ctx, s: Startup, frisch = false): Vorschlag {
-  const { state } = ctx;
-  const st = speicher(state);
+/** Zwei Länder zur Wahl: eines, das leicht fällt, und eines, das mehr verspricht. */
+export function waehleLaender(state: GameState, s: Startup): [LandId, LandId] {
   const r = mnaRandom(state, `standort|${s.id}|${state.month}`);
   const schon = new Set(standorteVon(state, s.id).map((x) => x.land));
   const frei = LAENDER.filter((l) => !schon.has(l.id));
-  // Ein Land, das leicht fällt, und eines, das mehr verspricht: Darum geht die Entscheidung.
   const leicht = frei.filter((l) => l.huerde <= 0.25);
   const gross = frei.filter((l) => l.markt >= 1);
   const a = (leicht.length > 0 ? leicht : frei)[Math.floor(r() * (leicht.length > 0 ? leicht : frei).length)]!;
   const rest = (gross.some((l) => l.id !== a.id) ? gross : frei).filter((l) => l.id !== a.id);
-  const b = rest[Math.floor(r() * rest.length)]!;
+  return [a.id, rest[Math.floor(r() * rest.length)]!.id];
+}
+
+export function schlageVor(ctx: Ctx, s: Startup, frisch = false, laender = waehleLaender(ctx.state, s)): Vorschlag {
+  const { state } = ctx;
+  const st = speicher(state);
+  const [a, b] = [landOf(laender[0]), landOf(laender[1])];
   const v: Vorschlag = { id: ctx.id("so"), startupId: s.id, month: state.month, bis: state.month + STANDORT.gilt - 1, laender: [a.id, b.id] };
   st.vorschlaege.push(v);
   st.zuletzt[s.id] = state.month;

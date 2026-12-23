@@ -19,6 +19,7 @@ import { MANDATE_REPUTATION, PLATFORM_REPUTATION } from "./game/mna-config";
 
 /** Was Kopfleiste und Menü vom Spielstand wissen müssen. Reine Zahlen, damit es zum Client geschickt werden kann. */
 export interface NavState {
+  /** Der höchste erreichte Ruf: Freigeschaltetes bleibt offen. */
   reputation: number;
   /** Ungelesene Post. */
   unread: number;
@@ -37,6 +38,8 @@ export interface NavState {
   grayTasks?: number;
   /** Zahlentag, Pulk, Auftritt und Geschichten, die auf eine Entscheidung warten. */
   pressTasks?: number;
+  /** Die Quartalsrunde wartet auf dich. */
+  runde?: boolean;
 }
 
 export type NavGroupId = "work" | "firms" | "holding" | "assets" | "people" | "life" | "help";
@@ -135,6 +138,16 @@ export const NAV_ITEMS: NavItem[] = [
       { href: "/holding/struktur", label: "Struktur", keywords: "Gesellschaftsstruktur Register-Graph Holdings gründen Geld überweisen Luxemburg" },
       { href: "/holding/team", label: "Operating Partner", keywords: "Team einstellen Firmen zuweisen Vergütung Carry", visible: (s) => s.familyOffice },
     ],
+  },
+  {
+    href: "/gehaelter",
+    label: "Team & Gehälter",
+    group: "holding",
+    icon: "people",
+    match: ["/quartalsrunde"],
+    description: "Alle, die du bezahlst, deine Assistenz und die Quartalsrunde",
+    badge: (s) => (s.runde ? 1 : null),
+    badgeTone: "accent",
   },
   {
     href: "/fonds",

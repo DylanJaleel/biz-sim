@@ -25,6 +25,7 @@ import {
   VENTURE_STAGES,
   investorGroup,
 } from "./venture-config";
+import { rang } from "./ruf";
 
 // Eine Finanzierungsrunde aktiv angehen: Ziel und Zeitplan setzen, Investoren
 // ansprechen, ein warmes Intro über das Netzwerk holen und das Term Sheet
@@ -51,7 +52,7 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
   if (path.prep) return "Eine Runde ist schon in Vorbereitung.";
   if (openRoundOf(state, s)) return "Gerade liegt ein Term Sheet auf dem Tisch.";
   if (ipo) {
-    if (state.reputation < IPO_PREP_REPUTATION) return `Einen Börsengang bereitest du ab ${IPO_PREP_REPUTATION} Ruf vor.`;
+    if (rang(state) < IPO_PREP_REPUTATION) return `Einen Börsengang bereitest du ab ${IPO_PREP_REPUTATION} Ruf vor.`;
     if (path.stage < VENTURE_IPO_STAGE && path.unicorn === undefined) return `Börsenreif wird eine Firma ab der ${VENTURE_STAGES[VENTURE_IPO_STAGE]!.label}.`;
     if (state.exits.some((e) => e.startupId === s.id && e.status === "open")) return "Es liegt schon ein Angebot für die Firma vor.";
     return null;
@@ -60,9 +61,9 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
   if (path.ended !== undefined) return "Der Weg nach oben ist vorerst zu Ende: Ohne bessere Zahlen führt niemand eine neue Runde.";
   // All goals met: the numbers speak for themselves, the player can start the round without a big name.
   if (goalsMet(state, s)) return null;
-  if (state.reputation < ROUND_PREP_REPUTATION)
+  if (rang(state) < ROUND_PREP_REPUTATION)
     return `Runden bereitest du ab ${ROUND_PREP_REPUTATION} Ruf selbst vor. Bis dahin kommen die Investoren von allein, wenn die Zahlen stimmen.`;
-  if (path.stage + 1 >= 3 && state.reputation < LATE_ROUND_REPUTATION)
+  if (path.stage + 1 >= 3 && rang(state) < LATE_ROUND_REPUTATION)
     return `Ab der ${roundLabel(3)} reden Growth- und Crossover-Fonds erst ab ${LATE_ROUND_REPUTATION} Ruf mit dir. Die Runde kommt trotzdem, wenn die Zahlen stimmen.`;
   return null;
 }
@@ -132,7 +133,7 @@ function negotiate(ctx: Ctx, s: Startup, lever: TermLever | undefined): void {
   const state = ctx.state;
   const round = openRoundOf(state, s);
   if (!round || round.venture === undefined || !round.terms) return ctx.fail("Für diese Firma liegt kein Term Sheet zum Verhandeln vor.");
-  if (state.reputation < ROUND_PREP_REPUTATION) return ctx.fail(`Verhandeln kannst du ab ${ROUND_PREP_REPUTATION} Ruf.`);
+  if (rang(state) < ROUND_PREP_REPUTATION) return ctx.fail(`Verhandeln kannst du ab ${ROUND_PREP_REPUTATION} Ruf.`);
   if (!lever || !leverOpen(round.terms, lever)) return ctx.fail("Diesen Punkt kannst du nicht mehr verhandeln.");
   ctx.spend("ventureRound", `Term Sheet verhandeln: ${s.name}`, NEGOTIATE_DAYS);
   const result = negotiateTerms(round, round.terms, lever, mnaRandom(state, `negotiate|${round.id}|${lever}`));
@@ -258,7 +259,7 @@ const LEVER_TEXT: Record<TermLever, { label: string; text: string }> = {
 export function termSheetView(state: GameState, round: Round): TermSheetView | null {
   if (round.venture === undefined || !round.terms) return null;
   const terms = round.terms;
-  const reason = round.status !== "open" ? "Die Runde ist entschieden." : state.reputation < ROUND_PREP_REPUTATION ? `Verhandeln kannst du ab ${ROUND_PREP_REPUTATION} Ruf.` : null;
+  const reason = round.status !== "open" ? "Die Runde ist entschieden." : rang(state) < ROUND_PREP_REPUTATION ? `Verhandeln kannst du ab ${ROUND_PREP_REPUTATION} Ruf.` : null;
   return {
     terms,
     investorKind: ROUND_INVESTORS[investorGroup(round.venture)]!.label,

@@ -144,13 +144,15 @@ interface Props {
   /** Neues Spiel (Monat 1, nicht beendet): die Tour startet beim ersten Besuch des Büros von selbst. */
   autoStart: boolean;
   reputation: number;
+  /** Höchster erreichter Ruf: Was er geöffnet hat, bleibt offen. */
+  rang: number;
   /** Freischaltungen, die erreicht und noch nicht quittiert sind. */
   pending: string[];
   /** „Das ist neu“ für bestehende Spieler (nie zusammen mit der Einführung), sonst null. */
   news: { latest: string; releases: ReleaseView[] } | null;
 }
 
-export function Onboarding({ autoStart, reputation, pending, news }: Props) {
+export function Onboarding({ autoStart, reputation, rang, pending, news }: Props) {
   const path = usePathname();
   const router = useRouter();
   const { open, step } = useSyncExternalStore(tour.subscribe, tour.get, tour.server);
@@ -210,14 +212,14 @@ export function Onboarding({ autoStart, reputation, pending, news }: Props) {
 
   return (
     <>
-      {open && <Tour step={step} reputation={reputation} onFinish={finish} />}
+      {open && <Tour step={step} reputation={reputation} rang={rang} onFinish={finish} />}
       {showNews && <NewsPopup releases={news.releases} onClose={closeNews} />}
       {!open && !showNews && unlocks.length > 0 && <UnlockHint unlocks={unlocks} onClose={dismissUnlocks} />}
     </>
   );
 }
 
-function Tour({ step, reputation, onFinish }: { step: number; reputation: number; onFinish: (last: number) => void }) {
+function Tour({ step, reputation, rang, onFinish }: { step: number; reputation: number; rang: number; onFinish: (last: number) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
@@ -376,7 +378,7 @@ function Tour({ step, reputation, onFinish }: { step: number; reputation: number
                 <span>Du bist hier</span>
               </li>
               {UNLOCKS.map((u) => (
-                <li key={u.id} className={reputation >= u.reputation ? "is-done" : undefined}>
+                <li key={u.id} className={rang >= u.reputation ? "is-done" : undefined}>
                   <b>Ruf {u.reputation}</b>
                   <span>{u.title}</span>
                 </li>

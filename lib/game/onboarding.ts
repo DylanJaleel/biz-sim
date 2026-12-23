@@ -15,6 +15,7 @@ import {
 import { MANDATE_REPUTATION, PLATFORM_REPUTATION, PLATFORM_VALUE_ADDONS, PLATFORM_VALUE_MULTIPLE } from "./mna-config";
 import type { GameState, OnboardingState } from "./types";
 import { FUND_NEXT_INVESTED, IPO_PREP_REPUTATION, LATE_ROUND_REPUTATION, ROUND_PREP_REPUTATION, STUDIO_EXITS, STUDIO_REPUTATION } from "./venture-config";
+import { rang } from "./ruf";
 
 // Einführung für neue Spieler: wann sie von selbst startet und welche Freischaltungen
 // einen einmaligen Hinweis bekommen. Nur reine Funktionen und Konstanten aus der
@@ -155,16 +156,16 @@ export function reachedUnlocks(reputation: number): Unlock[] {
  * (neues Spiel vor dem ersten Abschluss, ältere Stände), gibt es keine Hinweise: Beim ersten
  * Monatsabschluss wird die Liste mit dem damaligen Stand angelegt (seedUnlocks).
  */
-export function pendingUnlocks(state: Pick<GameState, "reputation" | "onboarding">): Unlock[] {
+export function pendingUnlocks(state: Pick<GameState, "reputation" | "rang" | "onboarding">): Unlock[] {
   const seen = state.onboarding?.seen;
   if (!seen) return [];
-  return reachedUnlocks(state.reputation).filter((u) => !seen.includes(u.id));
+  return reachedUnlocks(rang(state)).filter((u) => !seen.includes(u.id));
 }
 
 /** Legt beim Monatsabschluss die Liste bekannter Freischaltungen an, damit nur Neues gemeldet wird. */
 export function seedUnlocks(state: GameState): void {
   if (state.onboarding?.seen) return;
-  state.onboarding = { ...state.onboarding, seen: reachedUnlocks(state.reputation).map((u) => u.id) };
+  state.onboarding = { ...state.onboarding, seen: reachedUnlocks(rang(state)).map((u) => u.id) };
 }
 
 export interface OnboardingPatch {

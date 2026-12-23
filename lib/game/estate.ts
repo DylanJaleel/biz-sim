@@ -6,6 +6,7 @@ import { contactOf, netRandom, personOf } from "./network";
 import { officeOf } from "./office";
 import type { GameState, IncomeLines, Regime } from "./types";
 import type { Binding, EstateKind, EstateOffer, EstateState, Lease, Mortgage, PremiumKind, Property, TenantGrade } from "./wealth-types";
+import { rang } from "./ruf";
 
 // Immobilien: eine Anlageklasse neben den Beteiligungen. Kaufen mit Hypothek,
 // Miete nach Leerstand, Instandhaltung, Zinsbindung und Anschlusszins. Der
@@ -621,7 +622,7 @@ export function kindBlocker(state: GameState, kind: EstateKind, worth: number): 
   const def = KINDS[kind];
   if (def.premium && !premiumUnlocked(state, worth)) return `Große Objekte bietet dir die Bank ab ${mio(PREMIUM_WORTH)} Vermögen oder mit Family Office an.`;
   if (worth < def.worth) return `Die Bank finanziert ${ARTICLE[kind]} erst ab ${mio(def.worth)} Vermögen.`;
-  if (state.reputation < def.reputation) return `Ein Penthouse dieser Lage verkauft man dir ab ${def.reputation} Ruf.`;
+  if (rang(state) < def.reputation) return `Ein Penthouse dieser Lage verkauft man dir ab ${def.reputation} Ruf.`;
   if (kind === "penthouse" && ownsPenthouse(state)) return "Ein Penthouse hast du schon.";
   return null;
 }

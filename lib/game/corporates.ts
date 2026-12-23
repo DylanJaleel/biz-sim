@@ -3,6 +3,7 @@ import { CORPORATE_DEFS, CORPORATE_ID, corporateDef, corporateStartup } from "./
 import { eur, type Ctx } from "./mna-core";
 import { leadOf } from "./team";
 import type { CorporateSeat, CorporatesState, GameState, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Konzernmandate über die ganze Karriere: Jedes Spiel verteilt einen Pool von
 // fünf bis sieben Konzernen. Mit wachsendem Ruf fragen weitere an. Ein Mandat
@@ -120,7 +121,7 @@ export function offerBlocker(state: GameState): string | null {
   if (c.offer) return "Eine Anfrage liegt schon vor.";
   if ((state.gray?.banUntil ?? 0) >= state.month) return "Nach dem Verfahren fragt kein Konzern an, solange die Sperre läuft.";
   if (activeSeats(state).length >= CORP.maxSeats) return `Mehr als ${CORP.maxSeats} Aufsichtsratsmandate gleichzeitig nimmt niemand ernst. Gib erst eines ab.`;
-  if (state.reputation < nextTier(state)) return `Der nächste Konzern fragt ab ${nextTier(state)} Ruf an.`;
+  if (rang(state) < nextTier(state)) return `Der nächste Konzern fragt ab ${nextTier(state)} Ruf an.`;
   const record = state.ledRounds > 0 || state.startups.some((s) => s.stake > 50) || state.exits.some((e) => e.status === "accepted");
   if (!record) return "Konzerne fragen erst, wenn du eine Runde angeführt, eine Mehrheit gehalten oder eine Firma verkauft hast.";
   if (!candidate(state)) return "Gerade sucht kein weiterer Konzern ein Aufsichtsratsmitglied.";
@@ -140,7 +141,7 @@ function candidate(state: GameState): string | undefined {
 /** Month end: offers lapse, terms end at the annual general meeting, new Konzerne ask. */
 export function corporatesMonth(ctx: Ctx, notes: string[]): void {
   const state = ctx.state;
-  if (!state.corporates && state.corporateSeat !== "joined" && state.reputation < CORPORATE_REPUTATION) return;
+  if (!state.corporates && state.corporateSeat !== "joined" && rang(state) < CORPORATE_REPUTATION) return;
   const c = corporatesOf(state);
   if (c.offer && c.offer.expires < state.month) {
     c.declined.push({ id: c.offer.id, month: state.month });

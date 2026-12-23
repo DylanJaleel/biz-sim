@@ -14,6 +14,7 @@ import { PayerBuy } from "@/components/holding/HoldingControls";
 import { eur } from "@/components/game/format";
 import { Expander } from "@/components/ui/Expander";
 import { Autohaus, type Bauart } from "./Autohaus";
+import { rang } from "@/lib/game/ruf";
 
 // Der Fuhrpark: Was auf dem Schreibtisch als Schlüssel liegt, bestimmt, wie du
 // zu deinen Aufträgen kommst. Schnelle Autos sparen Reisetage, der Fahrer
@@ -70,7 +71,7 @@ export async function Garage() {
     (v) =>
       owned.has(v.id) ||
       vehicleBlocker(state, v) === null ||
-      state.reputation >= v.reputation,
+      rang(state) >= v.reputation,
   );
   const karte = (v: VehicleDef) => {
                 const has = owned.has(v.id);

@@ -32,6 +32,41 @@ function gruppen(punkte: Punkt[], abstand: number): Punkt[][] {
   return g;
 }
 
+/** Liegt knapp darunter ein zweiter Ort, wandert das Schild nach oben, damit beide lesbar bleiben. */
+const schildOben = (p: { x: number; y: number }, alle: readonly { x: number; y: number }[], abstand: number) => alle.some((q) => q !== p && Math.abs(q.x - p.x) < abstand * 1.5 && q.y >= p.y && q.y - p.y < abstand && (q.y > p.y || q.x > p.x));
+
+/** Alle Häuser, Firmen und Standorte, die nächsten zuerst. */
+function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (id: string, p: { x: number; y: number }) => void }) {
+  const zeilen = [
+    ...view.haeuser.map((h) => ({ ...h, art: "haus", punkt: "", zeile: h.wohnt ? `${h.ort}, hier wohnst du` : `${h.ort}, ${h.km.toLocaleString("de-DE")} km`, wert: "" })),
+    ...view.firmen.map((f) => ({ ...f, art: "firma", punkt: f.licht, zeile: `${f.ort}, ${f.km === 0 ? "vor der Tür" : `${f.km.toLocaleString("de-DE")} km`}`, wert: f.wert > 0 ? eur(f.wert) : "–" })),
+    ...view.standorte.map((s) => ({ ...s, name: `${s.firma} ${s.land}`, art: "standort", punkt: s.status === "aufbau" ? "bau" : { gut: "green", mittel: "yellow", schlecht: "red" }[s.stufe], zeile: `${s.ort}, ${s.km.toLocaleString("de-DE")} km`, wert: s.status === "aufbau" ? `${s.fort} % fertig` : `${eur(s.umsatz)}/Monat` })),
+  ].sort((a, b) => a.km - b.km);
+  return (
+    <section className="orte" aria-label="Deine Orte">
+      <h3>
+        Deine Orte <small>{zeilen.length}, die nächsten zuerst</small>
+      </h3>
+      <ul>
+        {zeilen.map((z) => (
+          <li key={z.id}>
+            <button type="button" aria-pressed={wahl.includes(z.id)} onClick={() => onOrt(z.id, z)}>
+              <i data-art={z.art} data-licht={z.punkt} aria-hidden="true">
+                {z.art === "haus" ? "⌂" : ""}
+              </i>
+              <span>
+                <b>{z.name}</b>
+                <small>{z.zeile}</small>
+              </span>
+              <em>{z.wert}</em>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function StandortKarte({ s, revision, team, frei }: { s: KarteStandort; revision: number; team: boolean; frei: number }) {
   const [sicher, setSicher] = useState(false);
   return (
@@ -121,6 +156,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
   const [zoom, setZoom] = useState(0);
   const ziel = useRef<{ x: number; y: number }>({ x: 44, y: 36 });
   const feld = useRef<HTMLDivElement>(null);
+  const tafel = useRef<HTMLElement>(null);
   const zug = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
   const z = ZOOM[zoom]!;
   useLayoutEffect(() => {
@@ -145,6 +181,16 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     setZoom(Math.min(ZOOM.length - 1, Math.max(0, stufe)));
   };
 
+  /** Auf einen Ort aus der Liste springen. */
+  const hin = (id: string, p: { x: number; y: number }) => {
+    setWahl([id]);
+    setOffen(null);
+    if (zoom === 0) return zu(1, p);
+    const f = feld.current;
+    f?.scrollTo({ left: (p.x / 100) * f.scrollWidth - f.clientWidth / 2, top: (p.y / 100) * f.scrollHeight - f.clientHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
+  const abstand = 5600 / (breite * z);
   const vorschlag: KarteVorschlag | undefined = view.vorschlaege.find((v) => v.id === offen);
   const feste: Punkt[] = [...view.haeuser.map((h) => ({ ...h, art: "haus" as const })), ...view.firmen.map((f) => ({ ...f, art: "firma" as const }))];
   const gewaehlt = (id: string) => wahl.includes(id);
@@ -183,7 +229,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <Bogen key={c.id} von={vorschlag.firma} nach={c} aktiv={stadt === c.id} plan />
                 ))}
               </svg>
-              {gruppen(feste, 5600 / (breite * z)).map((g) => {
+              {gruppen(feste, abstand).map((g) => {
                 const p = g[0]!;
                 const viele = g.length > 1;
                 const haus = g.find((q) => q.art === "haus");
@@ -210,7 +256,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                 <button
                   key={s.id}
                   type="button"
-                  className={`nadel nadel--standort ist-${s.status === "aufbau" ? "bau" : s.stufe}${s.anlass ? " ist-ruf" : ""}${gewaehlt(s.id) ? " ist-an" : ""}`}
+                  className={`nadel nadel--standort ist-${s.status === "aufbau" ? "bau" : s.stufe}${s.anlass ? " ist-ruf" : ""}${gewaehlt(s.id) ? " ist-an" : ""}${schildOben(s, view.standorte, abstand) ? " ist-oben" : ""}`}
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   aria-pressed={gewaehlt(s.id)}
                   onClick={() => {
@@ -223,7 +269,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                 </button>
               ))}
               {vorschlag?.staedte.map((c) => (
-                <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
+                <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}${schildOben(c, vorschlag.staedte, abstand) ? " ist-oben" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
                   <i />
                   <span>{c.ort}</span>
                 </button>
@@ -240,7 +286,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
           </div>
         </div>
 
-        <aside className="karte__tafel">
+        <aside className="karte__tafel" ref={tafel}>
           {standort ? (
             <StandortKarte key={standort.id} s={standort} revision={revision} team={view.team} frei={frei} />
           ) : liste.length > 0 ? (
@@ -278,6 +324,14 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
               )}
             </article>
           )}
+          <Orte
+            view={view}
+            wahl={wahl}
+            onOrt={(id, p) => {
+              hin(id, p);
+              tafel.current?.scrollTo({ top: 0 });
+            }}
+          />
         </aside>
       </div>
       {vorschlag && (

@@ -27,6 +27,7 @@ import { dateParts } from "@/components/network/ring";
 import { NextStepCard } from "./NextStepCard";
 import { todayView } from "@/lib/game/moments-views";
 import { TodayBar } from "@/components/moments/TodayBar";
+import { rang } from "@/lib/game/ruf";
 
 // Das Büro als Finanz-Dashboard: Vermögen und seine Zusammensetzung, der
 // Verlauf, Kennzahlen, was heute zu entscheiden ist, Post, Termine und der
@@ -455,7 +456,7 @@ export async function GlassOffice() {
                     action={{ type: "moveOffice", level: upgrade.level }}
                     revision={revision}
                     size="sm"
-                    disabled={state.reputation < upgrade.reputation || worth < upgrade.worth || state.cash < upgrade.rent}
+                    disabled={rang(state) < upgrade.reputation || worth < upgrade.worth || state.cash < upgrade.rent}
                   >
                     {`Umziehen: ${upgrade.name}`}
                   </ActionButton>

@@ -204,13 +204,14 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   // New customers slowly dilute the share of the largest one.
   let topCustomer = Math.max(0.05, m.topCustomer * (1 - Math.max(0, growth) * 0.5));
   let shockedRevenue = revenue;
-  if (topCustomer > CUSTOMER_LOSS_THRESHOLD && random() < CUSTOMER_LOSS_CHANCE) {
+  if (topCustomer > CUSTOMER_LOSS_THRESHOLD && random() < CUSTOMER_LOSS_CHANCE && !s.bindung) {
     shockedRevenue = revenue * (1 - topCustomer * 0.85);
     events.push(`Der größte Kunde kündigt. ${Math.round(topCustomer * 85)} % des Umsatzes fallen weg.`);
     topCustomer = 0.15;
   }
   let next: Startup = { ...s, metrics: { ...m, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
   if (m.mood) next.metrics.mood = Math.abs(m.mood) < 0.005 ? 0 : m.mood * MOOD_FADE;
+  if (s.bindung) next = { ...next, bindung: s.bindung - 1 };
   if (s.push?.some((p) => p.left > 0)) next = { ...next, push: s.push.map((p) => (p.left > 0 ? { ...p, left: p.left - 1 } : p)) };
   next = { ...next, phase: phaseOf(next.metrics) };
   // Startup phases mean nothing to a family business or a Konzern.

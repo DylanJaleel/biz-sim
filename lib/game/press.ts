@@ -12,6 +12,7 @@ import { credit, figures, outlook, pctText, resultsRead, sevOf, shiftValue, type
 import { rivalsIn, rivalsOf } from "./rivals";
 import { applyDelta, valuation } from "./sim";
 import type { GameState, Mail, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Presse: Geschichten über mehrere Monate, fünf Journalisten mit Gedächtnis,
 // der Pulk vor der Tür und zwei große Auftritte im Jahr.
@@ -902,7 +903,7 @@ export const chiefSalary = (state: GameState) => state.press?.chief?.salary ?? 0
 
 export function chiefBlocker(state: GameState): string | null {
   if (state.press?.chief) return "Deine Pressestelle ist besetzt.";
-  if (state.reputation < PRESS.chiefReputation) return `Ab Ruf ${PRESS.chiefReputation} bewirbt sich jemand, der die Häuser kennt.`;
+  if (rang(state) < PRESS.chiefReputation) return `Ab Ruf ${PRESS.chiefReputation} bewirbt sich jemand, der die Häuser kennt.`;
   if (state.cash < PRESS.chiefFee) return `Die Vermittlung kostet ${eur(PRESS.chiefFee)}.`;
   return null;
 }

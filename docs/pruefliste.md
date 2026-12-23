@@ -11,6 +11,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Bildschirm hing neben der Mitte und hinter Köpfen | Raum gebaut, ohne an die Einblendung zu denken | Mitte auf die Blickachse, Unterkante über Augenhöhe. Mit eingeblendetem Text ansehen |
 | Stühle ohne Leute, Leute ohne Stuhl | Stühle und Leute getrennt aufgestellt | Ein Sitzplan für beides |
 | Fahrer mit Kopf an der Decke, schwebender Wagen | Modelle ohne echtes Maß übernommen | Größe, Bodenkontakt und Kopffreiheit messen |
+| Monitore gestapelt, wie sie niemand hinstellen könnte | Mehr Bildschirme statt besserer | Könnte es real so stehen und benutzt werden? Augenhöhe, Neigung zum Sitzenden, Standfuß, Kabel |
 | Vorlagen lagen vor und wurden nicht genutzt | Aus dem Gedächtnis gebaut | Passende Vorlage öffnen und danebenlegen. Gibt es keine, vorher danach fragen |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
@@ -24,6 +25,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Einladung ohne Ereignis | Knopf ohne Anschluss | Was zugesagt wird, steht im Kalender und findet statt |
 | Bereich war da, aber nicht erreichbar | Nur die Regel getestet, nicht den Weg dorthin | Mit einem reichen Spielstand vom Schreibtisch aus hinklicken |
 | Grenze aus dem frühen Spiel bremst das späte | Feste Obergrenzen | Bei 1, 50 und 500 Mio. € Vermögen durchspielen |
+| Freigeschaltetes ging wieder verloren | Schranken fragten den Ruf von heute | Was einmal offen war, bleibt offen (`rang`). Verluste treffen Bedingungen, nie den Zugang |
+| Zwei Optionen waren praktisch gleich („Pro rata“ und „Anführen“) | Feste Quote, nur mit kleinem Anteil gerechnet | Optionen bei 5, 50 und 90 % Anteil nebeneinanderlegen: Preis und Nutzen müssen sich unterscheiden |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 
 ## Aussehen
@@ -31,3 +34,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Alles, was im Raum auf einem Bildschirm steht, nutzt Farben, Schrift und Logo des Spiels.
 - Nichts verdeckt Gesichter, Zahlen oder Knöpfe: iPad quer, Handy quer und Desktop ansehen.
 - Große Karten lassen genug vom Raum frei.
+- Listen wachsen über 20 Jahre: zuerst die Summe, dann wenige Zeilen, der Rest auf Knopfdruck.
+- Neben einer großen Karte oder Grafik bleibt keine leere Fläche: Dort steht, was man als Nächstes braucht.

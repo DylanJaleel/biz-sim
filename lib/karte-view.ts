@@ -1,3 +1,4 @@
+import { cockpitRows } from "@/lib/game/cockpit";
 import { monthLabel } from "@/lib/game/config";
 import { aufKarte, KARTE, luftlinie, ortVon, wegKm, type Ort } from "@/lib/game/orte";
 import { gueteWort, landOf, STANDORT, stadtOf, type AnlassArt, type LandId } from "@/lib/game/standort-regeln";
@@ -24,6 +25,9 @@ export interface KarteFirma extends Lage {
   name: string;
   anteil: number;
   umsatz: number;
+  /** Was dein Anteil wert ist. */
+  wert: number;
+  licht: "green" | "yellow" | "red";
   blocker: string | null;
 }
 export interface KarteStandort extends Lage {
@@ -88,6 +92,7 @@ export function karteView(state: GameState): KarteView {
   };
   const firmen = state.startups.filter((s) => s.status === "active" && !s.corporate);
   const firma = (id: string) => firmen.find((s) => s.id === id);
+  const reihe = new Map(cockpitRows(state).map((r) => [r.id, r]));
   const st = standortRead(state);
   const regionKm = w.lives ? HAUS_ORT[w.lives].region : 60;
   return {
@@ -95,7 +100,7 @@ export function karteView(state: GameState): KarteView {
       { id: "stadt", name: "Penthouse", ...lage("Köln"), wohnt: !w.lives },
       ...w.owned.map((h) => ({ id: h.id, name: hausOf(h.id)?.name ?? "Haus", ...lage(HAUS_ORT[h.id].name), wohnt: w.lives === h.id })),
     ].map((h, i) => (i === 0 ? { ...h, id: "penthouse" } : h)),
-    firmen: firmen.map((s) => ({ id: s.id, name: s.name, ...lage(s.names.city), anteil: s.stake, umsatz: Math.round(s.metrics.revenue), blocker: standortBlocker(state, s) })),
+    firmen: firmen.map((s) => ({ id: s.id, name: s.name, ...lage(s.names.city), anteil: s.stake, umsatz: Math.round(s.metrics.revenue), wert: reihe.get(s.id)?.value ?? 0, licht: reihe.get(s.id)?.light ?? "green", blocker: standortBlocker(state, s) })),
     standorte: st.liste.flatMap((x) => {
       const s = firma(x.startupId);
       if (x.status === "zu" || !s) return [];

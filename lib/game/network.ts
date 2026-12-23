@@ -2,6 +2,7 @@ import { RING_REPUTATION } from "./config";
 import type { DdModule } from "./mna-config";
 import { BAL_GENEROUS, BAL_MAX, BAL_MIN, BAL_REFUSE, GENEROUS, LEVEL_STRENGTH } from "./network-config";
 import type { ContactState, CovenantId, Delta, GameState, NetworkState } from "./types";
+import { rang } from "./ruf";
 
 // Das Netzwerk in drei Ringen: persönlich, Branchenprofis, Entscheider. Jede
 // Rolle bleibt in jedem Spiel gleich (Steuerberaterin, Bank, Angel-Club ...),
@@ -612,7 +613,7 @@ export function contactRead(state: GameState, id: string): ContactState {
 }
 
 export function ringOpen(state: GameState, ring: Ring): boolean {
-  return state.reputation >= RING_REPUTATION[ring];
+  return rang(state) >= RING_REPUTATION[ring];
 }
 
 // ---------------------------------------------------------------------------

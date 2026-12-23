@@ -20,6 +20,7 @@ import {
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { FoundForm } from "./FoundForm";
+import { rang } from "@/lib/game/ruf";
 
 // Venture Studio: Ideen aus dem Pool, ein CEO, Geld in Tranchen an Meilensteinen.
 
@@ -66,8 +67,8 @@ export async function StudioPage() {
           <p className="eyebrow">Noch geschlossen</p>
           <h2 className="panel__title">Das Studio öffnet sich später</h2>
           <ul className="reqs">
-            <li className={state.reputation >= STUDIO_REPUTATION ? "is-done" : undefined}>
-              <span aria-hidden="true">{state.reputation >= STUDIO_REPUTATION ? "✓" : "○"}</span> Ruf {STUDIO_REPUTATION} (heute {state.reputation})
+            <li className={rang(state) >= STUDIO_REPUTATION ? "is-done" : undefined}>
+              <span aria-hidden="true">{rang(state) >= STUDIO_REPUTATION ? "✓" : "○"}</span> Ruf {STUDIO_REPUTATION} (heute {state.reputation})
             </li>
             <li className={exits >= STUDIO_EXITS ? "is-done" : undefined}>
               <span aria-hidden="true">{exits >= STUDIO_EXITS ? "✓" : "○"}</span> {STUDIO_EXITS} erfolgreiche Verkäufe (bisher {exits})

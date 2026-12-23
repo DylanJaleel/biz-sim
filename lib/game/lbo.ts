@@ -58,6 +58,7 @@ import { handoverFactor, teamReviewer, takeTeamReview } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundDistribute, fundId, fundsOf, fundTakeStake } from "./funds";
 import { FUND_BUYOUT_KEEP } from "./venture-config";
 import type { AddonTarget, Delta, Finding, GameState, IncomeLines, LboState, Metrics, Regime, Searcher, SearchFund, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Kaufen mit fremdem Geld: Übernahme eines Familienbetriebs mit Bankkredit,
 // Verkäuferdarlehen und Earn-out, danach Zins, Tilgung und Covenants. Dazu das
@@ -475,7 +476,7 @@ const pctText = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDig
 export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   const state = ctx.state;
   if (s.status !== "offered" || !s.offer?.ev) ctx.fail("Dieses Angebot liegt nicht mehr vor.");
-  if (state.reputation < BUYOUT_REPUTATION) ctx.fail(`Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.`);
+  if (rang(state) < BUYOUT_REPUTATION) ctx.fail(`Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.`);
   const offer = s.offer!;
   const findings = s.findings ?? [];
   // Agreed at the table (takeover.ts): price, seller loan and earn-out are fixed, a guarantee was promised.
@@ -1051,7 +1052,7 @@ export function activeSearch(state: GameState): SearchFund | undefined {
 /** Why the player cannot fund a search yet, or null. */
 export function searchBlocker(state: GameState, worth: number): string | null {
   if (activeSearch(state)) return "Eine Suche läuft schon.";
-  if (state.reputation < SEARCH_REPUTATION) return `Suchende vertrauen dir ab ${SEARCH_REPUTATION} Ruf.`;
+  if (rang(state) < SEARCH_REPUTATION) return `Suchende vertrauen dir ab ${SEARCH_REPUTATION} Ruf.`;
   if (worth < SEARCH_WORTH) return `Dafür brauchst du ${mio(SEARCH_WORTH)} Vermögen: Suchkapital und später das Eigenkapital für den Kauf.`;
   if ((state.mna?.record.mandatesDone ?? 0) < 1) return "Erst ein M&A-Mandat erfolgreich abschließen: Wer Firmen kaufen will, sollte einen Verkauf von innen kennen.";
   return null;

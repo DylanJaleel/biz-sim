@@ -5,6 +5,7 @@ import { duelOwnerMood, roundsFor } from "./negotiation";
 /** Bids differ by a few ten thousand euros: two decimals. */
 const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €`;
 import type { Duel, GameState, RivalState, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Rivalen: drei Häuser, die mit dir um dieselben Firmen bieten. Sie kommen ab
 // Ruf 50 ins Spiel, werden je Spiel aus einem Pool gezogen und stehen mit den
@@ -218,7 +219,7 @@ export function duelScores(d: Duel): { you: number; rival: number } {
 /** Month start: the rivals show up once you are known, and bid for some new offers. */
 export function planRivalHouses(ctx: Ctx): void {
   const state = ctx.state;
-  if (!state.rivals && state.reputation >= RIVAL_REPUTATION) {
+  if (!state.rivals && rang(state) >= RIVAL_REPUTATION) {
     rivalState(state);
     const rivals = rivalsOf(state);
     ctx.lesson("league_table");

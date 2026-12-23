@@ -582,7 +582,7 @@ function teamActions(s: GameState, companies: Startup[], max: number, minCash: n
   const room = s.team.reduce((n, m) => n + Math.max(0, profileOf(m).capacity - currentMandates(m).length), 0);
   if (s.team.length < max && free.length > room && s.cash > minCash) {
     const want = opTypeOf(free[0]!);
-    const pick = OP_PROFILES.filter((p) => !s.team.some((m) => m.profile === p.id) && hireFee(p) < s.cash * 0.2).sort((a, b) => b.strengths[want] - a.strengths[want])[0];
+    const pick = OP_PROFILES.filter((p) => !p.haus && !s.team.some((m) => m.profile === p.id) && hireFee(p) < s.cash * 0.2).sort((a, b) => b.strengths[want] - a.strengths[want])[0];
     if (pick) out.push({ type: "hire", role: "operating", profile: pick.id });
   }
   const spare = new Map(s.team.map((m) => [m.id, profileOf(m).capacity - currentMandates(m).length]));
@@ -634,6 +634,20 @@ export interface BotRun {
   venture?: { unicorn: boolean; paths: string[]; funds: number; studio: number; trust?: number; votes: string[]; fund?: string };
   /** Grey zone: verdicts and everything gained on the way (grauzone.ts). */
   gray?: { verdicts: GrayVerdict[]; gains: number };
+}
+
+/** Every player with a team holds the Quartalsrunde: one question, the first sensible answer, a realistic target. */
+export function rundeActions(s: GameState): GameAction[] {
+  const o = s.runde?.offen;
+  if (!o) return [];
+  const out: GameAction[] = [{ type: "runde", move: "beginnen" }];
+  for (const v of o.vortraege) {
+    if (v.antwort) continue;
+    const w = v.wahl.find((x) => !x.sperre && !x.tag && !(x.geld && x.geld < 0) && x.extra?.art !== "essen" && x.extra?.art !== "ausland") ?? v.wahl.find((x) => !x.sperre) ?? v.wahl[0]!;
+    out.push({ type: "runde", move: "antworten", wer: v.wer, wahl: w.id, ...(w.ziele ? { ziel: 1 as const } : {}) });
+  }
+  out.push({ type: "runde", move: "ende" });
+  return out;
 }
 
 /**
@@ -754,6 +768,7 @@ export function runBot(bot: Bot, seed: number, months: number): BotRun {
   for (let m = 0; m < months; m++) {
     const random = randomFor(seed, `bot|${m}`);
     play(taxActions(state, bot.tax === "advisor"), false);
+    play(rundeActions(state), false);
     play(bot.month(state, random), true);
     if (bot.end) play(bot.end(state), false);
     const result = applyAction(state, { type: "closeMonth" });

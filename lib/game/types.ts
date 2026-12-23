@@ -114,6 +114,8 @@ export interface StartupHistoryPoint {
   ebitda?: number;
   multiple?: number;
   netDebt?: number;
+  /** Operating profit of the month (EBITDA); missing before it was recorded. */
+  profit?: number;
 }
 
 /** A due diligence played with the CFO (diligence.ts). */
@@ -258,6 +260,8 @@ export interface Startup {
   /** Stage label of a generated deal (Pre-Seed, Seed, Wachstum, Nachfolge). */
   stage?: string;
   flags: string[];
+  /** Months a long contract with the largest customer still runs: until then it can't be lost. */
+  bindung?: number;
   /** Months in a row with negative cash. */
   crisisMonths: number;
   history: StartupHistoryPoint[];
@@ -447,6 +451,8 @@ export interface Mail {
   listedId?: string;
   /** Standort oder Vorschlag auf der Europakarte (standorte.ts). */
   standortId?: string;
+  /** Leads to the Quartalsrunde. */
+  runde?: boolean;
   read: boolean;
 }
 
@@ -675,6 +681,8 @@ export interface OpMandate {
 }
 
 export interface TeamMember {
+  /** Das Gesicht, seit dem ersten Tag dasselbe (siehe gesichter.ts). */
+  gesicht?: string;
   id: string;
   role: TeamRole;
   name: string;
@@ -688,6 +696,16 @@ export interface TeamMember {
   mandates?: OpMandate[];
   /** Running share and carry paid so far. */
   paid?: number;
+  /** Hidden difference between the CV and what the person can do. */
+  talent?: number;
+  /** Points of strength learned with you, per kind of company. */
+  xp?: Partial<Record<import("./team").OpType, number>>;
+  /** Trust in you, 0 to 100 (missing = OP.trustStart). */
+  trust?: number;
+  /** Share granted on top of the contract. */
+  extra?: { running: number; carry: number };
+  /** Runs the holding in your place and can chair the Quartalsrunde. */
+  chair?: boolean;
 }
 
 export interface FundState {
@@ -1128,10 +1146,16 @@ export interface GameState {
   lifestyle?: import("./lifestyle").LifestyleState;
   /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
   home?: import("./home-life").HomeState;
+  /** Quartalsrunde: Berichte, Ziele, Versprechen (runde.ts). */
+  runde?: import("./runde").RundeState;
+  /** Deine persönliche Assistenz (assistenz.ts). */
+  assistenz?: import("./assistenz").Assistenz;
   /** Standorte der Firmen im Ausland (standorte.ts). */
   standorte?: import("./standorte").StandortState;
   /** Termine vor Ort: gespielte Fälle und was davon noch zurückkommt. */
   faelle?: { log: { id: string; month: number }[]; nach: Nachspiel[] };
+  /** Höchster je erreichter Ruf. Er schaltet frei, und zwar für immer; `reputation` ist der Ruf von heute (siehe ruf.ts). */
+  rang?: number;
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
   reputationRest?: number;
   /** Reputation won in this month so far (the monthly cap of reputationGain). */
@@ -1198,6 +1222,7 @@ export type StudioMove = "found" | "tranche" | "fundAsk";
 export type VentureRoundMove = "prepare" | "pitch" | "intro" | "cancel" | "negotiate";
 
 export type ActionKind =
+  | "runde"
   | "dd"
   | "invest"
   | "decline"
@@ -1319,6 +1344,8 @@ export type GameAction =
       lever?: "price" | "pref" | "seat";
     }
   | import("./standorte").StandortAction
+  | import("./runde").RundeAction
+  | import("./assistenz").AssistenzAction
   | { type: "studio"; move: StudioMove; ideaId?: string; ceo?: number; keep?: number; startupId?: string; size?: "lean" | "plan" | "big" }
   | {
       type: "mandate";

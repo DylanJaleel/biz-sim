@@ -11,6 +11,7 @@ import type { StartupDefinition } from "./startups";
 import { withhold } from "./tax";
 import { applyDelta } from "./sim";
 import type { GameState, Startup } from "./types";
+import { rang } from "./ruf";
 
 /** Names like "ein Klinikverbund" start a sentence here. */
 const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -160,7 +161,7 @@ interface CallTpl {
   setup?: (m: Moment, state: GameState, r: () => number, worth: number) => void;
 }
 
-const buyoutReady = (state: GameState, worth: number) => state.reputation >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH;
+const buyoutReady = (state: GameState, worth: number) => rang(state) >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH;
 
 /** A call that went unanswered warms a little but is no meeting. */
 function warmContact(state: GameState, id: string, warmth: number, meet = true): string | null {
@@ -254,7 +255,7 @@ const CALLS: CallTpl[] = [
     id: "banker",
     kind: "call",
     role: "Bankerin",
-    eligible: (state) => state.reputation >= 20,
+    eligible: (state) => rang(state) >= 20,
     title: (m) => `${m.who} von der Bank`,
     text: (m) =>
       `„${m.who}, Firmenkunden. Ich habe einen Kunden, der über eine Übergabe nachdenkt, und ein paar Leute, die Sie kennen sollten. Hätten Sie morgen Zeit für ein Mittagessen? Sonst schicke ich Ihnen eine Mail.“`,
@@ -282,7 +283,7 @@ const CALLS: CallTpl[] = [
     id: "journalist",
     kind: "call",
     role: "Journalist",
-    eligible: (state) => state.reputation >= 25,
+    eligible: (state) => rang(state) >= 25,
     title: (m) => `${m.who} vom Wirtschaftsblatt`,
     text: (m, state) => {
       const s = crisisTargets(state)[0];
@@ -348,7 +349,7 @@ const CALLS: CallTpl[] = [
     kind: "market",
     role: "Bankerin",
     eligible: (state, worth) =>
-      worth >= 400_000 && state.cash >= 20_000 && (state.reputation >= 70 || ["bank", "levfin", "vcpartner", "boutique"].some((id) => (contactOf(state, id)?.met ?? false) && (contactOf(state, id)?.warmth ?? 0) >= 50)),
+      worth >= 400_000 && state.cash >= 20_000 && (rang(state) >= 70 || ["bank", "levfin", "vcpartner", "boutique"].some((id) => (contactOf(state, id)?.met ?? false) && (contactOf(state, id)?.warmth ?? 0) >= 50)),
     setup: (m, state, r, worth) => {
       const def = pickOf(r, LISTED);
       m.listed = `${def.sector.split(" ")[0]}`;

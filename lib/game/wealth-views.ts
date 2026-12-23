@@ -88,6 +88,7 @@ import { holdingsOf } from "./tax";
 import type { GameState } from "./types";
 import type { NextStepView, Requirement } from "./views";
 import type { Binding, CreditOffer, DynastyState, EstateKind, EstateOffer, FoundationState, InfraOffer, LegacyPoint, Property } from "./wealth-types";
+import { rang, rufZeile } from "./ruf";
 
 // Was die Seiten Immobilien und Stiftung & Dynastie anzeigen. Reine Daten,
 // damit Server und Browser dieselben Zahlen sehen.
@@ -627,7 +628,7 @@ export function wealthNextStep(state: GameState, title: string): NextStepView | 
         text: "Eine gemeinnützige Stiftung: Das Kapital bleibt für immer, der Ertrag fördert Menschen. Bringt Ruf und einen Steuervorteil, aber das Geld kommt nie zurück.",
         requirements: [
           { label: "Family Office gegründet", done: state.familyOffice !== undefined },
-          { label: `${FOUNDATION.reputation} Ruf (du: ${state.reputation})`, done: state.reputation >= FOUNDATION.reputation },
+          { label: rufZeile(state, FOUNDATION.reputation), done: rang(state) >= FOUNDATION.reputation },
           { label: `${mio(FOUNDATION.worth)} Vermögen (du: ${mio(worth)})`, done: worth >= FOUNDATION.worth },
           { label: `${mio(FOUNDATION.minCapital)} auf dem Konto für das Grundstockvermögen`, done: state.cash >= FOUNDATION.minCapital + FOUNDATION.cost },
         ],

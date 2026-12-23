@@ -2,6 +2,7 @@ import { HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
 import { ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
+import { rang } from "./ruf";
 
 // Fuhrpark und Anreise. Wer zu einem Auftrag fährt, entscheidet, wie: Der Zug
 // lässt dich unterwegs arbeiten, das eigene Auto ist schnell, der Fahrer bringt
@@ -462,7 +463,7 @@ export function garageUpkeep(state: GameState): number {
 /** Why a vehicle can't be bought right now, or null. `cash`: the payer's money (a holding's, if it pays). */
 export function vehicleBlocker(state: GameState, v: VehicleDef, cash = state.cash): string | null {
   if ((state.garage ?? []).includes(v.id)) return "Hast du schon.";
-  if (state.reputation < v.reputation) return `Braucht ${v.reputation} Ruf.`;
+  if (rang(state) < v.reputation) return `Braucht ${v.reputation} Ruf.`;
   if (v.needs === "familyOffice" && state.familyOffice === undefined) return "Braucht ein Family Office.";
   if (v.needs === "fund" && state.fund === undefined) return "Braucht einen eigenen Fonds.";
   if (cash < v.price) return "Dafür reicht das Konto nicht.";
@@ -508,8 +509,28 @@ export function vonZuhause(state: Pick<GameState, "lifestyle">, city: City): Cit
   return { ...city, km, distance: km <= ort.region ? "local" : ort.land.includes(city.id) ? "national" : "international" };
 }
 
-/** Every way to get to this job, cheapest first; locked ones say why. */
+/** So nah müssen zwei Termine liegen, damit deine Assistenz sie auf eine Reise legt. */
+export const BUENDEL_KM = 350;
+
+/** Mit welchem Termin dieses Monats deine Assistenz diesen verbinden kann. */
+export function verbundenMit(state: GameState, gig: Gig): string | null {
+  const a = state.assistenz;
+  const ziel = cityOf(gig);
+  if (!a || ziel.fern) return null;
+  const schon = state.gigs.filter((g) => g.id !== gig.id && g.month === state.month && g.status === "booked" && g.trip && !cityOf(g).fern);
+  // Plant sie in Blöcken, passt jede weitere Reise des Monats dazu.
+  const nah = schon.find((g) => (a.buendelt ?? 0) >= state.month || wegKm(ortVon(cityOf(g).name), ortVon(ziel.name)) <= BUENDEL_KM);
+  return nah ? cityOf(nah).name : null;
+}
+
+/** Every way to get to this job, cheapest first; locked ones say why. A trip joined to another one costs a day less. */
 export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
+  const wege = alleWege(state, gig);
+  const mit = wege.some((w) => w.days > 0) ? verbundenMit(state, gig) : null;
+  return mit ? wege.map((w) => (w.days > 0 ? { ...w, days: w.days - 1, duration: `${w.duration}, verbunden mit ${mit}` } : w)) : wege;
+}
+
+function alleWege(state: GameState, gig: Gig): TravelOption[] {
   const city = vonZuhause(state, cityOf(gig));
   const d = city.distance;
   const far = d !== "local";
@@ -588,7 +609,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
     const intl = d === "international";
     options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0));
     options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0));
-    options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, state.reputation < 70 ? "Ab 70 Ruf" : undefined));
+    options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined));
     options.push(...jetWege(state, (jet) => ({ days: 0, cost: jet.trip[d], duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })));
   }
   return options;
@@ -614,7 +635,7 @@ function heliWeg(state: GameState, city: City): TravelOption[] {
       rest: true,
       impress: 3,
       duration: `${hours(city.km, 230, 0.4)} Tür zu Tür`,
-      locked: eigener || state.reputation >= HELI.charterRuf ? undefined : `Ab ${HELI.charterRuf} Ruf`,
+      locked: eigener || rang(state) >= HELI.charterRuf ? undefined : `Ab ${HELI.charterRuf} Ruf`,
     },
   ];
 }
@@ -662,7 +683,7 @@ function fernWege(state: GameState, city: City): TravelOption[] {
   return [
     linie("eco", "Flug, Economy", 2, 950, false, false, 0),
     linie("business", "Flug, Business", 1, 4_300, true, true, 0),
-    linie("first", "Flug, First", 1, 11_500, true, true, 1, state.reputation < 70 ? "Ab 70 Ruf" : undefined),
+    linie("first", "Flug, First", 1, 11_500, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined),
     ...jetWege(state, (jet) => ({ days: jet.nonstop ? 0 : 1, cost: jet.fern ?? jet.trip.international, duration: `${hours(city.km, 890, jet.nonstop ? 0.8 : 2.3)}, ${jet.nonstop ? "nonstop" : "eine Zwischenlandung"}` })),
   ];
 }

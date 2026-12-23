@@ -46,6 +46,7 @@ import { eventTalk } from "./moments";
 import { eventWarmthBonus } from "./lifestyle";
 import { netRandom } from "./network";
 import type { ContactState, Favor, FavorKind, GameState, NetEvent, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Was im Netzwerk von selbst passiert: Kontakte bitten um Gefallen, machen
 // Karriere, wechseln die Firma oder gehen in Rente, bieten bei denselben
@@ -642,7 +643,7 @@ export function specialistBlocker(state: GameState, contactId: string, targetId?
       return (a.spec ?? []).includes(contactId) ? "Die Anmeldung ist schon vorbereitet." : null;
     }
     case "boutique": {
-      if (state.reputation < MANDATE_REPUTATION) return `M&A-Mandate gibt es ab ${MANDATE_REPUTATION} Ruf.`;
+      if (rang(state) < MANDATE_REPUTATION) return `M&A-Mandate gibt es ab ${MANDATE_REPUTATION} Ruf.`;
       if ((state.mna?.mandates ?? []).some((x) => x.status === "offered")) return "Es liegt schon eine Mandatsanfrage vor.";
       return null;
     }
@@ -802,7 +803,7 @@ export function guestsOf(state: GameState, def: EventDef): string[] {
 function invite(ctx: Ctx, month: number): void {
   const state = ctx.state;
   const def = eventIn(month);
-  if (!def || state.reputation < def.minReputation) return;
+  if (!def || rang(state) < def.minReputation) return;
   const net = networkOf(state);
   if (net.events.some((e) => e.month === month)) return;
   const e: NetEvent = { id: `ev${month}`, def: def.id, month, status: "invited" };
@@ -812,7 +813,7 @@ function invite(ctx: Ctx, month: number): void {
     kind: "network",
     from: def.name,
     subject: `Einladung: ${def.name}${month > state.month ? " im nächsten Monat" : ""}`,
-    body: `${def.text} In ${cost.travel.city.name}, ${def.days === 1 ? "ein Tag" : `${def.days} Tage`}${cost.travel.days > 0 ? " plus Anreise" : ""}. Ticket und Reise: ${eur(cost.money)}.${def.talk && state.reputation >= def.talk.from ? ` Du kannst auch auf die Bühne: ${def.talk.title}.` : ""}`,
+    body: `${def.text} In ${cost.travel.city.name}, ${def.days === 1 ? "ein Tag" : `${def.days} Tage`}${cost.travel.days > 0 ? " plus Anreise" : ""}. Ticket und Reise: ${eur(cost.money)}.${def.talk && rang(state) >= def.talk.from ? ` Du kannst auch auf die Bühne: ${def.talk.title}.` : ""}`,
     action: "event",
     eventId: e.id,
   });
@@ -843,7 +844,7 @@ export function playEvent(ctx: Ctx, eventId: string, move: "accept" | "decline",
     ev.status = "declined";
     return;
   }
-  if (talk && (!def.talk || state.reputation < def.talk.from)) ctx.fail(def.talk ? `Auf die Bühne kommst du ab ${def.talk.from} Ruf.` : "Hier gibt es keine Vorträge.");
+  if (talk && (!def.talk || rang(state) < def.talk.from)) ctx.fail(def.talk ? `Auf die Bühne kommst du ab ${def.talk.from} Ruf.` : "Hier gibt es keine Vorträge.");
   if (ev.month > state.month) {
     ev.status = "accepted";
     ev.talk = talk;
@@ -894,13 +895,13 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
     if (def.deal.kind === "early") {
       texts.push(`Beim Kaffee pitcht dir jemand: ${earlyDeal(ctx, r, r() < 0.6 ? "preseed" : "seed")} sucht Geld. Das Angebot liegt in deiner Post.`);
       ctx.lesson("deal_sourcing");
-    } else if (state.reputation >= BUYOUT_REPUTATION && ctx.worth() >= BUYOUT_WORTH) {
+    } else if (rang(state) >= BUYOUT_REPUTATION && ctx.worth() >= BUYOUT_WORTH) {
       const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "referral", from: `ein Gast beim ${def.name}` });
       texts.push(`Ein Inhaber nimmt dich zur Seite: ${s.name} sucht eine Nachfolge. Das Angebot liegt in deiner Post.`);
       ctx.lesson("deal_sourcing");
     }
   }
-  if (def.mandate && r() < def.mandate && state.reputation >= MANDATE_REPUTATION && !(state.mna?.mandates ?? []).some((m) => m.status === "offered")) {
+  if (def.mandate && r() < def.mandate && rang(state) >= MANDATE_REPUTATION && !(state.mna?.mandates ?? []).some((m) => m.status === "offered")) {
     offerMandate(ctx);
     texts.push("Am Rand fragt dich jemand, ob du einen Firmenverkauf begleiten würdest. Die Anfrage liegt bei deinen Aufträgen.");
   }

@@ -2,6 +2,7 @@ import { FAMILY_OFFICE_REPUTATION } from "./config";
 import { mnaRead, eur, mio, type Ctx } from "./mna-core";
 import type { GameState, IncomeLines } from "./types";
 import type { FoundationPurpose, FoundationState, LegacyPoint } from "./wealth-types";
+import { rang } from "./ruf";
 
 // Lebenswerk: verwaltetes Vermögen (AuM) für die Stufe „Fondsfamilie“, der
 // Lebenswerk-Wert als Anzeige mit Verlauf und die gemeinnützige Stiftung mit
@@ -159,7 +160,7 @@ export function foundationRead(state: GameState): FoundationState | undefined {
 export function foundationBlocker(state: GameState, worth: number): string | null {
   if (state.wealth?.foundation) return "Deine Stiftung gibt es schon.";
   if (state.familyOffice === undefined) return `Eine Stiftung gründest du aus dem Family Office heraus (ab ${FAMILY_OFFICE_REPUTATION} Ruf).`;
-  if (state.reputation < FOUNDATION.reputation) return `Stiftungsaufsicht und Partner nehmen dich ab ${FOUNDATION.reputation} Ruf ernst.`;
+  if (rang(state) < FOUNDATION.reputation) return `Stiftungsaufsicht und Partner nehmen dich ab ${FOUNDATION.reputation} Ruf ernst.`;
   if (worth < FOUNDATION.worth) return `Eine Stiftung lohnt sich ab etwa ${mio(FOUNDATION.worth)} Vermögen.`;
   return null;
 }

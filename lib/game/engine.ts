@@ -107,7 +107,7 @@ import { addBal, contactDef, contactOf, helpStrength, initialContacts, introCool
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { cityOf, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { garageOf, cityOf, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { playStake, stakePush, stakesMonth } from "./stakes";
 import { consortiumMonth, consortiumValue, playConsortium } from "./consortium";
@@ -164,9 +164,13 @@ import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consum
 import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
+import { gesichterVergeben } from "./gesichter";
 import { besuche, fallFuer, merkeFall, nachspielMonat, wirkeUnterwegs } from "./faelle";
 import { FallFehler } from "./fall-regeln";
 import { unterwegsFuer } from "./unterwegs";
+import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "./assistenz";
+import { playRunde, rundeMonat } from "./runde";
+import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
@@ -174,7 +178,8 @@ import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
 import { chiefSalary, playPress, pressMonth } from "./press";
 import { credLift, playResults, resultsMonth } from "./results";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
-import { seedUnlocks } from "./onboarding";
+import { seedUnlocks, UNLOCKS } from "./onboarding";
+import { rang, rangAusVerlauf, RUF_ERHOLUNG, rufLuecke } from "./ruf";
 
 export class GameRuleError extends Error {
   constructor(message: string) {
@@ -287,13 +292,20 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return migrateTeam(upgradeCorporate(upgradeRounds(state)));
+  if (state.version >= 6) return mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return migrateTeam(upgradeCorporate(upgradeRounds(next)));
+  return mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next))));
+}
+
+/** Seit es den Rang gibt, geht Freigeschaltetes nicht mehr verloren. Ältere Stände bekommen ihn aus ihrem Verlauf. */
+function mitRang(state: GameState): GameState {
+  if (state.rang !== undefined) return state;
+  const seen = UNLOCKS.filter((u) => state.onboarding?.seen?.includes(u.id)).map((u) => u.reputation);
+  return { ...state, rang: rangAusVerlauf(state, [...seen, ...garageOf(state).map((v) => v.reputation), officeOf(state).reputation]) };
 }
 
 /**
@@ -497,6 +509,8 @@ export function applyAction(current: GameState, action: GameAction): { state: Ga
   const payer = payingHolding(current, action);
   const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
   attachBought(out.state);
+  out.state.rang = rang(out.state);
+  gesichterVergeben(out.state);
   // New tombstones for the cabinet; the game announces them until seen.
   if (action.type !== "seenTrophies") awardTrophies(out.state, netWorth(out.state));
   return out;
@@ -646,6 +660,12 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playLpac(ctxOf(state), action.voteId, action.choice);
       return { state, result: { kind: "none" } };
     }
+    case "runde":
+      playRunde(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "assistenz":
+      playAssistenz(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "standort": {
       playStandort(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -818,7 +838,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (s.status !== "active") throw new GameRuleError("Die Firma ist nicht mehr aktiv.");
       if (round.venture !== undefined && (action.take === "syndicate" || (action.take === "lead" && round.venture > VENTURE_LEAD_MAX_STAGE)))
         throw new GameRuleError("Eine Wachstumsrunde führt der Wachstumsinvestor. Du kannst anteilig mitziehen.");
-      if (action.take === "lead" && state.reputation < LEAD_REPUTATION) {
+      if (action.take === "lead" && rang(state) < LEAD_REPUTATION) {
         throw new GameRuleError(`Eine Runde anführen kannst du ab ${LEAD_REPUTATION} Ruf.`);
       }
       if (action.take === "syndicate") {
@@ -1046,7 +1066,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (!target) throw new GameRuleError("Dieses Büro gibt es nicht.");
       if (action.level === state.office) throw new GameRuleError("Hier sitzt du schon.");
       if (action.level > state.office) {
-        if (state.reputation < target.reputation) throw new GameRuleError(`Für dieses Büro brauchst du ${target.reputation} Ruf.`);
+        if (rang(state) < target.reputation) throw new GameRuleError(`Für dieses Büro brauchst du ${target.reputation} Ruf.`);
         if (netWorth(state) < target.worth) throw new GameRuleError(`Der Vermieter will ein Vermögen von ${target.worth.toLocaleString("de-DE")} € sehen.`);
         if (state.cash < target.rent) throw new GameRuleError("Für Kaution und Umzug fehlt dir das Geld.");
         // Deposit and moving: one month's rent.
@@ -1069,7 +1089,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "buyout": {
       const s = startupOf(state, action.startupId);
       if (s.status !== "offered" || !s.offer?.buyout) throw new GameRuleError("Dieses Angebot liegt nicht mehr vor.");
-      if (state.reputation < BUYOUT_REPUTATION) throw new GameRuleError(`Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.`);
+      if (rang(state) < BUYOUT_REPUTATION) throw new GameRuleError(`Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.`);
       // Family businesses valued by EBITDA: the structured purchase with a bank loan in the company.
       if (s.offer.ev) {
         const duel = duelBlocker(state, s.id, "ask");
@@ -1115,7 +1135,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "foundFamilyOffice": {
       if (state.familyOffice) throw new GameRuleError("Dein Family Office gibt es schon.");
-      if (state.reputation < FAMILY_OFFICE_REPUTATION) throw new GameRuleError(`Ein Family Office gründest du ab ${FAMILY_OFFICE_REPUTATION} Ruf.`);
+      if (rang(state) < FAMILY_OFFICE_REPUTATION) throw new GameRuleError(`Ein Family Office gründest du ab ${FAMILY_OFFICE_REPUTATION} Ruf.`);
       if (state.office < 3) throw new GameRuleError("Dafür brauchst du mindestens die Büroetage mit Analyst.");
       if (netWorth(state) < FAMILY_OFFICE_WORTH) throw new GameRuleError(`Dafür brauchst du ${FAMILY_OFFICE_WORTH.toLocaleString("de-DE")} € Vermögen.`);
       if (state.cash < FAMILY_OFFICE_COST) throw new GameRuleError("Für Gründung, Notar und Anwälte fehlt dir das Geld.");
@@ -1206,7 +1226,7 @@ export function sittingToday(state: GameState, s: Startup): boolean {
 
 /** Why the player cannot lead with a syndicate yet, or null. */
 export function syndicateBlocker(state: GameState): string | null {
-  if (state.reputation < SYNDICATE_REPUTATION) return `Ein Syndikat anführen kannst du ab ${SYNDICATE_REPUTATION} Ruf.`;
+  if (rang(state) < SYNDICATE_REPUTATION) return `Ein Syndikat anführen kannst du ab ${SYNDICATE_REPUTATION} Ruf.`;
   const club = state.contacts.find((c) => c.id === "angels");
   if (!club?.met || club.warmth < SYNDICATE_WARMTH) return `Dafür brauchst du einen warmen Draht zum Angel-Club (ab ${SYNDICATE_WARMTH} Wärme).`;
   return null;
@@ -1227,7 +1247,7 @@ export function fundSize(state: GameState): number {
 export function fundBlocker(state: GameState): string | null {
   if (state.fund) return "Dein Fonds ist schon geschlossen.";
   if (!state.familyOffice) return "Einen Fonds legst du aus dem Family Office auf.";
-  if (state.reputation < FUND_REPUTATION) return `Investoren geben Geld ab ${FUND_REPUTATION} Ruf.`;
+  if (rang(state) < FUND_REPUTATION) return `Investoren geben Geld ab ${FUND_REPUTATION} Ruf.`;
   if (state.exits.filter((e) => e.status === "accepted").length < FUND_EXITS) return `Investoren wollen mindestens ${FUND_EXITS} erfolgreiche Verkäufe sehen.`;
   if (state.month - state.familyOffice < FUND_OFFICE_MONTHS) return `Dein Family Office muss sich erst ${FUND_OFFICE_MONTHS} Monate bewähren.`;
   return null;
@@ -1619,7 +1639,8 @@ function decide(
  */
 export function reputationGain(state: GameState, delta: number): number {
   if (delta <= 0) return delta;
-  const step = [...REPUTATION_GAIN_STEPS].reverse().find((s) => state.reputation >= s.from) ?? REPUTATION_GAIN_STEPS[0];
+  // Einen Namen, den man schon kannte, baut man schneller wieder auf als einen neuen.
+  const step = (rufLuecke(state) >= RUF_ERHOLUNG ? undefined : [...REPUTATION_GAIN_STEPS].reverse().find((s) => state.reputation >= s.from)) ?? REPUTATION_GAIN_STEPS[0];
   const raw = delta * step.factor + (state.reputationRest ?? 0);
   let whole = Math.floor(raw + 1e-9);
   state.reputationRest = Math.round((raw - whole) * 1000) / 1000;
@@ -1974,7 +1995,7 @@ export function closeMonth(state: GameState): MonthReport {
     }
     next = {
       ...next,
-      history: [...next.history, { month: month + 1, revenue: next.metrics.revenue, cash: next.metrics.cash, valuation: valuation(next.metrics), stake: next.stake }].slice(-36),
+      history: [...next.history, { month: month + 1, revenue: next.metrics.revenue, cash: next.metrics.cash, valuation: valuation(next.metrics), stake: next.stake, profit: Math.round(monthlyEbitda(next.metrics)) }].slice(-36),
     };
     replaceStartup(state, next);
   }
@@ -2072,7 +2093,7 @@ export function closeMonth(state: GameState): MonthReport {
   for (const g of state.gigs.filter((x) => x.status === "offered")) g.status = "expired";
   state.gigs = [
     ...state.gigs.filter((g) => g.month > state.month - 6),
-    ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs),
+    ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs, rang(state)),
     ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g")),
   ];
 
@@ -2094,6 +2115,8 @@ export function closeMonth(state: GameState): MonthReport {
   // Results days settle first: a missed forecast is what the press writes about.
   resultsMonth(mna, month, notes);
   pressMonth(mna, month, notes);
+  // Last: the Quartalsrunde looks at the books as they stand now.
+  rundeMonat(mna, notes);
 
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
@@ -2370,7 +2393,7 @@ function heirItems(state: GameState, notes: string[]): void {
  * shares coming out of lockup, quarterly dividends, the yearly balance.
  */
 function holdingMonth(state: GameState, month: number, income: IncomeLines, notes: string[], payouts?: Map<string, number>): void {
-  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state);
+  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state) + assistenzGehalt(state);
   state.cash -= salaries;
   income.salaries = -salaries;
   teamMonth(state, month, income, notes);
@@ -2437,8 +2460,9 @@ function payDividends(state: GameState, income: IncomeLines, notes: string[], pa
 }
 
 function yearBalance(state: GameState, month: number): void {
-  const worth = netWorth(state);
   const before = state.yearWorth || START_CASH;
+  const anteil = assistenzAnteil(state, netWorth(state) - before);
+  const worth = netWorth(state);
   const change = (worth - before) / Math.max(1, before);
   const year = Math.floor((month + 8) / 12);
   const sold = state.exits.filter((e) => e.status === "accepted" && e.month > month - 12).length;
@@ -2447,7 +2471,7 @@ function yearBalance(state: GameState, month: number): void {
     kind: "system",
     from: "Boardroom",
     subject: `Jahresbilanz, Jahr ${year}`,
-    body: `Dein Vermögen ist von ${Math.round(before).toLocaleString("de-DE")} € auf ${Math.round(worth).toLocaleString("de-DE")} € ${change >= 0 ? "gestiegen" : "gefallen"} (${(change * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %). ${sold > 0 ? `${sold} Verkauf${sold > 1 ? "e" : ""} in diesem Jahr. ` : ""}${dead > 0 ? `Insolvenzen bisher: ${dead}. ` : ""}Ruf: ${state.reputation}. Ein neues Jahr, neue Gründungen.`,
+    body: `Dein Vermögen ist von ${Math.round(before).toLocaleString("de-DE")} € auf ${Math.round(worth).toLocaleString("de-DE")} € ${change >= 0 ? "gestiegen" : "gefallen"} (${(change * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %). ${sold > 0 ? `${sold} Verkauf${sold > 1 ? "e" : ""} in diesem Jahr. ` : ""}${dead > 0 ? `Insolvenzen bisher: ${dead}. ` : ""}${anteil > 0 ? `${assistenzName(state)} bekam ${Math.round(anteil).toLocaleString("de-DE")} € als vereinbarten Anteil am Zuwachs. ` : ""}Ruf: ${state.reputation}. Ein neues Jahr, neue Gründungen.`,
   });
   state.yearWorth = worth;
 }
@@ -2467,7 +2491,7 @@ function dealStage(state: GameState, random: () => number): DealStage {
     ["preseed", worth < 300_000 ? 6 : 3],
     ["seed", worth < 150_000 ? 1 : 4],
     ["growth", worth > 500_000 ? 3 : 0],
-    ["buyout", state.reputation >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH ? 2 : 0],
+    ["buyout", rang(state) >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH ? 2 : 0],
   ];
   const total = weights.reduce((sum, [, w]) => sum + w, 0);
   let roll = random() * total;
@@ -2542,7 +2566,7 @@ function announceNextStep(state: GameState): void {
     state.notices = [...(state.notices ?? []), id];
     mail(state, { kind: "system", from: "Boardroom", subject, body });
   };
-  if (state.familyOffice === undefined && state.reputation >= FAMILY_OFFICE_REPUTATION && netWorth(state) >= FAMILY_OFFICE_WORTH) {
+  if (state.familyOffice === undefined && rang(state) >= FAMILY_OFFICE_REPUTATION && netWorth(state) >= FAMILY_OFFICE_WORTH) {
     if (state.office < 3) {
       notice(
         "familyOffice-office",

@@ -30,6 +30,7 @@ import { EVENTS, calendarMonth, eventCost, eventDef, type EventDef } from "./net
 import { FAVORS, cooldownLeft, favorText, guestsOf, helpBlocker, hintBlocker, specialistBlocker } from "./network-life";
 import { runwayMonths } from "./sim";
 import type { CareerKind, CovenantId, Favor, GameState, NetEvent, Rival, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Was die Netzwerkseite und die anderen Seiten vom Netzwerk zeigen: Karten
 // der Kontakte, offene Bitten, Einladungen, die Karte "wer kennt wen" und
@@ -235,7 +236,7 @@ function eventCard(state: GameState, e: NetEvent): EventCard {
     guests,
     deal: Boolean(def.deal),
     mandate: Boolean(def.mandate),
-    ...(def.talk ? { talk: { title: def.talk.title, from: def.talk.from, reputation: def.talk.reputation, possible: state.reputation >= def.talk.from } } : {}),
+    ...(def.talk ? { talk: { title: def.talk.title, from: def.talk.from, reputation: def.talk.reputation, possible: rang(state) >= def.talk.from } } : {}),
     mailId: state.mails.find((m) => m.eventId === e.id)?.id,
   };
 }
@@ -266,7 +267,7 @@ function usefulFor(state: GameState, def: ContactDef): UsefulView[] {
       out.push({ label: t.label, href: t.href, why: specialistWhy(def, t.kind) });
     }
   }
-  if (def.spec === "boutique" && state.reputation >= 35 && !(state.mna?.mandates ?? []).some((m) => m.status === "offered")) {
+  if (def.spec === "boutique" && rang(state) >= 35 && !(state.mna?.mandates ?? []).some((m) => m.status === "offered")) {
     out.push({ label: "M&A-Mandat", href: "/netzwerk", why: "Gibt dir ein Mandat weiter." });
   }
   return out.slice(0, 3);
@@ -414,7 +415,7 @@ export function networkPage(state: GameState): NetworkPage {
       month: MONTH_NAMES[e.month],
       city: eventCost(state, e, false).travel.city.name,
       minReputation: e.minReputation,
-      open: state.reputation >= e.minReputation,
+      open: rang(state) >= e.minReputation,
       next: nextMonthOf(state, e),
     })).sort((a, b) => a.next - b.next),
     log: net.log,

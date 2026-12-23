@@ -16,6 +16,7 @@ import type { MonitorView } from "@/lib/monitor-view";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
 import { AbendAnzeige, Abendessen, AbendTafel, type AbendOrt } from "./Abend";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Monitor } from "./Monitore";
 import { WagenTafel, type WagenView } from "./WagenTafel";
 
@@ -32,8 +33,10 @@ export interface HeimView {
   frei: string;
   /** Alle Tage des Monats sind verbraucht: draußen ist es dunkel. */
   abend: boolean;
-  /** Vier Werte für den Bildschirm des Laptops. */
-  zahlen: { name: string; wert: string; ton?: "pos" | "neg" }[];
+  /** Der Laptop zeigt Boardroom selbst: was heute auf dich wartet, je Zeile direkt zum Ort. */
+  heute: { text: string; href: string; dringend: boolean }[];
+  wartet: number;
+  bereiche: { name: string; href: string; zahl: number }[];
   morgen: string;
   schlagzeile: string;
   zeitung?: string;
@@ -54,7 +57,9 @@ export interface HeimView {
 
 type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string } | { ort: AbendOrt };
 
-const SCHIRM = { w: 640, h: 412 };
+const SCHIRM = { w: 960, h: 618 };
+/** Der Laptop zählt neben den Monitoren als eigener Bildschirm. */
+const LAP = -1;
 const NAH = { ...LAPTOP.mitte, fov: 13 };
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -74,7 +79,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const [flach, setFlach] = useState(false);
   const flaeche = useRef<HTMLDivElement>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>());
-  const schirm = useRef<HTMLButtonElement>(null);
+  const schirm = useRef<HTMLDivElement>(null);
   const blick = useRef<Rundblick | null>(null);
   // Wer aus dem Laptop kommt, sieht zuerst den Bildschirm und dann das Zimmer.
   const ausLaptop = useRef(start === "arbeiten");
@@ -188,16 +193,19 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     [raum, haus],
   );
 
-  const oeffneLaptop = useCallback(() => {
-    ausLaptop.current = true;
-    if (raum !== "arbeiten") return router.push("/");
-    blick.current?.zu(NAH, 0.12);
-    warte.current = setTimeout(() => router.push("/"), ruhig() ? 0 : 520);
-  }, [raum, router]);
+  const oeffneLaptop = useCallback(
+    (ziel = "/") => {
+      ausLaptop.current = true;
+      if (raum !== "arbeiten") return router.push(ziel);
+      blick.current?.zu(NAH, 0.12);
+      warte.current = setTimeout(() => router.push(ziel), ruhig() ? 0 : 520);
+    },
+    [raum, router],
+  );
 
   const nimm = (d: Ding) => {
     if ("geh" in d.griff) return geh(d.griff.geh);
-    if ("href" in d.griff) return router.push(d.griff.href);
+    if ("href" in d.griff) return d.griff.href === "/" ? oeffneLaptop() : router.push(d.griff.href);
     if ("wagen" in d.griff) {
       letzterPlatz.current = STELLPLAETZE.findIndex((id) => id === d.name);
       // Der Wagen rückt nach links, damit die Tafel ihn nicht verdeckt.
@@ -217,7 +225,9 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const heran = (i: number, ja: boolean) => {
     setTafel(null);
     setNah(ja ? i : null);
-    blick.current?.zu(ja ? vorSchirm(schirme[i]!, window.innerWidth / window.innerHeight) : startIn("arbeiten"), 0.1);
+    const quer = window.innerWidth / window.innerHeight;
+    // Auf dem Handy füllt der Laptop die Höhe, sonst wären seine Zeilen zu klein zum Tippen.
+    blick.current?.zu(!ja ? startIn("arbeiten") : i === LAP ? vorSchirm(LAPTOP, quer, window.innerHeight < 500 ? 1.08 : 1.3) : vorSchirm(schirme[i]!, quer), 0.1);
   };
 
   const zurueck = () => {
@@ -268,18 +278,41 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       )}
 
       <div className={bereit || flach ? "heim__dinge is-da" : "heim__dinge"}>
-        {raum === "arbeiten" && (
-          <button ref={schirm} type="button" className="heim-lap" style={flach ? undefined : { width: SCHIRM.w, height: SCHIRM.h }} onClick={oeffneLaptop}>
-            <span className="heim-lap__zahlen">
-              {view.zahlen.map((z) => (
-                <span key={z.name}>
-                  <small>{z.name}</small>
-                  <b className={z.ton}>{z.wert}</b>
-                </span>
+        {raum === "arbeiten" && !flach && (
+          <div ref={schirm} className={nah === LAP ? "heim-lap is-nah" : "heim-lap"} style={{ width: SCHIRM.w, height: SCHIRM.h }}>
+            <div className="heim-lap__kopf" inert={nah !== LAP}>
+              <BrandMark size={40} />
+              {view.bereiche.map((b) => (
+                <button key={b.href} type="button" onClick={() => oeffneLaptop(b.href)}>
+                  {b.name}
+                  {b.zahl > 0 && <i>{b.zahl}</i>}
+                </button>
               ))}
-            </span>
-            <span className="heim-lap__fuss">Laptop öffnen</span>
-          </button>
+              {nah === LAP && (
+                <button type="button" className="heim-lap__zu" onClick={() => heran(LAP, false)}>
+                  Zurück
+                </button>
+              )}
+            </div>
+            <div className="heim-lap__heute" inert={nah !== LAP}>
+              <h2>
+                {view.wartet === 0 ? "Heute wartet nichts" : "Wartet auf dich"} <small>{view.wartet > view.heute.length ? `${view.heute.length} von ${view.wartet}` : view.frei}</small>
+              </h2>
+              <ul>
+                {view.heute.map((t) => (
+                  <li key={t.href + t.text}>
+                    <button type="button" className={t.dringend ? "is-dringend" : undefined} onClick={() => oeffneLaptop(t.href)}>
+                      <span>{t.text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <button type="button" className="heim-lap__fuss" inert={nah !== LAP} onClick={() => oeffneLaptop()}>
+              Laptop öffnen
+            </button>
+            {nah !== LAP && <button type="button" className="heim-lap__ran" onClick={() => heran(LAP, true)} aria-label={`Laptop heranholen, ${view.wartet} ${view.wartet === 1 ? "Sache wartet" : "Sachen warten"}`} />}
+          </div>
         )}
         {raum === "arbeiten" &&
           !flach &&

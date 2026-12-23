@@ -258,6 +258,11 @@ export function Inbox({
               Auf der Karte ansehen
             </Link>
           )}
+          {mail.runde && (
+            <Link className="btn btn--primary" href="/quartalsrunde">
+              Zur Quartalsrunde
+            </Link>
+          )}
           {mail.listedId && (
             <Link className="btn btn--primary" href={`/boerse#b-${mail.listedId}`}>
               Zur Beteiligung

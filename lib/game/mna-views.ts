@@ -45,6 +45,7 @@ import { DD_LABEL, ddCost, mnaRead, openRisk, redFlags } from "./mna-core";
 import { platformBlocker, platformOf } from "./platform";
 import { valuation } from "./sim";
 import type { GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Was die Seiten für Mandate, Nachfolge-Programm und Plattform brauchen. Was
 // das Spiel verbirgt (der faire Preis, nicht gefundene Befunde, das
@@ -111,7 +112,7 @@ export function mandateView(state: GameState, id: string): MandateView | null {
   if (!m) return null;
   let blocker: string | null = null;
   if (m.status === "offered") {
-    if (state.reputation < MANDATE_REPUTATION) blocker = `M&A-Mandate bekommst du ab ${MANDATE_REPUTATION} Ruf.`;
+    if (rang(state) < MANDATE_REPUTATION) blocker = `M&A-Mandate bekommst du ab ${MANDATE_REPUTATION} Ruf.`;
     else if (activeMandates(state).length >= mandateCapacity(state)) blocker = "Du betreust schon so viele Mandate, wie du schaffst.";
     else if (m.ebitda * m.fair > MANDATE_BIG_EV[0] && state.familyOffice === undefined) blocker = "Ein Mandat dieser Größe braucht ein Team (Family Office).";
   }
@@ -448,7 +449,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
       found: found.map(publicFinding),
       priceNow: Math.round(ask * cutFactor),
       preview: { ask, cutFactor, ebitda: adjusted, stake: deal.offer!.stake, regime: state.market.regime },
-      blocker: state.reputation < BUYOUT_REPUTATION ? `Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.` : null,
+      blocker: rang(state) < BUYOUT_REPUTATION ? `Eine Firma übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.` : null,
       expires: deal.offer!.expires,
       searcher: search ? { name: search.searcher.name, operator: search.searcher.operator } : undefined,
       fund: coInvestOfferRead(state, { stake: deal.offer!.stake - (search ? SEARCHER_EARN_IN.closing : 0), keep: buyoutKeep(Boolean(search)) }),

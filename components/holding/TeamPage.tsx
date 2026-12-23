@@ -6,6 +6,9 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { HoldingTabs } from "./HoldingTabs";
+import { Balken, Gesicht } from "@/components/runde/Gesicht";
+import type { Figur } from "@/lib/game/fall-regeln";
+import { gesichtVon } from "@/lib/game/gesichter";
 import { OpAssign } from "./OpAssign";
 
 // Operating Partner: Profile mit Stärken je Firmentyp, Mandate mit messbarer
@@ -31,12 +34,10 @@ function Strengths({ c }: { c: OpCard }) {
   );
 }
 
-function Head({ c, sub }: { c: OpCard; sub: string }) {
+function Head({ c, sub, figur }: { c: OpCard; sub: string; figur: Figur }) {
   return (
     <div className="op-card__head">
-      <span className="op-avatar" style={{ ["--member" as string]: c.color }} aria-hidden="true">
-        {c.initials}
-      </span>
+      <Gesicht figur={figur} />
       <span>
         <b>{c.name}</b>
         <small>{sub}</small>
@@ -60,13 +61,9 @@ function Contract({ c, fee }: { c: OpCard; fee?: boolean }) {
         <dt>Carry beim Verkauf</dt>
         <dd>{c.carry > 0 ? `${pct(c.carry)} deines Gewinns` : "verzichtet"}</dd>
       </div>
-      <div>
-        <dt>Kapazität</dt>
-        <dd>{c.capacity} Firmen</dd>
-      </div>
       {fee ? (
         <div>
-          <dt>Personalberater</dt>
+          <dt>{c.haus ? "Ablöse und Antrittsgeld" : "Personalberater"}</dt>
           <dd>{eur(c.fee)}</dd>
         </div>
       ) : (
@@ -104,10 +101,8 @@ export async function TeamPage() {
           <section className="kpis" aria-label="Team in Zahlen">
             <div>
               <small>Team</small>
-              <b>
-                {v.team.length} von {v.max}
-              </b>
-              <span>Plätze im Family Office</span>
+              <b>{v.team.length}</b>
+              <span>{v.team.length === 1 ? "Person" : "Leute"}, so viele du bezahlen kannst</span>
             </div>
             <div>
               <small>Kosten im Monat</small>
@@ -142,17 +137,29 @@ export async function TeamPage() {
                 return (
                   <li key={c.id} className="op-card">
                     <Head
+                      figur={gesichtVon(state, c.name, c.female)}
                       c={c}
-                      sub={`${c.age ? `${c.age} Jahre · ` : ""}Operating Partner · Stärke ${OP_TYPE_LABEL[c.top]}${c.hired !== undefined ? ` · seit ${monthLabel(c.hired)}` : ""}`}
+                      sub={`${c.age ? `${c.age} Jahre · ` : ""}${c.chair ? "Leitet die Holding" : "Operating Partner"} · Stärke ${OP_TYPE_LABEL[c.top]}${c.hired !== undefined ? ` · seit ${monthLabel(c.hired)}` : ""}`}
                     />
                     <p className="op-card__vita">{c.vita}</p>
                     <Strengths c={c} />
+                    {c.unproven && <p className="muted small">Laut Lebenslauf. Nach einem halben Jahr weißt du, was davon stimmt.</p>}
+                    {!c.unproven && c.learned > 0 && <p className="muted small">Hat bei dir dazugelernt: {c.learned} Punkte.</p>}
+                    <div className="op-last">
+                      <label>
+                        Vertrauen {c.trust}
+                        <Balken wert={c.trust ?? 0} warn={(c.trust ?? 0) < 35} />
+                      </label>
+                      <label>
+                        Belastung {c.load} von {c.capacity}
+                        <Balken wert={(c.load / Math.max(c.capacity, c.load)) * 100} warn={c.strain > 0} />
+                      </label>
+                    </div>
+                    {c.strain > 0 && <p className="op-warn">Trägt zu viel. Alles, was {c.name} anfasst, gelingt schlechter.</p>}
                     <div className="op-mandates">
                       <h3>
                         Mandate{" "}
-                        <span className="muted">
-                          {c.mandates.length} von {c.capacity}
-                        </span>
+                        <span className="muted">{c.mandates.length}</span>
                       </h3>
                       {c.mandates.length === 0 && <p className="muted small">Noch keine Firma. Ohne Mandat bringt die Person nur ihr Netzwerk mit.</p>}
                       <ul>
@@ -166,7 +173,8 @@ export async function TeamPage() {
                               </ActionButton>
                             </span>
                             <span className="muted small">
-                              {OP_TYPE_LABEL[m.type]} · seit {monthLabel(m.since)} · {m.effects.join(" · ")}
+                              {OP_TYPE_LABEL[m.type]}
+                              {m.big ? " · groß, zählt doppelt" : ""} · seit {monthLabel(m.since)} · {m.effects.join(" · ")}
                               {m.created > 0 ? ` · Wertzuwachs seitdem ${eur(m.created)}` : ""}
                             </span>
                           </li>
@@ -177,7 +185,7 @@ export async function TeamPage() {
                           Carry-Anspruch bleibt (unverfallbar nach {v.vestMonths} Monaten): {c.claims.map((x) => x.name).join(", ")}.
                         </p>
                       )}
-                      <OpAssign memberId={c.id!} options={options} full={c.mandates.length >= c.capacity} revision={revision} />
+                      <OpAssign memberId={c.id!} options={options} full={c.load >= c.capacity} revision={revision} />
                     </div>
                     <p className="op-card__style">{c.style}</p>
                     <Contract c={c} />
@@ -206,7 +214,7 @@ export async function TeamPage() {
               <ul className="op-grid">
                 {v.candidates.map((c) => (
                   <li key={c.profileId} className="op-card op-card--candidate">
-                    <Head c={c} sub={`${c.age} Jahre · Bewerbung · Stärke ${OP_TYPE_LABEL[c.top]}`} />
+                    <Head c={c} figur={gesichtVon(state, c.name, c.female)} sub={`${c.age} Jahre · Bewerbung · Stärke ${OP_TYPE_LABEL[c.top]}`} />
                     <p className="op-card__vita">{c.vita}</p>
                     <Strengths c={c} />
                     <p className="op-card__style">{c.style}</p>
@@ -228,12 +236,46 @@ export async function TeamPage() {
             </section>
           )}
 
+          {v.stars.length > 0 && (
+            <section className="panel" aria-labelledby="op-stars">
+              <div className="op-section-head">
+                <h2 id="op-stars" className="panel__title">
+                  Bei anderen abwerben
+                </h2>
+                <span className="muted small">Leute aus den großen Häusern der Rangliste. Ein großer Name ist noch keine gute Arbeit.</span>
+              </div>
+              <ul className="op-grid">
+                {v.stars.map((c) => (
+                  <li key={c.profileId} className="op-card op-card--candidate">
+                    <Head c={c} figur={gesichtVon(state, c.name, c.female)} sub={`${c.age} Jahre · ${c.haus} · Stärke ${OP_TYPE_LABEL[c.top]}`} />
+                    <p className="op-card__vita">{c.vita}</p>
+                    <Strengths c={c} />
+                    <p className="op-card__style">{c.style}</p>
+                    <Contract c={c} fee />
+                    <ActionButton action={{ type: "hire", role: "operating", profile: c.profileId }} revision={revision} days={v.hireDays} variant="primary" size="sm" disabled={Boolean(c.blocker)}>
+                      Abwerben
+                    </ActionButton>
+                    {c.blocker && <span className="muted small">{c.blocker}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="panel" aria-labelledby="op-how">
             <Disclosure as="h2" headingId="op-how" headingClass="panel__title" title="So wirkt ein Operating Partner">
               <ul className="op-rules">
                 <li>
                   <b>Passung:</b> Stärke ab 75 passt gut, ab 55 mittel, darunter kaum. Je Firma spart das {OP.days.good.toLocaleString("de-DE")} /{" "}
-                  {OP.days.mid.toLocaleString("de-DE")} / {OP.days.weak.toLocaleString("de-DE")} Tage im Monat, zusammen höchstens {OP.daysMax}.
+                  {OP.days.mid.toLocaleString("de-DE")} / {OP.days.weak.toLocaleString("de-DE")} Tage im Monat, zusammen höchstens {v.daysMax}.
+                </li>
+                <li>
+                  <b>Belastung:</b> Bis drei Firmen arbeitet jeder gut, große zählen doppelt. Darüber leidet alles, was die Person betreut. Du kannst so viele Leute einstellen, wie
+                  du bezahlen kannst.
+                </li>
+                <li>
+                  <b>Quartalsrunde:</b> Alle drei Monate berichten alle am selben Tisch. Wer Ziele erreicht und gehört wird, traut dir mehr und lernt dazu. Wer immer wieder ein
+                  Nein hört, geht und nimmt Kunden mit. Mehr unter <Link href="/gehaelter">Team & Gehälter</Link>.
                 </li>
                 <li>
                   <b>Beirat:</b> Vorlagen, die du bis Monatsende nicht selbst entscheidest, entscheidet der Partner. Er findet die beste Option in {Math.round(OP.skill.good * 100)}{" "}

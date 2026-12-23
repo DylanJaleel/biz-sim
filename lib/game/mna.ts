@@ -38,6 +38,7 @@ import {
   sendTeaser,
 } from "./mandate-big";
 import type { BuyerFocus, GameAction, GameState, IncomeLines, Mandate, MandateBid, ProcessKind } from "./types";
+import { rang } from "./ruf";
 
 // M&A-Mandate: Du berätst einen Familienunternehmer beim Verkauf oder einen
 // Käufer beim Kauf. Wenige Entscheidungen über ein bis drei Monate: Preis,
@@ -76,7 +77,7 @@ export function planMandates(ctx: Ctx): void {
     m.mandates = m.mandates
       .filter((x) => x.status !== "closed" && x.status !== "failed")
       .concat(m.mandates.filter((x) => x.status === "closed" || x.status === "failed").slice(-12));
-  if (state.month < MANDATE_FROM_MONTH || state.reputation < MANDATE_REPUTATION) return;
+  if (state.month < MANDATE_FROM_MONTH || rang(state) < MANDATE_REPUTATION) return;
   // Shortly after a grey-zone verdict no client hires you (grauzone.ts).
   if (shunned(state)) return;
   if (m.mandates.some((x) => x.status === "offered")) return;
@@ -91,7 +92,7 @@ export function planMandates(ctx: Ctx): void {
 export function offerMandate(ctx: Ctx): void {
   const state = ctx.state;
   const m = mnaOf(state);
-  if (state.reputation < MANDATE_REPUTATION || m.mandates.some((x) => x.status === "offered")) return;
+  if (rang(state) < MANDATE_REPUTATION || m.mandates.some((x) => x.status === "offered")) return;
   m.mandates.push(drawMandate(ctx, mnaRandom(state, `mandate-net|${state.month}|${state.counter}`)));
   ctx.mail({
     kind: "system",
@@ -103,11 +104,11 @@ export function offerMandate(ctx: Ctx): void {
 
 function drawMandate(ctx: Ctx, r: () => number): Mandate {
   const state = ctx.state;
-  if (state.familyOffice !== undefined && state.reputation >= BIG_MANDATE_REPUTATION) {
+  if (state.familyOffice !== undefined && rang(state) >= BIG_MANDATE_REPUTATION) {
     const place = leagueRank(state, yearOf(state.month) - 1);
     if (r() < (place !== null && place <= LEAGUE_TOP ? BIG_MANDATE_TOP_SHARE : BIG_MANDATE_SHARE)) return drawBigMandate(ctx, r);
   }
-  const big = state.familyOffice !== undefined && state.reputation >= 70 && r() < 0.3;
+  const big = state.familyOffice !== undefined && rang(state) >= 70 && r() < 0.3;
   const [lo, hi] = big ? MANDATE_BIG_EV : sizeRange(state);
   const target = between(r, lo, hi);
   const ebitda = roundTo(solveEbitda(target), 10_000);
@@ -160,7 +161,7 @@ export function playMandate(ctx: Ctx, a: MandateAction): void {
   switch (a.move) {
     case "accept": {
       if (md.status !== "offered") ctx.fail("Dieses Mandat liegt nicht mehr vor.");
-      if (state.reputation < MANDATE_REPUTATION) ctx.fail(`M&A-Mandate bekommst du ab ${MANDATE_REPUTATION} Ruf.`);
+      if (rang(state) < MANDATE_REPUTATION) ctx.fail(`M&A-Mandate bekommst du ab ${MANDATE_REPUTATION} Ruf.`);
       if (activeMandates(state).length >= mandateCapacity(state))
         ctx.fail("Du betreust schon so viele Mandate, wie du schaffst. Mit Family Office und einem Operating Partner werden es zwei.");
       if (md.ebitda * md.fair > MANDATE_BIG_EV[0] && state.familyOffice === undefined) ctx.fail("Ein Mandat dieser Größe braucht ein Team. Gründe zuerst dein Family Office.");
@@ -503,7 +504,7 @@ function fail(ctx: Ctx, md: Mandate, why: string): void {
 /** A happy client knows another owner who wants to sell: offered to you first. */
 function referral(ctx: Ctx, md: Mandate): void {
   const state = ctx.state;
-  if (state.reputation < BUYOUT_REPUTATION) return;
+  if (rang(state) < BUYOUT_REPUTATION) return;
   const r = mnaRandom(state, `referral|${md.id}`);
   const ev = roundTo(Math.min(Math.max(1_500_000, ctx.worth() * between(r, 0.4, 0.9)), 30_000_000), 100_000);
   targetDeal(ctx, r, { ev, source: "referral", from: md.client });
@@ -512,7 +513,7 @@ function referral(ctx: Ctx, md: Mandate): void {
 /** After a failed sale, the owner sometimes offers the company to the adviser. */
 function offerCompany(ctx: Ctx, md: Mandate): void {
   const state = ctx.state;
-  if (state.reputation < BUYOUT_REPUTATION || md.side !== "sell") return;
+  if (rang(state) < BUYOUT_REPUTATION || md.side !== "sell") return;
   const r = mnaRandom(state, `vorkauf|${md.id}`);
   if (r() > 0.35) return;
   targetDeal(ctx, r, { ev: roundTo(md.ebitda * md.fair * 0.95, 100_000), source: "referral", from: md.client, name: md.company });

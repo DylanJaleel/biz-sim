@@ -24,6 +24,7 @@ import {
   STUDIO_TRANCHES,
   TRANCHE_SIZE,
 } from "./venture-config";
+import { rang } from "./ruf";
 
 // Venture Studio: Statt auf Gründer zu warten, suchst du die Idee aus, holst
 // einen CEO und gibst das Geld in Tranchen frei, wenn Meilensteine stehen.
@@ -40,7 +41,7 @@ function exitsDone(state: GameState): number {
 
 /** Why the studio is still closed, or null. */
 export function studioBlocker(state: GameState): string | null {
-  if (state.reputation < STUDIO_REPUTATION) return `Ein Venture Studio startest du ab Ruf ${STUDIO_REPUTATION}. Gründer und Investoren müssen deinen Namen kennen.`;
+  if (rang(state) < STUDIO_REPUTATION) return `Ein Venture Studio startest du ab Ruf ${STUDIO_REPUTATION}. Gründer und Investoren müssen deinen Namen kennen.`;
   const exits = exitsDone(state);
   if (exits < STUDIO_EXITS) return `Dafür brauchst du ${STUDIO_EXITS} erfolgreiche Verkäufe, bisher ${exits}. Erst wer verkauft hat, weiß, wofür man eine Firma baut.`;
   return null;

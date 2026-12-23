@@ -10,6 +10,8 @@ export interface StatsData {
   cash: string;
   worth: string;
   reputation: number;
+  /** Höchster erreichter Ruf. */
+  rang: number;
 }
 
 /** Kennzahlen der Kopfleiste. Auf schmalen Breiten bleiben Tage und Privatkapital, ein Tipp auf den Pfeil zeigt alle. */
@@ -99,6 +101,13 @@ export function TopBarStats({ data }: { data: StatsData }) {
             <dt>Ruf</dt>
             <dd>{data.reputation}</dd>
           </div>
+          {data.rang > data.reputation && (
+            <div className="tbs__rang">
+              <dt>Höchster Ruf</dt>
+              <dd>{data.rang}</dd>
+              <dd>Was du damit freigeschaltet hast, bleibt offen. Honorare und Einladungen richten sich nach heute.</dd>
+            </div>
+          )}
         </dl>
       )}
     </div>

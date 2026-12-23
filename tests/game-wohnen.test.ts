@@ -32,7 +32,7 @@ describe("Häuser", () => {
   it("nicht zweimal, nicht ohne Ruf oder Geld, kein Umzug in fremde Häuser", () => {
     const s = move(rich(), { move: "haus", id: "stadt" });
     expect(hausBlocker(s, "stadt")).toMatch(/schon/);
-    expect(hausBlocker({ ...s, reputation: 20 }, "land")).toMatch(/Ruf/);
+    expect(hausBlocker({ ...s, reputation: 20, rang: 20 }, "land")).toMatch(/Ruf/);
     expect(hausBlocker({ ...s, cash: 100 }, "land")).toMatch(/Konto/);
     expect(() => move(s, { move: "umzug", id: "land" })).toThrow();
     expect(() => move(s, { move: "hausWeg", id: "land" })).toThrow();

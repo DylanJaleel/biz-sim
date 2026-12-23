@@ -2,6 +2,7 @@ import { monthLabel } from "./game/config";
 import { clubRead } from "./game/consortium";
 import { daysLeft, netWorth } from "./game/engine";
 import { todayView } from "./game/moments-views";
+import { contactRead, personOf } from "./game/network";
 import { calendarEvents } from "./game/network-views";
 import { cityOf, garageOf, garageUpkeep, rideOf, travelOptions, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
@@ -54,7 +55,13 @@ export function termine(state: GameState): Termin[] {
       wo: `${e.city} · ${e.status === "invited" ? "Einladung offen" : e.status === "attended" ? "besucht" : `zugesagt, ${formatCurrency(e.money)}`}`,
       href: "/netzwerk#termine",
     }));
-  return [...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+  const runde: Termin[] = state.runde?.offen
+    ? [{ id: "runde", titel: "Quartalsrunde", wo: `Im Sitzungssaal · ${state.runde.offen.begonnen ? "läuft" : "1 Tag"} · ${state.runde.offen.vortraege.length === 1 ? "eine Person berichtet" : `${state.runde.offen.vortraege.length} Leute berichten`}`, href: "/quartalsrunde" }]
+    : [];
+  const essen: Termin[] = state.home?.dinner
+    ? [{ id: "essen", titel: `Abendessen mit ${state.home.dinner.guests.map((g) => personOf(state, contactRead(state, g)).name).join(" und ")}`, wo: "Zuhause am Esstisch, heute Abend", href: "/schreibtisch" }]
+    : [];
+  return [...runde, ...essen, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
 }
 
 /** Ein Weg zum Auftrag, so wie ihn die Garage anbietet. */

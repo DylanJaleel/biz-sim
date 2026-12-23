@@ -1,0 +1,828 @@
+/* Quartalsrunde im Sitzungssaal, Team und Gehälter. */
+
+.gesicht {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  background-color: #dfe7e9;
+  background-position: 50% 15%;
+  background-size: 270%;
+}
+
+/* Hinweise auf Freischaltungen warten, bis die Szene vorbei ist. */
+[data-szene] .unlock {
+  display: none;
+}
+
+/* ---------- Sitzungssaal ---------- */
+.runde .szene {
+  transform-origin: 50% 24%;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.runde.is-nah .szene {
+  transform: scale(1.75) translateY(4%);
+}
+
+.runde.is-nah :is(.runde__tisch, .runde__reihe) {
+  visibility: hidden;
+}
+
+/* Der Raum steht oben, die Tafel darunter: So verdeckt sie nur den Tisch, nie ein Gesicht. */
+.runde .scene__bg {
+  bottom: auto;
+  height: min(100dvh, 56.25vw);
+}
+
+.runde .scene__bg::after {
+  background: linear-gradient(180deg, transparent 55%, rgba(5, 14, 18, 0.5) 100%);
+  pointer-events: none;
+}
+
+.runde .szene__wand {
+  display: block;
+  padding: 0;
+}
+
+.tafel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 3.4cqh;
+  height: 100%;
+  padding: 5cqh 3.6cqw 4cqh;
+  font-size: 3.1cqw;
+}
+
+.tafel__kopf {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+
+.tafel .tafel__kopf svg {
+  width: 5.4cqw;
+  height: 5.4cqw;
+  filter: brightness(0) invert(1);
+}
+
+.szene__wand .tafel b {
+  align-self: auto;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.szene__wand .tafel span {
+  color: #cfe8ec;
+  font-size: inherit;
+}
+
+.tafel__kopf span {
+  margin-left: auto;
+}
+
+.tafel__titel {
+  grid-row: 2 / 4;
+  align-self: center;
+  font-size: 7.4cqw;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.tafel__zahl {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+
+.tafel__zahl strong {
+  font-size: 9cqw;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.szene__wand .tafel__zahl span {
+  font-size: 2.9cqw;
+  text-align: right;
+}
+
+.szene__wand .tafel__zahl span span {
+  display: block;
+}
+
+.szene__wand .tafel__zahl b {
+  color: #fff;
+}
+
+.tafel__balken {
+  display: flex;
+  gap: 1.6cqw;
+  min-height: 0;
+}
+
+.tafel__balken > div {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  gap: 1cqh;
+  text-align: center;
+}
+
+.szene__wand .tafel__balken i {
+  display: block;
+  align-self: end;
+  border-radius: 0.7cqw 0.7cqw 0 0;
+  background: #ffffff59;
+}
+
+.szene__wand .tafel__balken .is-minus i {
+  background: repeating-linear-gradient(135deg, #ffb3ab 0 0.6cqw, #ffb3ab66 0.6cqw 1.2cqw);
+}
+
+.szene__wand .tafel__balken > :last-child:not(.is-minus) i {
+  background: #fff;
+}
+
+.szene__wand .tafel__balken span {
+  font-size: 2.1cqw;
+  white-space: nowrap;
+}
+
+.tafel__hinweis {
+  align-self: center;
+  margin: 0;
+  color: #cfe8ec;
+  text-wrap: balance;
+}
+
+.tafel__liste {
+  display: grid;
+  grid-row: 2 / 4;
+  align-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tafel__liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14cqw;
+  gap: 2cqw;
+  padding: 1.7cqh 0;
+  border-top: 1px solid #ffffff2e;
+}
+
+.tafel__liste b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.szene__wand .tafel__liste i {
+  display: block;
+  font-size: inherit;
+  text-align: right;
+}
+
+.szene__wand .tafel__liste .is-minus {
+  color: #ffc2bb;
+}
+
+.runde__blatt {
+  position: absolute;
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  right: calc(var(--edge) + env(safe-area-inset-right));
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+}
+
+.runde__blatt button,
+.runde__fragen button,
+.runde__reihe button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.runde__blatt [aria-pressed="true"],
+.runde__reihe [aria-pressed="true"] {
+  background: #fff;
+  color: #0d1f24;
+}
+
+.runde__reihe {
+  position: absolute;
+  top: calc(var(--edge) + 56px + env(safe-area-inset-top));
+  left: calc(var(--edge) + env(safe-area-inset-left));
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  max-height: calc(35.5vw - 76px);
+  overflow-y: auto;
+}
+
+.runde__reihe button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 4px;
+}
+
+.runde__tisch {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 32px;
+  width: min(1120px, 100% - 2 * var(--edge));
+  max-height: max(280px, calc(100dvh - var(--edge) - 35.5vw));
+  margin-inline: auto;
+  padding: 18px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(9, 21, 26, 0.9);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  font-size: 15px;
+}
+
+.runde__tisch :is(h1, h2) {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.runde__tisch p {
+  margin: 0 0 10px;
+}
+
+.runde__wer,
+.runde__leute li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.runde__wer {
+  margin-bottom: 10px;
+}
+
+.runde__wer > span,
+.runde__leute li > span:last-child {
+  display: grid;
+  line-height: 1.3;
+}
+
+.runde__tisch small,
+.runde__klein {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.runde__sagt {
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.runde__rueck {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+
+.runde__rueck.is-gut b {
+  color: var(--agree);
+}
+
+.runde__rueck.is-schlecht b {
+  color: var(--disagree);
+}
+
+.runde__antwort p {
+  margin-top: 2px;
+}
+
+.runde__fragen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.runde__fragen button {
+  background: var(--surface-2);
+}
+
+.runde__leute {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runde__wahl {
+  align-content: start;
+}
+
+.runde__wahl > .btn + .btn {
+  margin-left: 8px;
+}
+
+.runde__optionen,
+.runde__ziele {
+  display: grid;
+  gap: 8px;
+}
+
+.runde__ziele {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 10px;
+}
+
+.runde__optionen button,
+.runde__ziele button {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  padding: 9px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.runde__optionen button:hover:not(:disabled),
+.runde__ziele button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(127, 208, 224, 0.14);
+}
+
+.runde__optionen button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.runde__ziele b {
+  font-size: 17px;
+}
+
+.runde__ziele span {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.runde__zurueck {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.runde__folgen {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.runde__folgen div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+
+.runde__folgen dt {
+  color: var(--ink-2);
+}
+
+.runde__folgen dd {
+  margin: 0;
+}
+
+/* Handy quer: Der Bildschirm bleibt links frei, gesprochen wird rechts. */
+@media (max-height: 520px) {
+  .runde .scene__bg {
+    height: 100dvh;
+  }
+
+  .runde .szene {
+    left: -21%;
+    right: 21%;
+  }
+
+  .runde__tisch {
+    top: var(--edge);
+    right: calc(var(--edge) + env(safe-area-inset-right));
+    left: auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    width: 44vw;
+    max-height: none;
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+
+  .runde__sagt {
+    font-size: 15px;
+  }
+
+  .runde__blatt {
+    top: auto;
+    right: auto;
+    bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+    left: calc(var(--edge) + env(safe-area-inset-left));
+    display: flex;
+  }
+
+  .runde__blatt button {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .runde__reihe {
+    top: auto;
+    bottom: calc(var(--edge) + 52px + env(safe-area-inset-bottom));
+    display: flex;
+    max-width: 50vw;
+    overflow-x: auto;
+  }
+
+  .runde__ziele {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .runde.is-nah .szene {
+    left: 0;
+    right: 0;
+    transform: scale(1.9) translateY(6%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runde .szene {
+    transition: none;
+  }
+}
+
+/* ---------- Team und Gehälter ---------- */
+.gehaelter__runde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.gehaelter__runde > div {
+  flex: 1 1 320px;
+}
+
+.gehaelter__zwei {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.gehaelter h3 {
+  margin: 16px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gehaelter__liste,
+.gehaelter__auf,
+.gehaelter__ziele,
+.gehaelter__bewerber {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gehaelter__liste li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.gehaelter__liste a,
+.gehaelter__person > span {
+  display: grid;
+}
+
+.gehaelter small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gehaelter__auf {
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.gehaelter__auf li {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.gehaelter__ziele {
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.gehaelter__ziele small {
+  display: block;
+}
+
+.gehaelter__person,
+.gehaelter__bewerber li {
+  display: flex;
+  gap: 14px;
+}
+
+.gehaelter__person {
+  align-items: center;
+}
+
+.gehaelter__trust {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  margin: 12px 0;
+}
+
+.gehaelter__trust .balken {
+  grid-column: 1 / -1;
+}
+
+.gehaelter .gehaelter__zwei > .panel {
+  margin: 0;
+}
+
+.balken {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+
+.balken i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.balken.is-warn i {
+  background: var(--neg);
+}
+
+.tbs__pop > .tbs__rang {
+  flex-wrap: wrap;
+}
+
+.tbs__rang dd + dd {
+  flex-basis: 100%;
+  max-width: 30ch;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: normal;
+}
+
+@media (max-width: 1240px) {
+  .tbs .tbs__list {
+    gap: 12px;
+  }
+
+  .tbs .days {
+    width: 24px;
+  }
+}
+
+.gehaelter__bewerber li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.gehaelter__bewerber li > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.gehaelter__bewerber p {
+  margin: 0;
+}
+
+.gehaelter__bewerber .is-plus {
+  color: var(--pos);
+}
+
+.quartale-rahmen {
+  overflow-x: auto;
+}
+
+.quartale {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.quartale :is(th, td) {
+  padding: 8px 0 8px 16px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.quartale :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.quartale thead th {
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.op-last {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  font-size: 13.5px;
+}
+
+.op-warn {
+  margin: 0;
+  color: var(--neg);
+  font-size: 13.5px;
+}
+
+/* ---------- Bilanz abgeschlossener Beteiligungen ---------- */
+.bilanz {
+  margin-top: 20px;
+}
+
+.bilanz__kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.bilanz__kopf > * {
+  margin: 0;
+}
+
+.bilanz__summe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 24px;
+  margin: 14px 0 18px;
+}
+
+.bilanz dt,
+.bilanz small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.bilanz__summe dd {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.bilanz__summe small {
+  display: block;
+  letter-spacing: 0;
+}
+
+.bilanz__wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bilanz__wahl button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.bilanz__wahl button:last-child {
+  margin-left: auto;
+}
+
+.bilanz__wahl [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.bilanz__liste {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.bilanz__liste a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(60px, 0.8fr) minmax(110px, auto);
+  align-items: center;
+  gap: 18px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.bilanz__liste a:hover b {
+  text-decoration: underline;
+}
+
+.bilanz__liste a > span:first-child,
+.bilanz__plus {
+  display: grid;
+}
+
+.bilanz__geld {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.bilanz__geld i {
+  font-style: normal;
+}
+
+.bilanz__balken i {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--agree);
+}
+
+.bilanz__balken .is-minus {
+  background: var(--disagree);
+}
+
+.bilanz__plus {
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .bilanz__liste a {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+    gap: 12px;
+  }
+
+  .bilanz__balken {
+    display: none;
+  }
+}

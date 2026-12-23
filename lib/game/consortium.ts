@@ -9,6 +9,7 @@ import { rivalDef, rivalRecord, rivalsIn, rivalsOf } from "./rivals";
 import { book, holdingsOf, TAX, withhold } from "./tax";
 import { FUND_MAX_DEAL } from "./config";
 import type { Finding, GameState, Regime, TakeoverTerms } from "./types";
+import { rang } from "./ruf";
 
 // Konsortial-Buyouts (Club Deals): Ab hohem Ruf und Vermögen bietet eine Bank
 // oder ein großer Fonds einen Platz im Konsortium für eine Firma mit 100 bis
@@ -254,7 +255,7 @@ export function consortiumValue(state: GameState): number {
 }
 
 export function clubUnlocked(state: GameState, worth: number): boolean {
-  return state.reputation >= CONSORTIUM.reputation && worth >= CONSORTIUM.worth;
+  return rang(state) >= CONSORTIUM.reputation && worth >= CONSORTIUM.worth;
 }
 
 const OPEN: ClubStatus[] = ["teaser", "dd", "table", "signing"];
@@ -439,7 +440,7 @@ export function playConsortium(ctx: Ctx, a: ConsortiumAction): void {
 function join(ctx: Ctx, d: ClubDeal, role: ClubRole, shareIn: number, fund: boolean, payer: string): void {
   const state = ctx.state;
   if (d.status !== "teaser") ctx.fail("Diese Einladung ist nicht mehr offen.");
-  if (role === "lead" && state.reputation < CONSORTIUM.leadReputation) ctx.fail(`Die Führung eines Konsortiums trauen dir die Partner ab Ruf ${CONSORTIUM.leadReputation} zu.`);
+  if (role === "lead" && rang(state) < CONSORTIUM.leadReputation) ctx.fail(`Die Führung eines Konsortiums trauen dir die Partner ab Ruf ${CONSORTIUM.leadReputation} zu.`);
   const [lo, hi] = role === "lead" ? CONSORTIUM.leadShare : CONSORTIUM.coShare;
   const share = Math.round(Number(shareIn));
   if (!Number.isFinite(share) || share < lo || share > hi) ctx.fail(`Als ${role === "lead" ? "Lead" : "Co-Investor"} nimmst du ${lo} bis ${hi} % des Eigenkapitals.`);
@@ -1026,7 +1027,7 @@ export function clubView(state: GameState, id: string): ClubView | null {
     fees: leadFees(agreed ?? deal.price ?? ask, 0),
     ...(dec ? { decision: { ...decisionText(deal, dec), decisive: Object.fromEntries(decisionText(deal, dec).options.map((o) => [o.id, yourCall(deal, dec.kind, o.id)])), partner: dec.partner, due: dec.due } } : {}),
     canBlock: deal.role === "lead" || houseShare(deal) >= CONSORTIUM.block,
-    canLead: state.reputation >= CONSORTIUM.leadReputation,
+    canLead: rang(state) >= CONSORTIUM.leadReputation,
     exitIn: Math.max(0, CONSORTIUM.holdMin - (state.month - since)),
     secondaryIn: Math.max(0, CONSORTIUM.secondaryFrom - (state.month - since)),
     ipo: deal.status === "held" && ipoOpen(state, deal),

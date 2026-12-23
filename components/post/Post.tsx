@@ -10,6 +10,7 @@ import { Inbox, type DealView } from "./Inbox";
 import { postNetwork } from "@/lib/game/network-views";
 import { activeSeats, CORP, corporatesRead } from "@/lib/game/corporates";
 import { coInvestOfferRead } from "@/lib/game/funds";
+import { rang } from "@/lib/game/ruf";
 
 export async function Post({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
@@ -32,7 +33,7 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
       buyout: Boolean(s.offer.buyout),
       structured: Boolean(s.offer.ev),
       loan: s.offer.buyout ? Math.round((s.offer.ticket * BUYOUT_LOAN_SHARE) / 1000) * 1000 : 0,
-      canBuyout: state.reputation >= BUYOUT_REPUTATION,
+      canBuyout: rang(state) >= BUYOUT_REPUTATION,
       fundMatch: s.offer.ev
         ? co
           ? Math.round(Math.min(co.cap, s.offer.ticket * co.share) / 1000) * 1000

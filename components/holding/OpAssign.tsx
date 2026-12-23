@@ -23,10 +23,10 @@ export function OpAssign({
         className="select"
         aria-label="Firma zuweisen"
         value=""
-        disabled={pending || full || options.length === 0}
+        disabled={pending || options.length === 0}
         onChange={(e) => e.target.value && play({ type: "assign", memberId, startupId: e.target.value })}
       >
-        <option value="">{full ? "Kapazität voll" : options.length === 0 ? "Keine Firma frei" : "Firma zuweisen …"}</option>
+        <option value="">{options.length === 0 ? "Keine Firma frei" : full ? "Noch eine Firma, das wird zu viel …" : "Firma zuweisen …"}</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name} · {FIT[o.fit]}

@@ -37,6 +37,7 @@ import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "
 import { integrationBonus, integrationCapacity, platformPrep } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundId, fundsOf, logFundDeal } from "./funds";
 import type { AddonTarget, ExitOffer, Finding, GameState, IntegrationKind, Integration, ProcessKind, Startup } from "./types";
+import { rang } from "./ruf";
 
 // Buy-and-Build: Eine Firma wird Plattform, kleinere Firmen derselben Branche
 // kommen dazu. Klein kaufen ist billig (niedriges Multiple), die größere
@@ -52,7 +53,7 @@ export function platformBlocker(state: GameState, s: Startup): string | null {
   if (s.platform) return "Diese Firma ist schon deine Plattform.";
   if (platformOf(state)) return "Du baust schon eine Plattform auf. Eine reicht, die Integration braucht dein Team.";
   if (state.familyOffice === undefined) return "Buy-and-Build braucht ein Team: Gründe zuerst dein Family Office.";
-  if (state.reputation < PLATFORM_REPUTATION) return `Banken und Verkäufer nehmen dich als Plattform-Investor ab ${PLATFORM_REPUTATION} Ruf ernst.`;
+  if (rang(state) < PLATFORM_REPUTATION) return `Banken und Verkäufer nehmen dich als Plattform-Investor ab ${PLATFORM_REPUTATION} Ruf ernst.`;
   if (s.status !== "active" || s.metrics.valuedOn !== "ebitda") return "Plattform kann nur eine Firma aus dem Nachfolge-Programm werden (bewertet nach EBITDA).";
   if (s.stake <= 50) return "Für eine Plattform brauchst du die Mehrheit.";
   if (annualEbitda(s.metrics) < PLATFORM_MIN_EBITDA) return `Die Plattform muss mindestens ${eur(PLATFORM_MIN_EBITDA)} EBITDA im Jahr verdienen.`;

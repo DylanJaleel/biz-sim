@@ -5,6 +5,7 @@ import type { ResultsAction } from "./results";
 import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
+import type { RundeAction } from "./runde";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
@@ -363,6 +364,11 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.ipo === true ? { ipo: true } : {}),
       };
     }
+    case "runde":
+      return parseRunde(a);
+    case "assistenz":
+      if (a.move === "entlassen") return { type: "assistenz", move: "entlassen" };
+      return a.move === "einstellen" && oneOf(["winkelmann", "rehm", "sommer", "grund"] as const, a.id) ? { type: "assistenz", move: "einstellen", id: a.id } : null;
     case "standort":
       return parseStandort(a);
     case "studio": {
@@ -586,6 +592,17 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
 const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk", ...CLUBS.map((c) => `club-${c.id}`)];
 const HAUS_IDS: readonly HausId[] = HAEUSER.map((h) => h.id);
 const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
+
+/** Die Quartalsrunde (runde.ts). */
+function parseRunde(a: Record<string, unknown>): RundeAction | null {
+  const type = "runde" as const;
+  if (oneOf(["einberufen", "beginnen", "leiten", "ende"] as const, a.move)) return { type, move: a.move };
+  if (!id(a.wer)) return null;
+  if (a.move === "fragen") return small(a.frage) ? { type, move: "fragen", wer: a.wer, frage: a.frage } : null;
+  if (a.move !== "antworten" || !id(a.wahl)) return null;
+  if (a.ziel === undefined) return { type, move: "antworten", wer: a.wer, wahl: a.wahl };
+  return a.ziel === 0 || a.ziel === 1 || a.ziel === 2 ? { type, move: "antworten", wer: a.wer, wahl: a.wahl, ziel: a.ziel } : null;
+}
 
 /** Abende zuhause (home-life.ts). */
 function parseHome(a: Record<string, unknown>): HomeAction | null {

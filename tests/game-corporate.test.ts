@@ -84,9 +84,12 @@ describe("Konzern im Aufsichtsratsmandat", () => {
 
   it("good decisions show: more EBITDA and less debt than a board that lets the CEO decide alone", () => {
     const ebitda = (m: Metrics) => m.revenue * m.grossMargin - m.opex;
+    // Same company, same seed, both ways, over the whole last year: a single month swings with every new mail or deal.
+    const year = (seed: number, policy: Policy) => Array.from({ length: 12 }, (_, i) => ebitda(play(seed, 100, policy).at[89 + i]!)).reduce((a, b) => a + b, 0);
     const good = SEEDS.map((seed) => play(seed, 100, "best").at[96]!);
     const alone = SEEDS.map((seed) => play(seed, 100, "lapse").at[96]!);
-    expect(median(good.map(ebitda))).toBeGreaterThan(median(alone.map(ebitda)) * 1.2);
+    const lift = SEEDS.map((seed) => year(seed, "best") / year(seed, "lapse"));
+    expect(lift.reduce((a, b) => a + b, 0) / lift.length).toBeGreaterThan(1.2);
     expect(median(good.map((m) => m.debt))).toBeLessThanOrEqual(median(alone.map((m) => m.debt)));
   }, 60_000);
 

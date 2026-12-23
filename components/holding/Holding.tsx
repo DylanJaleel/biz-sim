@@ -143,9 +143,7 @@ export async function Holding() {
             <div className="kpis kpis--compact">
               <span>
                 <small>Team</small>
-                <b>
-                  {view.team.team.length} von {view.team.max}
-                </b>
+                <b>{view.team.team.length}</b>
               </span>
               <span>
                 <small>Gehälter im Monat</small>
