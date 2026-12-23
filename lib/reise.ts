@@ -1,5 +1,5 @@
 import { formatCurrency } from "./format";
-import { COCKPITS, WELT, type WeltBild } from "./welt";
+import { VORBEI, WELT, type WeltBild } from "./welt";
 import { jetsOf, type TravelOption, type VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
@@ -9,58 +9,47 @@ export type Mittel = TravelOption["mode"];
 
 export interface Ziel {
   name: string;
-  /** Wo du ankommst. */
-  bild: WeltBild;
+  /** Wo du ankommst; ohne Bild geht es direkt weiter. */
+  bild?: WeltBild;
 }
 
 export interface Etappe {
   bild: WeltBild;
   text: string;
   ms: number;
-  /** Die Unterlagen zum Termin liegen daneben. */
+  /** Du hast die Hände frei: Telefon, Laptop, Unterlagen. */
   unterlagen?: boolean;
 }
 
-/** Kurz nach Gefühl: ein Clip dauert rund drei Sekunden, ein Zwischenbild weniger. */
+/** Kurz nach Gefühl: ein Clip dauert rund drei Sekunden, ein ruhiges Bild etwas länger. */
 const FAHRT_MS = 3200;
-const BILD_MS = 2400;
+const RUHE_MS = 4200;
 
 /**
- * Die Etappen einer Reise. Zum Jet fährst du erst mit dem Wagen (`zubringer`) aufs Vorfeld.
- * Am Steuer siehst du das Cockpit von `wagen` (Fahrzeug-Id), in der Luft den `jet`. Auf Fernflügen (`fern`) isst und schläfst du im G700.
+ * Die Etappen einer Reise, so wenige wie möglich. Wer selbst fährt, sieht den Wagen nicht von innen,
+ * sondern steht gleich vor dem Haus (`ziel.bild`). Mit Fahrer, Zug oder Flugzeug sitzt du
+ * unterwegs an Telefon und Laptop (`unterlagen`). Auf Fernflügen (`fern`) ist der Platz am Esstisch des G700.
  */
-export function etappen(mittel: Mittel, ziel: Ziel, zubringer: "car" | "chauffeur" = "chauffeur", wagen?: string, jet?: string, fern = false): Etappe[] {
-  const fahrt = (art: "car" | "chauffeur", wohin: string): Etappe =>
-    art === "car"
-      ? { bild: COCKPITS[wagen ?? ""] ?? WELT["fahrt-selbst"], text: `Du fährst selbst${wohin}`, ms: FAHRT_MS }
-      : { bild: WELT["fahrt-fahrer"], text: `Dein Fahrer fährt${wohin}, du liest dich ein`, ms: FAHRT_MS, unterlagen: true };
-  const ankunft: Etappe = { bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: BILD_MS };
-  if (mittel === "car" || mittel === "chauffeur") return [fahrt(mittel, ""), ankunft];
-  if (mittel === "jet" && jet === "g700")
-    return [
-      fahrt(zubringer, " zum Flughafen"),
-      { bild: WELT["g700-vorfeld"], text: "Der Wagen hält direkt am Jet", ms: BILD_MS },
-      { bild: WELT["g700-einsteigen"], text: "Einsteigen", ms: BILD_MS },
-      { bild: WELT["g700-abheben"], text: "Abheben", ms: FAHRT_MS },
-      { bild: WELT["g700-kabine"], text: "Nur du und deine Unterlagen", ms: BILD_MS, unterlagen: true },
-      ...(fern
-        ? [
-            { bild: WELT["g700-tisch"], text: "Abendessen über den Wolken", ms: BILD_MS },
-            { bild: WELT["g700-suite"], text: "Du schläfst an Bord und kommst ausgeruht an", ms: BILD_MS },
-          ]
-        : []),
-      ankunft,
-    ];
-  if (mittel === "jet")
-    return [
-      fahrt(zubringer, " zum Flughafen"),
-      { bild: WELT.vorfeld, text: "Der Wagen hält direkt am Jet", ms: BILD_MS },
-      { bild: WELT.einsteigen, text: "Einsteigen", ms: BILD_MS },
-      { bild: WELT.abheben, text: "Abheben", ms: FAHRT_MS },
-      { bild: WELT["kabine-jet"], text: "Nur du und deine Unterlagen", ms: BILD_MS, unterlagen: true },
-      ankunft,
-    ];
-  return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, die Unterlagen auf dem Tisch", ms: 4200, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: 4200, unterlagen: true }, ankunft];
+export function etappen(mittel: Mittel, ziel: Ziel, wagen?: string, jet?: string, fern = false): Etappe[] {
+  const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
+  const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: FAHRT_MS, unterlagen: true };
+  const vorbei = wagen ? VORBEI[wagen] : undefined;
+  switch (mittel) {
+    case "car":
+      return [...(vorbei ? [{ bild: vorbei, text: "Du fährst selbst", ms: FAHRT_MS }] : []), ...ankunft];
+    case "chauffeur":
+      return [mitFahrer, ...ankunft];
+    case "jet": {
+      const gross = jet === "g700";
+      return [
+        { bild: gross ? WELT["g700-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
+        { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: RUHE_MS, unterlagen: true },
+        ...ankunft,
+      ];
+    }
+    default:
+      return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: RUHE_MS, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: RUHE_MS, unterlagen: true }, ...ankunft];
+  }
 }
 
 export interface Anreise {

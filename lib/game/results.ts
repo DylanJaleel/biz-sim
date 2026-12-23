@@ -8,6 +8,7 @@ import { calendarMonth } from "./network-events";
 import { valueEbitda } from "./ebitda";
 import { JOURNALISTS } from "./press-people";
 import { ANALYST_HOUSES, ANALYST_NAMES, PROMISE_TEXT, QUESTIONS, REASONS, type Answer, type AnswerOutcome, type QuestionFacts, type Topic } from "./results-texts";
+import { antwortSatz } from "./results-antworten";
 import { rivalsIn, rivalsOf } from "./rivals";
 import { applyDelta, monthlyCashFlow, project, valuation } from "./sim";
 import type { GameState, Mail, Startup } from "./types";
@@ -816,9 +817,20 @@ function openStage(ctx: Ctx, day: ResultsDay, forecast: number, named: Topic | u
     .map((q) => {
       const lines = QUESTIONS[q.topic];
       rs.used[q.topic] = (rs.used[q.topic] ?? 0) + 1;
-      return { ...q, text: lines[(q.variant + (state.seed % lines.length)) % lines.length]!(facts) };
+      return { ...q, text: lines[frageNr(state, q)]!(facts) };
     });
   day.status = "stage";
+}
+
+/** Welche Fassung der Frage gestellt wird: Danach richten sich auch die Antworten. */
+export function frageNr(state: Pick<GameState, "seed">, q: Pick<PlannedQuestion, "topic" | "variant">): number {
+  const n = QUESTIONS[q.topic].length;
+  return (q.variant + (state.seed % n)) % n;
+}
+
+/** Was du sagst, wenn du so antwortest. */
+export function antwortText(state: GameState, day: ResultsDay, q: PlannedQuestion, choice: Answer): string {
+  return antwortSatz(q.topic, frageNr(state, q), choice, topicFigure(state, day.ref, q.topic), q.topic === "zusage" ? "" : promisePreview(state, day, q.topic));
 }
 
 export interface AnswerResult {
@@ -868,6 +880,7 @@ function answer(ctx: Ctx, day: ResultsDay, index: number, choice: Answer): void 
   if (day.questions.findIndex((x) => !x.answer) !== index) ctx.fail("Eine Frage nach der anderen.");
   if (choice === "zusage" && q!.topic === "zusage") ctx.fail("Auf eine offene Zusage antwortet man nicht mit der nächsten.");
   const r = rand(state, `answer|${day.id}|${index}`);
+  const gesagt = antwortText(state, day, q!, choice);
   const res = judgeAnswer(q!, choice, {
     cred: rs.cred,
     prep: day.prep,
@@ -884,8 +897,8 @@ function answer(ctx: Ctx, day: ResultsDay, index: number, choice: Answer): void 
     const goal = promiseTarget(state, day.ref, q!.topic);
     rs.seq += 1;
     rs.promises.push({ id: `rzp${rs.seq}`, ref: day.ref, name: refName(state, day.ref), topic: q!.topic, target: goal.target, text: goal.text, month: state.month, due: state.month + RESULTS.promiseMonths });
-    q!.quote = `Zugesagt bis in sechs Monaten: ${goal.text}.`;
-  } else if (choice === "zahl") q!.quote = `Du sagst: ${topicFigure(state, day.ref, q!.topic)}.`;
+  }
+  q!.quote = gesagt;
   if (!res.disclosed && q!.sev >= 0.3) conceal(state, day, q!.topic, q!.sev, choice === "cfo");
   if (day.questions.every((x) => x.answer)) finishStage(ctx, day);
 }

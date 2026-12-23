@@ -8,6 +8,7 @@ import type { Wohnsitz } from "@/lib/heim";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { WELT } from "@/lib/welt";
+import { Mensch } from "./Mensch";
 import { Szene } from "./Szene";
 import { Vollbild } from "./Vollbild";
 
@@ -285,34 +286,62 @@ function Personal({ abend, spiel }: Teil) {
   );
 }
 
-/** Die Gäste sitzen am Tisch: Vollbild, bis der Abend vorbei ist. */
+const PLAETZE = ["links", "rechts", "hinten"] as const;
+
+/** Die Gäste sind da: erst stehen sie im Raum, dann sitzen sie mit dir am Tisch. Ihre Gesichter zeigen, wie der Abend läuft. */
 export function Abendessen({ abend, haus, revision, onPause }: { abend: AbendView; haus: Wohnsitz; revision: number; onPause: () => void }) {
   const { play, pending, error } = usePlay(revision);
   const d = abend.dinner;
   if (!d) return null;
+  const antworte = (i: number) => play({ type: "home", move: "answer", choice: i });
   return (
     <Vollbild label="Abendessen mit Gästen" onEscape={onPause}>
-      <Szene bild={WELT[haus === "penthouse" ? "tisch" : "tisch-garten"]} />
-      <section className="welt-tafel zettel abend__tisch" aria-live="polite">
-        <ul className="abend__laune">
-          {d.gaeste.map((g) => (
+      <Szene bild={WELT[haus === "penthouse" ? "tisch" : "tisch-garten"]} fahrt={false} />
+      {d.stehen ? (
+        <ul className="empfang">
+          {d.gaeste.map((g, i) => (
             <li key={g.name}>
-              <b>{g.name}</b>
-              <span>{g.laune}</span>
-              <i style={{ width: `${g.gut}%` }} />
+              <button type="button" disabled={pending} onClick={() => antworte(i)}>
+                <Mensch id={g.figur} laune={g.gut >= 60 ? 1 : 0} className="empfang__mensch" />
+                <b>{g.name}</b>
+                <span>{d.wahl[i]?.text}</span>
+              </button>
             </li>
           ))}
         </ul>
-        <p className="abend__gesagt">{d.gesagt.at(-1)}</p>
+      ) : (
+        <>
+          {/* Von hinten nach vorn, alle im selben Bildausschnitt wie der Tisch. */}
+          {d.gaeste
+            .map((g, i) => ({ ...g, platz: PLAETZE[i]! }))
+            .reverse()
+            .map((g) => (
+              // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+              <img key={g.name} className="szene__bild gast" src={`/welt/leute/tisch-${g.figur}-${g.platz}-${g.gut >= 45 ? "froh" : "kuehl"}.webp`} alt="" />
+            ))}
+          <ul className="gast__namen">
+            {d.gaeste.map((g, i) => (
+              <li key={g.name} className={`gast__name--${PLAETZE[i]}`}>
+                <b>{g.name}</b>
+                <span>{g.laune}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <section className="tischrede" aria-live="polite">
+        {d.gesagt.length > 0 && <p>{d.gesagt.at(-1)}</p>}
         <h2>{d.frage}</h2>
-        <div className="ort__wahl">
-          {d.wahl.map((w, i) => (
-            <button key={w.label} type="button" disabled={pending} onClick={() => play({ type: "home", move: "answer", choice: i })}>
-              <b>{w.label}</b>
-              {w.text && <span>{w.text}</span>}
-            </button>
-          ))}
-        </div>
+        {!d.stehen && (
+          <div className="tischrede__wahl">
+            {d.wahl.map((w, i) => (
+              <button key={w.label} type="button" disabled={pending} onClick={() => antworte(i)}>
+                <b>{w.label}</b>
+                {w.text && <span>{w.text}</span>}
+              </button>
+            ))}
+          </div>
+        )}
         {error && (
           <p className="action__error" role="alert">
             {error}

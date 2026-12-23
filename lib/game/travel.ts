@@ -1,4 +1,5 @@
 import { jetFaktor } from "./wohnen";
+import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 
 // Fuhrpark und Anreise. Wer zu einem Auftrag fährt, entscheidet, wie: Der Zug
@@ -589,7 +590,7 @@ function fernWege(state: GameState, city: City): TravelOption[] {
 }
 
 // ---------------------------------------------------------------------------
-// Vor Ort: wie du den Auftrag angehst.
+// Vor Ort ohne Gespräch: So rechnen die simulierten Spieler und alte Aufträge ab. Gespielt wird in faelle.ts.
 // ---------------------------------------------------------------------------
 
 type Family = "beratung" | "buehne" | "netzwerk";
@@ -613,48 +614,6 @@ const FAMILY: Record<string, Family> = {
   mentor: "netzwerk",
 };
 
-export const BRIEF: Record<string, string> = {
-  workshop: "Die Geschäftsführung sitzt bereit, das Whiteboard ist leer. Sie wollen wissen, wohin der Betrieb in fünf Jahren soll.",
-  pitch: "Zehn Teams, je fünf Minuten. Die meisten reden zu lange über die Technik und zu wenig über Kunden.",
-  expert: "Sechs Investoren, je eine Stunde. Alle wollen wissen, ob ein bestimmtes Startup hält, was es verspricht.",
-  mentor: "Junge Teams mit großen Plänen und wenig Zeit. Sophie Brandt vom Angel-Netzwerk sitzt in der letzten Reihe.",
-  dd: "Der Datenraum ist offen, das Family Office will in drei Tagen eine Einschätzung. Die Zahlen sehen fast zu gut aus.",
-  bank: "Ralf Becker legt dir die Akte eines Firmenkunden hin. Die Bank überlegt, die Kreditlinie zu kürzen.",
-  lecture: "Ein voller Hörsaal mit Studierenden, die selbst gründen wollen. Die Folien vom letzten Jahr liegen bereit.",
-  talk: "Fünfhundert Unternehmer, dreißig Minuten. Vor dir hat ein Minister gesprochen, und alle schauen auf ihr Telefon.",
-  interim: "Montag, 8:30 Uhr. Die Hausbank will bis Freitag eine Liquiditätsplanung, das Controlling ist ein Stapel Excel-Dateien.",
-  turnaround: "Die Halle steht still, der Insolvenzverwalter will wissen, ob sich die Rettung lohnt. Die Belegschaft wartet vor der Tür.",
-  corporate: "Der Konzern sucht Startups für ein Pilotprojekt. Im Raum sitzen Einkauf, Rechtsabteilung und ein skeptischer Vorstand.",
-  board: "Die Familie streitet über die Nachfolge. Der Senior will nicht loslassen, die Tochter hat eigene Pläne.",
-  podcast: "Zwei Mikrofone, eine Stunde. Der Moderator ist gut vorbereitet und fragt gern nach Fehlern.",
-  esg: "Der Bericht muss in drei Wochen fertig sein. Niemand im Betrieb weiß, wie viel Strom die Spritzgießmaschinen verbrauchen.",
-  mna: "Der Unternehmer will verkaufen, der Käufer drückt den Preis. Die Kanzlei hat dich als Bewerter an den Tisch geholt.",
-  keynote: "Zweitausend Gäste, in der ersten Reihe sitzt die Wirtschaftspresse. Zwanzig Minuten gehören dir.",
-};
-
-const OPTIONS: Record<Family, Record<GigApproach, { label: string; text: string }>> = {
-  beratung: {
-    safe: { label: "Pragmatisch: das Nötige sauber erledigen", text: "Sicher. Bei längeren Aufträgen bist du einen Tag früher fertig." },
-    thorough: { label: "Gründlich: tiefer einsteigen als verlangt", text: "Ein Tag mehr, dafür mehr Honorar und vielleicht ein Kontakt, der bleibt." },
-    bold: { label: "Mutig: mit einer klaren Empfehlung herausfordern", text: "Wenn es sitzt, spricht die Branche über dich. Wenn nicht, ist der Kunde verstimmt." },
-  },
-  buehne: {
-    safe: { label: "Sicher: Bewährtes gut erzählt", text: "Freundlicher Applaus, keine Überraschungen." },
-    thorough: { label: "Vorbereitet: neue Zahlen und eigene Beispiele", text: "Ein Tag Vorbereitung mehr, dafür bleibt etwas hängen." },
-    bold: { label: "Zugespitzt: eine These, die polarisiert", text: "Die Presse greift es auf, so oder so." },
-  },
-  netzwerk: {
-    safe: { label: "Zuhören und gezielt helfen", text: "Sicher und angenehm für alle." },
-    thorough: { label: "Danach jeden einzeln nachfassen", text: "Ein Tag mehr, dafür wärmere Kontakte." },
-    bold: { label: "Offen sagen, was nicht funktioniert", text: "Ehrlichkeit macht Eindruck, aber nicht bei allen." },
-  },
-};
-
-export function approachesFor(gig: Gig): { id: GigApproach; label: string; text: string }[] {
-  const family = OPTIONS[FAMILY[gig.kind] ?? "beratung"];
-  return (["safe", "thorough", "bold"] as const).map((id) => ({ id, ...family[id] }));
-}
-
 /** Chance that the bold way works, given how you arrive. */
 export function boldChance(option: Pick<TravelOption, "prep" | "rest" | "impress">): number {
   return Math.min(0.9, 0.35 + (option.prep ? 0.15 : 0) + (option.rest ? 0.1 : 0) + option.impress * 0.05);
@@ -668,6 +627,8 @@ export interface TripResult {
   success: boolean;
   head: string;
   text: string;
+  /** Nur bei gespielten Fällen. */
+  wirkungen?: Wirkung[];
 }
 
 /** What happens at the client. `roll` is a number in [0, 1). */

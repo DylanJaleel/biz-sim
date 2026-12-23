@@ -123,9 +123,14 @@ export function parseAction(input: unknown): GameAction | null {
       if (!id(a.gigId)) return null;
       if (a.travel !== undefined && !id(a.travel)) return null;
       if (a.approach !== undefined && !["safe", "thorough", "bold"].includes(a.approach as string)) return null;
+      const zuege = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every((z) => typeof z === "number" && Number.isFinite(z)));
+      if (!zuege(a.zuege) || !zuege(a.unterwegs) || (a.mit !== undefined && typeof a.mit !== "string")) return null;
       return {
         type: "gig",
         gigId: a.gigId,
+        ...(a.zuege !== undefined ? { zuege: a.zuege as number[] } : {}),
+        ...(a.unterwegs !== undefined ? { unterwegs: a.unterwegs as number[] } : {}),
+        ...(typeof a.mit === "string" ? { mit: a.mit } : {}),
         ...(a.travel !== undefined ? { travel: a.travel as string } : {}),
         ...(a.approach !== undefined ? { approach: a.approach as GigApproach } : {}),
       };

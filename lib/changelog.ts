@@ -55,6 +55,50 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-20-begegnungen",
+    date: "2027-01-20",
+    title: "Echte Begegnungen",
+    items: [
+      {
+        title: "Jeder Termin ist ein eigener Fall",
+        text: "Du stehst einem Menschen gegenüber, siehst dich um, prüfst, verhandelst. Was du herausfindest, öffnet neue Antworten, und manche Folge kommt erst Monate später.",
+        href: "/schreibtisch",
+        where: "Zuhause › Aufzug › Termin wählen",
+        isNew: true,
+      },
+      {
+        title: "Unterwegs klingelt das Telefon",
+        text: "Mit Fahrer, Zug oder Jet erreichen dich Anrufe und Mails aus deinen echten Firmen. Deine Antwort wirkt sofort. Fährst du selbst, siehst du deinen Wagen vorbeifahren.",
+        href: "/schreibtisch",
+        where: "Auf jeder Fahrt zu einem Termin",
+        isNew: true,
+      },
+      {
+        title: "Nimm jemanden im Jet mit",
+        text: "Auf dem Vorfeld wählst du, wer aus deinem Team einsteigt. Zu zweit seht ihr vor Ort mehr oder macht mehr Eindruck.",
+        href: "/fuhrpark",
+        where: "Termin mit Privatjet",
+        unlock: (s) => (s.team.length ? null : "sobald du jemanden im Team hast"),
+        isNew: true,
+      },
+      {
+        title: "Antworten, die zur Frage passen",
+        text: "Am Zahlentag antwortest du mit den echten Zahlen deiner Firma statt mit drei festen Sätzen.",
+        href: "/presse",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        unlock: (state) => (reporters(state).length > 0 ? null : `ab Mehrheit oder Führungsrolle bei ${mio(RESULTS.minValue)} Firmenwert`),
+        isNew: false,
+      },
+      {
+        title: "Monitore wie im Handelsraum",
+        text: "Sechs Ansichten mit Verlauf, Kursen, Firmen, Kalender, Post und Immobilien, alles aus deinem Spielstand.",
+        href: "/schreibtisch",
+        where: "Zuhause › Arbeitszimmer › Monitor antippen",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-12-abende",
     date: "2027-01-12",
     title: "Abende zuhause und lebendige Monitore",

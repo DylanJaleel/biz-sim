@@ -128,6 +128,7 @@ import type {
   ExitOffer,
   GameAction,
   GameState,
+  Gig,
   GvVote,
   IncomeLines,
   Mail,
@@ -162,6 +163,9 @@ import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consum
 import { abroadMonth, moveAbroad } from "./abroad";
 import { heirBlocks, heirInCharge } from "./dynasty";
 import { playWealth, wealthMonth } from "./wealth";
+import { besuche, fallFuer, merkeFall, nachspielMonat, wirkeUnterwegs } from "./faelle";
+import { FallFehler } from "./fall-regeln";
+import { unterwegsFuer } from "./unterwegs";
 import { homeMonth, kellerWert, playHome } from "./home-life";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
@@ -388,6 +392,18 @@ export function covenantsOf(state: GameState, item: BoardItem): CovenantSetup {
 
 export function openItems(state: GameState): BoardItem[] {
   return state.items.filter((i) => i.status === "open");
+}
+
+/** Wer sich auf der Fahrt zu diesem Auftrag meldet; für denselben Auftrag und Weg immer dasselbe. */
+export const unterwegs = (state: GameState, gig: Gig, weg?: string) => unterwegsFuer(state, gig, randomFor(state.seed, `unterwegs|${gig.id}`), weg);
+
+/** Regelverstöße im Gespräch sind Spielfehler wie alle anderen. */
+function gespielt<T>(f: () => T): T {
+  try {
+    return f();
+  } catch (e) {
+    throw e instanceof FallFehler ? new GameRuleError(e.message) : e;
+  }
 }
 
 export function daysLeft(state: GameState): number {
@@ -906,9 +922,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (!option) throw new GameRuleError("Diese Anreise gibt es für diesen Auftrag nicht.");
       if (option.locked) throw new GameRuleError(`${option.name}: ${option.locked}.`);
       const approach = action.approach ?? "safe";
-      const trip = resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
+      const fall = action.zuege ? fallFuer(state, gig) : null;
+      if (action.mit && (option.mode !== "jet" || !state.team.some((t) => t.id === action.mit))) throw new GameRuleError("Mitfliegen kann nur jemand aus deinem Team, und nur im Jet.");
+      const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, option, daysLeft(state), !!action.mit)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
       if (state.cash < option.cost) throw new GameRuleError("Für diese Anreise reicht das Konto nicht.");
       spendDays(state, "gig", `${gig.title} (${gig.client})`, trip.days);
+      // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.
+      const anruf = action.unterwegs ? unterwegs(state, gig, option.id) : null;
+      if (anruf) gespielt(() => wirkeUnterwegs(ctxOf(state), gig, anruf, action.unterwegs!));
       state.cash -= option.cost;
       gig.trip = {
         travel: option.id,
@@ -921,7 +942,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         success: trip.success,
         head: trip.head,
         text: trip.text,
+        ...(fall && trip.wirkungen ? { fall: fall.id, spaeter: trip.wirkungen.filter((w) => w.spaeter).length } : {}),
       };
+      if (fall && trip.wirkungen) merkeFall(state, gig, fall, trip.wirkungen);
       gig.fee = trip.fee;
       gig.days = trip.days;
       if (trip.warmth && gig.contactId) gig.warmth = (gig.warmth ?? 0) + trip.warmth;
@@ -2046,6 +2069,8 @@ export function closeMonth(state: GameState): MonthReport {
     ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs),
     ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g")),
   ];
+
+  nachspielMonat(mna, state.month, income, notes);
 
   state.daysUsed = 0;
   state.calendar = [];

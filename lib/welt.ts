@@ -20,6 +20,8 @@ export interface WeltBild {
   clip?: string;
   /** Landschaft, die hinter den durchsichtigen Fenstern des Bildes vorbeizieht. */
   draussen?: Landschaft;
+  /** Der Bildschirm an der Wand, in Prozent des Bildes: links, oben, breit, hoch. Er zeigt den echten Termin. */
+  wand?: readonly [number, number, number, number];
   alt: string;
 }
 
@@ -28,18 +30,14 @@ export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
 
 export const WELT = {
   garage: { img: "/welt/garage.webp", alt: "Dein Wagen in der Tiefgarage" },
-  "fahrt-selbst": { img: "/welt/fahrt-selbst.webp", clip: "/welt/fahrt-selbst.mp4", alt: "Am Steuer, durch die Stadt" },
   "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
-  vorfeld: { img: "/welt/vorfeld.webp", clip: "/welt/vorfeld.mp4", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
-  einsteigen: { img: "/welt/einsteigen.webp", clip: "/welt/einsteigen.mp4", alt: "Die Treppe in den Jet" },
+  vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
   abheben: { img: "/welt/abheben.webp", clip: "/welt/abheben.mp4", alt: "Der Jet hebt ab" },
   "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
   "g700-vorfeld": { img: "/welt/g700-vorfeld.webp", alt: "Der Wagen hält auf dem Vorfeld neben dem Gulfstream G700" },
-  "g700-einsteigen": { img: "/welt/g700-einsteigen.webp", alt: "Die Treppe in den G700" },
-  "g700-abheben": { img: "/welt/g700-abheben.webp", alt: "Der G700 hebt ab" },
+  "g700-abheben": { img: "/welt/g700-abheben.webp", clip: "/welt/g700-abheben.mp4", alt: "Der G700 hebt ab" },
   "g700-kabine": { img: "/welt/g700-kabine.webp", alt: "Vordere Kabine des G700, vier Sessel in gestepptem Leder" },
   "g700-tisch": { img: "/welt/g700-tisch.webp", alt: "Gedeckter Esstisch über den Wolken" },
-  "g700-suite": { img: "/welt/g700-suite.webp", alt: "Die Suite im Heck mit Bett" },
   tisch: { img: "/welt/tisch.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und Skyline" },
   "tisch-garten": { img: "/welt/tisch-garten.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und der beleuchtete Garten" },
   zug: { img: "/welt/zug.webp", draussen: { img: "/welt/band-land.webp", sekunden: 36, oben: -12.5, hoehe: 83, seiten: 9 }, alt: "Dein Platz im Zug, draußen zieht das Land vorbei" },
@@ -48,7 +46,7 @@ export const WELT = {
   "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
-  sitzung: { img: "/welt/sitzung.webp", alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
+  sitzung: { img: "/welt/sitzung.webp", wand: [38, 34.8, 18.45, 18.55], alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
@@ -65,12 +63,13 @@ export const WELT = {
 
 type Szenenname = keyof typeof WELT;
 
-/** Der Blick vom Fahrersitz je Wagen (Fahrzeug-Id); die übrigen teilen sich „fahrt-selbst“. */
-export const COCKPITS: Record<string, WeltBild> = {
-  cabrio: { img: "/welt/cockpit-812.webp", clip: "/welt/cockpit-812.mp4", alt: "Am Steuer des Ferrari 812, durch die Stadt" },
-  db11: { img: "/welt/cockpit-db11.webp", clip: "/welt/cockpit-db11.mp4", alt: "Am Steuer des Aston Martin DB11, durch die Stadt" },
-};
-
+/** Dein Wagen fährt vorbei, von außen gesehen (Fahrzeug-Id). Ohne Film stehst du gleich am Ziel. */
+export const VORBEI: Record<string, WeltBild> = Object.fromEntries(
+  ["kompakt", "kombi", "rs5", "m4", "elektro", "suv", "db11", "neunelf", "urus", "gls", "coupe", "cabrio", "maybach", "ghost", "super", "sian"].map((id) => [
+    id,
+    { img: `/welt/vorbei-${id}.webp`, clip: `/welt/vorbei-${id}.mp4`, alt: "Dein Wagen fährt durch die Stadt" },
+  ]),
+);
 
 /** Je Auftragsart: wo du vorfährst und wo du dann stehst oder sitzt. */
 const ORTE: Record<string, [Szenenname, Szenenname]> = {

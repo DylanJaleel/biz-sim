@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Landschaft, WeltBild } from "@/lib/welt";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -22,10 +22,11 @@ function useReducedMotion(): boolean {
 
 /**
  * Ein Szenenbild, das seine Fläche füllt: das Bild sofort, der Clip darüber,
- * sobald er geladen ist. Er läuft einmal und bleibt stehen. Ohne Clip fährt
+ * sobald er geladen ist. Er läuft einmal und bleibt stehen, mit `schleife` läuft er weiter. Ohne Clip fährt
  * die Kamera langsam, bei „weniger Bewegung“ bleibt es beim Standbild.
+ * `wand` steht auf dem Bildschirm im Raum, wenn das Bild einen hat; dafür muss die Kamera stehen.
  */
-export function Szene({ bild, fahrt = true }: { bild: WeltBild; fahrt?: boolean }) {
+export function Szene({ bild, fahrt = true, schleife = false, wand }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode }) {
   const still = useReducedMotion();
   const [geladen, setGeladen] = useState<string | null>(null);
   const [kaputt, setKaputt] = useState<string | null>(null);
@@ -42,11 +43,19 @@ export function Szene({ bild, fahrt = true }: { bild: WeltBild; fahrt?: boolean 
           src={clip}
           muted
           playsInline
+          loop={schleife}
           autoPlay
           aria-hidden="true"
           onCanPlay={() => setGeladen(clip)}
           onError={() => setKaputt(clip)}
         />
+      )}
+      {wand && bild.wand && (
+        <div className="szene__flaeche">
+          <div className="szene__wand" style={{ left: `${bild.wand[0]}%`, top: `${bild.wand[1]}%`, width: `${bild.wand[2]}%`, height: `${bild.wand[3]}%` }}>
+            {wand}
+          </div>
+        </div>
       )}
     </div>
   );

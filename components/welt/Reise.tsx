@@ -8,9 +8,7 @@ import { Vollbild } from "./Vollbild";
 interface ReiseProps {
   ziel: Ziel;
   mittel: Mittel;
-  /** Wer dich zum Jet bringt. */
-  zubringer?: "car" | "chauffeur";
-  /** Der Wagen, den du selbst fährst: sein Cockpit ist zu sehen. */
+  /** Der Wagen, den du selbst fährst: Er fährt vorbei. */
   wagen?: string;
   /** Welcher Jet dich fliegt. */
   jet?: string;
@@ -21,6 +19,8 @@ interface ReiseProps {
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
   unterlagen?: string;
   onDone: () => void;
+  /** Was unterwegs auf Telefon oder Laptop passiert. So lange fährt der Wagen weiter. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -28,8 +28,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, zubringer, wagen, jet, fern, kosten, unterlagen, onDone }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, zubringer, wagen, jet, fern), [mittel, ziel, zubringer, wagen, jet, fern]);
+export function Reise({ ziel, mittel, wagen, jet, fern, kosten, unterlagen, onDone, children }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, wagen, jet, fern), [mittel, ziel, wagen, jet, fern]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];
@@ -42,17 +42,19 @@ export function Reise({ ziel, mittel, zubringer, wagen, jet, fern, kosten, unter
 
   const weiter = useCallback(() => (i < szenen.length - 1 ? setI(i + 1) : ende()), [i, szenen.length, ende]);
 
+  const beschaeftigt = Boolean(etappe?.unterlagen && children);
   useEffect(() => {
+    if (beschaeftigt) return;
     const timer = setTimeout(weiter, etappe?.ms ?? 0);
     return () => clearTimeout(timer);
-  }, [weiter, etappe?.ms]);
+  }, [weiter, etappe?.ms, beschaeftigt]);
 
-  if (!etappe) return null;
+  if (!etappe) return <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>{null}</Vollbild>;
   const danach = szenen[i + 1]?.bild;
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>
-      <Szene key={i} bild={etappe.bild} />
+      <Szene key={i} bild={etappe.bild} schleife={beschaeftigt} />
       {danach && (
         // Die nächste Szene lädt schon mit, damit der Schnitt ohne Lücke kommt.
         <div hidden key={danach.img}>
@@ -63,22 +65,23 @@ export function Reise({ ziel, mittel, zubringer, wagen, jet, fern, kosten, unter
           {danach.clip && <video src={danach.clip} preload="auto" muted />}
         </div>
       )}
-      <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />
+      {!beschaeftigt && <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />}
       <p className="reise__kosten">{kosten}</p>
-      {etappe.unterlagen && unterlagen && (
+      {beschaeftigt && children}
+      {etappe.unterlagen && unterlagen && !beschaeftigt && (
         <aside className="reise__akte" aria-label="Unterlagen">
           <small>Unterlagen</small>
           <p>{unterlagen}</p>
         </aside>
       )}
-      <div className="reise__leiste">
+      <div className={beschaeftigt ? "reise__leiste reise__leiste--leise" : "reise__leiste"}>
         <b aria-live="polite">{etappe.text}</b>
         <span className="reise__punkte" aria-hidden="true">
           {szenen.map((_, n) => (
             <i key={n} className={n <= i ? "is-on" : undefined} />
           ))}
         </span>
-        <button type="button" className="gbtn" onClick={ende} autoFocus>
+        <button type="button" className="gbtn" onClick={ende} autoFocus={!beschaeftigt}>
           Überspringen
         </button>
       </div>

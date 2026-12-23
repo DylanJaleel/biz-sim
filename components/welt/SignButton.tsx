@@ -51,7 +51,6 @@ export function SignButton({ action, revision, weg, vertrag, days, disabled, chi
           jet={weg.jet}
           ziel={NOTARIAT}
           mittel={weg.mittel}
-          zubringer={weg.zubringer}
           wagen={weg.wagen}
           kosten={kostenText(weg.mittel, weg.name)}
           unterlagen={`Der Vertrag zu ${vertrag}. Noch einmal Preis, Garantien und deinen Anteil lesen.`}

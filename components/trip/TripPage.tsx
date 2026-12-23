@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { approachesFor, boldChance, BRIEF, cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
+import { cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
+import { daysLeft, unterwegs } from "@/lib/game/engine";
+import { fallFuer } from "@/lib/game/faelle";
 import { besterWeg } from "@/lib/reise";
 import { currentGame } from "@/lib/current-game";
+import { monthLabel } from "@/lib/game/config";
 import { vorOrt } from "@/lib/welt";
 import { eur } from "@/components/game/format";
 import { OrtSzene } from "@/components/welt/OrtSzene";
@@ -13,7 +16,7 @@ import { Anfahrt } from "./Anfahrt";
 type Suche = Record<string, string | string[] | undefined>;
 
 export async function TripPage({ params, searchParams }: { params: Promise<{ gigId: string }>; searchParams: Promise<Suche> }) {
-  const [{ gigId }, { weg, zu }] = await Promise.all([params, searchParams]);
+  const [{ gigId }, { weg }] = await Promise.all([params, searchParams]);
   const { state, revision } = await currentGame();
   const gig = state.gigs.find((g) => g.id === gigId);
 
@@ -34,11 +37,23 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const stadt = cityOf(gig).name;
   const { ankunft, raum } = vorOrt(gig.kind);
 
+  const fall = fallFuer(state, gig);
+  // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
+  const folie = (
+    <>
+      <small>{gig.client}</small>
+      <b>{gig.title}</b>
+      <span>
+        {stadt}, {monthLabel(state.month)}
+      </span>
+    </>
+  );
+
   if (gig.status === "booked") {
     const t = gig.trip;
     const ruf = (gig.reputation ?? 0) + (t?.reputation ?? 0);
     return (
-      <OrtSzene bild={raum} label={`${gig.title} bei ${gig.client}`}>
+      <OrtSzene bild={raum} wand={folie} label={`${gig.title} bei ${gig.client}`} figur={t?.fall && fall ? { id: fall.person.figur, laune: t.success ? 1 : t.reputation < 0 || gig.fee < t.offeredFee ? -1 : 0 } : undefined}>
         <small>
           {gig.title}, {gig.client} in {stadt}
         </small>
@@ -47,7 +62,10 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
         <dl className="wagen__daten">
           <div>
             <dt>Honorar am Monatsende</dt>
-            <dd>{eur(gig.fee)}</dd>
+            <dd>
+              {eur(gig.fee)}
+              {t && gig.fee !== t.offeredFee && <small> statt {eur(t.offeredFee)}</small>}
+            </dd>
           </div>
           <div>
             <dt>Anreise</dt>
@@ -62,6 +80,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
             <dd>{ruf > 0 ? `+${ruf}` : ruf < 0 ? `−${-ruf}` : "±0"}</dd>
           </div>
         </dl>
+        {!!t?.spaeter && <p>Das ist noch nicht vorbei: Was du hier entschieden hast, kommt in ein paar Monaten per Post zurück.</p>}
         <div className="welt-tafel__tun">
           <Link href="/schreibtisch?raum=eingang" className="btn btn--primary">
             Nach Hause
@@ -75,7 +94,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   }
 
   const option = travelOptions(state, gig).find((o) => o.id === weg && !o.locked);
-  if (!option) redirect(`/schreibtisch?raum=garage&termin=${gig.id}`);
+  if (!option || !fall) redirect(`/schreibtisch?raum=garage&termin=${gig.id}`);
   return (
     <Anfahrt
       key={gig.id}
@@ -83,14 +102,16 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       gig={{ id: gig.id, client: gig.client, days: gig.days }}
       stadt={stadt}
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
-      zubringer={zu === "selbst" ? "car" : "chauffeur"}
       wagen={option.mode === "car" ? option.id : besterWeg(garageOf(state), rideOf(state)).wagen}
       fern={cityOf(gig).fern === true}
       ankunft={ankunft}
       raum={raum}
-      brief={cityOf(gig).fern ? gig.text : (BRIEF[gig.kind] ?? gig.text)}
-      chance={Math.round(boldChance(option) * 100)}
-      approaches={approachesFor(gig)}
+      wand={folie}
+      fall={fall}
+      frei={daysLeft(state) - gig.days - option.days}
+      gelesen={option.prep}
+      anlass={unterwegs(state, gig, option.id)}
+      team={state.team.slice(0, 4).map((t) => ({ id: t.id, name: t.name }))}
     />
   );
 }

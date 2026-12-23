@@ -34,7 +34,6 @@ import {
   isAnnual,
   outlook,
   pctText,
-  promisePreview,
   qualifiedRisk,
   refName,
   refValue,
@@ -47,6 +46,8 @@ import {
   weaknesses,
   type FindingKind,
   type ResultsDay,
+  antwortText,
+  frageNr,
 } from "./results";
 import { TOPIC_LABEL, type Answer, type Topic } from "./results-texts";
 import type { GameState } from "./types";
@@ -157,19 +158,16 @@ function stageView(state: GameState, d: ResultsDay): StageView {
   const said = d.questions.reduce((a, x) => a + (x.effect ?? 0), 0);
   const curve = [0, d.moved - said];
   for (const x of d.questions) if (x.answer) curve.push(curve[curve.length - 1]! + (x.effect ?? 0));
-  const options: OptionView[] = q
-    ? [
-        { id: "zahl", label: ANSWER_LABEL.zahl, hint: `${topicFigure(state, d.ref, q.topic)}.${d.prep >= 2 ? (q.known ? " Der Saal ahnt es schon." : " Damit rechnet hier keiner.") : ""}` },
-        {
-          id: "zusage",
-          label: ANSWER_LABEL.zusage,
-          hint: q.topic === "zusage" ? "Eine Zusage auf eine Zusage hört hier niemand." : `Bis in sechs Monaten: ${promisePreview(state, d, q.topic)}.`,
-          ...(q.topic === "zusage" ? { blocked: "Die alte Zusage läuft noch." } : {}),
-        },
-        { id: "ausweichen", label: ANSWER_LABEL.ausweichen, hint: "Fällt es nicht auf, kostet es heute nichts. Das Problem bleibt." },
-        { id: "cfo", label: ANSWER_LABEL.cfo, hint: `${d.prep >= 1 ? `Zahlenwerk ${finance} von 100.` : finance >= 60 ? "Er kennt seine Zahlen." : "Er blättert viel."}${cfoUsed ? " Er stand heute schon einmal für dich auf." : ""}` },
-      ]
-    : [];
+  // Deine Worte stehen im Vordergrund, was sie bedeuten, klein darunter. Die Reihenfolge wechselt von Frage zu Frage.
+  const sinn: Record<Answer, string> = {
+    zahl: `Zahl auf den Tisch${d.prep >= 2 && q ? (q.known ? ". Der Saal ahnt sie schon" : ". Damit rechnet hier keiner") : ""}`,
+    zusage: "Bindende Zusage, in sechs Monaten wird gemessen",
+    ausweichen: "Ausweichen. Das Problem bleibt, und jemand könnte es merken",
+    cfo: `Der CFO übernimmt. ${d.prep >= 1 ? `Zahlenwerk ${finance} von 100` : finance >= 60 ? "Er kennt seine Zahlen" : "Er blättert viel"}${cfoUsed ? ", und er stand heute schon einmal auf" : ""}`,
+  };
+  const ids = (["zahl", "zusage", "ausweichen", "cfo"] as const).filter((id) => q?.topic !== "zusage" || id !== "zusage");
+  const start = q ? (frageNr(state, q) + index) % ids.length : 0;
+  const options: OptionView[] = q ? [...ids.slice(start), ...ids.slice(0, start)].map((id) => ({ id, label: antwortText(state, d, q, id), hint: sinn[id] })) : [];
   return {
     opening: d.opening,
     value: money(refValue(state, d.ref)),

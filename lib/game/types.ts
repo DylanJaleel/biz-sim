@@ -530,6 +530,24 @@ export interface GigTrip {
   success: boolean;
   head: string;
   text: string;
+  /** Der gespielte Fall (faelle.ts); ohne bei Aufträgen, die jemand ohne Gespräch erledigt hat. */
+  fall?: string;
+  /** Wie viele Folgen noch kommen. */
+  spaeter?: number;
+}
+
+/** Was von einem Termin später zurückkommt. */
+export interface Nachspiel {
+  month: number;
+  von: string;
+  betreff: string;
+  text: string;
+  geld?: number;
+  ruf?: number;
+  startupId?: string;
+  delta?: Delta;
+  /** Titel des Folgeauftrags, den dein Team erledigt hat. */
+  auftrag?: string;
 }
 
 /** A tombstone in the display cabinet. */
@@ -1106,6 +1124,8 @@ export interface GameState {
   lifestyle?: import("./lifestyle").LifestyleState;
   /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
   home?: import("./home-life").HomeState;
+  /** Termine vor Ort: gespielte Fälle und was davon noch zurückkommt. */
+  faelle?: { log: { id: string; month: number }[]; nach: Nachspiel[] };
   /** Fraction of a reputation gain carried over to the next one (see reputationGain). */
   reputationRest?: number;
   /** Reputation won in this month so far (the monthly cap of reputationGain). */
@@ -1248,7 +1268,7 @@ export type GameAction =
   | { type: "event"; eventId: string; move: "accept" | "decline"; talk?: boolean }
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }
-  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach }
+  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer im eigenen Jet mitfliegt (Team-Id). */ mit?: string }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
   | { type: "chooseRide"; vehicleId: string; driven: boolean }

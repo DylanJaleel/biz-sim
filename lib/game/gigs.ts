@@ -284,3 +284,6 @@ export function boardFee(m: Metrics): number {
   const value = valuation(m);
   return BOARD_FEES.find((t) => value <= t.upTo)!.fee;
 }
+
+export const GIG_KINDS = [...new Set(GIGS.map((g) => g.kind))];
+export const FERN_STAEDTE = FERN_GIGS.map((g) => g.city);

@@ -169,8 +169,8 @@ type Ecke = readonly [lon: number, lat: number];
 /** Die Bildschirme je Arbeitsplatz. Die Ecken stammen aus derselben 3D-Szene wie die Bilder. */
 export const SCHIRME: Record<string, Schirm[]> = {
   "arbeit-duo": [
-    { w: 1100, h: 640, blaetter: ["vermoegen", "boerse"], ecken: [[-130.85, 4.67], [-104.13, 4.97], [-104.13, -10.93], [-130.85, -10.28]] },
-    { w: 1100, h: 640, blaetter: ["firmen", "termine"], ecken: [[-75.87, 4.97], [-49.15, 4.67], [-49.15, -10.28], [-75.87, -10.93]] },
+    { w: 1760, h: 1024, blaetter: ["vermoegen", "boerse", "firmen"], ecken: [[-130.85, 4.67], [-104.13, 4.97], [-104.13, -10.93], [-130.85, -10.28]] },
+    { w: 1760, h: 1024, blaetter: ["termine", "post", "immobilien"], ecken: [[-75.87, 4.97], [-49.15, 4.67], [-49.15, -10.28], [-75.87, -10.93]] },
   ],
 };
 

@@ -188,8 +188,11 @@ describe("Monitore im Arbeitszimmer", () => {
     const s = close(start());
     const v = monitorView(s);
     expect(v.vermoegen.kurve.at(-1)).toBe(netWorth(s));
-    expect(v.post.length).toBe(Math.min(6, s.mails.filter((m) => !m.read).length));
-    expect(v.markt.zeilen).toHaveLength(6);
+    expect(v.vermoegen.monate).toHaveLength(v.vermoegen.kurve.length);
+    expect(v.vermoegen.teile.reduce((n, t) => n + t.anteil, 0)).toBeCloseTo(100);
+    expect(v.post.filter((p) => p.neu).length).toBe(Math.min(9, s.mails.filter((m) => !m.read).length));
+    expect(v.markt.zeilen.length).toBeGreaterThan(6);
+    for (const z of v.markt.zeilen) expect(z.kurve).toHaveLength(v.markt.monate.length);
     expect(v.immobilien).toEqual([]);
   });
 });

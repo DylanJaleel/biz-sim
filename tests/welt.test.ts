@@ -5,13 +5,13 @@ import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
 import { GIG_CITY, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
-import { COCKPITS, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { modelliert, VORBEI, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
 describe("Welt: Bilder", () => {
   it("trägt nur Dateien ein, die es gibt", () => {
-    for (const [name, bild] of Object.entries<WeltBild>({ ...WELT, ...COCKPITS })) {
+    for (const [name, bild] of Object.entries<WeltBild>({ ...WELT, ...VORBEI })) {
       if (!bild.img) {
         expect(existsSync(`public/welt/${name}.webp`), `${name} liegt bereit, ist aber nicht eingetragen`).toBe(false);
         continue;
@@ -44,18 +44,12 @@ describe("Welt: Bilder", () => {
 describe("Welt: Reise", () => {
   const wien = { name: "Wien", bild: WELT["vor-konzern"] };
 
-  it("zum Jet geht es erst im Wagen, dann Vorfeld, Einsteigen, Abheben, Kabine und Ankunft", () => {
-    const flug = [WELT.vorfeld, WELT.einsteigen, WELT.abheben, WELT["kabine-jet"], wien.bild];
-    expect(etappen("jet", wien).map((e) => e.bild)).toEqual([WELT["fahrt-fahrer"], ...flug]);
-    expect(etappen("jet", wien, "car").map((e) => e.bild)).toEqual([WELT["fahrt-selbst"], ...flug]);
-  });
-
-  it("der G700 hat eigene Bilder, auf Fernflügen isst und schläfst du an Bord", () => {
-    const kurz = etappen("jet", wien, "chauffeur", undefined, "g700");
-    const fern = etappen("jet", wien, "chauffeur", undefined, "g700", true);
-    expect(kurz.map((e) => e.bild)).toContain(WELT["g700-kabine"]);
-    expect(fern.map((e) => e.bild).slice(-3)).toEqual([WELT["g700-tisch"], WELT["g700-suite"], wien.bild]);
-    for (const e of fern) expect(existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
+  it("keine Reise ist eine Bildergalerie: höchstens zwei Szenen bis zum Ziel", () => {
+    const ziel = { name: "Wien" };
+    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[]) for (const fern of [false, true]) expect(etappen(mittel, ziel, "super", "g700", fern).length, mittel).toBeLessThanOrEqual(2);
+    expect(etappen("jet", ziel).map((e) => e.bild)).toEqual([WELT.abheben, WELT["kabine-jet"]]);
+    expect(etappen("jet", ziel, undefined, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
+    expect(etappen("chauffeur", wien).at(-1)!.bild).toBe(wien.bild);
   });
 
   it("der Zubringer zum Jet folgt der Wahl in der Garage", () => {
@@ -75,7 +69,7 @@ describe("Welt: Reise", () => {
     }
   });
 
-  it("beim Fahrer liegen die Unterlagen daneben, beim Selbstfahren nicht", () => {
+  it("mit Fahrer hast du die Hände frei, beim Selbstfahren nicht", () => {
     expect(etappen("chauffeur", wien).some((e) => e.unterlagen)).toBe(true);
     expect(etappen("car", wien).some((e) => e.unterlagen)).toBe(false);
   });

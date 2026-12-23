@@ -76,6 +76,8 @@ export interface Dinner {
   heikel: HeikelId;
   /** Was bisher geschah, für den Tisch. */
   said: string[];
+  /** Wer neben dir sitzt (Stelle in guests). */
+  neben?: number;
 }
 
 export interface DinnerResult {
@@ -335,6 +337,7 @@ function answer(ctx: Ctx, choice: number): void {
   const alle = (by: number) => d.guests.forEach((_, i) => mood(i, by));
   const name = (i: number) => nameOf(state, d.guests[i]!);
   if (d.step === 0) {
+    d.neben = choice;
     mood(choice, 10);
     const andere = d.guests.map((_, i) => i).filter((i) => i !== choice);
     if (andere.length === 2) {

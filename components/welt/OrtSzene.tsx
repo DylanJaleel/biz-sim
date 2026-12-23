@@ -2,15 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import type { WeltBild } from "@/lib/welt";
+import type { Figur } from "@/lib/game/fall-regeln";
+import { Mensch } from "./Mensch";
 import { Szene } from "./Szene";
 import { Vollbild } from "./Vollbild";
 
 /** Du stehst an einem Ort: Bild über den ganzen Schirm, daneben eine Tafel. Escape bringt dich nach Hause. */
-export function OrtSzene({ bild, label, children }: { bild: WeltBild; label: string; children: React.ReactNode }) {
+export function OrtSzene({ bild, label, figur, wand, children }: { bild: WeltBild; label: string; wand?: React.ReactNode; figur?: { id: Figur; laune: -1 | 0 | 1 }; children: React.ReactNode }) {
   const router = useRouter();
   return (
     <Vollbild label={label} onEscape={() => router.push("/schreibtisch?raum=eingang")}>
-      <Szene bild={bild} />
+      <Szene bild={bild} fahrt={!figur && !wand} wand={wand} />
+      {figur && <Mensch {...figur} />}
       <section className="welt-tafel zettel">{children}</section>
     </Vollbild>
   );

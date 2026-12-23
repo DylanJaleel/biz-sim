@@ -1,4 +1,6 @@
-import { ABENDE, abendeFrei, aktenTitel, anrufSperre, dinnerAbende, dinnerFrage, flaschen, flaschenWert, FORM_FIT, FORM_MUEDE, gastSperre, homeRead, istReif, KELLER_VERKAUF, kellerPlatz, kellerWert, KISTE, MENUS, menuPreis, offeneAkten, STAFF, WINES, wineOf, type MenuId, type SoloId, type StaffId, type WineId } from "./game/home-life";
+import type { Figur } from "./game/fall-regeln";
+import { figurFuer } from "./game/faelle";
+import { ABENDE, abendeFrei, aktenTitel, anrufSperre, dinnerAbende, dinnerFrage, flaschen, flaschenWert, FORM_FIT, FORM_MUEDE, gastSperre, homeRead, istReif, KELLER_VERKAUF, kellerPlatz, kellerWert, KISTE, MENUS, menuPreis, offeneAkten, STAFF, WINES, wineOf, type Dinner, type MenuId, type SoloId, type StaffId, type WineId } from "./game/home-life";
 import { personOf, TRAIT_LABEL } from "./game/network";
 import type { GameState } from "./game/types";
 
@@ -13,7 +15,8 @@ export interface AbendView {
   menus: { id: MenuId; name: string; text: string; preis: number; zuTeuer: boolean }[];
   weine: { id: WineId; name: string; flaschen: number; reif: boolean }[];
   dinnerAbende: number;
-  dinner?: { frage: string; wahl: { label: string; text: string }[]; gesagt: string[]; gaeste: { name: string; laune: string; gut: number }[] };
+  /** Gäste in Sitzordnung: links neben dir, rechts, dahinter. `stehen`: Noch hat niemand Platz genommen. */
+  dinner?: { frage: string; wahl: { label: string; text: string }[]; gesagt: string[]; stehen: boolean; gaeste: { name: string; laune: string; gut: number; figur: Figur }[] };
   zuletzt?: { kopf: string; zeilen: string[]; gaeste: { name: string; laune: string; waerme: number }[]; diesenMonat: boolean };
   keller: {
     platz: number;
@@ -31,11 +34,22 @@ export type SoloArt = SoloId;
 
 const laune = (m: number) => (m >= 80 ? "begeistert" : m >= 65 ? "gelöst" : m >= 50 ? "freundlich" : m >= 35 ? "höflich" : "verstimmt");
 
+/** Wer wo sitzt, jeder mit eigenem Gesicht. */
+function amTisch(state: GameState, d: Dinner) {
+  const vergeben: Figur[] = [];
+  const reihe = d.guests.map((_, i) => i).sort((a, b) => Number(b === d.neben) - Number(a === d.neben) || a - b);
+  return reihe.map((i) => {
+    const p = personOf(state, state.contacts.find((c) => c.id === d.guests[i])!);
+    const figur = figurFuer(p.name, p.female, vergeben);
+    vergeben.push(figur);
+    return { name: p.name, laune: laune(d.moods[i]!), gut: Math.round(d.moods[i]!), figur };
+  });
+}
+
 export function abendView(state: GameState): AbendView {
   const h = homeRead(state);
   const d = h.dinner;
   const frage = dinnerFrage(state);
-  const namen = (id: string) => personOf(state, state.contacts.find((c) => c.id === id)!).name;
   const voll = flaschen(h) + KISTE > kellerPlatz(state);
   return {
     frei: abendeFrei(state),
@@ -62,7 +76,7 @@ export function abendView(state: GameState): AbendView {
       return [{ id: w.id, name: w.name, flaschen: kisten.reduce((n, c) => n + c.bottles, 0), reif: istReif(w, state.month - Math.min(...kisten.map((c) => c.bought))) }];
     }),
     dinnerAbende: dinnerAbende(h),
-    ...(d && frage ? { dinner: { ...frage, gesagt: d.said, gaeste: d.guests.map((g, i) => ({ name: namen(g), laune: laune(d.moods[i]!), gut: Math.round(d.moods[i]!) })) } } : {}),
+    ...(d && frage ? { dinner: { ...frage, gesagt: d.said, stehen: d.step === 0, gaeste: amTisch(state, d) } } : {}),
     ...(h.last ? { zuletzt: { kopf: h.last.head, zeilen: h.last.lines, gaeste: h.last.guests.map((g) => ({ name: g.name, laune: laune(g.mood), waerme: g.warmth })), diesenMonat: h.last.month === state.month } } : {}),
     keller: {
       platz: kellerPlatz(state),
