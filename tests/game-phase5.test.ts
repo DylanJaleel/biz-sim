@@ -312,6 +312,18 @@ describe("trips to a job", () => {
     expect(far.find((o) => o.id === "kompakt")!.days).toBe(1);
   });
 
+  it("the helicopter covers 40 to 300 km, rented from 60 reputation, cheaper once it is yours", () => {
+    const weg = (garage: string[], reputation: number, kind: string) => travelOptions({ ...newGame(5), garage, reputation }, gig(kind)).filter((o) => o.mode === "heli");
+    expect(weg([], 90, "bank")).toEqual([]); // Köln
+    expect(weg(["heli"], 90, "interim")).toEqual([]); // Hamburg
+    expect(weg([], 59, "workshop")[0]!.locked).toMatch(/60 Ruf/); // Wuppertal
+    const miete = weg([], 60, "talk")[0]!; // Frankfurt
+    expect(miete).toMatchObject({ id: "helicharter", days: 0, impress: 3, locked: undefined });
+    const eigen = weg(["heli"], 60, "talk")[0]!;
+    expect(eigen.id).toBe("heli");
+    expect(eigen.cost).toBeLessThan(miete.cost / 3);
+  });
+
   it("the way you arrive changes the odds of the bold approach", () => {
     const train = travelOptions(newGame(5), gig("interim")).find((o) => o.id === "bahn1")!;
     const eco = travelOptions(newGame(5), gig("interim")).find((o) => o.id === "eco")!;

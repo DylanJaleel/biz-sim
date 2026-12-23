@@ -183,7 +183,7 @@ describe("Zu zweit im Jet", () => {
     const fall = fallFuer(s, fern.g)!;
     const spiel = (travel: string, mit: string) => applyAction(s, parseAction({ type: "gig", gigId: fern.g.id, travel, zuege: alleEnden(gibtZuSehen(fall) ? zuZweit(fall) : fall, true)[0]!.zuege, mit })!);
     expect(() => spiel(fern.jet!.id, "fremd")).toThrow("nur jemand aus deinem Team");
-    expect(() => spiel("bahn2", "t1")).toThrow("nur im Jet");
+    expect(() => spiel("bahn2", "t1")).toThrow("im Jet oder im Hubschrauber");
     expect(spiel(fern.jet!.id, "t1").state.gigs.find((g) => g.id === fern.g.id)!.trip).toBeTruthy();
   });
 });

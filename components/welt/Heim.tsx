@@ -495,7 +495,7 @@ function Einrichten({ view, raum }: { view: HeimView; raum: RaumId }) {
   );
 }
 
-const WEG_ART: Record<FahrtWeg["mode"], string> = { train: "Taxi zum Bahnhof", flight: "Taxi zum Flughafen", car: "Dein Wagen vor der Tür", chauffeur: "Dein Fahrer wartet", jet: "Dein Fahrer bringt dich aufs Vorfeld" };
+const WEG_ART: Record<FahrtWeg["mode"], string> = { train: "Taxi zum Bahnhof", flight: "Taxi zum Flughafen", car: "Dein Wagen vor der Tür", chauffeur: "Dein Fahrer wartet", heli: "Wartet auf dem Landeplatz", jet: "Dein Fahrer bringt dich aufs Vorfeld" };
 
 function Inhalt({ tafel, view, los, fahrt }: { tafel: "zeitung" | "handy" | "mappe" | "aufzug" | "wege"; view: HeimView; los: (id: string) => void; fahrt?: Fahrt }) {
   if (tafel === "wege")

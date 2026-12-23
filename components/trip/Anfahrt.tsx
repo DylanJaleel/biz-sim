@@ -6,11 +6,11 @@ import { gibtZuSehen, zuZweit, type Fall } from "@/lib/game/fall-regeln";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
 import type { TravelOption } from "@/lib/game/travel";
 import { kostenText } from "@/lib/reise";
-import { WELT, type WeltBild } from "@/lib/welt";
-import { Szene } from "@/components/welt/Szene";
-import { Vollbild } from "@/components/welt/Vollbild";
+import type { Vorfahrt } from "@/lib/vorfeld";
+import type { WeltBild } from "@/lib/welt";
 import { Gespraech } from "./Gespraech";
 import { Unterwegs } from "./Unterwegs";
+import { Vorfeld, type Begleitung } from "./Vorfeld";
 
 interface Props {
   revision: number;
@@ -31,40 +31,30 @@ interface Props {
   gelesen: boolean;
   /** Wer sich auf der Fahrt meldet. */
   anlass: Anlass | null;
-  /** Dein Team; im Jet ist Platz für eine Person davon. */
-  team: { id: string; name: string }[];
+  /** Mit Jet oder Hubschrauber: wie du vorfährst. */
+  vorfahrt?: Vorfahrt;
+  /** Dein Team; an Bord ist Platz für eine Person davon. */
+  team: Begleitung[];
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
-export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, ankunft, raum, wand, fall, frei, gelesen, anlass, team }: Props) {
+export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team }: Props) {
   const [da, setDa] = useState(false);
   const [zuege, setZuege] = useState<number[]>();
   const [erledigt, setErledigt] = useState(false);
-  const amJet = weg.mode === "jet" && team.length > 0;
-  // null: Du stehst noch auf dem Vorfeld. "": Du fliegst allein.
-  const [mit, setMit] = useState<string | null>(amJet ? null : "");
+  // null: Du bist noch auf dem Vorfeld. "": Du fliegst allein.
+  const [mit, setMit] = useState<string | null>(vorfahrt ? null : "");
   const angekommen = useCallback(() => setDa(true), []);
   const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}` }), [gig.client, stadt]);
-  if (mit === null)
+  if (mit === null && vorfahrt)
     return (
-      <Vollbild label="Auf dem Vorfeld" onEscape={() => setMit("")}>
-        <Szene bild={WELT[weg.id === "g700" ? "g700-vorfeld" : "vorfeld"]} />
-        <section className="welt-tafel" aria-label="Wer fliegt mit?">
-          <small>{weg.name}</small>
-          <h2>Wer steigt mit ein?</h2>
-          <p>{gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr."}</p>
-          <div className="welt-tafel__tun">
-            {team.map((t) => (
-              <button key={t.id} type="button" className="btn btn--primary" onClick={() => setMit(t.id)}>
-                {t.name}
-              </button>
-            ))}
-            <button type="button" className="btn" onClick={() => setMit("")}>
-              Allein fliegen
-            </button>
-          </div>
-        </section>
-      </Vollbild>
+      <Vorfeld
+        fahrt={vorfahrt}
+        kosten={kostenText(weg.mode, weg.name, weg.cost)}
+        team={team}
+        nutzen={gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr."}
+        onAbflug={setMit}
+      />
     );
   if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} raum={raum} wand={wand} fall={mit ? zuZweit(fall) : fall} frei={frei} gelesen={gelesen} unterwegs={zuege} mit={mit || undefined} />;
   return (

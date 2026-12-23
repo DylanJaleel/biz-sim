@@ -80,7 +80,7 @@ export function gigStats(state: GameState): { done: number; cities: string[] } {
 // Fuhrpark: was man kaufen kann.
 // ---------------------------------------------------------------------------
 
-export type VehicleKind = "car" | "chauffeur" | "jet";
+export type VehicleKind = "car" | "chauffeur" | "heli" | "jet";
 
 export interface VehicleDef {
   id: string;
@@ -335,6 +335,19 @@ export const VEHICLES: VehicleDef[] = [
     image: "fahrer",
   },
   {
+    id: "heli",
+    kind: "heli",
+    name: "Airbus H135",
+    text: "Bis 300 Kilometer schlägt ihn nichts: kein Stau, kein Flughafen, du landest direkt beim Kunden. In der Kabine stehen vier Ledersessel.",
+    price: 6_200_000,
+    upkeep: 28_000,
+    fast: true,
+    impress: 3,
+    trip: { local: 700, national: 1_400, international: 1_900 },
+    reputation: 75,
+    image: "heli-h135",
+  },
+  {
     id: "jetkarte",
     kind: "jet",
     name: "Jet-Karte",
@@ -387,7 +400,7 @@ const RESALE_JET = 0.8;
 
 /** Was ein Händler heute dafür zahlt. */
 export function resaleValue(v: VehicleDef): number {
-  return Math.round(v.price * (v.id === "jet" || v.id === "g700" ? RESALE_JET : RESALE));
+  return Math.round(v.price * (v.kind === "heli" || v.id === "jet" || v.id === "g700" ? RESALE_JET : RESALE));
 }
 
 export function vehicleOf(id: string): VehicleDef | undefined {
@@ -438,7 +451,7 @@ export interface TravelOption {
   id: string;
   name: string;
   /** What kind of trip, for the pictures. */
-  mode: "train" | "car" | "chauffeur" | "flight" | "jet";
+  mode: "train" | "car" | "chauffeur" | "flight" | "heli" | "jet";
   days: number;
   cost: number;
   /** Time to work on the way: better prepared. */
@@ -519,6 +532,7 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
       duration: hours(city.km, 105),
     });
   }
+  options.push(...heliWeg(state, city));
   if (far) {
     const flight = (id: string, name: string, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
       id,
@@ -539,6 +553,31 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
     options.push(...jetWege(state, (jet) => ({ days: 0, cost: jet.trip[d], duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })));
   }
   return options;
+}
+
+/** So weit fliegt ein Hubschrauber sinnvoll; darunter lohnt sich das Einsteigen nicht. */
+export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200, national: 6_800 } } as const;
+
+/** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
+function heliWeg(state: GameState, city: City): TravelOption[] {
+  if (city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
+  const eigener = garageOf(state).find((v) => v.kind === "heli");
+  const d = city.distance === "local" ? "local" : "national";
+  return [
+    {
+      id: eigener ? eigener.id : "helicharter",
+      name: eigener ? eigener.name : "Hubschrauber, gemietet",
+      mode: "heli",
+      days: 0,
+      cost: eigener ? eigener.trip[d] : HELI.charter[d],
+      // Zu kurz und zu laut, um unterwegs zu lesen.
+      prep: false,
+      rest: true,
+      impress: 3,
+      duration: `${hours(city.km, 230, 0.4)} Tür zu Tür`,
+      locked: eigener || state.reputation >= HELI.charterRuf ? undefined : `Ab ${HELI.charterRuf} Ruf`,
+    },
+  ];
 }
 
 /** Womit du fliegen kannst: deine eigenen Jets, der größte zuerst; ohne eigenen die Jet-Karte. */

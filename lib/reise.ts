@@ -47,6 +47,12 @@ export function etappen(mittel: Mittel, ziel: Ziel, wagen?: string, jet?: string
         ...ankunft,
       ];
     }
+    case "heli":
+      return [
+        { bild: WELT["heli-abheben"], text: "Abheben", ms: FAHRT_MS },
+        { bild: WELT["heli-kabine"], text: "300 Meter über dem Stau", ms: RUHE_MS, unterlagen: true },
+        ...ankunft,
+      ];
     default:
       return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: RUHE_MS, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: RUHE_MS, unterlagen: true }, ...ankunft];
   }

@@ -20,11 +20,12 @@ import { Autohaus, type Bauart } from "./Autohaus";
 // lässt dich unterwegs arbeiten, der Jet macht Eindruck. Alles kostet Unterhalt.
 
 const SPEED = (v: VehicleDef) =>
-  v.kind === "jet" ? "sehr schnell" : v.fast ? "schnell" : "normal";
+  v.kind === "jet" || v.kind === "heli" ? "sehr schnell" : v.fast ? "schnell" : "normal";
 const IMPRESS = ["–", "+", "++", "+++"];
 const KIND: Record<VehicleDef["kind"], string> = {
   car: "Autohaus",
   chauffeur: "Chauffeur",
+  heli: "Hubschrauber",
   jet: "Privatjet",
 };
 
@@ -53,7 +54,7 @@ export async function Garage() {
   const { state, revision } = await currentGame();
   const owned = new Set(state.garage);
   const upkeep = garageUpkeep(state);
-  const groups = (["car", "chauffeur", "jet"] as const).map((kind) => ({
+  const groups = (["car", "chauffeur", "heli", "jet"] as const).map((kind) => ({
     kind,
     items: VEHICLES.filter((v) => v.kind === kind),
   }));

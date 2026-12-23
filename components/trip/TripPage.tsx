@@ -4,6 +4,7 @@ import { cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
 import { besterWeg } from "@/lib/reise";
+import { begleitung, vorfahrtFuer } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { vorOrt } from "@/lib/welt";
@@ -111,7 +112,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       frei={daysLeft(state) - gig.days - option.days}
       gelesen={option.prep}
       anlass={unterwegs(state, gig, option.id)}
-      team={state.team.slice(0, 4).map((t) => ({ id: t.id, name: t.name }))}
+      vorfahrt={vorfahrtFuer(state, option)}
+      team={begleitung(state)}
     />
   );
 }

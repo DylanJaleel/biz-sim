@@ -37,8 +37,9 @@ const EINDRUCK = ["unauffällig", "solide", "stark", "der große Auftritt"];
 function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; fahrt: Fahrt }) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
-  const jets = fahrt.wege.filter((x) => x.mode === "jet" && x.sperre === null);
-  const [flug, setFlug] = useState(jets[0]?.id ?? "");
+  const jets = fahrt.wege.filter((x) => (x.mode === "jet" || x.mode === "heli") && x.sperre === null);
+  // Ein eigener Flieger ist vorgewählt, ein gemieteter Hubschrauber nicht.
+  const [flug, setFlug] = useState(jets.find((j) => j.id !== "helicharter")?.id ?? "");
   const jet = jets.find((x) => x.id === flug);
   // Auf einen anderen Kontinent bringt dich der Wagen nur bis zum Jet.
   const zumJet = fahrt.nurFlug ? jet : undefined;
@@ -47,7 +48,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const id = useId();
   const los = (weg: FahrtWeg, driven: boolean) =>
     play({ type: "chooseRide", vehicleId: w.id, driven }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
-  const zeile = (weg: FahrtWeg) => (jet ? "bis zum Jet" : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}`);
+  const zeile = (weg: FahrtWeg) => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : "bis zum Jet") : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}`);
   return (
     <div className="wagen__los">
       <h3>
@@ -63,7 +64,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
             onChange={(e) => setFlug(e.target.checked ? j.id : "")}
           />
           <span>
-            <b>Ab Köln/Bonn mit dem {jets.length > 1 ? j.name : "Jet"}</b>
+            <b>{j.mode === "heli" ? (j.id === "helicharter" ? "Mit gemietetem Hubschrauber" : `Mit deinem Hubschrauber, ${j.name}`) : `Ab Köln/Bonn mit dem ${jets.filter((x) => x.mode === "jet").length > 1 ? j.name : "Jet"}`}</b>
             Flug {eur(j.kosten)}, {j.reisetage > 0 ? reisetageText(j.reisetage) : "kein Reisetag"}
           </span>
         </label>

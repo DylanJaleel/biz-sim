@@ -34,6 +34,8 @@ export const WELT = {
   vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
   abheben: { img: "/welt/abheben.webp", clip: "/welt/abheben.mp4", alt: "Der Jet hebt ab" },
   "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
+  "heli-abheben": { img: "/welt/heli-abheben.webp", clip: "/welt/heli-abheben.mp4", alt: "Der Hubschrauber hebt ab" },
+  "heli-kabine": { img: "/welt/heli-kabine.webp", alt: "Kabine des Hubschraubers, unten zieht das Land vorbei" },
   "g700-vorfeld": { img: "/welt/g700-vorfeld.webp", alt: "Der Wagen hält auf dem Vorfeld neben dem Gulfstream G700" },
   "g700-abheben": { img: "/welt/g700-abheben.webp", clip: "/welt/g700-abheben.mp4", alt: "Der G700 hebt ab" },
   "g700-kabine": { img: "/welt/g700-kabine.webp", alt: "Vordere Kabine des G700, vier Sessel in gestepptem Leder" },

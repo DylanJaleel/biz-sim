@@ -6,6 +6,9 @@ import { GIG_CITY, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { modelliert, VORBEI, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { OP_PROFILES } from "@/lib/game/team";
+import { ROLLT, vorfahrtBilder } from "@/lib/vorfeld";
+import { begleitung, vorfahrtFuer } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
@@ -35,7 +38,7 @@ describe("Welt: Bilder", () => {
     for (const art of [...Object.keys(GIG_CITY), "unbekannt"]) {
       const { ankunft, raum } = vorOrt(art);
       expect(modelliert(raum), art).toBe(true);
-      for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[])
+      for (const mittel of ["train", "car", "chauffeur", "flight", "heli", "jet"] satisfies Mittel[])
         for (const e of etappen(mittel, { name: "Wien", bild: ankunft })) expect(modelliert(e.bild) && existsSync(`public${e.bild.img}`), e.bild.img).toBe(true);
     }
   });
@@ -46,7 +49,7 @@ describe("Welt: Reise", () => {
 
   it("keine Reise ist eine Bildergalerie: höchstens zwei Szenen bis zum Ziel", () => {
     const ziel = { name: "Wien" };
-    for (const mittel of ["train", "car", "chauffeur", "flight", "jet"] satisfies Mittel[]) for (const fern of [false, true]) expect(etappen(mittel, ziel, "super", "g700", fern).length, mittel).toBeLessThanOrEqual(2);
+    for (const mittel of ["train", "car", "chauffeur", "flight", "heli", "jet"] satisfies Mittel[]) for (const fern of [false, true]) expect(etappen(mittel, ziel, "super", "g700", fern).length, mittel).toBeLessThanOrEqual(2);
     expect(etappen("jet", ziel).map((e) => e.bild)).toEqual([WELT.abheben, WELT["kabine-jet"]]);
     expect(etappen("jet", ziel, undefined, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
     expect(etappen("chauffeur", wien).at(-1)!.bild).toBe(wien.bild);
@@ -86,6 +89,38 @@ describe("Welt: Reise", () => {
     expect(kostenText("jet", "Jet-Karte", 3500)).toMatch(/^Jet-Karte −3\.500\s€$/);
     expect(kostenText("chauffeur", "Fahrer mit Limousine")).toBe("Fahrer im Monatslohn");
     expect(kostenText("train", "Zug")).toBe("Zug · ohne Zusatzkosten");
+  });
+});
+
+describe("Welt: Vorfeld", () => {
+  const mit = (garage: string[], ride?: { id: string; driven: boolean }) => ({ ...newGame(5), garage, ride });
+
+  it("vor der Maschine steht der Wagen, in dem du wirklich sitzt", () => {
+    const jet = { id: "g700", mode: "jet" } as const;
+    expect(vorfahrtFuer(mit(["super", "g700"]), jet)).toEqual({ maschine: "g700", wagen: "super", tuer: "vorn" });
+    expect(vorfahrtFuer(mit(["super", "ghost", "fahrer", "g700"], { id: "ghost", driven: true }), jet)).toEqual({ maschine: "g700", wagen: "ghost", tuer: "hinten" });
+    expect(vorfahrtFuer(mit(["super", "ghost", "fahrer", "g700"], { id: "ghost", driven: false }), jet)).toMatchObject({ wagen: "ghost", tuer: "vorn" });
+    expect(vorfahrtFuer(mit(["jetkarte"]), { id: "jetkarte", mode: "jet" })).toEqual({ maschine: "jet", wagen: "maybach", tuer: "hinten" });
+    expect(vorfahrtFuer(mit(["m4", "heli"]), { id: "heli", mode: "heli" })).toEqual({ maschine: "heli", wagen: "m4", tuer: "vorn" });
+    expect(vorfahrtFuer(mit(["m4"]), { id: "m4", mode: "car" })).toBeUndefined();
+  });
+
+  it("alle Bilder und Filme liegen bereit", () => {
+    for (const maschine of ["jet", "g700", "heli"] as const)
+      for (const wagen of [...VEHICLES.filter((v) => v.kind === "car").map((v) => v.id)])
+        for (const tuer of ["vorn", "hinten"] as const) {
+          const b = vorfahrtBilder({ maschine, wagen, tuer });
+          for (const f of [b.platz.img, b.blick.img, b.tuerFilm, ...(b.rollt ? [b.rollt] : [])]) expect(existsSync(`public${f}`), f).toBe(true);
+        }
+    for (const id of ROLLT) expect(vehicleOf(id)?.kind, id).toBe("car");
+  });
+
+  it("jede Begleitung hat ein eigenes Gesicht", () => {
+    const team = OP_PROFILES.slice(0, 4).map((p) => ({ id: p.id, role: "operating" as const, name: p.name, salary: 1, hired: 1, profile: p.id }));
+    const b = begleitung({ ...newGame(5), team });
+    expect(new Set(b.map((x) => x.figur)).size).toBe(4);
+    expect(b[0]!.figur).toMatch(/^f/);
+    expect(b[1]!.figur).toMatch(/^m/);
   });
 });
 

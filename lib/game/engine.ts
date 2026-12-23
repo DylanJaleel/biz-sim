@@ -923,7 +923,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (option.locked) throw new GameRuleError(`${option.name}: ${option.locked}.`);
       const approach = action.approach ?? "safe";
       const fall = action.zuege ? fallFuer(state, gig) : null;
-      if (action.mit && (option.mode !== "jet" || !state.team.some((t) => t.id === action.mit))) throw new GameRuleError("Mitfliegen kann nur jemand aus deinem Team, und nur im Jet.");
+      if (action.mit && ((option.mode !== "jet" && option.mode !== "heli") || !state.team.some((t) => t.id === action.mit))) throw new GameRuleError("Mitfliegen kann nur jemand aus deinem Team, im Jet oder im Hubschrauber.");
       const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, option, daysLeft(state), !!action.mit)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
       if (state.cash < option.cost) throw new GameRuleError("Für diese Anreise reicht das Konto nicht.");
       spendDays(state, "gig", `${gig.title} (${gig.client})`, trip.days);
@@ -959,7 +959,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       const payer = v.price > 0 ? (action.payer ?? "p") : "p";
       const blocker = vehicleBlocker(state, v, payerCash(state, payer));
       if (blocker) throw new GameRuleError(blocker);
-      payConsumption(ctxOf(state), payer, v.price, v.kind === "car" ? "car" : v.kind === "jet" ? "jet" : "luxury", v.name, v.id);
+      payConsumption(ctxOf(state), payer, v.price, v.kind === "car" ? "car" : v.kind === "jet" || v.kind === "heli" ? "jet" : "luxury", v.name, v.id);
       state.garage = [...state.garage, v.id];
       return { state, result: { kind: "none" } };
     }
