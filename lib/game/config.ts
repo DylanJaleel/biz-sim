@@ -203,6 +203,8 @@ export const FAILED_SEARCH_COOLDOWN = 3;
 /** Reputation needed to lead a round; the lead takes half of it. */
 export const LEAD_REPUTATION = 40;
 export const LEAD_SHARE = 0.5;
+/** With a big stake already, leading means taking this much of the round on top of pro rata. */
+export const LEAD_EXTRA = 0.25;
 export const LEAD_REPUTATION_GAIN = 3;
 export const MAJORITY_REPUTATION_GAIN = 5;
 /** Discount when an early holder wants out; premium founders ask. */

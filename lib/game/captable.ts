@@ -1,4 +1,4 @@
-import { CARRY, FOUNDER_PREMIUM, LEAD_SHARE, ROUND_MIN, ROUND_MONTHS } from "./config";
+import { CARRY, FOUNDER_PREMIUM, LEAD_EXTRA, LEAD_SHARE, ROUND_MIN, ROUND_MONTHS } from "./config";
 import { dilute, monthlyCashFlow, NEW_INVESTORS, runwayMonths, valuation } from "./sim";
 import { EARLY_DILUTION_MAX, SEED_POST, VENTURE_STAGES } from "./venture-config";
 import type { ExitOffer, GvBallot, GvVote, Holder, HolderKind, Payout, Round, RoundTake, Startup } from "./types";
@@ -117,13 +117,19 @@ export function postMoney(r: Pick<Round, "amount" | "preMoney">): number {
 export function playerAmount(r: Pick<Round, "amount">, stake: number, take: RoundTake): number {
   if (take === "prorata" || take === "syndicate") return Math.round((r.amount * stake) / 100 / 1000) * 1000;
   if (take === "half") return Math.round((r.amount * stake) / 200 / 1000) * 1000;
-  if (take === "lead") return Math.round((r.amount * LEAD_SHARE) / 1000) * 1000;
+  if (take === "lead") return Math.round((r.amount * leadShare(stake)) / 1000) * 1000;
   return 0;
 }
 
-/** What the syndicate brings when the player leads with co-investors: the rest of the lead half. */
+/**
+ * Wer anführt, zeichnet mehr, als ihm ohnehin zusteht: mindestens die Hälfte, sonst ein
+ * Viertel der Runde über pro rata. So bringt Anführen immer auch mehr Anteil.
+ */
+export const leadShare = (stake: number) => Math.min(1, Math.max(LEAD_SHARE, stake / 100 + LEAD_EXTRA));
+
+/** What the syndicate brings when the player leads with co-investors: the rest of the lead's part. */
 export function syndicateAmount(r: Pick<Round, "amount">, stake: number): number {
-  return Math.max(0, Math.round((r.amount * LEAD_SHARE) / 1000) * 1000 - playerAmount(r, stake, "syndicate"));
+  return Math.max(0, playerAmount(r, stake, "lead") - playerAmount(r, stake, "syndicate"));
 }
 
 /** The player's stake after the round for a given choice. */
