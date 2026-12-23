@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Szene } from "@/components/welt/Szene";
 import { modelliert, WELT } from "@/lib/welt";
 
@@ -89,6 +89,13 @@ export function SceneFrame({
   panelKey?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  // Beim Verlassen räumt React auf, auch wenn Next die Seite nur versteckt.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.szene = "";
+    return () => {
+      delete document.documentElement.dataset.szene;
+    };
+  }, []);
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0;
   }, [panelKey]);

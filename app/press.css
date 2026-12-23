@@ -5,8 +5,9 @@
 
 /* ---------- Szene ---------- */
 
-/* In einer Szene bleibt nur das Bild; die Kopfleiste kommt danach zurück. */
-.app:has(.scene) .topbar {
+/* In einer Szene bleibt nur das Bild; die Kopfleiste kommt danach zurück. Das Zeichen setzt SceneFrame,
+   solange sie zu sehen ist: Next hält verlassene Seiten unsichtbar im Dokument, :has(.scene) träfe weiter zu. */
+[data-szene] .topbar {
   visibility: hidden;
 }
 
