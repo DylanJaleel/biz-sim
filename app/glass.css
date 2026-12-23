@@ -306,8 +306,6 @@ a.grow:hover {
   width: 100%;
   max-width: 130px;
   aspect-ratio: 3 / 4;
-  -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 50%, #000 58%, transparent 78%);
-  mask-image: radial-gradient(ellipse 58% 62% at 50% 50%, #000 58%, transparent 78%);
   transition: transform 0.4s ease;
 }
 
@@ -315,7 +313,15 @@ a.grow:hover {
   transform: translateY(-4px);
 }
 
+.tomb::before {
+  content: "";
+  position: absolute;
+  inset: 72% 8% 12%;
+  background: radial-gradient(closest-side, rgb(8 30 36 / 0.38), transparent);
+}
+
 .tomb img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;

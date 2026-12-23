@@ -126,11 +126,13 @@ export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse"): string {
 /** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */
 export const moebelBild = (id: string, haus: Wohnsitz) => `/heim/moebel/${aussicht(haus)}${id}.webp`;
 /** Längen- und Breitengrade der Ausschnitte im Wohnzimmer. */
-export const MOEBEL_FELD: Record<Platz, { lon: [number, number]; lat: [number, number] }> = {
+const MOEBEL_FELD: Record<Platz, { lon: [number, number]; lat: [number, number] }> = {
   sofa: { lon: [10, 100], lat: [-46, 8] },
   sessel: { lon: [78, 112], lat: [-26, 6] },
   lampe: { lon: [-20, 14], lat: [-26, 22] },
 };
+/** Der Bogen der Arco reicht weit über den Platz der Leuchte hinaus. */
+export const moebelFeld = (id: string, platz: Platz) => (id === "lampe-arco" ? { ...MOEBEL_FELD.lampe, lon: [-20, 38] as [number, number] } : MOEBEL_FELD[platz]);
 
 /** Der Laptop im Arbeitszimmer: Mitte und die vier Ecken seines Bildschirms. */
 export const LAPTOP = {

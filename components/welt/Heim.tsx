@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { MonthOutlook } from "@/lib/game/month-view";
 import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
-import { HEIM_FOV, HEIM_LAT, LAPTOP, MOEBEL_FELD, moebelBild, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, STELLPLAETZE, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, STELLPLAETZE, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, Rundblick } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
@@ -120,7 +120,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     const r = Rundblick.an(canvas, {
       basis: raumBasis(raum, haus),
       dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
-      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus), ...MOEBEL_FELD[m.platz] })),
+      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus), ...moebelFeld(m.steht, m.platz) })),
       start: vonLaptop ? NAH : start,
       lat: raumIn(haus, raum).lat ?? HEIM_LAT,
       maxFov: garage ? 64 : HEIM_FOV + 6,
