@@ -1800,6 +1800,35 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   opacity: 0.82;
 }
 
+/* Solange jemand aus der Runde noch nicht sitzend modelliert ist: Gesichter als Reihe oben. */
+.gast__namen--reihe {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  aspect-ratio: auto;
+  translate: -50% 0;
+}
+
+.gast__namen--reihe li {
+  position: static;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  translate: none;
+}
+
+.gast__bild {
+  grid-row: 1 / 3;
+  width: clamp(38px, 11dvh, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: 51% 16% / 260% auto no-repeat #c3c9d0;
+}
+
 .gast__name--links {
   top: 14.5%;
   left: 23.5%;

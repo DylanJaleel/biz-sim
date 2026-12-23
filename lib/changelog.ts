@@ -68,7 +68,7 @@ export const RELEASES: Release[] = [
       },
       {
         title: "Unterwegs klingelt das Telefon",
-        text: "Mit Fahrer, Zug oder Jet erreichen dich Anrufe und Mails aus deinen echten Firmen. Deine Antwort wirkt sofort. Fährst du selbst, siehst du deinen Wagen vorbeifahren.",
+        text: "Mit Fahrer, Zug oder Jet erreichen dich Anrufe und Mails aus deinen echten Firmen. Deine Antwort wirkt sofort. E 63, RS 5, M4, Taycan und Range Rover siehst du beim Selbstfahren durch die Stadt ziehen, die anderen folgen.",
         href: "/schreibtisch",
         where: "Auf jeder Fahrt zu einem Termin",
         isNew: true,
@@ -87,6 +87,13 @@ export const RELEASES: Release[] = [
         href: "/presse",
         where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
         unlock: (state) => (reporters(state).length > 0 ? null : `ab Mehrheit oder Führungsrolle bei ${mio(RESULTS.minValue)} Firmenwert`),
+        isNew: false,
+      },
+      {
+        title: "Der G700 hebt ab",
+        text: "Der Start ist jetzt ein Film: rollen, Nase hoch, über den Flughafen steigen.",
+        href: "/fuhrpark",
+        where: "Reise mit dem Gulfstream G700",
         isNew: false,
       },
       {

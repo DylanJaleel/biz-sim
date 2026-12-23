@@ -46,7 +46,7 @@ export const WELT = {
   "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
-  sitzung: { img: "/welt/sitzung.webp", wand: [38, 34.8, 18.45, 18.55], alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
+  sitzung: { img: "/welt/sitzung.webp", alt: "Am langen Tisch im Sitzungssaal, alle warten auf dich" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
@@ -65,7 +65,7 @@ type Szenenname = keyof typeof WELT;
 
 /** Dein Wagen fährt vorbei, von außen gesehen (Fahrzeug-Id). Ohne Film stehst du gleich am Ziel. */
 export const VORBEI: Record<string, WeltBild> = Object.fromEntries(
-  ["kompakt", "kombi", "rs5", "m4", "elektro", "suv", "db11", "neunelf", "urus", "gls", "coupe", "cabrio", "maybach", "ghost", "super", "sian"].map((id) => [
+  ["kombi", "rs5", "m4", "elektro", "suv"].map((id) => [
     id,
     { img: `/welt/vorbei-${id}.webp`, clip: `/welt/vorbei-${id}.mp4`, alt: "Dein Wagen fährt durch die Stadt" },
   ]),
@@ -95,3 +95,6 @@ export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
   const [ankunft, raum] = ORTE[auftrag] ?? ["vor-mittel", "sitzung"];
   return { ankunft: WELT[ankunft], raum: WELT[raum] };
 }
+
+/** Wer schon sitzend am Esstisch modelliert ist. Fehlt jemand aus der Runde, stehen die Gesichter in den Namensschildern. */
+export const AM_TISCH: readonly string[] = [];

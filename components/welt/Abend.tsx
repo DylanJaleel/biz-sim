@@ -7,7 +7,7 @@ import type { AbendView } from "@/lib/home-view";
 import type { Wohnsitz } from "@/lib/heim";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
-import { WELT } from "@/lib/welt";
+import { AM_TISCH, WELT } from "@/lib/welt";
 import { Mensch } from "./Mensch";
 import { Szene } from "./Szene";
 import { Vollbild } from "./Vollbild";
@@ -293,6 +293,7 @@ export function Abendessen({ abend, haus, revision, onPause }: { abend: AbendVie
   const { play, pending, error } = usePlay(revision);
   const d = abend.dinner;
   if (!d) return null;
+  const sitzen = d.gaeste.every((g) => AM_TISCH.includes(g.figur));
   const antworte = (i: number) => play({ type: "home", move: "answer", choice: i });
   return (
     <Vollbild label="Abendessen mit Gästen" onEscape={onPause}>
@@ -312,16 +313,17 @@ export function Abendessen({ abend, haus, revision, onPause }: { abend: AbendVie
       ) : (
         <>
           {/* Von hinten nach vorn, alle im selben Bildausschnitt wie der Tisch. */}
-          {d.gaeste
+          {(sitzen ? d.gaeste : [])
             .map((g, i) => ({ ...g, platz: PLAETZE[i]! }))
             .reverse()
             .map((g) => (
               // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
               <img key={g.name} className="szene__bild gast" src={`/welt/leute/tisch-${g.figur}-${g.platz}-${g.gut >= 45 ? "froh" : "kuehl"}.webp`} alt="" />
             ))}
-          <ul className="gast__namen">
+          <ul className={sitzen ? "gast__namen" : "gast__namen gast__namen--reihe"}>
             {d.gaeste.map((g, i) => (
               <li key={g.name} className={`gast__name--${PLAETZE[i]}`}>
+                {!sitzen && <i className="gast__bild" style={{ backgroundImage: `url(/welt/leute/${g.figur}-${g.gut >= 45 ? "froh" : "kuehl"}.webp)` }} />}
                 <b>{g.name}</b>
                 <span>{g.laune}</span>
               </li>
