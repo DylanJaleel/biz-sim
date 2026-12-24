@@ -58,6 +58,48 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-02-hubschrauber",
+    date: "2027-02-02",
+    title: "Hubschrauber, Nachbarn und ein Wochenende auf See",
+    items: [
+      {
+        title: "Airbus H135",
+        text: "Für Ziele zwischen 40 und 300 Kilometern, zum Beispiel Frankfurt. Du fährst vor, steigst ein, hebst ab und verlierst keinen Reisetag. Mieten geht ab 60 Ruf, kaufen ab 75. Der eigene kostet pro Flug nur noch einen Bruchteil.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: true,
+      },
+      {
+        title: "Konzernraum im Hochhaus",
+        text: "Konzerntermine finden jetzt in einem eigenen Raum statt, mit Ringleuchten, Tischmikrofonen und Blick über die Stadt.",
+        where: "Bei Terminen in Konzernen",
+        isNew: false,
+      },
+      {
+        title: "Neuer Saal für die Quartalsrunde",
+        text: "Acht Leute sitzen dir an zwei geschwungenen Pulten gegenüber. Die Bildschirmwand zeigt links, wer noch dran ist, in der Mitte die Zahlen und rechts, was sonst zählt.",
+        where: "Quartalsrunde",
+        href: "/quartalsrunde",
+        isNew: false,
+      },
+      {
+        title: "Leute rund um deine Häuser",
+        text: "In jedem Haus wohnen zwei Nachbarn mit eigener Geschichte. Sie merken sich, was du tust, und wer dir vertraut, hilft einmal im Jahr: mit Firmen, Käufern, Kunden oder Kontakten. Aber nur in der Saison.",
+        where: "Zuhause am Esstisch, wenn du in einem Haus wohnst",
+        href: "/schreibtisch",
+        isNew: true,
+      },
+      {
+        title: "Wochenende an Bord",
+        text: "Lade drei bis fünf Leute auf deine Yacht ein. Jeder hat ein Anliegen, das er erst im Gespräch verrät. Wer die Richtigen zusammenbringt, macht Geschäfte, die es an Land nicht gibt.",
+        where: "Menü › Privat › Lebensstil",
+        href: "/toern",
+        unlock: (state) => (state.lifestyle?.yacht ? null : "mit eigener Yacht"),
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-02-01-raeume",
     date: "2027-02-01",
     title: "Drei neue Räume für deine Termine",

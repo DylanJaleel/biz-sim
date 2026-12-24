@@ -5,7 +5,7 @@ import { payConsumption, payerCash, sellConsumption, type Payer } from "./consum
 import type { ConsumptionKind } from "./tax-types";
 import { calIndex } from "./tax";
 import { garageUpkeep } from "./travel";
-import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
+import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, umzugTage, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
 import type { GameState, IncomeLines } from "./types";
 import { rang } from "./ruf";
 
@@ -1038,6 +1038,9 @@ function verkaufeHaus(ctx: Ctx, id: HausId): void {
 
 function zieheUm(ctx: Ctx, id: HausId | "penthouse"): void {
   const w = wohnOf(ctx.state);
+  if ((w.lives ?? "penthouse") === id) return;
+  const tage = umzugTage(w.lives, id);
+  if (tage > 0 && (id === "penthouse" || w.owned.some((h) => h.id === id))) ctx.spend("estate", id === "penthouse" ? "Zurück ins Penthouse" : `Reise nach ${hausOf(id)!.name}`, tage);
   if (id === "penthouse") {
     delete w.lives;
     return;

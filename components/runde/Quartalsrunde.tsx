@@ -69,6 +69,50 @@ function Tafel({ kopf, seite, titel }: { kopf: string; seite?: TafelSeite; titel
   );
 }
 
+/** Links neben dem großen Bildschirm: wer dran ist und worum es geht. */
+function Ablauf({ view, wer }: { view: Sitzungssaal; wer: string | null }) {
+  // Bei vielen Leuten wandert die Liste mit, damit der Sprecher zu sehen bleibt.
+  const jetzt = Math.max(0, view.leute.findIndex((x) => x.wer === wer));
+  const ab = Math.max(0, Math.min(jetzt - 2, view.leute.length - 6));
+  return (
+    <div className="tafel-seite">
+      <b>Heute</b>
+      <ul>
+        {view.leute.slice(ab, ab + 6).map((x) => (
+          <li key={x.wer} className={view.begonnen && x.wer === wer ? "is-dran" : x.antwort ? "is-fertig" : undefined}>
+            <span>{x.firma ?? x.name}</span>
+            <small>{x.antwort ? "besprochen" : x.titel}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Rechts daneben: die übrigen Zahlen der Firma, sonst was heute schon beschlossen ist. */
+function Nebenzahlen({ view, p, seite }: { view: Sitzungssaal; p?: RundePerson; seite?: string }) {
+  const zahlen = view.begonnen ? (p?.tafel.flatMap((t) => (t.zahl && t.id !== seite ? [{ name: t.name, wert: t.zahl.wert, dazu: t.zahl.vergleich[0] ? `${t.zahl.vergleich[0].um} ${t.zahl.vergleich[0].zu}` : "" }] : [])) ?? []) : [];
+  const beschluesse = view.leute.flatMap((x) => {
+    const w = x.wahl.find((y) => y.id === x.antwort?.id);
+    return w ? [{ name: x.firma ?? x.name, wert: w.text, dazu: w.ziele && x.antwort?.ziel !== undefined ? `${x.zielName}: ${w.ziele[x.antwort.ziel]}` : "" }] : [];
+  });
+  const liste = zahlen.length > 0 ? zahlen : beschluesse;
+  return (
+    <div className="tafel-seite">
+      <b>{zahlen.length > 0 ? p!.firma : "Beschlossen"}</b>
+      {liste.length === 0 && <p>Noch nichts</p>}
+      <ul className={zahlen.length > 0 ? "is-zahlen" : undefined}>
+        {liste.slice(zahlen.length > 0 ? 0 : -4).map((x) => (
+          <li key={x.name}>
+            <span>{zahlen.length > 0 ? x.wert : x.name}</span>
+            <small>{zahlen.length > 0 ? `${x.name}${x.dazu ? `, ${x.dazu}` : ""}` : x.wert}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Vortrag({ p, revision, onWeiter, letzter }: { p: RundePerson; revision: number; onWeiter: () => void; letzter: boolean }) {
   const { play, pending, error } = usePlay(revision);
   const [wahl, setWahl] = useState<string | null>(null);
@@ -221,7 +265,7 @@ export function Quartalsrunde({ view, revision }: { view: Sitzungssaal; revision
   return (
     <div className={`scene runde${nah ? " is-nah" : ""}`}>
       <div className="scene__bg">
-        <Szene bild={WELT.sitzung} fahrt={false} wand={<Tafel kopf={kopf} titel={titel} seite={view.begonnen && p && (s?.id !== "alle" || p.tafel.length > 0) ? s : undefined} />} />
+        <Szene bild={WELT.quartal} fahrt={false} seiten={[<Ablauf key="ablauf" view={view} wer={wer} />, <Nebenzahlen key="zahlen" view={view} p={p} seite={s?.id} />]} wand={<Tafel kopf={kopf} titel={titel} seite={view.begonnen && p && (s?.id !== "alle" || p.tafel.length > 0) ? s : undefined} />} />
       </div>
       <header className="scene__head">
         <Link href="/schreibtisch" className="btn btn--sm scene__back">

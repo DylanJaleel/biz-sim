@@ -1199,6 +1199,8 @@ export interface GameState {
   lifestyle?: import("./lifestyle").LifestyleState;
   /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
   home?: import("./home-life").HomeState;
+  /** Wochenenden auf der Yacht (toern.ts). */
+  toern?: import("./toern").ToernState;
   /** Quartalsrunde: Berichte, Ziele, Versprechen (runde.ts). */
   runde?: import("./runde").RundeState;
   /** Deine persönliche Assistenz (assistenz.ts). */
@@ -1444,6 +1446,7 @@ export type GameAction =
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
   | import("./home-life").HomeAction
+  | import("./toern").ToernAction
   | import("./stakes").StakeAction
   | import("./consortium").ConsortiumAction
   | import("./grauzone").GrayAction

@@ -213,6 +213,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Lebensstil",
     group: "life",
     icon: "sail",
+    match: ["/toern"],
     description: "Yacht, Kunst, Club, Weingut und Gala",
     locked: (s) => (s.reputation < LIFESTYLE_REPUTATION ? `ab Ruf ${LIFESTYLE_REPUTATION}` : null),
   },

@@ -8,6 +8,7 @@ import { PREP_MONTHS } from "./venture-config";
 import type { RundeAction } from "./runde";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
+import { ROUTEN, type ToernAction } from "./toern";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { StakeAction } from "./stakes";
@@ -430,6 +431,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseLifestyle(a);
     case "home":
       return parseHome(a);
+    case "toern":
+      return parseToern(a);
     case "stake":
       return parseStake(a);
     case "consortium":
@@ -635,6 +638,32 @@ function parseRunde(a: Record<string, unknown>): RundeAction | null {
   return a.ziel === 0 || a.ziel === 1 || a.ziel === 2 ? { type, move: "antworten", wer: a.wer, wahl: a.wahl, ziel: a.ziel } : null;
 }
 
+/** Wochenende an Bord (toern.ts). */
+function parseToern(a: Record<string, unknown>): ToernAction | null {
+  const type = "toern" as const;
+  const wahl = a.wahl;
+  const drei = wahl === 0 || wahl === 1 || wahl === 2;
+  switch (a.move) {
+    case "los":
+      return oneOf(ROUTEN.map((r) => r.id), a.route) && Array.isArray(a.gaeste) && a.gaeste.length >= 1 && a.gaeste.length <= 5 && a.gaeste.every(id) ? { type, move: "los", route: a.route, gaeste: a.gaeste as string[] } : null;
+    case "reden":
+      return id(a.id) ? { type, move: "reden", id: a.id } : null;
+    case "anliegen":
+      return id(a.id) && drei ? { type, move: "anliegen", id: a.id, wahl } : null;
+    case "zusammen":
+      return id(a.a) && id(a.b) ? { type, move: "zusammen", a: a.a, b: a.b } : null;
+    case "alle":
+      return oneOf(["tauchen", "dinner", "landgang"] as const, a.was) ? { type, move: "alle", was: a.was } : null;
+    case "schlichten":
+    case "presse":
+      return drei ? { type, move: a.move, wahl } : null;
+    case "ende":
+      return { type, move: "ende" };
+    default:
+      return null;
+  }
+}
+
 /** Abende zuhause (home-life.ts). */
 function parseHome(a: Record<string, unknown>): HomeAction | null {
   const type = "home" as const;
@@ -656,6 +685,8 @@ function parseHome(a: Record<string, unknown>): HomeAction | null {
       return oneOf(["koch", "haushalt", "trainer"] as const, a.id) ? { type, move: "staff", id: a.id } : null;
     case "wein":
       return typeof a.id === "string" && wineOf(a.id) ? { type, move: "wein", id: a.id as WineId } : null;
+    case "nachbar":
+      return id(a.id) && (a.choice === 0 || a.choice === 1 || a.choice === 2) ? { type, move: "nachbar", id: a.id, choice: a.choice } : null;
     case "weinWeg":
       return typeof a.index === "number" && Number.isInteger(a.index) && a.index >= 0 && a.index < 100 ? { type, move: "weinWeg", index: a.index } : null;
     default:

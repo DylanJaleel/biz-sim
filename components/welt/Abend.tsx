@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { MenuId, WineId } from "@/lib/game/home-life";
 import type { GameAction } from "@/lib/game/types";
-import type { AbendView } from "@/lib/home-view";
+import type { AbendView, NachbarnView } from "@/lib/home-view";
 import type { Wohnsitz } from "@/lib/heim";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
@@ -40,11 +40,12 @@ export function AbendAnzeige({ abend }: { abend: AbendView }) {
   );
 }
 
-export function AbendTafel({ ort, abend, revision, waehle }: { ort: AbendOrt; abend: AbendView; revision: number; waehle: (ort: AbendOrt) => void }) {
+export function AbendTafel({ ort, abend, revision, waehle, nachbar }: { ort: AbendOrt; abend: AbendView; revision: number; waehle: (ort: AbendOrt) => void; nachbar: (id: string) => void }) {
   const spiel = usePlay(revision);
   const T = { tisch: Tisch, keller: Keller, training: Training, akten: Akten, kamin: Kamin, personal: Personal, anruf: Anruf }[ort];
   return (
     <>
+      {ort === "tisch" && abend.nachbarn && <Nachbarn nachbarn={abend.nachbarn} frei={abend.frei} waehle={nachbar} />}
       <T abend={abend} spiel={spiel} waehle={waehle} />
       {spiel.error && (
         <p className="action__error" role="alert">
@@ -52,6 +53,86 @@ export function AbendTafel({ ort, abend, revision, waehle }: { ort: AbendOrt; ab
         </p>
       )}
     </>
+  );
+}
+
+/** Leute, die es nur hier gibt. */
+function Nachbarn({ nachbarn, frei, waehle }: { nachbarn: NachbarnView; frei: number; waehle: (id: string) => void }) {
+  return (
+    <section className="nachbarn">
+      <small>{nachbarn.ort}</small>
+      <h2>Deine Nachbarn</h2>
+      <p>{nachbarn.saison}</p>
+      <ul>
+        {nachbarn.leute.map((n) => (
+          <li key={n.id}>
+            <i style={{ backgroundImage: `url(/welt/leute/${n.figur}-${n.vertraut ? "froh" : "neutral"}.webp)` }} />
+            <div>
+              <b>{n.name}</b>
+              <span>{n.rolle}</span>
+              <span>{n.kann}.</span>
+              <small>{n.stand}</small>
+              {n.abend && (
+                <button type="button" className="btn btn--sm btn--primary" disabled={n.sperre !== null || frei < 1} onClick={() => waehle(n.id)}>
+                  {n.sperre ?? (frei < 1 ? "Diesen Monat kein Abend mehr frei" : "Abend verbringen, 1 Abend")}
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Ein Abend mit einer Person aus der Nachbarschaft: eine Lage, drei Wege, und die Antwort darauf. */
+export function NachbarSzene({ nachbarn, id, haus, revision, zu }: { nachbarn: NachbarnView; id: string; haus: Wohnsitz; revision: number; zu: () => void }) {
+  const { play, pending, error } = usePlay(revision);
+  const n = nachbarn.leute.find((x) => x.id === id);
+  // Die Szene bleibt nach der Antwort stehen, auch wenn schon der nächste Abend bereitliegt.
+  const [abend] = useState(n?.abend);
+  const [gesagt, setGesagt] = useState<string | null>(null);
+  if (!n || !abend) return null;
+  return (
+    <Vollbild label={`Abend mit ${n.name}`} onEscape={zu}>
+      <Szene bild={WELT[haus === "penthouse" ? "tisch" : "tisch-garten"]} fahrt={false} />
+      <div className="empfang empfang--eins">
+        <div>
+          <Mensch id={n.figur} laune={gesagt && n.naehe >= 40 ? 1 : 0} className="empfang__mensch" />
+          <b>{n.name}</b>
+          <span>{n.rolle}</span>
+        </div>
+      </div>
+      <section className="tischrede" aria-live="polite">
+        {gesagt === null ? (
+          <>
+            {abend.einstieg && <p>{abend.einstieg}</p>}
+            <h2>{abend.frage}</h2>
+            <div className="tischrede__wahl">
+              {abend.wahl.map((w, i) => (
+                <button key={w.label} type="button" disabled={pending || w.zuTeuer} onClick={() => play({ type: "home", move: "nachbar", id, choice: i }, () => setGesagt(w.label))}>
+                  <b>{w.label}</b>
+                  <span>{w.zuTeuer ? "Dafür reicht dein Konto nicht." : w.text}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <p>{gesagt}</p>
+            <h2>{n.antwort}</h2>
+            <button type="button" className="btn btn--primary" onClick={zu}>
+              Gute Nacht
+            </button>
+          </>
+        )}
+        {error && (
+          <p className="action__error" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+    </Vollbild>
   );
 }
 
@@ -119,7 +200,7 @@ function Tisch({ abend, spiel, waehle }: Teil & { waehle: (ort: AbendOrt) => voi
           </button>
         )}
       </fieldset>
-      <div className="abend__los">
+      <div className={wer.length > 0 ? "abend__los is-fest" : "abend__los"}>
         <button
           type="button"
           className="btn btn--primary"

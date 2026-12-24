@@ -15,7 +15,7 @@ import type { AbendView } from "@/lib/home-view";
 import type { MonitorView } from "@/lib/monitor-view";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
-import { AbendAnzeige, Abendessen, AbendTafel, type AbendOrt } from "./Abend";
+import { AbendAnzeige, Abendessen, AbendTafel, NachbarSzene, type AbendOrt } from "./Abend";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Monitor } from "./Monitore";
 import { WagenTafel, type WagenView } from "./WagenTafel";
@@ -70,6 +70,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const [tafel, setTafel] = useState<Tafel | null>(null);
   const [ziel, setZiel] = useState<string | null>(termin ?? null);
   // Ein Abendessen lässt sich mit Escape kurz verlassen und am Esstisch fortsetzen.
+  const [nachbar, setNachbar] = useState<string | null>(null);
   const [pause, setPause] = useState(false);
   const [nah, setNah] = useState<number | null>(null);
   const monitore = useRef<(HTMLDivElement | null)[]>([]);
@@ -433,7 +434,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
 
       {tafel && typeof tafel === "object" && "ort" in tafel && !view.zuhause.dinner && (
         <section key={tafel.ort} className="welt-tafel zettel" aria-live="polite">
-          <AbendTafel ort={tafel.ort} abend={view.zuhause} revision={view.revision} waehle={(ort) => setTafel({ ort })} />
+          <AbendTafel ort={tafel.ort} abend={view.zuhause} revision={view.revision} waehle={(ort) => setTafel({ ort })} nachbar={setNachbar} />
           <div className="welt-tafel__tun">
             <button type="button" className="btn btn--sm" onClick={zurueck}>
               Umsehen
@@ -441,6 +442,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
           </div>
         </section>
       )}
+      {nachbar && view.zuhause.nachbarn && <NachbarSzene key={nachbar} nachbarn={view.zuhause.nachbarn} id={nachbar} haus={haus} revision={view.revision} zu={() => setNachbar(null)} />}
       {view.zuhause.dinner && !pause && <Abendessen abend={view.zuhause} haus={haus} revision={view.revision} onPause={() => setPause(true)} />}
 
       {tafel && typeof tafel === "string" && tafel !== "plan" && (

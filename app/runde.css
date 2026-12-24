@@ -826,3 +826,71 @@
     display: none;
   }
 }
+
+/* Die Bildschirme links und rechts vom großen: nur Schrift, Fläche und Spiegelung stecken im Bild */
+.szene__wand--seite {
+  background: none;
+}
+
+.tafel-seite {
+  position: absolute;
+  inset: 5.5cqw 6cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+}
+
+.szene__wand .tafel-seite > b {
+  align-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 8.4cqw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tafel-seite p {
+  color: #cfe8ec;
+  font-size: 6cqw;
+}
+
+.tafel-seite ul {
+  display: grid;
+  gap: 2.2cqw;
+}
+
+.tafel-seite li {
+  display: grid;
+  gap: 0.6cqw;
+  padding-left: 3cqw;
+  border-left: 1cqw solid #ffffff30;
+}
+
+.tafel-seite li > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.szene__wand .tafel-seite span {
+  color: #e6f0f1;
+  font-size: 6.2cqw;
+  font-weight: 600;
+}
+
+.tafel-seite small {
+  color: #b9d6db;
+  font-size: 4.9cqw;
+}
+
+.tafel-seite .is-dran {
+  border-color: #8fe0d6;
+}
+
+.tafel-seite .is-fertig {
+  opacity: 0.6;
+}
+
+.szene__wand .tafel-seite .is-zahlen span {
+  font-size: 9.4cqw;
+}

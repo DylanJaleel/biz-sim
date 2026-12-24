@@ -2,11 +2,14 @@ import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { payerChoices } from "@/lib/game/consumption";
 import { hausBlocker } from "@/lib/game/lifestyle";
+import { nachbarnVon } from "@/lib/game/nachbarn";
 import { holdingsOf } from "@/lib/game/tax";
-import { HAEUSER, hatMoebel, hausErloes, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
+import { HAEUSER, hatMoebel, hausErloes, hausOf, MOEBEL, PLAETZE, stehtDa, umzugTage, wohnRead, type Platz } from "@/lib/game/wohnen";
+import { saisonText } from "@/lib/home-view";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { PayerBuy } from "@/components/holding/HoldingControls";
+import { Einziehen } from "@/components/wohnen/Ankunft";
 import { WealthTabs } from "@/components/wealth/WealthTabs";
 
 // Wohnen: Häuser kaufen und einziehen, Möbel aussuchen. Beides siehst du danach zuhause.
@@ -42,7 +45,7 @@ export async function Wohnen() {
           {w.lives && (
             <p className="haeuser__stadt">
               Dein Penthouse in der Stadt bleibt dir.
-              <ActionButton action={{ type: "lifestyle", move: "umzug", id: "penthouse" }} revision={revision} size="sm">
+              <ActionButton action={{ type: "lifestyle", move: "umzug", id: "penthouse" }} revision={revision} size="sm" days={umzugTage(w.lives, "penthouse") || undefined}>
                 Zurück ins Penthouse
               </ActionButton>
             </p>
@@ -57,10 +60,14 @@ export async function Wohnen() {
                 <img src={datei(h.id)} alt={`${h.name}, ${h.ort}`} loading="lazy" width={1600} height={900} />
                 <div className="haus__text">
                   <h2>{h.name}</h2>
+                  {w.lives === h.id && <p className="haus__hier">Hier wohnst du gerade</p>}
                   <p className="haus__ort">{h.ort}</p>
                   <p>{h.text}</p>
                   <p>
                     <b>{h.nutzen}</b>
+                  </p>
+                  <p className="haus__leute">
+                    Hier triffst du {nachbarnVon(h.id).map((n) => `${n.name} (${n.rolle})`).join(" und ")}. Saison: {saisonText(h.id)}.
                   </p>
                   <dl>
                     <div>
@@ -76,11 +83,11 @@ export async function Wohnen() {
                     {besitz ? (
                       <>
                         {w.lives === h.id ? (
-                          <span className="pill">Hier wohnst du</span>
+                          <Link className="btn btn--sm" href="/schreibtisch?raum=eingang&an=1">
+                            Hinfahren
+                          </Link>
                         ) : (
-                          <ActionButton action={{ type: "lifestyle", move: "umzug", id: h.id }} revision={revision} variant="primary">
-                            Einziehen
-                          </ActionButton>
+                          <Einziehen id={h.id} revision={revision} tage={umzugTage(w.lives, h.id)} />
                         )}
                         <ActionButton action={{ type: "lifestyle", move: "hausWeg", id: h.id }} revision={revision} variant="ghost">
                           Verkaufen

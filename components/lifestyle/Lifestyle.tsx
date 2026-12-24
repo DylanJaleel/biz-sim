@@ -331,6 +331,11 @@ export async function Lifestyle() {
                   Einmal im Monat lädst du einen Bekannten auf die {yacht.name} ein. Kostet einen Tag und {eur(yacht.dinner)}. Die Wärme steigt um {yacht.warmth} Punkte (Gesellige und Kulturfreunde noch
                   etwas mehr), und der Gast erinnert sich an den Gastgeber, wenn du später um einen Gefallen bittest.
                 </p>
+                <p>
+                  <Link className="btn btn--primary" href="/toern">
+                    Wochenende an Bord planen
+                  </Link>
+                </p>
                 <HostForm place="yacht" guests={guests} revision={revision} label={`Dinner an Bord (${eur(yacht.dinner)})`} blocked={ls.yacht?.dinner === state.month ? "In diesem Monat schon eingeladen." : null} />
               </>
             ) : (

@@ -26,6 +26,8 @@ export interface WeltBild {
   glanz?: string;
   /** Kein Gerät, sondern Projektion auf Leinwand oder Wand: ohne Rand und ohne Spiegelung. */
   beamer?: boolean;
+  /** Zwei Bildschirme neben dem großen, ausgeschaltet im Bild. Ihr Inhalt kommt aus dem Spielstand. */
+  seiten?: readonly [WeltBild["wand"], WeltBild["wand"]];
   alt: string;
 }
 
@@ -49,6 +51,7 @@ export const WELT = {
   "g700-tisch": { img: "/welt/g700-tisch.webp", alt: "Gedeckter Esstisch über den Wolken" },
   tisch: { img: "/welt/tisch.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und Skyline" },
   "tisch-garten": { img: "/welt/tisch-garten.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und der beleuchtete Garten" },
+  deck: { img: "/welt/deck.webp", alt: "Das Achterdeck deiner Yacht am Abend: Sofas um einen Teaktisch, dahinter Meer und Küste" },
   zug: { img: "/welt/zug.webp", draussen: { img: "/welt/band-land.webp", sekunden: 36, oben: -12.5, hoehe: 83, seiten: 9 }, alt: "Dein Platz im Zug, draußen zieht das Land vorbei" },
   linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
   grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
@@ -56,8 +59,10 @@ export const WELT = {
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
   sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, glanz: "/welt/glanz-saal.webp", alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
+  quartal: { img: "/welt/raum-quartal.webp", wand: [34.44, 17.11, 31.12, 31.12], glanz: "/welt/glanz-quartal.webp", seiten: [[17.84, 17.11, 16.3, 31.12], [65.9, 17.11, 16.3, 31.12]], alt: "Großer Raum mit gebogenen Tischen, dein Team sitzt vor der Bildschirmwand" },
   besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, glanz: "/welt/glanz-hell.webp", alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
   verhandlung: { img: "/welt/raum-lang.webp", wand: SCHIRM, glanz: "/welt/glanz-lang.webp", alt: "Langer Tisch mit acht Leuten, vier auf jeder Seite, dahinter der Bildschirm" },
+  konzern: { img: "/welt/raum-konzern.webp", wand: [34.46, 12.07, 31.08, 31.13], glanz: "/welt/glanz-konzern.webp", alt: "Konzernraum im Hochhaus, Ringleuchten über dem Tisch, fünf Leute vor der Skyline" },
   loft: { img: "/welt/raum-loft.webp", wand: [35.89, 14.38, 28.22, 28.26], beamer: true, alt: "Besprechung im Loft eines Startups: weißer Ziegel, Glasdach, vier Leute am Eichentisch" },
   betrieb: { img: "/welt/raum-betrieb.webp", wand: [36.64, 18.28, 26.72, 26.75], beamer: true, alt: "Besprechungszimmer im Betrieb, der Beamer wirft den Termin auf die Betonwand" },
   kanzlei: { img: "/welt/raum-kanzlei.webp", wand: [35.44, 15.15, 29.12, 29.16], glanz: "/welt/glanz-kanzlei.webp", alt: "Kanzlei mit dunklem Holz, Lichtdecke und Bücherwand, vier Leute am Steintisch" },
@@ -90,7 +95,7 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
   workshop: ["vor-klein", "betrieb"],
   standort: ["vor-mittel", "grossraum"],
   dd: ["vor-konzern", "verhandlung"],
-  corporate: ["vor-konzern", "sitzung"],
+  corporate: ["vor-konzern", "konzern"],
   board: ["vor-mittel", "besprechung"],
   bank: ["vor-konzern", "pruefer"],
   mna: ["vor-konzern", "kanzlei"],

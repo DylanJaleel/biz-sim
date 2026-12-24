@@ -1,8 +1,11 @@
 import type { Figur } from "./game/fall-regeln";
 import { figurFuer } from "./game/faelle";
 import { ABENDE, abendeFrei, aktenTitel, anrufSperre, dinnerAbende, dinnerFrage, flaschen, flaschenWert, FORM_FIT, FORM_MUEDE, gastSperre, homeRead, istReif, KELLER_VERKAUF, kellerPlatz, kellerWert, KISTE, MENUS, menuPreis, offeneAkten, STAFF, WINES, wineOf, type Dinner, type MenuId, type SoloId, type StaffId, type WineId } from "./game/home-life";
+import { bekanntRead, istSaison, nachbarAbend, nachbarnVon, nachbarSperre, VERTRAUT } from "./game/nachbarn";
+import { SAISON } from "./game/nachbarn-texte";
 import { personOf, TRAIT_LABEL } from "./game/network";
 import type { GameState } from "./game/types";
+import { hausOf, wohnRead, type HausId } from "./game/wohnen";
 
 // Alles, was die Räume zuhause über deine Abende zeigen. Nur Ablesungen, als einfache Daten für den Browser.
 
@@ -28,6 +31,65 @@ export interface AbendView {
   personal: { id: StaffId; name: string; text: string; lohn: number; da: boolean }[];
   akten: { id: string; titel: string; firma: string }[];
   familie: boolean;
+  nachbarn?: NachbarnView;
+}
+
+export interface NachbarnView {
+  ort: string;
+  saison: string;
+  leute: {
+    id: string;
+    name: string;
+    rolle: string;
+    kann: string;
+    naehe: number;
+    vertraut: boolean;
+    figur: Figur;
+    stand: string;
+    sperre: string | null;
+    /** Was die Person am letzten Abend geantwortet hat. */
+    antwort?: string;
+    abend?: { einstieg?: string; frage: string; wahl: { label: string; text: string; zuTeuer: boolean }[] };
+  }[];
+}
+
+const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/** „Juni bis September“: die Saison an einem Ort. */
+export function saisonText(haus: HausId): string {
+  const s = SAISON[haus];
+  return `${s.name}, ${MONATE[s.monate[0]! - 1]} bis ${MONATE[s.monate.at(-1)! - 1]}`;
+}
+
+/** Wer in der Nähe des Hauses lebt, in dem du gerade wohnst. */
+function nachbarnView(state: GameState): NachbarnView | undefined {
+  const haus = wohnRead(state).lives;
+  if (!haus) return undefined;
+  const vergeben: Figur[] = [];
+  return {
+    ort: hausOf(haus)!.ort,
+    saison: istSaison(haus, state.month) ? `Gerade ist Saison: ${saisonText(haus)}. Alle sind da.` : `Saison ist wieder zu ${saisonText(haus)}. Bis dahin trefft ihr euch seltener.`,
+    leute: nachbarnVon(haus).map((n) => {
+      const b = bekanntRead(state, n.id);
+      const abend = nachbarAbend(state, n.id);
+      const figur = figurFuer(n.name, n.female, vergeben);
+      vergeben.push(figur);
+      const vertraut = !abend && (b?.naehe ?? 0) >= VERTRAUT;
+      return {
+        id: n.id,
+        name: n.name,
+        rolle: n.rolle,
+        kann: n.kann,
+        naehe: Math.round(b?.naehe ?? 0),
+        vertraut,
+        figur,
+        stand: !b ? "Noch nicht kennengelernt" : vertraut ? "Vertraut dir und meldet sich einmal im Jahr in der Saison" : abend ? "Ihr kennt euch flüchtig" : "Ihr grüßt euch, mehr nicht",
+        sperre: nachbarSperre(state, n.id),
+        ...(b?.antwort ? { antwort: b.antwort } : {}),
+        ...(abend ? { abend: { ...(abend.einstieg ? { einstieg: abend.einstieg } : {}), frage: abend.frage, wahl: abend.wahl.map((w) => ({ label: w.label, text: w.text, zuTeuer: (w.geld ?? 0) < 0 && state.cash < -w.geld! })) } } : {}),
+      };
+    }),
+  };
 }
 
 export type SoloArt = SoloId;
@@ -92,5 +154,6 @@ export function abendView(state: GameState): AbendView {
     personal: STAFF.map((p) => ({ ...p, da: h.staff.includes(p.id) })),
     akten: offeneAkten(state).map((i) => ({ id: i.id, titel: aktenTitel(state, i), firma: state.startups.find((s) => s.id === i.startupId)?.name ?? "" })),
     familie: state.wealth?.dynasty !== undefined,
+    nachbarn: nachbarnView(state),
   };
 }

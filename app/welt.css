@@ -1812,10 +1812,14 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 }
 
 .abend__los {
-  position: sticky;
-  bottom: 0;
   padding: 10px 0;
   background: var(--surface);
+}
+
+/* Erst wenn jemand gewählt ist, bleibt der Knopf unten stehen. Vorher würde er die Nachbarn verdecken. */
+.abend__los.is-fest {
+  position: sticky;
+  bottom: 0;
 }
 
 .abend__los .btn {
@@ -2891,3 +2895,109 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   }
 }
 
+
+/* Nachbarn: Leute rund um dein Haus, über der Einladung am Esstisch. */
+.nachbarn {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.nachbarn ul {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nachbarn li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.nachbarn li > i {
+  height: 96px;
+  border-radius: 12px;
+  background: #dfe5e4 50% 0 / 190% auto no-repeat;
+}
+
+.nachbarn li :is(b, span, small) {
+  display: block;
+}
+
+.zettel .nachbarn li .btn {
+  width: auto;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  white-space: normal;
+}
+
+.zettel .nachbarn li .btn:disabled {
+  padding-inline: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+
+.empfang--eins {
+  justify-content: end;
+  padding-right: 6vw;
+  pointer-events: none;
+}
+
+.empfang--eins > div {
+  position: relative;
+  display: flex;
+  flex: 0 1 min(38vw, 70dvh);
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  color: #fff;
+  text-align: center;
+}
+
+/* Eine Person im Raum: Sie steht rechts, das Gespräch links. */
+.vollbild:has(.empfang--eins) .tischrede {
+  inset: auto auto max(28px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  width: min(600px, 54vw);
+  max-height: calc(100dvh - 90px);
+  translate: none;
+}
+
+.vollbild:has(.empfang--eins) .tischrede__wahl {
+  flex-direction: column;
+}
+
+.vollbild:has(.empfang--eins) .tischrede__wahl button {
+  flex: none;
+}
+
+.empfang--eins + .tischrede > .btn {
+  margin-top: 16px;
+}
+
+@media (max-height: 500px) {
+  .vollbild:has(.empfang--eins) .tischrede {
+    bottom: 10px;
+    max-height: calc(100dvh - 20px);
+  }
+
+  .vollbild:has(.empfang--eins) .tischrede__wahl {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .vollbild:has(.empfang--eins) .tischrede h2 {
+    font-size: 15px;
+  }
+}

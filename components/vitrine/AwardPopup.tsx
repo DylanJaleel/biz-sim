@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { trophyOf } from "@/lib/game/trophies";
 import { usePlay } from "@/components/game/usePlay";
@@ -9,15 +10,19 @@ import { Tomb } from "@/components/glass/Tomb";
 /** Up to this many further tombstones are named; beyond that the popup only counts them (old games can earn many at once). */
 const SHOW_TITLES = 2;
 
+/** Hier läuft eine Szene: Der Pokal wartet, bis du wieder draußen bist. */
+const SZENEN = ["/auftrag/", "/quartalsrunde", "/zahlentag", "/pulk", "/auftritt", "/moment"];
+
 /** Announces a new tombstone once; afterwards it waits in the cabinet. */
 export function AwardPopup({ ids, details, revision }: { ids: string[]; details: Record<string, string | undefined>; revision: number }) {
   const { play, pending } = usePlay(revision);
   const button = useRef<HTMLAnchorElement>(null);
+  const path = usePathname();
   const defs = ids.map((id) => trophyOf(id)).filter((d) => d !== undefined);
   useEffect(() => {
     button.current?.focus();
   }, []);
-  if (defs.length === 0) return null;
+  if (defs.length === 0 || SZENEN.some((x) => path.startsWith(x))) return null;
   // The unicorn is the rare moment: it goes first and gets its own staging.
   defs.sort((a, b) => Number(b.id === "unicorn") - Number(a.id === "unicorn"));
   const first = defs[0]!;

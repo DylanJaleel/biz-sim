@@ -130,7 +130,7 @@ export interface VehicleDef {
 }
 
 /** Der Hubschrauber wird erst angeboten, wenn seine Bilder und Filme fertig sind. */
-export const HELI_DA: boolean = false;
+export const HELI_DA: boolean = true;
 
 const ALLE: VehicleDef[] = [
   {
@@ -364,7 +364,7 @@ const ALLE: VehicleDef[] = [
     id: "heli",
     kind: "heli",
     name: "Airbus H135",
-    text: "Bis 300 Kilometer schlägt ihn nichts: kein Stau, kein Flughafen, du landest direkt beim Kunden. In der Kabine stehen vier Ledersessel.",
+    text: "Bis 300 Kilometer schlägt ihn nichts: kein Stau, kein Flughafen, du landest direkt beim Kunden. In der Kabine sitzt ihr zu zweit in Leder.",
     price: 6_200_000,
     upkeep: 28_000,
     fast: true,

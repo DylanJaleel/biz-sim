@@ -179,6 +179,8 @@ import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "
 import { playRunde, rundeMonat } from "./runde";
 import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
+import { nachbarMonat } from "./nachbarn";
+import { playToern, toernMonat } from "./toern";
 import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -577,6 +579,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "home": {
       playHome(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "toern": {
+      playToern(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "lifestyle": {
@@ -2064,6 +2070,8 @@ export function closeMonth(state: GameState): MonthReport {
   wealthMonth(mna, month, income, notes);
   lifestyleMonth(mna, month, income, notes);
   homeMonth(mna, income, notes);
+  nachbarMonat(mna, income, notes);
+  toernMonat(mna);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
   // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.

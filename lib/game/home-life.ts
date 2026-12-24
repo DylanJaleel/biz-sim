@@ -1,6 +1,7 @@
 import { payConsumption } from "./consumption";
 import type { Ctx } from "./mna-core";
 import { contactOf, contactRead, addBal, isContact, networkOf, netRandom, personOf, tieKey, BASE_TIES, TRAIT_LABEL, type Trait } from "./network";
+import { nachbarAbend, nachbarOf, nachbarSperre, spieleNachbar } from "./nachbarn";
 import { templateOf } from "./content";
 import { runwayMonths } from "./sim";
 import { fill } from "./templates";
@@ -115,7 +116,8 @@ export type HomeAction =
   | { type: "home"; move: "anruf"; contactId: string }
   | { type: "home"; move: "staff"; id: StaffId }
   | { type: "home"; move: "wein"; id: WineId }
-  | { type: "home"; move: "weinWeg"; index: number };
+  | { type: "home"; move: "weinWeg"; index: number }
+  | { type: "home"; move: "nachbar"; id: string; choice: number };
 
 const FORM_START = 55;
 export const FORM_FIT = 75;
@@ -161,7 +163,7 @@ const traitOf = (state: GameState, id: string) => personOf(state, contactRead(st
 const nameOf = (state: GameState, id: string) => personOf(state, contactRead(state, id)).name;
 
 /** Diese beiden Themen vertragen sich schlecht. */
-const GEGENTEIL: Record<Trait, Trait> = { kultur: "sport", sport: "kultur", zahlen: "gesellig", gesellig: "zahlen", golf: "familie", familie: "golf" };
+export const GEGENTEIL: Record<Trait, Trait> = { kultur: "sport", sport: "kultur", zahlen: "gesellig", gesellig: "zahlen", golf: "familie", familie: "golf" };
 
 export const THEMEN: Record<Trait, string> = {
   golf: "Dein Handicap und der Platz in St. Andrews",
@@ -522,6 +524,18 @@ export function playHome(ctx: Ctx, a: HomeAction): void {
       if (!c) ctx.fail("Diese Kiste gibt es nicht mehr.");
       state.cash += Math.round(flaschenWert(wineOf(c.wine)!, state.month - c.bought) * c.bottles * KELLER_VERKAUF);
       h.cellar.splice(a.index, 1);
+      return;
+    }
+    case "nachbar": {
+      const why = nachbarSperre(state, a.id);
+      if (why) ctx.fail(`${why}.`);
+      const wahl = nachbarAbend(state, a.id)?.wahl[a.choice];
+      if (!wahl) ctx.fail("Das geht hier nicht.");
+      if ((wahl.geld ?? 0) < 0) pay(ctx, -wahl.geld!, `Abend mit ${nachbarOf(a.id)!.name}`);
+      else state.cash += wahl.geld ?? 0;
+      const h = abende(ctx, 1);
+      h.form = clamp(h.form + (wahl.form ?? 0));
+      spieleNachbar(ctx, a.id, a.choice);
     }
   }
 }

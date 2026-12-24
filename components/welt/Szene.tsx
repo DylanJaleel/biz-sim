@@ -25,8 +25,9 @@ function useReducedMotion(): boolean {
  * sobald er geladen ist. Er läuft einmal und bleibt stehen, mit `schleife` läuft er weiter. Ohne Clip fährt
  * die Kamera langsam, bei „weniger Bewegung“ bleibt es beim Standbild.
  * `wand` steht auf dem Bildschirm im Raum, wenn das Bild einen hat; dafür muss die Kamera stehen.
+ * `seiten` füllt die beiden Bildschirme daneben.
  */
-export function Szene({ bild, fahrt = true, schleife = false, wand }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode }) {
+export function Szene({ bild, fahrt = true, schleife = false, wand, seiten }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode; seiten?: readonly [ReactNode, ReactNode] }) {
   const still = useReducedMotion();
   const [geladen, setGeladen] = useState<string | null>(null);
   const [kaputt, setKaputt] = useState<string | null>(null);
@@ -56,6 +57,12 @@ export function Szene({ bild, fahrt = true, schleife = false, wand }: { bild: We
             <div className="szene__inhalt">{wand}</div>
             {bild.glanz && <div className="szene__glanz" style={{ backgroundImage: `url(${bild.glanz})` }} />}
           </div>
+          {seiten &&
+            bild.seiten?.map((r, i) => r && (
+              <div key={i} className="szene__wand szene__wand--seite" style={{ left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2]}%`, height: `${r[3]}%` }} aria-hidden="true">
+                {seiten[i]}
+              </div>
+            ))}
         </div>
       )}
     </div>

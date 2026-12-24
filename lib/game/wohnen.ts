@@ -1,3 +1,4 @@
+import { luftlinie, ortVon } from "./orte";
 import type { GameState } from "./types";
 
 // Wohnen: fünf Häuser zum Kaufen und Einziehen, dazu Möbel, die danach im Wohnzimmer stehen.
@@ -87,6 +88,12 @@ export const HAUS_ORT: Record<HausId, { name: string; region: number; land?: str
   toskana: { name: "Val d’Orcia", region: 480, land: ["mailand", "bologna"] },
 };
 
+/** Arbeitstage, die der Umzug kostet: in der Gegend keiner, ans Mittelmeer und zurück einer. */
+export function umzugTage(von: HausId | undefined, nach: HausId | "penthouse"): 0 | 1 {
+  const ort = (h: HausId | "penthouse" | undefined) => ortVon(h && h !== "penthouse" ? HAUS_ORT[h].name : "Köln");
+  return luftlinie(ort(von), ort(nach)) > 250 ? 1 : 0;
+}
+
 export const LANDEBAHN = 0.6;
 /** Wertzuwachs im Jahr und Abschlag beim Verkauf (Makler, Notar, Zeit). */
 export const HAUS_WACHSTUM = 0.02;
@@ -130,6 +137,8 @@ export interface WohnState {
   /** Gekaufte Möbel und was gerade steht. */
   moebel: string[];
   steht: Partial<Record<Platz, string>>;
+  /** Wen du rund um deine Häuser kennst (nachbarn.ts). */
+  nachbarn?: Record<string, import("./nachbarn").Bekannt>;
 }
 
 export const LEER: WohnState = { owned: [], moebel: [], steht: {} };

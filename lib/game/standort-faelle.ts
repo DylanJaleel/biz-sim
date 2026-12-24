@@ -290,7 +290,7 @@ export const STANDORT_FAELLE: StandortFall[] = [
     knoten: {
       umsehen: {
         art: "umsehen",
-        text: "Du hast Zeit für zwei Gespräche, bevor du dich entscheidest.",
+        text: "Bevor du dich entscheidest, kannst du noch mit Leuten sprechen.",
         zeit: 2,
         dann: "wahl",
         blicke: [

@@ -68,7 +68,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       liste: {
         art: "umsehen",
-        text: "Vor dem Workshop ist noch Zeit für zwei kurze Gespräche. Mit wem sprichst du?",
+        text: "Vor dem Workshop ist noch Zeit für kurze Gespräche. Mit wem sprichst du?",
         zeit: 2,
         blicke: [
           { ort: "Cem Arslan in der Kaffeeküche", text: "„Ich habe ein Angebot aus Stuttgart. Sagen Sie das bitte niemandem.“", merkt: "geht" },
@@ -237,7 +237,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       reden: {
         art: "umsehen",
-        text: "Du hast bis zur Mittagspause zwei Gespräche. Wen nimmst du zur Seite?",
+        text: "Bis zur Mittagspause ist noch etwas Zeit. Wen nimmst du zur Seite?",
         zeit: 2,
         blicke: [
           { ort: "Ayla", text: "„Er hat ohne mich mit Investoren gesprochen. Zweimal.“", merkt: "ayla" },
@@ -592,7 +592,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       briefe: {
         art: "umsehen",
-        text: "Bis zum Anruf der Bank schaffst du drei Umschläge. Welche öffnest du?",
+        text: "Bis zum Anruf der Bank schaffst du nicht alle Umschläge. Welche öffnest du?",
         zeit: 3,
         blicke: [
           { ort: "Finanzamt, gelb", text: "Umsatzsteuer, letzte Mahnung. Pfändung ab dem 15.", merkt: "amt" },
@@ -670,7 +670,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       halle: {
         art: "umsehen",
-        text: "Du gehst durch die Halle. Für drei Stellen reicht das Licht.",
+        text: "Du gehst durch die Halle. Für alles reicht das Licht nicht mehr.",
         zeit: 3,
         blicke: [
           { ort: "Presse 2", text: "Baujahr 2021, kaum Stunden. Allein 700.000 Euro wert.", merkt: "presse" },
@@ -747,7 +747,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       tueren: {
         art: "umsehen",
-        text: "Vor der großen Runde hast du Zeit für zwei Türen.",
+        text: "Vor der großen Runde kannst du noch an ein paar Türen klopfen.",
         zeit: 2,
         blicke: [
           { ort: "Recht, 4. Stock", text: "Dr. Aydin: „Mich hat nie jemand gefragt. Ich habe zwei Sätze zu ändern, dann ist es durch.“", merkt: "recht" },
@@ -952,7 +952,7 @@ export const FAELLE: Fall[] = [
     knoten: {
       suche: {
         art: "umsehen",
-        text: "Du gehst dem Brummen nach. Zwei Stellen, dann schließt der Pförtner ab.",
+        text: "Du gehst dem Brummen nach. Bald schließt der Pförtner ab.",
         zeit: 2,
         blicke: [
           { ort: "Druckluft", text: "Es zischt. An sieben Stellen, wenn man genau hinhört. Seit Jahren.", merkt: "luft" },

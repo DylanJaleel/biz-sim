@@ -11,14 +11,15 @@ import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { eur } from "@/components/game/format";
 import { LESSONS } from "@/lib/game/lessons";
 import { deskView } from "@/lib/game/views";
+import { Ankunft } from "@/components/wohnen/Ankunft";
 import { Heim } from "./Heim";
 
 /** Der erste Satz, ohne Punkt: Auf dem Laptop zählt das Stichwort, der Rest steht dahinter. */
 const kurzSatz = (t: string) => (t.match(/^.*?[^\d][.?!](?=\s|$)/)?.[0] ?? t).replace(/\s*\(„.*$|\.$/, "");
 
 /** Liest den Spielstand und stellt ihn ins Zimmer: Laptop, Zeitung, Handy, Terminmappe. */
-export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[] }> }) {
-  const [{ state, revision }, { raum, termin }] = await Promise.all([currentGame(), searchParams]);
+export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[]; an?: string | string[] }> }) {
+  const [{ state, revision }, { raum, termin, an }] = await Promise.all([currentGame(), searchParams]);
   const v = schreibtischView(state);
   const start = raumAus(raum);
   // Dringendes zuerst, in der Reihenfolge des Büros.
@@ -58,6 +59,8 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
     };
   });
   return (
+    <>
+    {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausOf(wohnsitz)!.name} wagen={wahl?.car.id} />}
     <Heim
       key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}`}
       start={start}
@@ -94,5 +97,6 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         monitore: monitorView(state),
       }}
     />
+    </>
   );
 }
