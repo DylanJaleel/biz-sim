@@ -4,7 +4,7 @@ import { WELT, type WeltBild } from "./welt";
 // Wagen und Türen sind freigestellte Filme, deshalb passt jeder Wagen vor jede Maschine.
 
 /** Wagen, deren Vorfahrt fertig gerechnet ist. Fehlt einer, beginnt die Szene an der Tür. */
-export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe"];
+export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super"];
 
 /** Maschinen, deren Vorfeld fertig ist. */
 export const BEREIT: readonly Maschine[] = ["jet", "g700"];

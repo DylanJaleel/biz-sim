@@ -58,6 +58,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-01-raeume",
+    date: "2027-02-01",
+    title: "Drei neue Räume für deine Termine",
+    items: [
+      {
+        title: "Loft, Betrieb und Kanzlei",
+        text: "Mentoring findet jetzt im Loft eines Startups statt, der Strategie-Workshop im Besprechungszimmer des Betriebs und die Beratung beim Firmenverkauf in einer Kanzlei. Dort sitzen je vier andere Leute mit am Tisch.",
+        where: "Bei Terminen vor Ort, etwa Mentoring, Workshop oder Firmenverkauf",
+        isNew: true,
+      },
+      {
+        title: "Drei weitere Wagen am Jet",
+        text: "Auch der Porsche 911 Turbo S, der Lamborghini Urus und der Aventador SVJ rollen jetzt selbst aufs Vorfeld.",
+        where: "Bei Reisen mit dem Jet",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-31-begleitung",
     date: "2027-01-31",
     title: "Jemand kommt mit",
