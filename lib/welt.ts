@@ -68,7 +68,7 @@ export const WELT = {
   loft: { img: "/welt/raum-loft.webp", wand: [35.89, 14.38, 28.22, 28.26], beamer: true, alt: "Besprechung im Loft eines Startups: weißer Ziegel, Glasdach, vier Leute am Eichentisch" },
   betrieb: { img: "/welt/raum-betrieb.webp", wand: [36.64, 18.28, 26.72, 26.75], beamer: true, alt: "Besprechungszimmer im Betrieb, der Beamer wirft den Termin auf die Betonwand" },
   kanzlei: { img: "/welt/raum-kanzlei.webp", wand: [35.44, 15.15, 29.12, 29.16], glanz: "/welt/glanz-kanzlei.webp", alt: "Kanzlei mit dunklem Holz, Lichtdecke und Bücherwand, vier Leute am Steintisch" },
-  halle: { img: "/welt/halle.webp", alt: "In der Werkhalle, die Werkleitung wartet zwischen den Maschinen auf dich" },
+  halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar: drei Leute, die Urkunde mit Siegel liegt vor dir" },
   // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.
