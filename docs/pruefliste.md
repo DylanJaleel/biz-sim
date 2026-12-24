@@ -51,6 +51,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Verschmolzene Firma stand als Verlust im Monatsabschluss | Neuer Zustand einer Firma nur an einer Stelle behandelt | Nach jedem Ende (verkauft, verschmolzen, pleite) alle Seiten nach dem Namen absuchen |
 | 68 % Marge, 187 Leute bei jedem Umsatz | Kosten und Leute hingen am Kredit statt an der Firma | Große Firmen nach 10 und 20 Jahren lesen: Umsatz je Kopf, Marge, Wachstum |
 | Neuer Kauf ohne erkennbaren Zweck (Kunst, Verein, Gala) | Feature gebaut, weil es ging | Vor dem Bau beantworten: Warum würde ich da von mir aus hingehen? |
+| Vier Leute wollten am selben Tag die Holding leiten, und das Spiel hätte alle vier ernannt | Jede Person einzeln geprüft, nie die ganze Runde gelesen | Alles, was mehrere Figuren tun können, mit fünf gleich alten Leuten durchspielen: Wer fragt, wie oft, was schließt sich aus |
+| Aufträge für 1.000 € bei 400 Mio. € Vermögen | Beträge und Anzahl hingen nur am Ruf | Jeden Betrag und jede Anfrage bei 1, 50 und 500 Mio. € Vermögen lesen: Würde diese Person das noch selbst machen? |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

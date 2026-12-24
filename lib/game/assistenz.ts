@@ -4,7 +4,7 @@ import { luxKosten, sitzOf } from "./luxemburg";
 import { YACHTS } from "./lifestyle";
 import { eur, type Ctx } from "./mna-core";
 import { advisorFee, holdingsOf } from "./tax";
-import { currentMandates, loadOf, profileOf } from "./team";
+import { capacityOf, currentMandates, loadOf, rolleVon } from "./team";
 import { garageOf } from "./travel";
 import type { GameState } from "./types";
 import { rang } from "./ruf";
@@ -117,7 +117,7 @@ export function gehaltsliste(state: GameState, vermoegen: number): Lohnzeile[] {
   const out: Lohnzeile[] = [];
   for (const m of state.team ?? []) {
     const n = currentMandates(m).length;
-    out.push({ id: m.id, name: m.name, rolle: `${m.chair ? "Leitet die Holding" : "Operating Partner"}, ${n === 0 ? "ohne Firma" : n === 1 ? "eine Firma" : `${n} Firmen`}`, betrag: m.salary, href: "/holding/team", gruppe: "firmen" });
+    out.push({ id: m.id, name: m.name, rolle: `${rolleVon(m)}, ${n === 0 ? "ohne Firma" : n === 1 ? "eine Firma" : `${n} Firmen`}`, betrag: m.salary, href: "/holding/team", gruppe: "firmen" });
   }
   if (state.assistenz) out.push({ id: "assistenz", name: assistenzName(state), rolle: STUFEN[state.assistenz.stufe], betrag: state.assistenz.gehalt, href: "/gehaelter", gruppe: "buero" });
   const chef = state.press?.chief;
@@ -147,7 +147,7 @@ export function auffaelligkeiten(state: GameState): Auffaellig[] {
   const out: Auffaellig[] = [];
   for (const m of state.team ?? []) {
     const n = loadOf(state, m);
-    const gesund = profileOf(m).capacity;
+    const gesund = capacityOf(m);
     if (n === 0 && state.month - m.hired >= 2) out.push({ id: `leer-${m.id}`, text: `${m.name} hat keine Firma und kostet ${eur(m.salary)} im Monat.`, zeile: m.id, betrag: m.salary });
     if (n > gesund) out.push({ id: `voll-${m.id}`, text: `${m.name} trägt ${n} Firmen, wenn man große doppelt zählt. Gut gehen ${gesund}.` });
   }

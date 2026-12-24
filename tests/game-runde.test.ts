@@ -3,7 +3,7 @@ import { gehaltsliste } from "../lib/game/assistenz";
 import { applyAction, daysLeft, newGame, netWorth, upgradeState } from "../lib/game/engine";
 import { quartale, rundeView } from "../lib/game/runde";
 import { firmenThemen } from "../lib/game/runde-themen";
-import { fitNow, loadOf, OP_PROFILES, strengthOf, trustOf } from "../lib/game/team";
+import { capacityOf, fitNow, loadOf, OP_PROFILES, strengthOf, teamDays, trustOf } from "../lib/game/team";
 import { travelOptions } from "../lib/game/travel";
 import type { GameAction, GameState, Startup } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
@@ -155,6 +155,79 @@ describe("Quartalsrunde", () => {
     expect(JSON.stringify(rundeView(s))).toContain("nur noch 3 Monate");
     expect(parseAction({ type: "runde", move: "antworten", wer: "t1", wahl: "ganz", ziel: 3 })).toBeNull();
     expect(parseAction({ type: "runde", move: "antworten", wer: "t1", wahl: "ganz", ziel: 2 })).toMatchObject({ ziel: 2 });
+  });
+});
+
+/** Sechs erfahrene Leute mit je einer Firma, alle seit drei Jahren da. */
+function altesTeam(): GameState {
+  let s = haus(8);
+  const profile = ["voss", "reiter", "kaya", "brandt", "dreyer", "osei"];
+  for (const p of profile) s = act({ ...s, daysUsed: 0 }, { type: "hire", role: "operating", profile: p });
+  s.team.forEach((m, i) => Object.assign(m, { hired: s.month - 40, trust: 85, mandates: [{ id: i === 0 ? "pendelwerk" : `f${i}`, since: s.month - 30, base: 0, mark: 0 }] }));
+  return s;
+}
+const WUNSCH = ["leitung", "abwerbung", "last"];
+
+describe("Wünsche und Führungsstellen", () => {
+  it("höchstens eine Person fragt für sich, und dieselbe Stelle kommt erst nach einem Jahr wieder", () => {
+    let s = altesTeam();
+    let holding = 0;
+    for (let i = 0; i < 8; i++) {
+      s = act({ ...s, daysUsed: 0 }, { type: "runde", move: "einberufen" });
+      const w = s.runde!.offen!.vortraege.filter((v) => WUNSCH.includes(v.thema));
+      expect(w.length).toBeLessThanOrEqual(1);
+      if (i < 4 && w[0]?.titel.includes("die Holding")) holding += 1;
+      const themen = s.runde!.offen!.vortraege.filter((v) => v.startupId).map((v) => v.thema);
+      if (i === 0) expect(new Set(themen).size).toBeGreaterThan(1);
+      delete s.runde!.offen;
+      delete s.runde!.letzte;
+      s.month += 3;
+    }
+    expect(holding).toBe(1);
+  });
+
+  it("jede Stelle gibt es einmal, und sie wirkt", () => {
+    let s = altesTeam();
+    const [a, b, c] = s.team.map((m) => m.id);
+    const tage = teamDays(s);
+    s = act(s, { type: "stelle", memberId: a!, stelle: "holding" });
+    expect(teamDays(s)).toBe(tage + 1);
+    s = act(s, { type: "stelle", memberId: b!, stelle: "holding" });
+    expect(s.team.filter((m) => m.chair).map((m) => m.id)).toEqual([b]);
+    expect(trustOf(s.team[0]!)).toBeLessThan(85);
+    const vorher = s.team.find((m) => m.id === c)!;
+    const gehalt = vorher.salary;
+    const last = capacityOf(vorher);
+    s = act(s, { type: "stelle", memberId: c!, stelle: "startup" });
+    const kopf = s.team.find((m) => m.id === c)!;
+    expect(kopf.salary).toBeGreaterThan(gehalt);
+    expect(capacityOf(kopf)).toBe(last + 2);
+    // Kleines im Bereich entscheidet die Leitung, bevor du am Tisch sitzt.
+    const ohne = act({ ...altesTeam() }, { type: "runde", move: "einberufen" }).runde!.offen!;
+    s = act(s, { type: "runde", move: "einberufen" });
+    expect(s.runde!.offen!.vortraege.length).toBeLessThan(ohne.vortraege.length);
+    expect(s.runde!.offen!.notizen.join(" ")).toContain("Ich habe entschieden");
+    s = act(s, { type: "stelle", memberId: c!, stelle: null });
+    expect(s.team.find((m) => m.id === c)!.bereich).toBeUndefined();
+    expect(() => act(s, { type: "stelle", memberId: "gibtsnicht", stelle: "holding" })).toThrow();
+    expect(parseAction({ type: "stelle", memberId: "t1", stelle: "chef" })).toBeNull();
+    expect(parseAction({ type: "stelle", memberId: "t1", stelle: null })).not.toBeNull();
+  });
+
+  it("räumt eine laufende Runde auf, in der alle dasselbe wollen", () => {
+    const s = act(altesTeam(), { type: "runde", move: "einberufen" });
+    const wunsch = s.runde!.offen!.vortraege.find((v) => v.thema === "leitung")!;
+    s.runde!.offen!.vortraege = s.team.slice(0, 4).map((m) => ({ ...structuredClone(wunsch), wer: m.id, name: m.name, wahl: [{ ...wunsch.wahl[0]!, extra: { art: "leitung", faktor: 1.3 } }, ...wunsch.wahl.slice(1)] }));
+    const next = upgradeState(s);
+    expect(next.runde!.offen!.vortraege.filter((v) => v.thema === "leitung")).toHaveLength(1);
+    expect(next.runde!.offen!.vortraege).toHaveLength(4);
+    // Hatte schon jemand die Leitung bekommen, fragt niemand mehr danach. Mehrere Leitungen werden zu einer.
+    s.team[0]!.chair = true;
+    s.team[1]!.chair = true;
+    const zwei = upgradeState(s);
+    expect(zwei.team.filter((m) => m.chair)).toHaveLength(1);
+    expect(zwei.team.filter((m) => m.bereich)).toHaveLength(1);
+    expect(zwei.runde!.offen!.vortraege.some((v) => v.thema === "leitung")).toBe(false);
   });
 });
 

@@ -13,7 +13,9 @@ export const BOARD_FEES = [
   { upTo: 1_000_000, fee: 500 },
   { upTo: 3_000_000, fee: 1_000 },
   { upTo: 10_000_000, fee: 1_750 },
-  { upTo: Infinity, fee: 2_500 },
+  { upTo: 30_000_000, fee: 2_500 },
+  { upTo: 100_000_000, fee: 7_500 },
+  { upTo: Infinity, fee: 15_000 },
 ] as const;
 /** Private living costs per month. */
 export const LIVING_COSTS = 1_800;

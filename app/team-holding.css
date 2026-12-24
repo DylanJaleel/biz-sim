@@ -29,6 +29,44 @@
 
 /* Operating Partner */
 
+.op-stellen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1000px) {
+  .op-stellen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.op-stelle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.op-stelle small {
+  color: var(--muted);
+}
+
+.op-stelle p {
+  flex: 1;
+  margin: 0;
+}
+
+.op-stelle select {
+  width: 100%;
+}
+
 .op-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

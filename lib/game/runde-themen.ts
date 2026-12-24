@@ -9,7 +9,7 @@ import { quartale, type Kennzahl, type RundeState, type Wahl } from "./runde";
 import { runwayMonths } from "./sim";
 import { landOf, landWort } from "./standort-regeln";
 import { standortBlocker, waehleLaender } from "./standorte";
-import { contractOf, currentMandates, fitNow, loadOf, profileOf, strengthOf, trustOf } from "./team";
+import { capacityOf, contractOf, currentMandates, fitNow, inStelle, loadOf, OP_TYPE_LABEL, opTypeOf, profileOf, STELLE_NAME, STELLE_WIRKT, STELLEN, stelleGehalt, stelleSperre, stelleVon, strengthOf, trustOf, type OpType } from "./team";
 import type { Delta, GameState, Startup, TeamMember } from "./types";
 
 const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -45,7 +45,7 @@ const rundeGeld = (v: number) => {
 const liste = (x: string[]) => (x.length < 2 ? (x[0] ?? "") : `${x.slice(0, -1).join(", ")} und ${x.at(-1)}`);
 
 /** Die Achsen einer Firma, die jemand ohne Not verbessern kann. */
-const AUSBAU: { id: string; achse: "management" | "product" | "market" | "edge" | "finance"; titel: string; sagt: (s: Startup, v: number) => string; frage: [string, (s: Startup, v: number) => string]; was: string; danach: string }[] = [
+export const AUSBAU: { id: string; achse: "management" | "product" | "market" | "edge" | "finance"; titel: string; sagt: (s: Startup, v: number) => string; frage: [string, (s: Startup, v: number) => string]; was: string; danach: string }[] = [
   { id: "fuehrung", achse: "management", titel: "Eine zweite Führungsebene", sagt: (s) => `„Bei ${s.name} läuft jede Entscheidung über einen Tisch. Wenn dort jemand krank wird, steht der Laden.“`, frage: ["Woran merkst du das?", (s, v) => `„Die Führung kommt in meiner Bewertung auf ${v} von 100. Bei ${Math.round(s.metrics.team)} Leuten müsste es mehr sein.“`], was: "Zwei Leute aufbauen, die Verantwortung übernehmen", danach: "Die zweite Führungsebene steht. Entscheidungen fallen schneller." },
   { id: "produkt", achse: "product", titel: "Das Angebot ist in die Jahre gekommen", sagt: (s) => `„Die Kunden von ${s.name} fragen nach Dingen, die ${s.names.competitor} längst liefert.“`, frage: ["Wie weit sind wir zurück?", (_s, v) => `„Das Angebot liegt bei ${v} von 100. Das merkt man an Nachfragen, auf die wir keine Antwort haben.“`], was: "Das Angebot überarbeiten", danach: "Das überarbeitete Angebot ist bei den Kunden." },
   { id: "marke", achse: "market", titel: "Zu wenige kennen uns", sagt: (s) => `„${s.name} macht gute Arbeit, aber wer uns nicht kennt, ruft nicht an. ${s.names.competitor} steht auf jeder Messe.“`, frage: ["Was fehlt genau?", (_s, v) => `„Unser Zugang zum Markt steht bei ${v} von 100. Neue Anfragen kommen fast nur über Empfehlungen.“`], was: "Einen eigenen Messeauftritt und Vertrieb aufbauen", danach: "Die Messe hat Anfragen gebracht, der Vertrieb arbeitet sie ab." },
@@ -317,7 +317,7 @@ export function personThema(state: GameState, m: TeamMember, frisch: Frisch): Vo
   const vorname = m.name.replace(/^Dr\. /, "").split(" ")[0]!;
   const r = mnaRandom(state, `person|${m.id}|${state.month}`);
   const last = loadOf(state, m);
-  if (last > p.capacity && frisch(state, `last|${m.id}`, 6)) {
+  if (last > capacityOf(m) && frisch(state, `last|${m.id}`, 6)) {
     const firmen = currentMandates(m).flatMap((x) => state.startups.filter((s) => s.id === x.id && s.status === "active"));
     const weg = [...firmen].sort((a, b) => strengthOf(m, a.platform ? "plattform" : a.metrics.valuedOn === "ebitda" || a.corporate ? "mittelstand" : "startup") - strengthOf(m, b.platform ? "plattform" : b.metrics.valuedOn === "ebitda" || b.corporate ? "mittelstand" : "startup"))[0]!;
     const bonus = Math.round(m.salary * 1.5);
@@ -327,7 +327,7 @@ export function personThema(state: GameState, m: TeamMember, frisch: Frisch): Vo
       gewicht: 90,
       titel: "Zu viele Firmen für eine Person",
       kurz: "überlastet",
-      sagt: `„Ich trage ${last} Firmen, wenn man die großen doppelt zählt. Gut kann ich ${p.capacity}. Den Rest mache ich schlecht, und das sieht man bald in den Zahlen.“`,
+      sagt: `„Ich trage ${last} Firmen, wenn man die großen doppelt zählt. Gut kann ich ${capacityOf(m)}. Den Rest mache ich schlecht, und das sieht man bald in den Zahlen.“`,
       fragen: [{ frage: "Wo merkt man es zuerst?", antwort: `„Bei ${weg.name}. Dort bin ich am wenigsten zu Hause, und dort war ich am seltensten.“` }],
       wahl: [
         { id: "abgeben", text: `${weg.name} abgeben`, preis: `${weg.name} hat dann niemanden, bis du jemanden bestimmst`, extra: { art: "abgeben", startupId: weg.id }, sofort: `${vorname} gibt ${weg.name} ab.`, dann: "Such unter Operating Partner jemanden, der dort besser passt.", merkt: `${vorname} ist erleichtert.`, vertrauen: 6 },
@@ -338,30 +338,46 @@ export function personThema(state: GameState, m: TeamMember, frisch: Frisch): Vo
   }
   const beste = Math.max(strengthOf(m, "startup"), strengthOf(m, "mittelstand"), strengthOf(m, "plattform"));
   const seit = state.month - m.hired;
-  if (seit >= 24 && trustOf(m) >= 75 && state.team.length >= 3 && !state.team.some((x) => x.chair) && frisch(state, `leitung|${m.id}`, 24)) {
+  // Jede Führungsstelle gibt es einmal, und höchstens einmal im Jahr fragt jemand nach derselben.
+  const frei = seit >= 24 && trustOf(m) >= 75 && frisch(state, `leitung|${m.id}`, 24) ? STELLEN.filter((x) => !inStelle(state.team, x) && stelleSperre(state, m, x) === null && !(m.chair && x !== "holding") && !(m.bereich && x !== "holding") && (x === "holding" || strengthOf(m, x) >= 60) && frisch(state, `stelle|${x}`, 12)) : [];
+  const stelle = frei.includes("holding") ? "holding" : frei.sort((a, b) => strengthOf(m, b as OpType) - strengthOf(m, a as OpType))[0];
+  if (stelle) {
+    const andere = state.team.filter((x) => x !== m && stelleSperre(state, x, stelle) === null && !stelleVon(x)).sort((a, b) => trustOf(b) - trustOf(a) || strengthOf(b, stelle === "holding" ? "mittelstand" : stelle) - strengthOf(a, stelle === "holding" ? "mittelstand" : stelle))[0];
+    const name = STELLE_NAME[stelle];
+    const gehalt = stelleGehalt(m, stelle);
+    const firmen = state.startups.filter((x) => x.status === "active" && (stelle === "holding" || opTypeOf(x) === stelle)).length;
     return {
       id: "leitung",
       pause: 24,
       gewicht: 80,
-      titel: `${vorname} will die Holding leiten`,
+      auch: `stelle|${stelle}`,
+      titel: `${vorname} will ${stelle === "holding" ? "die Holding" : `den Bereich ${OP_TYPE_LABEL[stelle]}`} leiten`,
       kurz: "Ehrgeiz",
-      sagt: `„Ich bin seit ${Math.floor(seit / 12)} Jahren hier und kenne jede Firma. Gib mir die Leitung. Du kommst dann zur Runde, wenn du willst, nicht weil du musst.“`,
-      fragen: [{ frage: "Was hätte ich davon?", antwort: "„Einen Arbeitstag mehr im Monat, und jemanden, der die Quartalsrunde führt, wenn du in Tokio bist.“" }],
+      sagt:
+        stelle === "holding"
+          ? `„Ich bin seit ${Math.floor(seit / 12)} Jahren hier und kenne jede Firma. Gib mir die Leitung. Du kommst dann zur Runde, wenn du willst, nicht weil du musst.“`
+          : `„Du hast inzwischen ${firmen} Firmen in diesem Bereich, und jeder von uns arbeitet für sich. Lass mich sie zusammen führen. Dann hörst du hier nur noch, was du wirklich entscheiden musst.“`,
+      fragen: [
+        { frage: "Was hätte ich davon?", antwort: `„${STELLE_WIRKT[stelle]}“` },
+        { frage: "Wer käme noch infrage?", antwort: andere ? `„${andere.name}, wenn du ehrlich bist. Aber es kann nur eine Person machen.“` : "„Im Moment niemand. Die anderen sind zu kurz dabei, oder ihr kennt euch noch nicht gut genug.“" },
+      ],
       wahl: [
-        { id: "ja", text: `${vorname} die Leitung geben`, preis: `Das Gehalt steigt auf ${eur(Math.round((m.salary * 1.3) / 100) * 100)} im Monat`, extra: { art: "leitung", faktor: 1.3 }, sofort: `${m.name} leitet ab heute die Holding.`, dann: "Du kannst die Runde künftig leiten lassen. Was dich selbst betrifft, wartet auf dich.", merkt: `${vorname} wird das nicht vergessen.`, vertrauen: 12 },
-        { id: "spaeter", text: "Noch nicht, aber mehr Gehalt", preis: `Das Gehalt steigt auf ${eur(Math.round((m.salary * 1.1) / 100) * 100)} im Monat`, extra: { art: "gehalt", faktor: 1.1 }, sofort: "Das neue Gehalt gilt ab diesem Monat.", dann: "Die Frage kommt wieder.", merkt: `${vorname} versteht es als „später“.`, vertrauen: -2 },
-        { id: "nein", text: "Die Leitung bleibt bei mir", preis: "Kostet Vertrauen", sofort: "Es bleibt, wie es ist.", dann: "Andere Häuser haben auch Chefsessel.", merkt: `${vorname} hört ein Nein.`, vertrauen: -10 },
+        { id: "ja", text: `${vorname}: ${name}`, preis: `Das Gehalt steigt auf ${eur(gehalt)} im Monat`, extra: { art: "leitung", faktor: 1, stelle, wer: m.id }, sofort: `${m.name} übernimmt ab heute: ${name}.`, dann: stelle === "holding" ? "Du kannst die Runde künftig leiten lassen. Was dich selbst betrifft, wartet auf dich." : "Kleine Ausgaben in diesem Bereich entscheidet ab der nächsten Runde die Bereichsleitung. Du liest es in den Notizen.", merkt: `${vorname} wird das nicht vergessen.`, vertrauen: 4 },
+        ...(andere ? [{ id: "andere", text: `Lieber ${andere.name}`, preis: `Das Gehalt von ${andere.name} steigt auf ${eur(stelleGehalt(andere, stelle))}, und ${vorname} ist enttäuscht`, extra: { art: "leitung", faktor: 1, stelle, wer: andere.id } as const, sofort: `${andere.name} übernimmt ab heute: ${name}.`, dann: `${vorname} arbeitet weiter, hört aber genauer hin, wenn andere Häuser anrufen.`, merkt: `${vorname} hat gefragt, und jemand anderes hat es bekommen.`, vertrauen: -10 }] : []),
+        { id: "spaeter", text: "Noch nicht, aber mehr Gehalt", preis: `Das Gehalt steigt auf ${eur(Math.round((m.salary * 1.1) / 100) * 100)} im Monat`, extra: { art: "gehalt", faktor: 1.1 }, sofort: "Das neue Gehalt gilt ab diesem Monat.", dann: "Die Stelle bleibt mindestens ein Jahr frei.", merkt: `${vorname} versteht es als „später“.`, vertrauen: -2 },
+        { id: "nein", text: "Die Stelle brauchen wir nicht", preis: "Kostet Vertrauen", sofort: "Es bleibt, wie es ist.", dann: "Andere Häuser haben auch Chefsessel.", merkt: `${vorname} hört ein Nein.`, vertrauen: -10 },
       ],
     };
   }
   // Wer gut ist, fällt auf.
-  if (seit >= 9 && beste >= 80 && r() < 0.28 && frisch(state, `abwerbung|${m.id}`, 18)) {
+  if (seit >= 9 && beste >= 80 && r() < 0.28 && frisch(state, `abwerbung|${m.id}`, 18) && frisch(state, "stelle|abwerbung", 6)) {
     const haus = ["Rheinhold Kapital", "Alpen M&A", "Hanseatic Capital Advisors", "Isartal Corporate Finance"].filter((h) => h !== p.haus)[Math.floor(r() * 3)]!;
     const angebot = Math.round((m.salary * 1.25) / 100) * 100;
     const c = contractOf(m);
     return {
       id: "abwerbung",
       pause: 18,
+      auch: "stelle|abwerbung",
       gewicht: 85,
       titel: `${haus} will ${vorname}`,
       kurz: "Angebot von außen",

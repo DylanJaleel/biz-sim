@@ -55,6 +55,17 @@ describe("Ruf und Rang", () => {
     expect(GIGS.some((g) => g.minReputation > 40)).toBe(true);
   });
 
+  it("bietet Vermögenden wenige große Aufträge statt vieler kleiner", () => {
+    const wuerfel = (x = 7) => () => (x = (x * 16807) % 2147483647) / 2147483647;
+    const zieh = (vermoegen: number) => Array.from({ length: 40 }, (_, i) => drawGigs(40, 85, wuerfel(i + 3), () => "g", 2, 85, vermoegen));
+    const jung = zieh(500_000);
+    const reich = zieh(200_000_000);
+    expect(Math.max(...jung.map((g) => g.length))).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...reich.map((g) => g.length))).toBe(1);
+    expect(Math.min(...reich.flat().map((g) => g.fee))).toBeGreaterThanOrEqual(20_000);
+    expect(reich.flat().some((g) => ["pitch", "podcast", "mentor"].includes(g.kind))).toBe(false);
+  });
+
   it("erholt sich schneller, als ein neuer Name wächst", () => {
     const neu = spiel();
     neu.reputation = 62;

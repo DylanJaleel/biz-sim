@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-25-fuehrung",
+    date: "2027-02-25",
+    title: "Führung im Team und Honorare, die zu dir passen",
+    items: [
+      {
+        title: "Eine Leitung und drei Bereiche",
+        text: "Die Leitung der Holding gibt es nur einmal. Darunter führt je eine Person Startups, Mittelstand und Plattformen, macht ihr Team besser und entscheidet kleine Ausgaben selbst.",
+        where: "Unter Holding, Reiter „Operating Partner“",
+        href: "/holding/team",
+        isNew: true,
+      },
+      {
+        title: "In der Quartalsrunde fragt nur noch eine Person für sich",
+        text: "Gehalt, Abwerbung oder Beförderung kommen nicht mehr von allen gleichzeitig. Die anderen berichten aus ihren Firmen, und zwar über Verschiedenes.",
+        where: "In deiner Terminmappe, einmal im Quartal",
+        isNew: false,
+      },
+      {
+        title: "Weniger, aber größere Aufträge",
+        text: "Mit wachsendem Vermögen sagt dein Büro kleine Anfragen ab. Ab 25 Mio. € kommen höchstens zwei Aufträge im Monat, ab 100 Mio. € nur noch einer. Das Honorar steigt deutlich.",
+        where: "Im Büro unter „Termine und Aufträge“",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-24-ordnung",
     date: "2027-02-24",
     title: "Garage, Plattformen und Frühprogramm",

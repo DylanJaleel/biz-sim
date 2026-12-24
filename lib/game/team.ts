@@ -18,6 +18,17 @@ export const OP_TYPES: OpType[] = ["startup", "mittelstand", "plattform"];
 export const OP_TYPE_LABEL: Record<OpType, string> = { startup: "Startups", mittelstand: "Mittelstand", plattform: "Plattform und Zukäufe" };
 export const FIT_LABEL: Record<FitLevel, string> = { good: "passt gut", mid: "passt mittel", weak: "passt kaum" };
 
+/** Führungsstellen: eine Leitung der Holding, darunter eine je Bereich. Jede gibt es genau einmal. */
+export type Stelle = "holding" | OpType;
+export const STELLEN: readonly Stelle[] = ["holding", "startup", "mittelstand", "plattform"];
+export const STELLE_NAME: Record<Stelle, string> = { holding: "Leitung der Holding", startup: "Bereichsleitung Startups", mittelstand: "Bereichsleitung Mittelstand", plattform: "Bereichsleitung Plattformen" };
+export const STELLE_WIRKT: Record<Stelle, string> = {
+  holding: "Führt die Quartalsrunde, wenn du nicht kannst, und bringt dir einen Arbeitstag im Monat.",
+  startup: "Alle, die Startups betreuen, arbeiten besser. Kleine Ausgaben dort entscheidet die Bereichsleitung selbst, du liest es in den Notizen der Runde.",
+  mittelstand: "Alle, die Familienfirmen betreuen, arbeiten besser. Kleine Ausgaben dort entscheidet die Bereichsleitung selbst, du liest es in den Notizen der Runde.",
+  plattform: "Alle, die Plattformen betreuen, arbeiten besser. Kleine Ausgaben dort entscheidet die Bereichsleitung selbst, du liest es in den Notizen der Runde.",
+};
+
 /** saniert spart hart, wachser gibt Geld für Tempo aus, zahlen ordnet, mensch hält die Leute zusammen. */
 export type Stil = "sanierer" | "wachser" | "zahlen" | "mensch";
 
@@ -389,6 +400,8 @@ export const OP = {
   churn: { good: -0.1, mid: -0.05, weak: 0 },
   /** Preparing add-ons: more candidates per month. */
   addonChance: { good: 0.15, mid: 0.1, weak: 0.05 },
+  /** Leading positions: months with you and trust they take, companies an area needs, what the area gains in strength, how much more its lead can carry. */
+  stelle: { monate: 12, vertrauen: 60, team: 3, firmen: 2, staerke: 6, traegt: 2, gehalt: { holding: 1.3, bereich: 1.15 }, gewinn: 8, verlust: -12, entzug: -15 },
   /** A mandate ended after this many months keeps its carry claim. */
   vestMonths: 6,
 } as const;
@@ -435,15 +448,23 @@ export function loadOf(state: Pick<GameState, "startups">, m: TeamMember): numbe
   }, 0);
 }
 
+export const capacityOf = (m: TeamMember): number => profileOf(m).capacity + (m.bereich ? OP.stelle.traegt : 0);
+
+export const stelleVon = (m: TeamMember): Stelle | null => (m.chair ? "holding" : (m.bereich ?? null));
+export const inStelle = (team: TeamMember[] | undefined, stelle: Stelle): TeamMember | undefined => (team ?? []).find((m) => stelleVon(m) === stelle);
+/** Wie jemand vorgestellt wird. */
+export const rolleVon = (m: TeamMember): string => (m.chair ? "Leitet die Holding" : m.bereich ? `Leitet den Bereich ${OP_TYPE_LABEL[m.bereich]}` : "Operating Partner");
+
 /** Points of strength lost through overload. */
 export function strainOf(state: Pick<GameState, "startups">, m: TeamMember): number {
-  const over = loadOf(state, m) - profileOf(m).capacity;
+  const over = loadOf(state, m) - capacityOf(m);
   return over <= 0 ? 0 : over <= 2 ? OP.strain[0] : OP.strain[1];
 }
 
 /** The fit as it works today: with everything else this person looks after. */
-export function fitNow(state: Pick<GameState, "startups">, m: TeamMember, s: Startup): FitLevel {
-  return fitLevel(strengthOf(m, opTypeOf(s)) - strainOf(state, m));
+export function fitNow(state: Pick<GameState, "startups"> & { team?: TeamMember[] }, m: TeamMember, s: Startup): FitLevel {
+  const kopf = inStelle(state.team, opTypeOf(s));
+  return fitLevel(strengthOf(m, opTypeOf(s)) - strainOf(state, m) + (kopf && kopf.id !== m.id ? OP.stelle.staerke : 0));
 }
 
 /** Running share and carry: the contract plus what was granted later. */
@@ -497,7 +518,8 @@ export function teamDays(state: GameState): number {
       if (s) days += OP.days[fitNow(state, m, s)];
     }
   }
-  return Math.min(teamDaysMax(state), Math.floor(days));
+  // Die Leitung der Holding bringt ihren Tag immer, nicht erst wenn das Team am Limit ist.
+  return Math.min(teamDaysMax(state), Math.floor(days) + (inStelle(state.team, "holding") ? 1 : 0));
 }
 
 /** A bigger team takes more off you, up to a point; someone who runs the holding for you adds a day. */
@@ -639,6 +661,65 @@ export function assignOp(ctx: Ctx, memberId: string, startupId: string | null, f
   ctx.lesson("operating_partner");
 }
 
+/** Warum jemand diese Stelle nicht bekommen kann. */
+export function stelleSperre(state: GameState, m: TeamMember, stelle: Stelle): string | null {
+  const vorname = m.name.replace(/^Dr\. /, "").split(" ")[0]!;
+  if (stelleVon(m) === stelle) return `${vorname} hat diese Stelle schon.`;
+  const rest = OP.stelle.monate - (state.month - m.hired);
+  if (rest > 0) return `${vorname} ist erst seit Kurzem bei dir, frühestens in ${rest === 1 ? "einem Monat" : `${rest} Monaten`}.`;
+  if (trustOf(m) < OP.stelle.vertrauen) return `Dafür braucht ihr Vertrauen ${OP.stelle.vertrauen}, heute sind es ${Math.round(trustOf(m))}.`;
+  if (stelle === "holding" && state.team.length < OP.stelle.team) return `Eine Leitung lohnt sich ab ${OP.stelle.team} Leuten im Team.`;
+  if (stelle !== "holding" && state.startups.filter((s) => s.status === "active" && opTypeOf(s) === stelle).length < OP.stelle.firmen) return `Der Bereich braucht mindestens ${OP.stelle.firmen} Firmen.`;
+  return null;
+}
+
+/** Was das Gehalt nach der Beförderung ist. */
+export function stelleGehalt(m: TeamMember, stelle: Stelle): number {
+  const faktor = stelle === "holding" ? OP.stelle.gehalt.holding / (m.bereich ? OP.stelle.gehalt.bereich : 1) : stelleVon(m) ? 1 : OP.stelle.gehalt.bereich;
+  return Math.round((m.salary * faktor) / 100) * 100;
+}
+
+/** Besetzt eine Führungsstelle neu oder nimmt sie jemandem ab. Wer sie bisher hatte, nimmt es übel. */
+export function besetze(ctx: Ctx, memberId: string, stelle: Stelle | null): void {
+  const { state } = ctx;
+  const m = state.team.find((x) => x.id === memberId) ?? ctx.fail("Diese Person arbeitet nicht bei dir.");
+  const stimmt = (x: TeamMember, d: number) => (x.trust = Math.min(100, Math.max(0, trustOf(x) + d)));
+  if (stelle === null) {
+    if (!stelleVon(m)) return ctx.fail(`${m.name} hat keine Führungsstelle.`);
+    delete m.chair;
+    delete m.bereich;
+    stimmt(m, OP.stelle.entzug);
+    return;
+  }
+  const why = stelleSperre(state, m, stelle);
+  if (why) return ctx.fail(why);
+  const bisher = inStelle(state.team, stelle);
+  if (bisher) {
+    delete bisher.chair;
+    delete bisher.bereich;
+    stimmt(bisher, OP.stelle.verlust);
+  }
+  m.salary = stelleGehalt(m, stelle);
+  delete m.chair;
+  delete m.bereich;
+  if (stelle === "holding") m.chair = true;
+  else m.bereich = stelle;
+  stimmt(m, OP.stelle.gewinn);
+}
+
+/** Frühere Stände ließen mehrere Leitungen zu: Eine bleibt, die anderen bekommen einen freien Bereich. */
+export function eineLeitung(state: GameState): GameState {
+  if ((state.team ?? []).filter((m) => m.chair).length < 2) return state;
+  const team = state.team.map((m) => ({ ...m }));
+  const [erste, ...rest] = team.filter((m) => m.chair).sort((a, b) => trustOf(b) - trustOf(a));
+  for (const m of rest) {
+    delete m.chair;
+    const frei = OP_TYPES.filter((t) => !inStelle(team, t)).sort((a, b) => strengthOf(m, b) - strengthOf(m, a))[0];
+    if (frei && erste) m.bereich = frei;
+  }
+  return { ...state, team };
+}
+
 function end(state: GameState, m: TeamMember, x: OpMandate): void {
   const vested = state.month - x.since >= OP.vestMonths && contractOf(m).carry > 0;
   m.mandates = (m.mandates ?? []).flatMap((y) => (y !== x ? [y] : vested ? [{ ...y, until: state.month }] : []));
@@ -752,6 +833,8 @@ export interface OpCard {
   trust?: number;
   /** Runs the holding in your place. */
   chair?: boolean;
+  rolle?: string;
+  stelle?: Stelle | null;
   /** The strengths are still only what the CV says. */
   unproven: boolean;
   /** Points gained since the start, all kinds together. */
@@ -778,7 +861,16 @@ export interface TeamCompany {
   fit: Record<string, FitLevel>;
 }
 
+export interface StelleView {
+  stelle: Stelle;
+  name: string;
+  wirkt: string;
+  wer?: { id: string; name: string };
+  leute: { id: string; name: string; gehalt: number; mehr: number; sperre: string | null }[];
+}
+
 export interface TeamView {
+  stellen: StelleView[];
   founded: boolean;
   team: OpCard[];
   candidates: OpCard[];
@@ -818,10 +910,10 @@ function card(state: GameState, p: OpProfile, m?: TeamMember): OpCard {
     salary: m?.salary ?? p.salary,
     running: contract.running,
     carry: contract.carry,
-    capacity: p.capacity,
+    capacity: m ? capacityOf(m) : p.capacity,
     load: m ? loadOf(state, m) : 0,
     strain: m ? strainOf(state, m) : 0,
-    ...(m ? { trust: Math.round(trustOf(m)), chair: Boolean(m.chair) } : {}),
+    ...(m ? { trust: Math.round(trustOf(m)), chair: Boolean(m.chair), rolle: rolleVon(m), stelle: stelleVon(m) } : {}),
     unproven,
     learned: Math.round(OP_TYPES.reduce((sum, t) => sum + (m?.xp?.[t] ?? 0), 0)),
     haus: p.haus,
@@ -853,7 +945,18 @@ export function teamView(state: GameState): TeamView {
       lead: leadOf(state, s)?.member.name,
       fit: Object.fromEntries(team.map((m) => [m.id, fitOf(m, s)])),
     }));
+  const stellen: StelleView[] = STELLEN.map((stelle) => {
+    const wer = inStelle(team, stelle);
+    return {
+      stelle,
+      name: STELLE_NAME[stelle],
+      wirkt: STELLE_WIRKT[stelle],
+      ...(wer ? { wer: { id: wer.id, name: wer.name } } : {}),
+      leute: team.filter((m) => m !== wer).sort((a, b) => trustOf(b) - trustOf(a)).map((m) => ({ id: m.id, name: m.name, gehalt: stelleGehalt(m, stelle), mehr: stelleGehalt(m, stelle) - m.salary, sperre: stelleSperre(state, m, stelle) })),
+    };
+  });
   return {
+    stellen,
     founded: state.familyOffice !== undefined,
     team: team.map((m) => card(state, profileOf(m), m)),
     candidates: OP_PROFILES.filter((p) => !p.haus && !team.some((m) => m.profile === p.id))

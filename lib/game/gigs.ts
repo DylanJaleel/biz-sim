@@ -247,22 +247,35 @@ export function drawFernGig(month: number, reputation: number, random: () => num
   return [{ ...rest, id: nextId(), month, fee: Math.round((g.days * dayRate(reputation) * rate * (0.9 + random() * 0.25)) / 500) * 500, reputation: 2, status: "offered" }];
 }
 
+/** Wer viel besitzt, wird für wenige große Termine gerufen, nicht für Pitch-Trainings: höheres Honorar, weniger Anfragen, keine kleinen Formate. */
+export const HONORAR = [
+  { ab: 0, faktor: 1, hoechstens: 9, satz: 0 },
+  { ab: 5_000_000, faktor: 3, hoechstens: 3, satz: 1.1 },
+  { ab: 25_000_000, faktor: 10, hoechstens: 2, satz: 1.4 },
+  { ab: 100_000_000, faktor: 15, hoechstens: 1, satz: 1.4 },
+] as const;
+export const honorarStufe = (vermoegen: number) => HONORAR.findLast((h) => vermoegen >= h.ab) ?? HONORAR[0];
+
 export function dayRate(reputation: number): number {
   return Math.round((DAY_RATE_BASE + reputation * DAY_RATE_PER_REPUTATION) / 10) * 10;
 }
 
 /** This month's offers: two simple ones at the start, three later, drawn from what fits the reputation. */
-export function drawGigs(month: number, reputation: number, random: () => number, nextId: () => string, extra = 0, zugang = reputation): Gig[] {
+export function drawGigs(month: number, reputation: number, random: () => number, nextId: () => string, extra = 0, zugang = reputation, vermoegen = 0): Gig[] {
+  const stufe = honorarStufe(vermoegen);
   // Was angeboten wird, richtet sich nach dem erreichten Rang, was gezahlt wird nach dem Ruf von heute.
-  const pool = GIGS.filter((g) => g.fromMonth <= month && g.minReputation <= zugang);
+  const offen = GIGS.filter((g) => g.fromMonth <= month && g.minReputation <= zugang);
+  const gross = offen.filter((g) => g.rate >= stufe.satz);
+  const pool = gross.length > 0 ? gross : offen;
   // Early months stay simple; later the offers vary in number and size.
-  const count = (month <= 2 ? 2 : random() < 0.35 ? 3 : 2) + extra;
+  const count = Math.min(stufe.hoechstens, (month <= 2 ? 2 : random() < 0.35 ? 3 : 2) + extra);
   const picked: GigDef[] = [];
   while (picked.length < count && picked.length < pool.length) {
     const g = pool[Math.floor(random() * pool.length) % pool.length]!;
     if (!picked.includes(g)) picked.push(g);
   }
-  const rate = dayRate(reputation);
+  const rate = dayRate(reputation) * stufe.faktor;
+  const schritt = stufe.faktor >= 10 ? 1_000 : 50;
   return picked.map((g) => ({
     id: nextId(),
     month,
@@ -272,7 +285,7 @@ export function drawGigs(month: number, reputation: number, random: () => number
     text: g.text,
     days: g.days,
     // Some months pay better than others.
-    fee: Math.round((g.days * rate * g.rate * (0.9 + random() * 0.25)) / 50) * 50,
+    fee: Math.round((g.days * rate * g.rate * (0.9 + random() * 0.25)) / schritt) * schritt,
     reputation: g.reputation,
     contactId: g.contactId,
     warmth: g.warmth,

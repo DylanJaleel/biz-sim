@@ -203,6 +203,8 @@ export function parseAction(input: unknown): GameAction | null {
         return { type: "assign", memberId: a.memberId, startupId: null, ...(a.from !== undefined ? { from: a.from as string } : {}) };
       }
       return id(a.startupId) ? { type: "assign", memberId: a.memberId, startupId: a.startupId } : null;
+    case "stelle":
+      return id(a.memberId) && (a.stelle === null || oneOf(["holding", "startup", "mittelstand", "plattform"] as const, a.stelle)) ? { type: "stelle", memberId: a.memberId, stelle: a.stelle as "holding" | "startup" | "mittelstand" | "plattform" | null } : null;
     case "tax":
       return TAX_MOVES.includes(a.move as TaxMove) ? { type: "tax", move: a.move as TaxMove } : null;
     case "holding": {

@@ -167,7 +167,7 @@ import { marktMonat, mitRaum } from "./markt";
 import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
 import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
-import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, teamCarry, teamDealFlow, teamMonth } from "./team";
+import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, besetze, eineLeitung, teamCarry, teamDealFlow, teamMonth } from "./team";
 import { attachBought, bringIn, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
 import { estateEquity, officeRent } from "./estate";
@@ -182,7 +182,7 @@ import { FallFehler } from "./fall-regeln";
 import { mitkommen, warDabei } from "./begleitung";
 import { unterwegsFuer } from "./unterwegs";
 import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "./assistenz";
-import { playRunde, rundeMonat } from "./runde";
+import { aufgeraeumteRunde, playRunde, rundeMonat } from "./runde";
 import { alleDepots, fluesseVon, gruende, jahresblick, kontoZeilen, messen, standJetzt, zielstand, zusammengelegt } from "./abschluss";
 import { reisekosten } from "./fluss";
 import { merkeFahrt, reiseHin } from "./fahrt";
@@ -314,13 +314,13 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state)))))));
+  if (state.version >= 6) return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state)))))))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next)))))));
+  return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next)))))))));
 }
 
 /** Berichte aus der Zeit, als eine verschmolzene Firma noch als Verlust geführt wurde. */
@@ -1315,6 +1315,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       assignOp(ctxOf(state), action.memberId, action.startupId, action.from);
       return { state, result: { kind: "none" } };
     }
+    case "stelle": {
+      besetze(ctxOf(state), action.memberId, action.stelle);
+      return { state, result: { kind: "none" } };
+    }
     case "holdco": {
       foundHoldco(ctxOf(state));
       return { state, result: { kind: "none" } };
@@ -2275,7 +2279,7 @@ export function closeMonth(state: GameState): MonthReport {
   for (const g of state.gigs.filter((x) => x.status === "offered")) g.status = "expired";
   state.gigs = [
     ...state.gigs.filter((g) => g.month > state.month - 6),
-    ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs, rang(state)),
+    ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs, rang(state), netWorth(state)),
     ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g")),
   ];
 

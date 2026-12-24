@@ -373,6 +373,7 @@ const HEIR_MOVES = new Set<GameAction["type"]>([
   "hire",
   "fire",
   "assign",
+  "stelle",
   "raiseFund",
   "mandate",
   "search",

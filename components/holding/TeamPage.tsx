@@ -10,6 +10,7 @@ import { Balken, Gesicht } from "@/components/runde/Gesicht";
 import type { Figur } from "@/lib/game/fall-regeln";
 import { gesichtVon } from "@/lib/game/gesichter";
 import { OpAssign } from "./OpAssign";
+import { OpStelle } from "./OpStelle";
 
 // Operating Partner: Profile mit Stärken je Firmentyp, Mandate mit messbarer
 // Wirkung und ein Vertrag aus Gehalt, laufendem Anteil und Carry.
@@ -123,6 +124,20 @@ export async function TeamPage() {
             </div>
           </section>
 
+          {v.team.length > 0 && (
+            <section className="panel" aria-labelledby="op-fuehrung">
+              <h2 id="op-fuehrung" className="panel__title">
+                Führung
+              </h2>
+              <p className="muted small">Jede Stelle gibt es einmal. Wer eine Bereichsleitung hat, kann {OP.stelle.traegt} Firmen mehr tragen.</p>
+              <ul className="op-stellen">
+                {v.stellen.map((s) => (
+                  <OpStelle key={s.stelle} s={s} entzug={-OP.stelle.entzug} revision={revision} />
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="panel" aria-labelledby="op-team">
             <h2 id="op-team" className="panel__title">
               Dein Team
@@ -139,7 +154,7 @@ export async function TeamPage() {
                     <Head
                       figur={gesichtVon(state, c.name, c.female)}
                       c={c}
-                      sub={`${c.age ? `${c.age} Jahre · ` : ""}${c.chair ? "Leitet die Holding" : "Operating Partner"} · Stärke ${OP_TYPE_LABEL[c.top]}${c.hired !== undefined ? ` · seit ${monthLabel(c.hired)}` : ""}`}
+                      sub={`${c.age ? `${c.age} Jahre · ` : ""}${c.rolle ?? "Operating Partner"} · Stärke ${OP_TYPE_LABEL[c.top]}${c.hired !== undefined ? ` · seit ${monthLabel(c.hired)}` : ""}`}
                     />
                     <p className="op-card__vita">{c.vita}</p>
                     <Strengths c={c} />

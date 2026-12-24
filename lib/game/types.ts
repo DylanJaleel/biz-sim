@@ -789,6 +789,8 @@ export interface TeamMember {
   extra?: { running: number; carry: number };
   /** Runs the holding in your place and can chair the Quartalsrunde. */
   chair?: boolean;
+  /** Leads one kind of company across the whole team (one person per area). */
+  bereich?: import("./team").OpType;
 }
 
 export interface FundState {
@@ -1424,6 +1426,7 @@ export type GameAction =
   | { type: "hire"; role: TeamRole; profile?: string }
   | { type: "fire"; memberId: string }
   | { type: "assign"; memberId: string; startupId: string | null; from?: string }
+  | { type: "stelle"; memberId: string; stelle: import("./team").Stelle | null }
   | { type: "holdco" }
   | {
       type: "holding";

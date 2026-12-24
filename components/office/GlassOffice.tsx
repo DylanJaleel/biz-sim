@@ -5,6 +5,7 @@ import { ownsPenthouse } from "@/lib/game/estate";
 import { altTotals } from "@/lib/game/alternatives";
 import { heirInCharge } from "@/lib/game/dynasty";
 import { daysLeft, netWorth } from "@/lib/game/engine";
+import { honorarStufe } from "@/lib/game/gigs";
 import { holdingsValue } from "@/lib/game/market";
 import { monthDays, OFFICES, officeOf } from "@/lib/game/office";
 import { LESSONS } from "@/lib/game/lessons";
@@ -288,6 +289,7 @@ export async function GlassOffice() {
               ))}
             </ul>
           )}
+          {honorarStufe(worth).faktor > 1 && <p className="muted small">Kleine Anfragen sagt dein Büro für dich ab. Zu dir kommen höchstens {honorarStufe(worth).hoechstens === 1 ? "ein Auftrag" : `${honorarStufe(worth).hoechstens} Aufträge`} im Monat, mit einem Honorar, das zu dir passt.</p>}
         </section>
 
         <section className="card a-post" aria-labelledby="post-t">

@@ -6,12 +6,12 @@ import { monthDays } from "./office";
 import { monthlyEbitda } from "./ebitda";
 import { gastSperre, playHome, type MenuId, type StaffId } from "./home-life";
 import { eur, type Ctx } from "./mna-core";
-import { assistenzThema, firmenThemen, personThema, presseThema, type Vorlage } from "./runde-themen";
+import { assistenzThema, AUSBAU, firmenThemen, personThema, presseThema, type Vorlage } from "./runde-themen";
 import { reach } from "./lbo";
 import { applyDelta, stepMonth } from "./sim";
 import { schlageVor } from "./standorte";
 import type { LandId } from "./standort-regeln";
-import { currentMandates, fitNow, istFrau, learn, loadOf, OP, opTypeOf, profileOf, trustOf } from "./team";
+import { besetze, currentMandates, fitNow, inStelle, istFrau, learn, loadOf, OP, opTypeOf, profileOf, rolleVon, trustOf, type Stelle } from "./team";
 import type { Delta, GameState, Startup, TeamMember } from "./types";
 
 // Die Quartalsrunde: Einmal im Quartal sitzen alle am Tisch, die für dich arbeiten.
@@ -32,7 +32,7 @@ export type Besonderes =
   | { art: "gehalt"; faktor: number }
   | { art: "anteil"; running: number; carry: number }
   | { art: "gehen" }
-  | { art: "leitung"; faktor: number }
+  | { art: "leitung"; faktor: number; stelle?: Stelle; wer?: string }
   | { art: "reisen" }
   | { art: "essen"; gast: string; menu: MenuId }
   | { art: "kuendigen"; zeile: string }
@@ -252,15 +252,17 @@ export function rundeSperre(state: GameState): string | null {
 
 const firmenVon = (state: GameState, m: TeamMember) => currentMandates(m).flatMap((x) => state.startups.filter((s) => s.id === x.id && s.status === "active"));
 
-function vortragVon(state: GameState, m: TeamMember): Vortrag {
+/** Der Wunsch einer Person kommt nur auf den Tisch, wenn sie an der Reihe ist (`wunsch`). `schon`: Themen, die heute schon jemand bringt. */
+function vortragVon(state: GameState, m: TeamMember, wunsch: Vorlage | null, schon: Set<string>): Vortrag {
   const r = rundeOf(state);
   const firmen = firmenVon(state, m);
   const alle = firmen
     .filter((s) => !s.corporate)
     .flatMap((s) => firmenThemen(state, s, m).filter((t) => frisch(state, `${t.id}|${s.id}`, t.pause)).map((t) => ({ s, t, punkte: t.gewicht * (1 + Math.log10(1 + s.metrics.revenue / 50_000) / 4) })))
     .sort((a, b) => b.punkte - a.punkte);
-  const persoenlich = personThema(state, m, frisch);
-  const erste = alle[0];
+  const persoenlich = wunsch;
+  // Dasselbe Thema nicht zweimal am selben Tag, außer es drängt.
+  const erste = alle.find((x) => x.t.gewicht >= 60 || !schon.has(x.t.id)) ?? alle[0];
   const s = persoenlich ? undefined : erste?.s;
   const t: Vorlage = persoenlich ?? erste?.t ?? ruhig(m);
   const zweite = alle.find((x) => x.s !== s && x.t.gewicht >= 40);
@@ -291,7 +293,7 @@ function vortragVon(state: GameState, m: TeamMember): Vortrag {
   return {
     wer: m.id,
     name: m.name,
-    rolle: m.chair ? "Leitet die Holding" : `Operating Partner, ${firmen.length === 1 ? "eine Firma" : `${firmen.length} Firmen`}`,
+    rolle: `${rolleVon(m)}, ${firmen.length === 1 ? "eine Firma" : `${firmen.length} Firmen`}`,
     female: istFrau(p),
     ...fertig(t, s),
     ...(rueckblick ? { rueckblick } : {}),
@@ -334,10 +336,26 @@ function fertig(t: Vorlage, s?: Startup): Omit<Vortrag, "wer" | "name" | "rolle"
 function berufeEin(ctx: Ctx): void {
   const { state } = ctx;
   const r = rundeOf(state);
-  const vortraege = (state.team ?? []).filter((m) => currentMandates(m).length > 0).map((m) => vortragVon(state, m));
+  const leute = (state.team ?? []).filter((m) => currentMandates(m).length > 0);
+  // Für sich selbst fragt höchstens eine Person: die mit dem dringendsten Anliegen, bei Gleichstand wer am längsten nichts wollte.
+  const zuletzt = (m: TeamMember) => Math.max(-1, ...r.log.filter((l) => l.key.endsWith(`|${m.id}`)).map((l) => l.month));
+  const wunsch = leute
+    .flatMap((m) => {
+      const t = personThema(state, m, frisch);
+      return t ? [{ m, t }] : [];
+    })
+    .sort((a, b) => b.t.gewicht - a.t.gewicht || zuletzt(a.m) - zuletzt(b.m) || trustOf(b.m) - trustOf(a.m))[0];
+  const schon = new Set<string>();
+  const vortraege = leute.map((m) => {
+    const v = vortragVon(state, m, wunsch?.m === m ? wunsch.t : null, schon);
+    schon.add(v.thema);
+    return v;
+  });
+  if (wunsch?.t.auch) r.log.push({ key: wunsch.t.auch, month: state.month });
   // Die Ziele sind jetzt abgerechnet; neue setzt du in dieser Runde.
   r.ziele = [];
   r.versprochen = [];
+  const notizen = ausDemBereich(ctx, vortraege);
   if (state.press?.chief) {
     const t = presseThema(state, r, frisch);
     if (t) vortraege.push({ wer: "presse", name: state.press.chief.name, rolle: "Pressestelle", female: true, ...fertig(t) });
@@ -347,13 +365,60 @@ function berufeEin(ctx: Ctx): void {
     if (t?.auch) r.log.push({ key: t.auch, month: state.month });
     if (t) vortraege.push({ wer: "assistenz", name: assistenzName(state), rolle: STUFEN[state.assistenz.stufe], female: assistenzDef(state.assistenz.id)!.female, ...fertig(t) });
   }
-  const notizen: string[] = [];
   if (state.press?.chief && !vortraege.some((v) => v.wer === "presse")) notizen.push(`${state.press.chief.name}: „Nichts Neues, und das ist eine gute Nachricht.“`);
   if (state.assistenz && !vortraege.some((v) => v.wer === "assistenz")) notizen.push(`${assistenzName(state)}: „Kalender und Gehälter sind in Ordnung.“`);
   r.nr += 1;
   r.offen = { month: state.month, vortraege, notizen, begonnen: false };
   for (const v of vortraege) r.log.push({ key: schluessel(v), month: state.month });
   if (r.log.length > 240) r.log.splice(0, r.log.length - 240);
+}
+
+const ohneNot = (thema: string) => thema === "ruhig" || AUSBAU.some((a) => a.id === thema);
+
+/** Was in einem Bereich ohne Not anliegt, entscheidet dessen Leitung selbst. Du liest es in den Notizen. */
+function ausDemBereich(ctx: Ctx, vortraege: Vortrag[]): string[] {
+  const { state } = ctx;
+  const notizen: string[] = [];
+  for (const v of [...vortraege]) {
+    if (vortraege.length <= 1) break;
+    const s = state.startups.find((x) => x.id === v.startupId);
+    const kopf = s && ohneNot(v.thema) ? inStelle(state.team, opTypeOf(s)) : undefined;
+    if (!kopf || kopf.id === v.wer || v.verschwiegen || v.rueckblick?.gut === false) continue;
+    const w = v.wahl.find((x) => !x.sperre && !x.geld && !x.tag && !x.extra && (v.thema !== "ruhig" || x.id === "weiter"));
+    if (!w) continue;
+    antworte(ctx, v, w, w.ziele ? 1 : undefined);
+    vortraege.splice(vortraege.indexOf(v), 1);
+    notizen.push(`${kopf.name}: „${v.firma}, ${v.name}: ${v.titel}. Ich habe entschieden: ${w.text}.“`);
+  }
+  return notizen;
+}
+
+const WUNSCH = ["leitung", "abwerbung", "last"];
+
+/** Runden aus der Zeit, als alle gleichzeitig dasselbe wollten: Ein Wunsch bleibt stehen, die anderen berichten aus ihren Firmen. */
+export function aufgeraeumteRunde(state: GameState): GameState {
+  const o = state.runde?.offen;
+  const offen = o?.vortraege.filter((v) => !v.antwort && WUNSCH.includes(v.thema)) ?? [];
+  const vergeben = state.team?.some((m) => m.chair) && offen.some((v) => v.thema === "leitung" && !v.wahl.some((w) => w.extra?.art === "leitung" && w.extra.stelle));
+  if (!o || (offen.length < 2 && !vergeben)) return state;
+  const next = structuredClone(state);
+  const liste = next.runde!.offen!.vortraege;
+  let einer = false;
+  const schon = new Set(liste.filter((v) => !WUNSCH.includes(v.thema)).map((v) => v.thema));
+  next.runde!.offen!.vortraege = liste.map((v) => {
+    const m = next.team.find((x) => x.id === v.wer);
+    if (v.antwort || !m || !WUNSCH.includes(v.thema)) return v;
+    const besetzt = v.thema === "leitung" && Boolean(inStelle(next.team, "holding"));
+    if (!einer && !besetzt) {
+      einer = true;
+      return v;
+    }
+    const neu = vortragVon(next, m, null, schon);
+    schon.add(neu.thema);
+    next.runde!.log.push({ key: schluessel(neu), month: next.month });
+    return { ...neu, ...(v.rueckblick ? { rueckblick: v.rueckblick } : {}) };
+  });
+  return next;
 }
 
 const schluessel = (v: Vortrag) => `${v.thema}|${v.startupId ?? v.wer}`;
@@ -475,10 +540,7 @@ function besonderes(ctx: Ctx, v: Vortrag, e: Besonderes, m?: TeamMember): void {
       if (m) state.team = state.team.filter((x) => x !== m);
       return;
     case "leitung":
-      if (m) {
-        m.chair = true;
-        m.salary = Math.round((m.salary * e.faktor) / 100) * 100;
-      }
+      besetze(ctx, e.wer ?? v.wer, e.stelle ?? "holding");
       return;
     case "reisen":
       if (state.assistenz) state.assistenz.buendelt = state.month + 2;
