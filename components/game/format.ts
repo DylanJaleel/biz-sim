@@ -29,6 +29,16 @@ export function signed(value: number, unit = ""): string {
   return value > 0 ? `+${text}` : value < 0 ? `−${text}` : `±${text}`;
 }
 
+/** Wie viel Luft die Kasse lässt: bei Verlust in Monaten, sonst als Puffer gemessen an den Fixkosten. */
+export function kassenText(cash: number, opex: number, flow: number): { text: string; knapp: boolean } {
+  if (flow < 0) return { text: cash <= 0 ? "Kasse leer" : `Runway ${runwayText(cash / -flow)}`, knapp: cash / -flow < 6 };
+  if (cash < 0) return { text: `im Minus, ${eur(flow)} kommen im Monat dazu`, knapp: true };
+  const monate = cash / Math.max(1, opex);
+  if (monate >= 1) return { text: `Puffer für ${monate.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Monatskosten`, knapp: false };
+  const tage = Math.max(1, Math.round(monate * 30));
+  return { text: `Puffer nur für ${tage === 1 ? "1 Tag" : `${tage} Tage`} Kosten`, knapp: monate < 0.5 };
+}
+
 export function runwayText(months: number | null): string {
   if (months === null || !Number.isFinite(months) || months >= 24) return "über 24 Monate";
   if (months < 1) return "unter 1 Monat";

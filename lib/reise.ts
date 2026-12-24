@@ -1,6 +1,6 @@
 import { formatCurrency } from "./format";
 import { WELT, type WeltBild } from "./welt";
-import { jetsOf, type TravelOption, type VehicleDef } from "./game/travel";
+import { jetsOf, type Anreiseweg, type TravelOption, type VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
 // fährst und was dabei eingeblendet wird. Nur Darstellung, keine Spielregeln.
@@ -45,7 +45,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
     case "jet": {
       const gross = jet === "g700";
       return [
-        { bild: gross ? WELT["g700-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
+        { bild: gross ? WELT["g700-abheben"] : jet === "jet" ? WELT["challenger-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
         ...ankunft,
       ];
@@ -70,6 +70,22 @@ export interface Anreise {
   wagen?: string;
   /** Dein größter Jet. */
   jet?: string;
+  /** Strecke, Preis und zusätzliche Tage; ohne Angabe ist es um die Ecke. */
+  von?: string;
+  km?: number;
+  kosten?: number;
+  tage?: number;
+}
+
+/** Aus dem gewählten Weg wird die Fahrt im Bild. In der Gegend kostet sie nichts extra. */
+export function fahrtVon(w: Anreiseweg & { nah: boolean }): Anreise {
+  return {
+    mittel: w.mode,
+    name: w.name,
+    ...(w.mode === "jet" ? { jet: w.id } : {}),
+    ...(w.mode === "car" ? { wagen: w.id } : {}),
+    ...(w.nah ? {} : { von: w.von, km: w.km, kosten: w.cost, tage: w.days }),
+  };
 }
 
 /** Womit du anreist, wenn niemand fragt: Jet, dann der in der Garage gewählte Wagen, dann Fahrer, eigener Wagen, Zug. */

@@ -51,7 +51,7 @@ import {
   type DdModule,
 } from "./mna-config";
 import { between, ddCost, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
-import { applyDelta, valuation } from "./sim";
+import { applyDelta, monthlyCashFlow, valuation } from "./sim";
 import { BUYOUT_REPUTATION } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
@@ -459,6 +459,22 @@ export function syncDebt(s: Startup): Startup {
   return { ...s, metrics: { ...s.metrics, acqDebt: Math.round(total) } };
 }
 
+/** Zins und Tilgung für den Kauf im Monat: Bankrate und Zinsen für Verkäuferdarlehen. */
+export function debtService(s: Startup): number {
+  if (!s.lbo) return 0;
+  const bank = s.lbo.bank > 0 ? Math.min(s.lbo.payment, s.lbo.bank * (1 + s.lbo.rate / 12)) : 0;
+  return bank + s.lbo.vendors.reduce((sum, v) => sum + (v.amount * VENDOR_RATE) / 12, 0);
+}
+
+/** Was der Kasse einer Firma im Monat wirklich bleibt, nach allen Raten. */
+export const freeCashFlow = (s: Startup): number => monthlyCashFlow(s.metrics) - debtService(s);
+
+/** So lange reicht die Kasse; Infinity, wenn sie sich füllt. */
+export function reach(s: Startup): number {
+  const flow = freeCashFlow(s);
+  return flow >= 0 ? Infinity : Math.max(0, s.metrics.cash / -flow);
+}
+
 /** Lenders allow dividends only while the company is safely below the covenant. */
 export function lboAllowsDividends(s: Startup): boolean {
   if (!s.lbo) return true;
@@ -777,9 +793,7 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
  */
 export function cashTrouble(s: Startup): boolean {
   if (s.metrics.cash >= 0) return false;
-  const lbo = s.lbo;
-  const service = lbo ? lbo.payment + lbo.vendors.reduce((sum, v) => sum + (v.amount * VENDOR_RATE) / 12, 0) : 0;
-  const free = annualEbitda(s.metrics) / 12 - service;
+  const free = annualEbitda(s.metrics) / 12 - debtService(s);
   return free <= 0 || s.metrics.cash < -2 * s.metrics.opex;
 }
 

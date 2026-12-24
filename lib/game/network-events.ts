@@ -1,6 +1,6 @@
 import { START_MONTH_INDEX } from "./config";
 import type { Trait } from "./network";
-import { CITIES, garageOf, type City } from "./travel";
+import { anreise, CITIES, type City } from "./travel";
 import type { GameState } from "./types";
 
 // Der Jahreskalender des Netzwerks: feste Termine, bei denen man viele Leute
@@ -191,19 +191,15 @@ export interface EventTravel {
   days: number;
   cost: number;
   how: string;
+  km: number;
+  von: string;
 }
 
-/**
- * The trip, simplified: by train, a day more when far away. A fast car of
- * one's own saves the day. Two-day events include the night there.
- */
+/** The trip from the house you live in, the best way you own. Two-day events include the night there. */
 export function eventTravel(state: GameState, def: EventDef): EventTravel {
   const city = CITIES[def.city] ?? EVENT_CITIES[def.city] ?? CITIES.koeln!;
-  const far = city.distance !== "local";
-  const fast = garageOf(state).find((v) => v.kind === "car" && v.fast);
-  const train = { local: 30, national: 120, international: 160 }[city.distance];
-  if (fast) return { city, days: 0, cost: fast.trip[city.distance], how: fast.name };
-  return { city, days: far && def.days < 2 ? 1 : 0, cost: train, how: "Zug" };
+  const weg = anreise(state, city);
+  return { city, days: def.days >= 2 ? Math.max(0, weg.days - 1) : weg.days, cost: weg.cost, how: weg.name, km: weg.km, von: weg.von };
 }
 
 /** Days and money for going, with or without a talk. */

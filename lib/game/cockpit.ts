@@ -1,9 +1,9 @@
 import { corporateFee } from "./corporates";
 import { initialsOf, leadOf, profileOf } from "./team";
 import { annualEbitda } from "./ebitda";
-import { netLeverage } from "./lbo";
+import { netLeverage, reach } from "./lbo";
 import { COVENANT, VENDOR_RATE } from "./mna-config";
-import { runwayMonths, valuation } from "./sim";
+import { valuation } from "./sim";
 import { stakeValues } from "./venture";
 import { COCKPIT_RULES, RANK, type CockpitKind, type CockpitGroup, type CockpitRow, type Facts, type Light, type NextDate } from "./cockpit-view";
 import type { GameState, Startup, StartupPhase } from "./types";
@@ -61,7 +61,7 @@ export function groupOf(s: Startup): CockpitGroup {
 export function factsOf(s: Startup): Facts {
   const m = s.metrics;
   const ebitda = annualEbitda(m);
-  const runway = runwayMonths(m);
+  const runway = reach(s);
   const margin = m.revenue > 0 ? ebitda / 12 / m.revenue : 0;
   let leverage: number | null = null;
   let limit: number | null = null;

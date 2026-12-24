@@ -2026,6 +2026,12 @@ a.desk__item:focus-visible {
   background: var(--surface);
 }
 
+/* Vorgabe für alle Arten ohne eigene Farbe */
+.cal__day,
+.cal__swatch {
+  --k: var(--accent);
+}
+
 .cal__day[class*="cal__day--"] {
   border-color: color-mix(in srgb, var(--k) 40%, transparent);
   background: color-mix(in srgb, var(--k) 14%, var(--surface));
@@ -2038,6 +2044,8 @@ a.desk__item:focus-visible {
 }
 
 .cal__label {
+  hyphens: auto;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   margin-top: 2px;
@@ -8437,7 +8445,7 @@ html:has(dialog.news__card[open]) {
 }
 
 .wf__cap {
-  margin-bottom: 8px;
+  margin-bottom: 26px;
   font-size: 13px;
   font-weight: 650;
 }
@@ -9449,4 +9457,58 @@ summary.inbox__h:hover {
 /* Frühprogramm: Bilanz über der Auswahl */
 .scout__bilanz {
   margin-block: 16px 20px;
+}
+
+/* Venture Studio: selbstständige Firmen */
+.studio-eigen {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-eigen a {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.studio-eigen li:first-child a {
+  border-top: 0;
+}
+
+.studio-eigen span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.studio-eigen small {
+  color: var(--muted);
+}
+
+/* Wasserfall: Beschriftung am Rand bleibt im Bild */
+.wf__mark.is-links small {
+  left: 0;
+  transform: none;
+}
+
+.wf__mark.is-rechts small {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+/* Kalender auf Handy und iPad quer: Spalte rechts steht auf einer Karte, nicht auf dem dunklen Kopf */
+@media (max-width: 1100px) and (orientation: landscape), (pointer: coarse) and (max-width: 1400px) and (orientation: landscape) {
+  .cal-layout__side > .page__section {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface);
+  }
 }

@@ -12,8 +12,8 @@ import { duelView } from "@/lib/game/rivals-views";
 import { DuelPanel } from "./DuelPanel";
 import { TakeoverTable } from "./TakeoverTable";
 import { takeoverView } from "@/lib/game/takeover";
-import { besterWeg } from "@/lib/reise";
-import { garageOf, rideOf } from "@/lib/game/travel";
+import { fahrtVon } from "@/lib/reise";
+import { wegZumNotar } from "@/lib/game/travel";
 import { urkundeFuer, zumNotar } from "@/lib/game/urkunde";
 import { weltAn } from "@/lib/welt-an";
 
@@ -43,7 +43,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
   const duel = addon ? null : duelView(state, id);
   const deal = addon ? undefined : state.startups.find((x) => x.id === id);
   // Große Übernahmen beurkundet der Notar vor Ort, kleine Verträge und Zukäufe kommen per Post.
-  const weg = deal && zumNotar(v.ask) && (await weltAn()) ? besterWeg(garageOf(state), rideOf(state)) : undefined;
+  const weg = deal && zumNotar(v.ask) && (await weltAn()) ? fahrtVon(wegZumNotar(state)) : undefined;
   const urkunde = weg && deal ? urkundeFuer(state, deal) : undefined;
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
   return (

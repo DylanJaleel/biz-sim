@@ -4,7 +4,8 @@ import { monthlyEbitda } from "./ebitda";
 import { gastSperre, playHome, type MenuId, type StaffId } from "./home-life";
 import { eur, type Ctx } from "./mna-core";
 import { assistenzThema, firmenThemen, personThema, presseThema, type Vorlage } from "./runde-themen";
-import { applyDelta, runwayMonths, stepMonth } from "./sim";
+import { reach } from "./lbo";
+import { applyDelta, stepMonth } from "./sim";
 import { schlageVor } from "./standorte";
 import type { LandId } from "./standort-regeln";
 import { currentMandates, fitNow, istFrau, learn, loadOf, OP, opTypeOf, profileOf, trustOf } from "./team";
@@ -614,7 +615,7 @@ export function rundeView(state: GameState): { nr: number; monat: number; begonn
           id: s.id,
           name: s.name,
           quartale: quartale(s),
-          reicht: Number.isFinite(runwayMonths(s.metrics)) ? Math.floor(runwayMonths(s.metrics)) : null,
+          reicht: Number.isFinite(reach(s)) ? Math.floor(reach(s)) : null,
           kunde: s.metrics.topCustomer,
           stimmung: s.metrics.morale,
           ueberfordert: fitNow(state, m!, s) === "weak",

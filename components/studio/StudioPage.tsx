@@ -3,7 +3,9 @@ import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { daysLeft } from "@/lib/game/engine";
 import { familyRead, investingFundRead, LPAC_TITLE } from "@/lib/game/funds";
-import { building, FIT_LABEL, milestone, nextTranche, studioBlocker, studioCompanies, studioRead, trancheAmount } from "@/lib/game/studio";
+import { abschluesse } from "@/lib/bilanz-view";
+import { creditedValue } from "@/lib/game/venture";
+import { building, FIT_LABEL, milestone, nextTranche, studioBlocker, studioRead, trancheAmount } from "@/lib/game/studio";
 import {
   STUDIO_BUILD_MONTHS,
   STUDIO_CEO_MIN,
@@ -17,6 +19,7 @@ import {
   STUDIO_TRANCHE_DAYS,
   TRANCHE_SIZE,
 } from "@/lib/game/venture-config";
+import { Bilanz } from "@/components/company/Bilanz";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { FoundForm } from "./FoundForm";
@@ -26,14 +29,19 @@ import { rang } from "@/lib/game/ruf";
 
 // Venture Studio: Ideen aus dem Pool, ein CEO, Geld in Tranchen an Meilensteinen.
 
-const RISK_LABEL = { low: "geringes Risiko", mid: "mittleres Risiko", high: "hohes Risiko" } as const;
+const RISK_LABEL = {
+  low: "geringes Risiko",
+  mid: "mittleres Risiko",
+  high: "hohes Risiko",
+} as const;
 
 export async function StudioPage() {
   const { state, revision } = await currentGame();
   const blocker = studioBlocker(state);
   const studio = studioRead(state);
   const inBuild = building(state);
-  const companies = studioCompanies(state);
+  const own = state.startups.filter((s) => s.studio && s.status === "active" && s.studio.built !== undefined);
+  const past = abschluesse(state, (s) => s.studio !== undefined);
   const free = daysLeft(state);
   const fund = investingFundRead(state);
   const votes = familyRead(state).votes;
@@ -59,7 +67,10 @@ export async function StudioPage() {
             Studio-Tage im Monat <b>{inBuild.length * STUDIO_DAYS}</b>
           </span>
           <span>
-            Gegründet <b>{studio.founded}</b>
+            Selbstständig <b>{own.length}</b>
+          </span>
+          <span>
+            Abgeschlossen <b>{past.length}</b>
           </span>
         </div>
       </header>
@@ -80,18 +91,17 @@ export async function StudioPage() {
         </section>
       )}
 
-      {companies.length > 0 && (
+      {inBuild.length > 0 && (
         <section className="panel" aria-labelledby="studio-firms">
-          <p className="eyebrow">Deine Studio-Firmen</p>
+          <p className="eyebrow">Im Aufbau</p>
           <h2 id="studio-firms" className="panel__title">
             Tranchen und Meilensteine
           </h2>
           <ul className="studio-firms">
-            {companies.map((s) => {
+            {inBuild.map((s) => {
               const i = nextTranche(s);
               const ms = i > 0 ? milestone(s, i) : null;
               const vote = s.studio!.fundVote ? votes.find((v) => v.id === s.studio!.fundVote) : undefined;
-              const active = s.status === "active";
               return (
                 <li key={s.id} className="studio-firm">
                   <div className="studio-firm__head">
@@ -99,14 +109,11 @@ export async function StudioPage() {
                       <b>{s.name}</b>
                     </Link>
                     <span className="muted small">
-                      {s.tagline} · seit {monthLabel(s.studio!.founded)} · dein Anteil {s.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %
-                      {!active
-                        ? s.status === "dead"
-                          ? " · insolvent"
-                          : " · verkauft"
-                        : s.studio!.built !== undefined
-                          ? " · aus dem Studio entlassen"
-                          : ` · ${STUDIO_DAYS} Tage im Monat`}
+                      {s.tagline} · seit {monthLabel(s.studio!.founded)} · dein Anteil{" "}
+                      {s.stake.toLocaleString("de-DE", {
+                        maximumFractionDigits: 1,
+                      })}{" "}
+                      %{` · ${STUDIO_DAYS} Tage im Monat`}
                     </span>
                   </div>
                   <ol className="tranches">
@@ -120,14 +127,18 @@ export async function StudioPage() {
                           </small>
                           {t.released === undefined && m && (
                             <span className="meter" aria-label={m.text}>
-                              <i style={{ width: `${Math.round(m.progress * 100)}%` }} />
+                              <i
+                                style={{
+                                  width: `${Math.round(m.progress * 100)}%`,
+                                }}
+                              />
                             </span>
                           )}
                         </li>
                       );
                     })}
                   </ol>
-                  {active && ms && (
+                  {ms && (
                     <div className="studio-firm__next">
                       <p className="small">
                         Nächste Tranche „{ms.label}“: {ms.text}. {ms.done ? "Erreicht: Du kannst freigeben und verhandeln." : "Noch nicht erreicht."}
@@ -144,7 +155,12 @@ export async function StudioPage() {
                                   : " · Anteile bleiben"}
                               </small>
                               <ActionButton
-                                action={{ type: "studio", move: "tranche", startupId: s.id, size }}
+                                action={{
+                                  type: "studio",
+                                  move: "tranche",
+                                  startupId: s.id,
+                                  size,
+                                }}
                                 revision={revision}
                                 size="sm"
                                 variant={size === "plan" ? "primary" : undefined}
@@ -159,27 +175,69 @@ export async function StudioPage() {
                       )}
                     </div>
                   )}
-                  {active && (
-                    <p className="small muted studio-firm__fund">
-                      {vote ? (
-                        <>
-                          {LPAC_TITLE.studio}: {vote.status === "open" ? <Link href="/fonds">liegt beim LPAC</Link> : vote.result}
-                        </>
-                      ) : fund ? (
-                        <>
-                          {fund.name} könnte mitfinanzieren. Weil das deine eigene Firma ist, muss der Investorenbeirat (LPAC) zustimmen.{" "}
-                          <ActionButton action={{ type: "studio", move: "fundAsk", startupId: s.id }} revision={revision} size="sm" variant="ghost">
-                            Fonds fragen
-                          </ActionButton>
-                        </>
-                      ) : (
-                        "Mit einem eigenen Fonds könnte die Firma auch Geld vom Fonds bekommen (nach Zustimmung des LPAC)."
-                      )}
-                    </p>
-                  )}
+                  <p className="small muted studio-firm__fund">
+                    {vote ? (
+                      <>
+                        {LPAC_TITLE.studio}: {vote.status === "open" ? <Link href="/fonds">liegt beim LPAC</Link> : vote.result}
+                      </>
+                    ) : fund ? (
+                      <>
+                        {fund.name} könnte mitfinanzieren. Weil das deine eigene Firma ist, muss der Investorenbeirat (LPAC) zustimmen.{" "}
+                        <ActionButton
+                          action={{
+                            type: "studio",
+                            move: "fundAsk",
+                            startupId: s.id,
+                          }}
+                          revision={revision}
+                          size="sm"
+                          variant="ghost"
+                        >
+                          Fonds fragen
+                        </ActionButton>
+                      </>
+                    ) : (
+                      "Mit einem eigenen Fonds könnte die Firma auch Geld vom Fonds bekommen (nach Zustimmung des LPAC)."
+                    )}
+                  </p>
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+
+      {own.length > 0 && (
+        <section className="panel" aria-labelledby="studio-own">
+          <p className="eyebrow">Aus dem Studio entlassen</p>
+          <h2 id="studio-own" className="panel__title">
+            Stehen auf eigenen Beinen
+          </h2>
+          <ul className="studio-eigen">
+            {own.map((s) => (
+              <li key={s.id}>
+                <Link href={`/firma/${s.id}`}>
+                  <span>
+                    <b>{s.name}</b>
+                    <small>{s.tagline}</small>
+                  </span>
+                  <span>
+                    <b>{eur(s.metrics.revenue)}</b>
+                    <small>Umsatz im Monat</small>
+                  </span>
+                  <span>
+                    <b>{eur(creditedValue(s))}</b>
+                    <small>
+                      dein Anteil,{" "}
+                      {s.stake.toLocaleString("de-DE", {
+                        maximumFractionDigits: 1,
+                      })}{" "}
+                      %
+                    </small>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -194,7 +252,7 @@ export async function StudioPage() {
             Ideen mit Pilotkunde aus deinem Portfolio sind sicherer. Die Firma braucht {STUDIO_BUILD_MONTHS} Monate Aufbau oder bis alle Tranchen draußen sind; danach ist sie eine
             Beteiligung wie jede andere.
           </p>
-          {inBuild.length >= STUDIO_MAX && <p className="notice">Zwei Firmen sind im Aufbau. Eine neue gründest du, wenn eine davon aus dem Studio entlassen ist.</p>}
+          {inBuild.length >= STUDIO_MAX && <p className="notice">{STUDIO_MAX} Firmen sind im Aufbau. Eine neue gründest du, wenn eine davon aus dem Studio entlassen ist.</p>}
           <ul className="ideas">
             {studio.pool.map((idea) => (
               <li key={idea.id} className="idea">
@@ -213,7 +271,13 @@ export async function StudioPage() {
                 <FoundForm
                   ideaId={idea.id}
                   need={idea.need}
-                  ceos={idea.ceos.map((c) => ({ name: c.name, fit: FIT_LABEL[c.fit], strength: c.strength, ask: c.ask, ...(c.via ? { via: c.via } : {}) }))}
+                  ceos={idea.ceos.map((c) => ({
+                    name: c.name,
+                    fit: FIT_LABEL[c.fit],
+                    strength: c.strength,
+                    ask: c.ask,
+                    ...(c.via ? { via: c.via } : {}),
+                  }))}
                   revision={revision}
                   days={STUDIO_FOUND_DAYS}
                   esop={STUDIO_ESOP}
@@ -225,6 +289,8 @@ export async function StudioPage() {
           </ul>
         </section>
       )}
+
+      {past.length > 0 && <Bilanz zeilen={past} titel="Was aus deinen Gründungen wurde" />}
 
       <ScoutPanel view={scoutView(state)} revision={revision} daysLeft={free} days={SCOUT.days} />
     </div>

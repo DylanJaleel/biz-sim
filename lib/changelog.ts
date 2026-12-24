@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-10-entfernungen",
+    date: "2027-02-10",
+    title: "Wege, die stimmen",
+    items: [
+      {
+        title: "Alles zählt ab deinem Haus",
+        text: "Wohnst du in Italien, ist Köln weit weg: Strecke, Preis, Reisetage und Fahrzeug richten sich jetzt nach deinem Wohnsitz. Das gilt auch für Konferenzen, Fernflüge und den Notar.",
+        where: "Menü › Arbeitsplatz › Kalender",
+        href: "/kalender",
+        isNew: false,
+      },
+      {
+        title: "Du fliegst mit deinem eigenen Jet",
+        text: "Der schwarze Challenger steht jetzt auch auf dem Vorfeld und hebt mit dir ab. Den weißen siehst du nur noch mit der Jet-Karte.",
+        where: "Auf jeder Reise mit dem Jet",
+        isNew: false,
+      },
+      {
+        title: "Die Kasse sagt, wie knapp es ist",
+        text: "Verdient eine Firma Geld, steht dort jetzt, für wie viele Tage oder Monate die Kasse reicht. Zinsen und Raten der Bank sind mitgerechnet.",
+        where: "Auf jeder Firmenseite unter Zahlen",
+        isNew: false,
+      },
+      {
+        title: "Venture Studio aufgeräumt",
+        text: "Oben stehen nur noch Firmen im Aufbau, darunter die selbstständigen. Verkaufte Gründungen findest du mit Gewinn oder Verlust in einer eigenen Bilanz.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-09-schreibtisch",
     date: "2027-02-09",
     title: "Schreibtisch und Presse",

@@ -44,6 +44,7 @@ export const WELT = {
   "fahrt-fahrer": { img: "/welt/fahrt-fahrer.webp", clip: "/welt/fahrt-fahrer.mp4", alt: "Rückbank der Limousine, der Fahrer fährt" },
   vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
   abheben: { img: "/welt/abheben.webp", clip: "/welt/abheben.mp4", alt: "Der Jet hebt ab" },
+  "challenger-abheben": { img: "/welt/challenger-abheben.webp", clip: "/welt/challenger-abheben.mp4", alt: "Dein schwarzer Challenger hebt ab" },
   "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
   "heli-abheben": { img: "/welt/heli-abheben.webp", clip: "/welt/heli-abheben.mp4", alt: "Der Hubschrauber hebt ab" },
   "heli-kabine": { img: "/welt/heli-kabine.webp", alt: "Kabine des Hubschraubers, unten zieht das Land vorbei" },

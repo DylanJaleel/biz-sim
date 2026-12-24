@@ -16,9 +16,9 @@ export interface AbschlussZeile {
   faktor: number | null;
 }
 
-export function abschluesse(state: GameState): AbschlussZeile[] {
+export function abschluesse(state: GameState, nur: (s: Startup) => boolean = () => true): AbschlussZeile[] {
   return state.startups
-    .filter((s) => s.status === "dead" || s.status === "exited" || s.status === "sold")
+    .filter((s) => nur(s) && (s.status === "dead" || s.status === "exited" || s.status === "sold"))
     .map((s: Startup) => {
       const offer = state.exits.find((e) => e.startupId === s.id && e.status === "accepted");
       const letzte = s.history.at(-1);

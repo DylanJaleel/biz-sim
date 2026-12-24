@@ -18,6 +18,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Jet stand beim Start mit den Rädern auf der Graskante | Nur Abheben und Himmel angesehen, nicht das erste Bild | Erstes, mittleres und letztes Bild jedes Films ansehen: Räder auf festem Boden, Fahrzeug auf der Mittellinie |
 | Stühle am Abendessen falsch herum, obwohl „behoben“ | Fehler nur im Rundblick behoben, das zweite Bild vergessen | Nach jeder Korrektur alle Bilder und Filme mit demselben Gegenstand suchen und einzeln ansehen |
 | Eine Anzeige doppelte, was die Knöpfe darunter schon konnten (Grundriss) | Altes blieb stehen, als Neues dazukam | Bei jedem neuen Weg prüfen, welcher alte damit überflüssig wird |
+| Freie Sitzreihe mitten im überfüllten Saal | Mittelgang für die Leute freigelassen, die Sitzbänke liefen aber durch | In jeder Menge prüfen: Wo Sitze sind, sitzt jemand. Ein Gang hat keine Bänke |
+| Eigener Jet war im Fuhrpark schwarz und auf jeder Reise weiß | Szene gab es nur für eine Lackierung | Kaufkarte und jede Szene desselben Gegenstands nebeneinanderlegen: gleiche Farbe, gleiches Modell |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
 ## Funktionen
@@ -35,6 +37,9 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Fenster platzte in eine laufende Szene (Pokal in der Quartalsrunde) | Hinweis hing an der Aktion, nicht am Ort | Hinweise warten, bis die Szene vorbei ist |
 | Text nannte eine feste Zahl, das Spiel eine andere („zwei Türen“, „Zeit für 3“) | Zahl im Text statt aus der Regel | Zahlen kommen aus dem Spielstand oder stehen nicht im Text |
 | Überspringen am Anfang ließ die ganze Szene aus, die Pflicht sein sollte | Nur die Pflichtszene geprüft, nicht die davor | Ablauf mit „alles überspringen“ durchspielen |
+| „Runway über 24 Monate“ bei fast leerer Kasse | Kennzahl für Startups auf eine Firma mit Gewinn übertragen, Bankraten vergessen | Jede Kennzahl mit einer extremen Firma lesen: fast leere Kasse, hohe Schulden, hoher Gewinn |
+| Verkaufte Firmen standen noch unter „Tranchen und Meilensteine“ | Liste zeigte alles, was es je gab | Übersichten trennen: was läuft, was fertig ist, was daraus wurde |
+| Mit dem Jet zum Notar um die Ecke, aus Italien so nah wie aus Köln | Weg nach Besitz gewählt, nicht nach Entfernung | Jeder Termin rechnet ab dem Wohnort: Strecke, Preis, Tage und Fahrzeug passen zusammen |
 | Drei Mienen waren dasselbe Bild | Platzhalter kopiert und nie ersetzt | Bilder, die sich unterscheiden sollen, auf gleiche Dateien prüfen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 

@@ -12,7 +12,7 @@ import { COVENANT } from "@/lib/game/mna-config";
 import { FamilyValue } from "./FamilyValue";
 import { ActionButton } from "@/components/game/ActionButton";
 import { Quartale } from "./Quartale";
-import { annualGrowth, eur, pct, runwayText } from "@/components/game/format";
+import { annualGrowth, eur, kassenText, pct, runwayText } from "@/components/game/format";
 import { INTEREST_LABEL, PERSONALITY_LABEL, peopleOf } from "@/components/boardroom/people";
 import { VOTE_LABEL } from "@/components/boardroom/derive";
 import { CapTableBar } from "@/components/shares/CapTableBar";
@@ -60,6 +60,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const view = companyView(state, id);
   const s = view.startup;
   const m = s.metrics;
+  const kasse = kassenText(m.cash, m.opex, view.cashFlow);
+  const vormonat = s.history.find((h) => h.month === state.month - 1)?.cash ?? null;
   const people = peopleOf(s.board, Boolean(s.corporate), s.flags.includes("mittelstand"));
   const active = s.status === "active";
   const item = view.item;
@@ -168,12 +170,13 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
           <div>
             <small>Cashflow/Monat</small>
             <b className={view.cashFlow < 0 ? "neg" : "pos"}>{eur(view.cashFlow)}</b>
-            <span>Rohmarge {pct(m.grossMargin, 0)}</span>
+            <span>{view.service > 0 ? `nach ${eur(view.service)} Zins und Tilgung` : `Rohmarge ${pct(m.grossMargin, 0)}`}</span>
           </div>
           <div>
             <small>Kasse</small>
             <b>{eur(m.cash)}</b>
-            <span>Runway {runwayText(view.runway)}</span>
+            <span className={kasse.knapp ? "neg" : undefined}>{kasse.text}</span>
+            {vormonat !== null && Math.abs(m.cash - vormonat) > 0.5 * m.opex && <span>{m.cash < vormonat ? "−" : "+"}{eur(Math.abs(m.cash - vormonat))} seit dem Vormonat</span>}
           </div>
           <div>
             <small>{corporate ? "Firmenwert" : "Bewertung"}</small>

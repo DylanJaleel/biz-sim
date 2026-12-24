@@ -10,6 +10,8 @@ export function Waterfall({ split, returned, total, carryPaid }: { split: Waterf
   const max = Math.max(total * 1.1, marks.catchUp * 1.25, marks.capital * 1.6, 1);
   const at = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
   const width = (a: number, b: number) => `${Math.max(0, Math.min(100, ((Math.min(b, max) - Math.min(a, max)) / max) * 100))}%`;
+  // Am Rand kippt die Beschriftung nach innen, sonst ist sie abgeschnitten.
+  const rand = (v: number) => (v / max < 0.08 ? " is-links" : v / max > 0.92 ? " is-rechts" : "");
   const steps = [
     { id: "capital", label: "1. Kapital zurück", text: "Alles, was die Investoren eingezahlt haben (Investitionen und Gebühren).", lp: split.capital, gp: 0, end: marks.capital },
     { id: "hurdle", label: "2. Hurdle", text: "8 % im Jahr auf das Kapital, das noch im Fonds steckt.", lp: split.hurdle, gp: 0, end: marks.hurdle },
@@ -24,10 +26,10 @@ export function Waterfall({ split, returned, total, carryPaid }: { split: Waterf
         <span className="wf__seg wf__seg--hurdle" style={{ left: at(marks.capital), width: width(marks.capital, marks.hurdle) }} />
         <span className="wf__seg wf__seg--catchup" style={{ left: at(marks.hurdle), width: width(marks.hurdle, marks.catchUp) }} />
         <span className="wf__seg wf__seg--split" style={{ left: at(marks.catchUp), width: width(marks.catchUp, max) }} />
-        <span className="wf__mark wf__mark--paid" style={{ left: at(returned) }}>
+        <span className={`wf__mark wf__mark--paid${rand(returned)}`} style={{ left: at(returned) }}>
           <small>ausgeschüttet</small>
         </span>
-        <span className="wf__mark wf__mark--value" style={{ left: at(total) }}>
+        <span className={`wf__mark wf__mark--value${rand(total)}`} style={{ left: at(total) }}>
           <small>mit heutigem Wert</small>
         </span>
       </div>

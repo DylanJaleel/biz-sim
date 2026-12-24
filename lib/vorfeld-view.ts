@@ -24,6 +24,6 @@ export function deinWagen(state: GameState): Pick<Vorfahrt, "wagen" | "tuer"> | 
 /** Wie du zur Maschine kommst. Ohne eigenen Wagen schickt der Flugdienst eine Limousine. */
 export function vorfahrtFuer(state: GameState, option: Pick<TravelOption, "id" | "mode">): Vorfahrt | undefined {
   if (option.mode !== "jet" && option.mode !== "heli") return undefined;
-  const maschine = option.mode === "heli" ? "heli" : option.id === "g700" ? "g700" : "jet";
+  const maschine = option.mode === "heli" ? "heli" : option.id === "g700" ? "g700" : option.id === "jet" ? "challenger" : "jet";
   return { maschine, ...(deinWagen(state) ?? { wagen: "maybach", tuer: "hinten" }) };
 }

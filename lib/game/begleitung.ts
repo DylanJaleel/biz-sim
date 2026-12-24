@@ -34,10 +34,10 @@ function warumOp(state: GameState, gig: Gig, m: TeamMember): Pick<Mitkommen, "wa
   const firma = firmaZu(state, gig);
   if (firma && leadOf(state, firma)?.member.id === m.id) return { warum: `Betreut ${firma.name} und kennt dort alle`, passt: true };
   const art = GEFRAGT[gig.kind];
-  if (art && fitLevel(strengthOf(m, art)) === "good") return { warum: `Kennt sich aus: stark bei ${OP_TYPE_LABEL[art]}`, passt: true };
+  if (art && fitLevel(strengthOf(m, art)) === "good") return { warum: `Kennt sich aus: ${OP_TYPE_LABEL[art]}`, passt: true };
   const p = profileOf(m);
   const stark = OP_TYPES.reduce((a, b) => (p.strengths[b] > p.strengths[a] ? b : a));
-  return { warum: firma && currentMandates(m).length === 0 ? `Hätte Zeit, kennt ${firma.name} aber nicht` : `Eigentlich stark bei ${OP_TYPE_LABEL[stark]}`, passt: false };
+  return { warum: firma && currentMandates(m).length === 0 ? `Hätte Zeit, kennt ${firma.name} aber nicht` : `Eigene Stärke: ${OP_TYPE_LABEL[stark]}`, passt: false };
 }
 
 /** Alle, die mitkommen könnten: erst, wer zum Termin passt und Zeit hat. */

@@ -8,13 +8,14 @@ import { WELT, type WeltBild } from "./welt";
 export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
 /** Maschinen, deren Vorfeld fertig ist. */
-export const BEREIT: readonly Maschine[] = ["jet", "g700", "heli"];
+export const BEREIT: readonly Maschine[] = ["jet", "challenger", "g700", "heli"];
 
 export type Tuer = "hinten" | "vorn";
 /** Fertige Türfilme. Fehlt einer, stehst du gleich vor der Maschine und wählst die Begleitung. */
 export const TUEREN: readonly Tuer[] = ["hinten", "vorn"];
 
-export type Maschine = "jet" | "g700" | "heli";
+/** `jet` ist die weiße Maschine der Jet-Karte, `challenger` dein eigener schwarzer. */
+export type Maschine = "jet" | "challenger" | "g700" | "heli";
 
 export interface Vorfahrt {
   maschine: Maschine;
@@ -24,7 +25,7 @@ export interface Vorfahrt {
   tuer: Tuer;
 }
 
-const NAME: Record<Maschine, string> = { jet: "der Jet", g700: "der Gulfstream G700", heli: "der Hubschrauber" };
+const NAME: Record<Maschine, string> = { jet: "der Jet", challenger: "dein schwarzer Challenger", g700: "der Gulfstream G700", heli: "der Hubschrauber" };
 
 export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: WeltBild; blick: WeltBild; rollt?: string; tuerFilm?: string } {
   if (!BEREIT.includes(maschine)) {

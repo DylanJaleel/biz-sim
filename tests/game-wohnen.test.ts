@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, netWorth, newGame } from "../lib/game/engine";
 import { hausBlocker, monthlyCosts } from "../lib/game/lifestyle";
-import { travelOptions, vehicleOf } from "../lib/game/travel";
+import { cityOf, streckenKosten, travelOptions, vehicleOf, vonZuhause } from "../lib/game/travel";
 import { parseAction } from "../lib/game/validate";
 import { HAEUSER, hausErloes, jetFaktor, LANDEBAHN, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "../lib/game/wohnen";
 import type { GameAction, GameState } from "../lib/game/types";
@@ -44,8 +44,8 @@ describe("Häuser", () => {
     const kosten = (x: GameState) => travelOptions(x, { ...x.gigs[0]!, client: "Family Office Thalberg, München" }).find((o) => o.mode === "jet")!.cost;
     const t = move(s, { move: "haus", id: "toskana" });
     expect(jetFaktor(s)).toBe(1);
-    // Von der Toskana aus ist München ein Auslandsflug, die eigene Bahn drückt den Preis.
-    const ohneBahn = vehicleOf("jet")!.trip.international;
+    // Der Flug kostet nach Kilometern ab dem Haus, die eigene Bahn drückt den Preis.
+    const ohneBahn = streckenKosten(vehicleOf("jet")!.trip, vonZuhause(t, cityOf(t.gigs[0]!)).km);
     expect(kosten(t)).toBe(Math.round(ohneBahn * LANDEBAHN));
     expect(kosten(move(t, { move: "umzug", id: "penthouse" }))).toBe(kosten(s));
   });

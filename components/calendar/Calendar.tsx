@@ -12,7 +12,7 @@ import { calendarEvents } from "@/lib/game/network-views";
 import { EventFacts } from "@/components/network/EventParts";
 import { dateParts } from "@/components/network/ring";
 
-const KIND_LABEL: Partial<Record<ActionKind, string>> = {
+const KIND_LABEL: Partial<Record<ActionKind, string>> & Record<keyof typeof ACTION_DAYS, string> = {
   dd: "Prüfung",
   invest: "Beteiligung",
   question: "Rückfrage",
@@ -39,6 +39,29 @@ const KIND_LABEL: Partial<Record<ActionKind, string>> = {
   dynasty: "Familie",
   tax: "Steuern",
   holding: "Holding",
+  runde: "Quartalsrunde",
+  followUp: "Nachfassen",
+  foundFamilyOffice: "Family Office gründen",
+  hire: "Einstellung",
+  buyout: "Mehrheit übernehmen",
+  raiseFund: "Fonds auflegen",
+  fund: "Fonds",
+  lpac: "Investorenbeirat",
+  mandate: "M&A-Mandat",
+  search: "Firmensuche",
+  acquire: "Übernahme",
+  platform: "Gruppe",
+  studio: "Venture Studio",
+  ventureRound: "Finanzierungsrunde",
+  holdco: "Holding",
+  moveOffice: "Umzug",
+  lifestyle: "Lebensstil",
+  stake: "Aktienpaket",
+  consortium: "Konsortium",
+  gray: "Vertraulich",
+  moment: "Anruf",
+  results: "Zahlentag",
+  press: "Presse",
 };
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr"];
@@ -80,7 +103,7 @@ export async function Calendar() {
               <span className="cal__num">{day}</span>
               {start && entry && (
                 <span className="cal__label">
-                  <b>{KIND_LABEL[entry.kind] ?? entry.kind}</b>
+                  <b>{KIND_LABEL[entry.kind] ?? "Termin"}</b>
                   <span>{entry.label}</span>
                 </span>
               )}

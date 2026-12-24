@@ -100,7 +100,7 @@ import { answerOffer, corporateFee, corporatesMonth, resign as resignCorporate }
 import { diligenceMonth, playDiligence, restartDiligence } from "./diligence";
 import { playTakeover } from "./takeover";
 import { CORPORATE_BOOKS, correctOldCorporate, ebitdaMargin } from "./corporate-books";
-import { CYCLE_REVENUE } from "./mna-config";
+import { ACQUIRE_DAYS, CYCLE_REVENUE } from "./mna-config";
 import { NEWS, targetsOf } from "./news";
 import { monthDays, OFFICES, officeOf } from "./office";
 import { addBal, contactDef, contactOf, helpStrength, initialContacts, introCooldown, introWarmthCost, personOf, refuses, ringOpen } from "./network";
@@ -108,10 +108,10 @@ import { beurkunde } from "./urkunde";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { garageOf, cityOf, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { garageOf, cityOf, wegZumNotar, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { playStake, stakePush, stakesMonth } from "./stakes";
-import { consortiumMonth, consortiumValue, playConsortium } from "./consortium";
+import { CONSORTIUM, consortiumMonth, consortiumValue, playConsortium } from "./consortium";
 import { templateOf, TEMPLATES } from "./content";
 import { judge, bestOf, bestVote, isClose, judgmentWeight, outlook, resolveVote, VOTES } from "./judge";
 import { COVENANTS, covenantOutlook, covenantSetup, optionValues, RISK_QUESTION, type CovenantOutlook } from "./covenants";
@@ -493,6 +493,18 @@ export type ActionResult =
   | { kind: "round"; roundId: string }
   | { kind: "exit"; exitId: string };
 
+/** Wer weit weg wohnt, reist zur Unterschrift an: prüft Geld und Tage vorher und bucht die Reise danach. */
+function notarReise(state: GameState, termin: number): (() => void) | null {
+  const weg = wegZumNotar(state);
+  if (weg.nah) return null;
+  if (daysLeft(state) < termin + weg.days) throw new GameRuleError(`Der Notar sitzt in ${weg.ziel}, ${weg.km} km von hier. Mit der Anreise brauchst du ${termin + weg.days} Tage.`);
+  return () => {
+    if (state.cash < weg.cost) throw new GameRuleError(`Für die Anreise zum Notar nach ${weg.ziel} brauchst du privat noch ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
+    state.cash -= weg.cost;
+    if (weg.days > 0) spendDays(state, "acquire", `Anreise zum Notar nach ${weg.ziel}`, weg.days);
+  };
+}
+
 function spendDays(state: GameState, kind: keyof typeof ACTION_DAYS | ActionKind, label: string, custom?: number): void {
   const days = custom ?? (kind in ACTION_DAYS ? ACTION_DAYS[kind as keyof typeof ACTION_DAYS] : 1);
   if (days === 0) return;
@@ -576,7 +588,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     }
     case "consortium": {
+      const zumNotar = action.move === "sign" ? notarReise(state, CONSORTIUM.days.sign) : null;
       playConsortium(ctxOf(state), action);
+      zumNotar?.();
       return { state, result: { kind: "none" } };
     }
     case "home": {
@@ -619,6 +633,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "acquire": {
       // A rival the player has warmed up to steps back before the price is set.
       defuseRivals(ctxOf(state));
+      const zumNotar = action.gefragt ? notarReise(state, ACQUIRE_DAYS) : null;
       const duel = duelBlocker(state, action.targetId, action.bid);
       if (duel) throw new GameRuleError(duel);
       acquire(
@@ -630,6 +645,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       afterAcquire(state, action.targetId);
       const gekauft = state.startups.find((s) => s.id === action.targetId && s.status === "active" && s.lbo);
       if (action.gefragt && gekauft) beurkunde(ctxOf(state), gekauft, action.gefragt);
+      if (gekauft) zumNotar?.();
       afterDuelPurchase(ctxOf(state), action.targetId);
       return { state, result: { kind: "none" } };
     }

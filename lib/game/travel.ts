@@ -1,5 +1,5 @@
 import { HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
-import { ortVon, wegKm } from "./orte";
+import { FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 import { rang } from "./ruf";
@@ -505,7 +505,8 @@ const ZWEI_TAGE_KM = 1_100;
 export function vonZuhause(state: Pick<GameState, "lifestyle">, city: City): City {
   const lives = wohnRead(state).lives;
   const ort = lives && HAUS_ORT[lives];
-  if (!ort || !ort.land || city.fern) return city;
+  if (!ort || !ort.land) return city;
+  if (city.fern) return { ...city, km: Math.round(luftlinie(ortVon(ort.name), FERN_ORTE[city.id]!) / 50) * 50 };
   const km = wegKm(ortVon(ort.name), ortVon(city.name));
   return { ...city, km, distance: km <= ort.region ? "local" : ort.land.includes(city.id) ? "national" : "international" };
 }
@@ -530,20 +531,38 @@ export function verbundenMit(state: GameState, gig: Gig): string | null {
   return nah ? cityOf(nah).name : null;
 }
 
+/** Für diese Strecken gelten die Preise im Fuhrpark. */
+const EICHUNG = { local: 50, national: 450, international: 800 } as const;
+
+/** Was eine Strecke kostet: nach Kilometern, zwischen den Preisen aus dem Fuhrpark und darüber hinaus im selben Maß. */
+export function streckenKosten(trip: Record<Distance, number>, km: number): number {
+  const { local, national, international } = EICHUNG;
+  const wert =
+    km <= local
+      ? trip.local
+      : km <= national
+        ? trip.local + ((trip.national - trip.local) * (km - local)) / (national - local)
+        : trip.national + ((trip.international - trip.national) * (km - national)) / (international - national);
+  const stufe = wert >= 1_000 ? 50 : 5;
+  return Math.round(wert / stufe) * stufe;
+}
+
+const ZUG: Record<Distance, number> = { local: 30, national: 120, international: 160 };
+
 /** Every way to get to this job, cheapest first; locked ones say why. A trip joined to another one costs a day less. */
 export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
-  const wege = alleWege(state, gig);
+  const wege = alleWege(state, cityOf(gig));
   const mit = wege.some((w) => w.days > 0) ? verbundenMit(state, gig) : null;
   return mit ? wege.map((w) => (w.days > 0 ? { ...w, days: w.days - 1, duration: `${w.duration}, verbunden mit ${mit}` } : w)) : wege;
 }
 
-function alleWege(state: GameState, gig: Gig): TravelOption[] {
-  const city = vonZuhause(state, cityOf(gig));
+function alleWege(state: GameState, ziel: City): TravelOption[] {
+  const city = vonZuhause(state, ziel);
   const d = city.distance;
   const far = d !== "local";
   if (city.fern) return fernWege(state, city);
   const options: TravelOption[] = [];
-  const trainCost = { local: 30, national: 120, international: 160 }[d];
+  const trainCost = streckenKosten(ZUG, city.km);
   const boden = city.km > ZWEI_TAGE_KM ? 2 : 1;
   const trainDays = far ? boden : 0;
   options.push({
@@ -576,7 +595,7 @@ function alleWege(state: GameState, gig: Gig): TravelOption[] {
       name: v.name,
       mode: "car",
       days: !far ? 0 : v.fast ? boden - 1 : boden,
-      cost: v.trip[d],
+      cost: streckenKosten(v.trip, city.km),
       prep: false,
       // Fast cars are comfortable: you arrive rested even from far away.
       rest: !far || v.fast,
@@ -592,7 +611,7 @@ function alleWege(state: GameState, gig: Gig): TravelOption[] {
       name: wagen ? `Fahrer im ${wagen.name}` : fahrer.name,
       mode: "chauffeur",
       days: far ? boden : 0,
-      cost: fahrer.trip[d],
+      cost: streckenKosten(fahrer.trip, city.km),
       prep: true,
       rest: true,
       impress: Math.max(fahrer.impress, wagen?.impress ?? 0),
@@ -617,26 +636,64 @@ function alleWege(state: GameState, gig: Gig): TravelOption[] {
     options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0));
     options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0));
     options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined));
-    options.push(...jetWege(state, (jet) => ({ days: 0, cost: jet.trip[d], duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })));
+    options.push(...jetWege(state, (jet) => ({ days: 0, cost: streckenKosten(jet.trip, city.km), duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })));
   }
   return options;
 }
 
+export interface Anreiseweg extends TravelOption {
+  von: string;
+  ziel: string;
+  km: number;
+}
+
+/** Ab hier lohnt sich der Weg zum Flughafen. */
+const JET_AB_KM = 300;
+/** Ab hier nimmst du ohne eigenen Jet den Linienflug. */
+const LINIE_AB_KM = 650;
+
+/**
+ * Womit du zu einem Termin kommst, wenn niemand fragt (Notar, Konferenz): erst was Tage spart,
+ * dann was zur Strecke passt. In der Gegend dein Wagen, bis 300 km der eigene Hubschrauber, darüber dein Jet.
+ */
+export function anreise(state: GameState, ziel: City): Anreiseweg {
+  const city = vonZuhause(state, ziel);
+  const wahl = rideOf(state);
+  const rang = (w: TravelOption) => {
+    if (w.mode === "jet") return city.km <= JET_AB_KM ? 9 : w.id === "jetkarte" ? 4 : 0;
+    if (w.mode === "heli") return city.km < 80 ? 8 : 1;
+    if (w.mode === "car") return wahl && !wahl.driven && wahl.car.id === w.id ? 2 : 3 - w.impress / 10;
+    if (w.mode === "chauffeur") return wahl && !wahl.driven ? 3 : 2;
+    return w.mode === "flight" ? 5 : 6;
+  };
+  const wege = alleWege(state, ziel).filter((w) => !w.locked && w.id !== "helicharter" && w.cost <= Math.max(500, state.cash) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
+  const weg = wege.sort((a, b) => a.days - b.days || rang(a) - rang(b) || a.cost - b.cost)[0]!;
+  return { ...weg, von: heimatort(state), ziel: city.name, km: city.km };
+}
+
+/** Dein Notar sitzt in Köln, egal wo du wohnst. In der Gegend kostet der Weg nichts extra. */
+export function wegZumNotar(state: GameState): Anreiseweg & { nah: boolean } {
+  const weg = anreise(state, CITIES.koeln!);
+  return { ...weg, nah: weg.km <= NAH_KM };
+}
+
+/** Bis hierhin fährst du nebenbei hin. */
+const NAH_KM = 60;
+
 /** So weit fliegt ein Hubschrauber sinnvoll; darunter lohnt sich das Einsteigen nicht. */
-export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200, national: 6_800 } } as const;
+export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200, national: 6_800, international: 9_900 } } as const;
 
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
 function heliWeg(state: GameState, city: City): TravelOption[] {
   if (!HELI_DA || city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
   const eigener = garageOf(state).find((v) => v.kind === "heli");
-  const d = city.distance === "local" ? "local" : "national";
   return [
     {
       id: eigener ? eigener.id : "helicharter",
       name: eigener ? eigener.name : "Hubschrauber, gemietet",
       mode: "heli",
       days: 0,
-      cost: eigener ? eigener.trip[d] : HELI.charter[d],
+      cost: streckenKosten(eigener?.trip ?? HELI.charter, city.km),
       // Zu kurz und zu laut, um unterwegs zu lesen.
       prep: false,
       rest: true,

@@ -154,7 +154,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Fonds",
     group: "holding",
     icon: "layers",
-    description: "Fonds I bis III und ihre Investoren",
+    description: "Eigene Fonds und ihre Investoren",
     locked: (s) => (!s.funds && s.reputation < FUND_REPUTATION ? `ab Ruf ${FUND_REPUTATION}` : null),
   },
   {

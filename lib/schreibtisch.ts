@@ -4,7 +4,7 @@ import { daysLeft, netWorth } from "./game/engine";
 import { todayView } from "./game/moments-views";
 import { contactRead, personOf } from "./game/network";
 import { calendarEvents } from "./game/network-views";
-import { cityOf, garageOf, garageUpkeep, rideOf, travelOptions, type TravelOption } from "./game/travel";
+import { anreise, cityOf, garageOf, garageUpkeep, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -27,26 +27,27 @@ export interface Termin {
 
 /** Was diesen Monat vor Ort ansteht: offene Aufträge mit Reisekosten, Unterschriften, Einladungen. */
 export function termine(state: GameState): Termin[] {
+  const zumNotar = wegZumNotar(state);
+  const notar = zumNotar.nah ? "Beim Notar" : `Beim Notar in ${zumNotar.ziel} · ${zumNotar.km.toLocaleString("de-DE")} km, ${zumNotar.name}`;
   const gigs = state.gigs
     .filter((g) => g.month === state.month && g.status === "offered")
     .map((g): Termin => {
       const wege = travelOptions(state, g).filter((o) => !o.locked);
       const billigster = Math.min(...wege.map((o) => o.cost));
-      const eigener = besterWeg(garageOf(state), rideOf(state)).mittel;
-      const fahrt = eigener === "train" ? undefined : wege.find((o) => o.mode === eigener);
+      const fahrt = anreise(state, cityOf(g));
       return {
         id: g.id,
         titel: g.title,
-        wo: `${g.client}, ${cityOf(g).name} · ${g.days === 1 ? "1 Tag" : `${g.days} Tage`} · Reise ab ${formatCurrency(billigster)}${fahrt ? `, ${fahrt.name} ${formatCurrency(fahrt.cost)}` : ""}`,
+        wo: `${g.client}, ${cityOf(g).name} · ${g.days === 1 ? "1 Tag" : `${g.days} Tage`} · ${fahrt.km.toLocaleString("de-DE")} km, Reise ab ${formatCurrency(billigster)}${fahrt.mode === "train" || fahrt.cost === billigster ? "" : `, ${fahrt.name} ${formatCurrency(fahrt.cost)}`}`,
         href: `/auftrag/${g.id}`,
       };
     });
   const konsortien = clubRead(state)
     .deals.filter((d) => d.status === "signing")
-    .map((d): Termin => ({ id: d.id, titel: `Signing ${d.name}`, wo: "Beim Notar", href: `/konsortium/${d.id}` }));
+    .map((d): Termin => ({ id: d.id, titel: `Signing ${d.name}`, wo: notar, href: `/konsortium/${d.id}` }));
   const uebernahmen = state.startups
     .filter((s) => s.status === "offered" && s.takeover?.status === "agreed")
-    .map((s): Termin => ({ id: s.id, titel: `Signing ${s.name}`, wo: "Beim Notar", href: `/uebernahme/${s.id}` }));
+    .map((s): Termin => ({ id: s.id, titel: `Signing ${s.name}`, wo: notar, href: `/uebernahme/${s.id}` }));
   const einladungen = calendarEvents(state)
     .filter((e) => e.thisMonth)
     .map((e): Termin => ({

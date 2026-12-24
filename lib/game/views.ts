@@ -53,7 +53,7 @@ import { daysLeft, fundBlocker, fundSize, itemOf, netWorth, previewMeeting, sitt
 import { lessonOf } from "./lessons";
 import { OFFICES, officeOf } from "./office";
 import type { MeetingEvent } from "./meeting";
-import { monthlyCashFlow, runwayMonths } from "./sim";
+import { debtService, freeCashFlow, reach } from "./lbo";
 import { fill, valueOf as valuationOf } from "./templates";
 import type {
   BoardItem,
@@ -337,7 +337,10 @@ export interface CompanyView {
   startup: Startup;
   valuation: number;
   stakeValue: number;
+  /** Was im Monat in der Kasse bleibt, nach Zins und Tilgung. */
   cashFlow: number;
+  /** Raten für den Kaufkredit im Monat. */
+  service: number;
   runway: number;
   board: MemberView[];
   /** The first open item (kept for older callers). */
@@ -437,8 +440,9 @@ export function companyView(state: GameState, startupId: string): CompanyView {
     startup: s,
     valuation: valuationOf(s),
     stakeValue: (s.stake / 100) * valuationOf(s),
-    cashFlow: monthlyCashFlow(s.metrics),
-    runway: runwayMonths(s.metrics),
+    cashFlow: freeCashFlow(s),
+    service: debtService(s),
+    runway: reach(s),
     basis: positionBasis(s),
     board,
     item,

@@ -30,7 +30,7 @@ interface SignButtonProps {
 /**
  * Ein Vertrag wird nicht weggeklickt: Anreise, Tisch beim Notar, dann die
  * Unterschrift. Die Aktion läuft erst dort und wird wie immer auf dem Server
- * geprüft; die Anreise selbst kostet nichts extra.
+ * geprüft. Wer weit weg wohnt, zahlt auch die Reise zum Notar.
  */
 export function SignButton({ action, revision, weg, urkunde, vertrag, days, disabled, children }: SignButtonProps) {
   const { play, pending, error, clearError } = usePlay(revision);
@@ -40,11 +40,12 @@ export function SignButton({ action, revision, weg, urkunde, vertrag, days, disa
     setSchritt("aus");
     clearError();
   };
+  const tage = days + (weg?.tage ?? 0);
   return (
     <span className="action">
       <button type="button" className="btn btn--primary" disabled={disabled || pending} aria-busy={pending} onClick={() => (weg ? setSchritt("reise") : play(action))}>
         <span>{children}</span>
-        <span className="btn__days">{days === 1 ? "1 Tag" : `${days} Tage`}</span>
+        <span className="btn__days">{tage === 1 ? "1 Tag" : `${tage} Tage`}</span>
       </button>
       {error && schritt === "aus" && (
         <span className="action__error" role="alert">
@@ -56,7 +57,9 @@ export function SignButton({ action, revision, weg, urkunde, vertrag, days, disa
           jet={weg.jet}
           ziel={NOTARIAT}
           mittel={weg.mittel}
-          kosten={kostenText(weg.mittel, weg.name)}
+          kosten={kostenText(weg.mittel, weg.name, weg.kosten)}
+          km={weg.km}
+          von={weg.von}
           unterlagen={`Der Vertrag zu ${vertrag}. Noch einmal Preis, Garantien und deinen Anteil lesen.`}
           onDone={() => setSchritt("tisch")}
         />
@@ -67,14 +70,25 @@ export function SignButton({ action, revision, weg, urkunde, vertrag, days, disa
           <section className={urkunde ? "welt-tafel urkunde" : "welt-tafel"} aria-label="Unterschrift">
             <small>Beim Notar</small>
             <h2>{vertrag}</h2>
-            {urkunde ? <Urkunde absaetze={urkunde} gefragt={gefragt} onFragen={(id) => setGefragt((g) => [...g, id])} /> : <p>Der Vertrag liegt vor dir. Mit der Unterschrift gilt er.</p>}
+            {urkunde ? (
+              <Urkunde absaetze={urkunde} gefragt={gefragt} onFragen={(id) => setGefragt((g) => [...g, id])} />
+            ) : (
+              <p>Der Vertrag liegt vor dir. Mit der Unterschrift gilt er.</p>
+            )}
             {error && (
               <p className="action__error" role="alert">
                 {error}
               </p>
             )}
             <div className="welt-tafel__tun">
-              <button type="button" className="btn btn--primary" disabled={disabled || pending} aria-busy={pending} onClick={() => play(urkunde && action.type === "acquire" ? { ...action, gefragt } : action)} autoFocus={!urkunde}>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={disabled || pending}
+                aria-busy={pending}
+                onClick={() => play(urkunde && action.type === "acquire" ? { ...action, gefragt } : action)}
+                autoFocus={!urkunde}
+              >
                 {pending ? "Wird beurkundet…" : "Unterschreiben"}
               </button>
               <button type="button" className="btn" disabled={pending} onClick={zu}>

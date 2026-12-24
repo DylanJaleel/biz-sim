@@ -13,7 +13,7 @@ const mal = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits:
 const plus = (v: number) => `${v >= 0 ? "+" : "−"}${eur(Math.abs(v))}`;
 
 /** Was aus deinen früheren Beteiligungen geworden ist: erst das Ergebnis, dann die einzelnen Fälle. */
-export function Bilanz({ zeilen }: { zeilen: AbschlussZeile[] }) {
+export function Bilanz({ zeilen, titel = "Deine Bilanz" }: { zeilen: AbschlussZeile[]; titel?: string }) {
   const [filter, setFilter] = useState<Filter>("alle");
   const [beste, setBeste] = useState(false);
   const [alle, setAlle] = useState(false);
@@ -28,7 +28,7 @@ export function Bilanz({ zeilen }: { zeilen: AbschlussZeile[] }) {
     <section className="panel bilanz" aria-labelledby="bilanz">
       <div className="bilanz__kopf">
         <h2 id="bilanz" className="panel__title">
-          Deine Bilanz
+          {titel}
         </h2>
         <p className="muted">
           {zeilen.length} abgeschlossen, {gut} mit Gewinn
