@@ -575,6 +575,9 @@ export type GigApproach = "safe" | "thorough" | "bold";
 export interface GigTrip {
   travel: string;
   travelName: string;
+  /** Wer dabei war (begleitung.ts), mit Namen. */
+  mit?: string;
+  mitName?: string;
   approach: GigApproach;
   travelDays: number;
   travelCost: number;
@@ -1349,7 +1352,7 @@ export type GameAction =
   | { type: "event"; eventId: string; move: "accept" | "decline"; talk?: boolean }
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }
-  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer im eigenen Jet mitfliegt (Team-Id). */ mit?: string }
+  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts). */ mit?: string }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
   | { type: "chooseRide"; vehicleId: string; driven: boolean }

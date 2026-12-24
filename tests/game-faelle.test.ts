@@ -174,7 +174,13 @@ describe("Zu zweit im Jet", () => {
       }
   });
 
-  it("geht nur mit jemandem aus dem Team und nur im Jet", () => {
+  it("setzt mit und ohne Netzwerkkontakt überall einen Namen ein", () => {
+    const s = newGame(1);
+    for (const c of s.contacts) for (const kind of new Set(FAELLE.map((f) => f.kind))) expect(JSON.stringify(fallFuer(s, { ...s.gigs[0]!, kind, contactId: c.id })), kind).not.toContain("{person}");
+    for (const kind of new Set(FAELLE.map((f) => f.kind))) expect(JSON.stringify(fallFuer(s, { ...s.gigs[0]!, kind, contactId: undefined })), kind).not.toMatch(/\{(?!firma)[a-z]+\}|\[[^\]"{]*\|[^\]"{]*\]/);
+  });
+
+  it("geht nur mit jemandem aus dem Team, aber mit jeder Anreise", () => {
     const s = newGame(1);
     s.garage = ["jetkarte"];
     s.cash = 200_000;
@@ -183,7 +189,6 @@ describe("Zu zweit im Jet", () => {
     const fall = fallFuer(s, fern.g)!;
     const spiel = (travel: string, mit: string) => applyAction(s, parseAction({ type: "gig", gigId: fern.g.id, travel, zuege: alleEnden(gibtZuSehen(fall) ? zuZweit(fall) : fall, true)[0]!.zuege, mit })!);
     expect(() => spiel(fern.jet!.id, "fremd")).toThrow("nur jemand aus deinem Team");
-    expect(() => spiel("bahn2", "t1")).toThrow("im Jet oder im Hubschrauber");
-    expect(spiel(fern.jet!.id, "t1").state.gigs.find((g) => g.id === fern.g.id)!.trip).toBeTruthy();
+    for (const weg of ["bahn2", fern.jet!.id]) expect(spiel(weg, "t1").state.gigs.find((g) => g.id === fern.g.id)!.trip?.mitName).toBe("Test");
   });
 });

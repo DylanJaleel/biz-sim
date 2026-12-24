@@ -1,26 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Figur } from "@/lib/game/fall-regeln";
+import type { Mitkommen } from "@/lib/game/begleitung";
 import { vorfahrtBilder, type Vorfahrt } from "@/lib/vorfeld";
 import { Freisteller } from "@/components/welt/Freisteller";
 import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
 
-export interface Begleitung {
-  id: string;
-  name: string;
-  /** Was die Person besonders gut kann. */
-  kann: string;
-  figur: Figur;
-}
-
 interface Props {
   fahrt: Vorfahrt;
   /** Name der Maschine und was der Flug kostet. */
   kosten: string;
-  team: Begleitung[];
+  /** Wer Zeit hat, die passende Person zuerst. */
+  team: Mitkommen[];
   /** Was es bringt, zu zweit zu fliegen. */
   nutzen: string;
   /** `mit` ist die Kennung der Begleitung oder leer. */
@@ -73,7 +66,7 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, onAbflug }: Props) {
                 <button type="button" onClick={() => einsteigen(t.id)}>
                   <Mensch id={t.figur} laune={0} className="empfang__mensch" />
                   <b>{t.name}</b>
-                  <span>{t.kann}</span>
+                  <span>{t.warum}</span>
                 </button>
               </li>
             ))}

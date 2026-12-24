@@ -65,6 +65,17 @@
   filter: blur(0.4px) saturate(0.86) brightness(0.96);
 }
 
+.szene__wand--beamer {
+  background: none;
+}
+
+/* Licht auf der Wand: heller, matter und zum Rand hin etwas schwächer */
+.szene__wand--beamer .szene__inhalt {
+  inset: 0;
+  background: radial-gradient(110% 120% at 50% 45%, #2f7486 0%, #286578 60%, #215666 100%);
+  filter: blur(0.5px) saturate(0.82) contrast(0.94);
+}
+
 .szene__glanz {
   position: absolute;
   inset: 0;
@@ -475,6 +486,62 @@
 .gespraech__notiz b {
   display: block;
   font-size: 13px;
+}
+
+/* Wer mit hineingeht: eine Reihe Namen, darunter der Grund */
+.dabei {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.dabei legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dabei div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dabei label {
+  position: relative;
+}
+
+.dabei input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dabei label span {
+  display: block;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.dabei input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.dabei input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gespraech .dabei p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .gespraech__antwort {

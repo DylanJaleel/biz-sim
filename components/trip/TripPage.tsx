@@ -7,7 +7,8 @@ import { cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
 import { besterWeg } from "@/lib/reise";
-import { begleitung, vorfahrtFuer } from "@/lib/vorfeld-view";
+import { mitkommen } from "@/lib/game/begleitung";
+import { vorfahrtFuer } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { vorOrt } from "@/lib/welt";
@@ -89,6 +90,12 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
             <dt>Anreise</dt>
             <dd>{t ? `${t.travelName}, ${eur(t.travelCost)}` : "–"}</dd>
           </div>
+          {t?.mitName && (
+            <div>
+              <dt>Dabei</dt>
+              <dd>{t.mitName}</dd>
+            </div>
+          )}
           <div>
             <dt>Tage</dt>
             <dd>{gig.days}</dd>
@@ -130,7 +137,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       gelesen={option.prep}
       anlass={unterwegs(state, gig, option.id)}
       vorfahrt={vorfahrtFuer(state, option)}
-      team={begleitung(state)}
+      team={mitkommen(state, gig)}
     />
   );
 }

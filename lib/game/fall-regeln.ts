@@ -141,7 +141,7 @@ export function bilanz(w: readonly Wirkung[]): { honorar: number; ruf: number; t
   return { honorar: klemm(sum((x) => x.honorar), -0.6, 0.8), ruf: klemm(sum((x) => x.ruf), -4, 5), tage: klemm(sum((x) => x.tage), -1, 2), waerme: klemm(sum((x) => x.waerme), -20, 25) };
 }
 
-/** Wer im Jet jemanden mitnimmt, hat vor Ort vier Augen: einen Blick mehr. */
+/** Wer jemanden mitnimmt, hat vor Ort vier Augen: einen Blick mehr. */
 export function zuZweit(fall: Fall): Fall {
   return { ...fall, knoten: Object.fromEntries(Object.entries(fall.knoten).map(([k, n]) => [k, n.art === "umsehen" ? { ...n, zeit: Math.min(n.blicke.length, n.zeit + 1) } : n])) };
 }

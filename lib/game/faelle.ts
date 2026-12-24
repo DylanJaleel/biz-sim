@@ -25,7 +25,7 @@ export function fallFuer(state: GameState, gig: Gig): Fall | null {
   const zuletzt = (id: string) => log.reduce((m, l) => (l.id === id ? Math.max(m, l.month) : m), -1);
   const fall = fest || [...pool].sort((a, b) => zuletzt(a.id) - zuletzt(b.id))[state.seed % 2 && pool.every((f) => zuletzt(f.id) < 0) ? pool.length - 1 : 0]!;
   const c = gig.contactId ? state.contacts.find((x) => x.id === gig.contactId) : undefined;
-  if (!c) return fall;
+  if (!c) return JSON.parse(gendered(JSON.stringify(fall).replaceAll("{person}", fall.person.name), fall.person.figur.startsWith("f"))) as Fall;
   const p = personOf(state, c);
   const fuer = JSON.parse(gendered(JSON.stringify(fall).replaceAll("{person}", p.name), p.female)) as Fall;
   return { ...fuer, person: { name: p.name, rolle: `${p.role}, ${gig.client}`, figur: figurFuer(p.name, p.female) } };

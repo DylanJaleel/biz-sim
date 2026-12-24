@@ -173,6 +173,7 @@ import { playWealth, wealthMonth } from "./wealth";
 import { gesichterVergeben } from "./gesichter";
 import { besuche, fallFuer, merkeFall, nachspielMonat, wirkeUnterwegs } from "./faelle";
 import { FallFehler } from "./fall-regeln";
+import { mitkommen, warDabei } from "./begleitung";
 import { unterwegsFuer } from "./unterwegs";
 import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "./assistenz";
 import { playRunde, rundeMonat } from "./runde";
@@ -983,8 +984,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (option.locked) throw new GameRuleError(`${option.name}: ${option.locked}.`);
       const approach = action.approach ?? "safe";
       const fall = action.zuege ? fallFuer(state, gig) : null;
-      if (action.mit && ((option.mode !== "jet" && option.mode !== "heli") || !state.team.some((t) => t.id === action.mit))) throw new GameRuleError("Mitfliegen kann nur jemand aus deinem Team, im Jet oder im Hubschrauber.");
-      const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, option, daysLeft(state), !!action.mit)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
+      const mit = action.mit ? mitkommen(state, gig).find((x) => x.id === action.mit) : undefined;
+      if (action.mit && !mit) throw new GameRuleError("Mitkommen kann nur jemand aus deinem Team.");
+      if (mit?.sperre) throw new GameRuleError(`${mit.name}: ${mit.sperre}.`);
+      const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, { ...option, prep: option.prep || !!mit?.passt }, daysLeft(state), !!mit && !mit.still)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
       if (state.cash < option.cost) throw new GameRuleError("Für diese Anreise reicht das Konto nicht.");
       spendDays(state, "gig", `${gig.title} (${gig.client})`, trip.days);
       // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.
@@ -994,6 +997,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       gig.trip = {
         travel: option.id,
         travelName: option.name,
+        ...(mit ? { mit: mit.id, mitName: mit.name } : {}),
         approach,
         travelDays: option.days,
         travelCost: option.cost,
@@ -1006,6 +1010,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       };
       if (fall && trip.wirkungen) merkeFall(state, gig, fall, trip.wirkungen);
       if (gig.standort) standortBesuch(ctxOf(state), gig, trip.wirkungen ?? []);
+      if (mit) warDabei(state, gig, mit.id, trip.success);
       gig.fee = trip.fee;
       gig.days = trip.days;
       if (trip.warmth && gig.contactId) gig.warmth = (gig.warmth ?? 0) + trip.warmth;

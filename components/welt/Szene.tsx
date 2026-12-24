@@ -52,7 +52,7 @@ export function Szene({ bild, fahrt = true, schleife = false, wand }: { bild: We
       )}
       {wand && bild.wand && (
         <div className="szene__flaeche">
-          <div className="szene__wand" style={{ left: `${bild.wand[0]}%`, top: `${bild.wand[1]}%`, width: `${bild.wand[2]}%`, height: `${bild.wand[3]}%` }}>
+          <div className={bild.beamer ? "szene__wand szene__wand--beamer" : "szene__wand"} style={{ left: `${bild.wand[0]}%`, top: `${bild.wand[1]}%`, width: `${bild.wand[2]}%`, height: `${bild.wand[3]}%` }}>
             <div className="szene__inhalt">{wand}</div>
             {bild.glanz && <div className="szene__glanz" style={{ backgroundImage: `url(${bild.glanz})` }} />}
           </div>

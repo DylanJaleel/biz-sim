@@ -24,6 +24,8 @@ export interface WeltBild {
   wand?: readonly [number, number, number, number];
   /** Was sich auf dem Glas dieses Bildschirms spiegelt: Lampen und Fenster des Raums, eigens gerechnet. */
   glanz?: string;
+  /** Kein Gerät, sondern Projektion auf Leinwand oder Wand: ohne Rand und ohne Spiegelung. */
+  beamer?: boolean;
   alt: string;
 }
 

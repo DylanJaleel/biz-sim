@@ -431,7 +431,7 @@ export function isContact(id: string): boolean {
 
 /** "{m|f}" → the form for this person. */
 export function gendered(text: string, female: boolean): string {
-  return text.replace(/\{([^|}]*)\|([^}]*)\}/g, (_m, a: string, b: string) => (female ? b : a));
+  return text.replace(/\{([^{|}]*)\|([^{}]*)\}/g, (_m, a: string, b: string) => (female ? b : a));
 }
 
 // ---------------------------------------------------------------------------

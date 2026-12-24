@@ -6,9 +6,8 @@ import { GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { modelliert, VORBEI, vorOrt, WELT, type WeltBild } from "@/lib/welt";
-import { OP_PROFILES } from "@/lib/game/team";
 import { BEREIT, ROLLT, vorfahrtBilder } from "@/lib/vorfeld";
-import { begleitung, vorfahrtFuer } from "@/lib/vorfeld-view";
+import { vorfahrtFuer } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
@@ -116,14 +115,6 @@ describe("Welt: Vorfeld", () => {
           for (const f of [b.platz.img, b.blick.img, ...[b.tuerFilm, b.rollt].flatMap((x) => (x ? [x] : []))]) expect(existsSync(`public${f}`), f).toBe(true);
         }
     for (const id of ROLLT) expect(vehicleOf(id)?.kind, id).toBe("car");
-  });
-
-  it("jede Begleitung hat ein eigenes Gesicht", () => {
-    const team = OP_PROFILES.slice(0, 4).map((p) => ({ id: p.id, role: "operating" as const, name: p.name, salary: 1, hired: 1, profile: p.id }));
-    const b = begleitung({ ...newGame(5), team });
-    expect(new Set(b.map((x) => x.figur)).size).toBe(4);
-    expect(b[0]!.figur).toMatch(/^f/);
-    expect(b[1]!.figur).toMatch(/^m/);
   });
 });
 

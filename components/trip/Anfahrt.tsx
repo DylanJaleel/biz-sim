@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Reise } from "@/components/welt/Reise";
-import { gibtZuSehen, zuZweit, type Fall } from "@/lib/game/fall-regeln";
+import type { Mitkommen } from "@/lib/game/begleitung";
+import { gibtZuSehen, type Fall } from "@/lib/game/fall-regeln";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
 import type { TravelOption } from "@/lib/game/travel";
 import { kostenText } from "@/lib/reise";
@@ -10,7 +11,7 @@ import type { Vorfahrt } from "@/lib/vorfeld";
 import type { WeltBild } from "@/lib/welt";
 import { Gespraech } from "./Gespraech";
 import { Unterwegs } from "./Unterwegs";
-import { Vorfeld, type Begleitung } from "./Vorfeld";
+import { Vorfeld } from "./Vorfeld";
 
 interface Props {
   revision: number;
@@ -33,8 +34,8 @@ interface Props {
   anlass: Anlass | null;
   /** Mit Jet oder Hubschrauber: wie du vorfährst. */
   vorfahrt?: Vorfahrt;
-  /** Dein Team; an Bord ist Platz für eine Person davon. */
-  team: Begleitung[];
+  /** Wer mitkommen könnte, die passende Person zuerst. */
+  team: Mitkommen[];
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
@@ -51,12 +52,12 @@ export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, ankunft, raum,
       <Vorfeld
         fahrt={vorfahrt}
         kosten={kostenText(weg.mode, weg.name, weg.cost)}
-        team={team}
-        nutzen={gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr."}
+        team={team.filter((t) => !t.sperre).slice(0, 4)}
+        nutzen={gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit."}
         onAbflug={setMit}
       />
     );
-  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} raum={raum} wand={wand} fall={mit ? zuZweit(fall) : fall} frei={frei} gelesen={gelesen} unterwegs={zuege} mit={mit || undefined} />;
+  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} />;
   return (
     <Reise ziel={ziel} mittel={weg.mode} wagen={wagen} jet={weg.id} fern={fern} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (

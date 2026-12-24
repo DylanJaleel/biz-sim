@@ -58,6 +58,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-31-begleitung",
+    date: "2027-01-31",
+    title: "Jemand kommt mit",
+    items: [
+      {
+        title: "Wer kommt mit?",
+        text: "Zu jedem Termin kannst du jemanden mitnehmen, nicht mehr nur im Jet. Vorgeschlagen wird, wer sich dort auskennt. Die Person weist dich ein und sieht vor Ort mehr. Im selben Monat hat sie für keine zweite Reise Zeit.",
+        where: "Bei Terminen vor Ort, bevor du eintrittst",
+        isNew: true,
+      },
+      {
+        title: "Mehr eigene Wagen am Jet",
+        text: "Auch der Audi RS5 und der Ferrari 488 Pista rollen jetzt selbst aufs Vorfeld.",
+        where: "Bei Reisen mit dem Jet",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-30-zusammen",
     date: "2027-01-30",
     title: "Firmen zusammenlegen, Konkurrenten kaufen, früh investieren",
