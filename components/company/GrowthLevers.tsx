@@ -17,13 +17,14 @@ export function GrowthLevers({ levers, startupId, revision, daysLeft }: { levers
         </small>
       </h3>
       <p className="small muted">
-        Wachstum kommt nicht von allein: Mit diesen Hebeln treibst du es selbst an. Sie kosten Geld aus der Kasse der Firma und Marge, wirken über Monate (große Firmen
-        reagieren schneller) und können misslingen.
+        Neues Land, neues Produkt und Zukauf machen den Markt auf Dauer größer. Vertrieb und neue Führung beschleunigen nur für eine Zeit. Alles kostet Geld aus der Kasse der
+        Firma und kann misslingen.
       </p>
       <ul className="mna-cards">
         {levers.map((l) => (
           <li key={l.id} className="mna-card">
             <b>{l.title}</b>
+            {l.oeffnet && <small className="tag tag--go">Macht den Markt größer</small>}
             <span className="muted">{l.text}</span>
             <small>
               <b>Kosten:</b> {l.cost}

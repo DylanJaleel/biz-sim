@@ -308,6 +308,10 @@ export interface Startup {
   studio?: StudioCompany;
   /** Growth levers pulled by the player (growth-levers.ts): the latest pull of each lever. */
   push?: GrowthPush[];
+  /** How big its market is, as a multiple of the home market it started with (1). Opening markets lifts the ceiling for good (markt.ts). */
+  raum?: number;
+  /** Month the management last said that the market is getting tight. */
+  engRuf?: number;
 }
 
 export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acquihire";
@@ -383,6 +387,8 @@ export interface Delta {
   flag?: string;
   /** The company is sold for this price; the player receives the stake share. */
   exit?: number;
+  /** The market of the company gets bigger by this factor (new product, new country): see `raum` on Startup. */
+  raum?: number;
 }
 
 export interface Effect {
@@ -1084,7 +1090,7 @@ export interface NetworkState {
 }
 
 /** What the majority owner of a family business can do when things go badly (see family.ts). */
-export type LeverId = "interim" | "costs" | "pricing" | "workingCapital" | "refinance";
+export type LeverId = "interim" | "costs" | "pricing" | "workingCapital" | "refinance" | "ausbau" | "kunden";
 
 export interface ReportLine {
   startupId: string;

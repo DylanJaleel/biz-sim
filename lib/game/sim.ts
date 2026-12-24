@@ -38,9 +38,9 @@ export function dilute(capTable: Holder[], d: number, to: { id: string; name: st
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Growth the company drifts towards: product, market and edge, damped by bad morale and by size. */
-export function potentialGrowth(m: Metrics): number {
+export function potentialGrowth(m: Metrics, raum = 1): number {
   const strength = ((m.axes.product + m.axes.market + m.axes.edge) / 300) * 0.8 + (m.axes.management / 100) * 0.2;
-  return -0.025 + 0.1 * strength * (0.6 + 0.4 * (m.morale / 100)) - scaleDrag(m);
+  return -0.025 + 0.1 * strength * (0.6 + 0.4 * (m.morale / 100)) - scaleDrag(m, raum);
 }
 
 /** Extra growth potential from growth levers at work (growth-levers.ts). */
@@ -48,9 +48,10 @@ export function pushGrowth(s: Pick<Startup, "push">): number {
   return (s.push ?? []).reduce((sum, p) => sum + (p.left > 0 ? p.growth : 0), 0);
 }
 
-/** Growth a company loses because of its size: nothing below SCALE_REVENUE, then a bit per doubling. */
-export function scaleDrag(m: Pick<Metrics, "revenue">): number {
-  return m.revenue > SCALE_REVENUE ? SCALE_DRAG * Math.log2(m.revenue / SCALE_REVENUE) : 0;
+/** Growth a company loses because its market fills up: nothing below SCALE_REVENUE × market size, then a bit per doubling. */
+export function scaleDrag(m: Pick<Metrics, "revenue">, raum = 1): number {
+  const frei = SCALE_REVENUE * raum;
+  return m.revenue > frei ? SCALE_DRAG * Math.log2(m.revenue / frei) : 0;
 }
 
 export function monthlyInterest(m: Metrics): number {
@@ -131,7 +132,7 @@ export function applyDelta(s: Startup, d: Delta, scale = 1): Startup {
   const stake = s.stake * (1 - dil);
   const capTable = dil > 0 ? dilute(s.capTable ?? [], dil, d.dilutionTo) : s.capTable;
   const flags = d.flag && !s.flags.includes(d.flag) ? [...s.flags, d.flag] : s.flags;
-  return { ...s, metrics, stake, capTable, flags, phase: phaseOf(metrics) };
+  return { ...s, metrics, stake, capTable, flags, phase: phaseOf(metrics), ...(d.raum ? { raum: (s.raum ?? 1) * d.raum } : {}) };
 }
 
 function scaleAxes(axes: Partial<Axes>, scale: number): Partial<Axes> {
@@ -160,6 +161,7 @@ export function blendDelta(good: Delta, bad: Delta, chance: number): Delta {
     topCustomer: num(good.topCustomer, bad.topCustomer),
     debt: num(good.debt, bad.debt),
     dilution: num(good.dilution, bad.dilution),
+    ...(good.raum || bad.raum ? { raum: chance * (good.raum ?? 1) + (1 - chance) * (bad.raum ?? 1) } : {}),
     playerCash: num(good.playerCash, bad.playerCash),
     reputation: num(good.reputation, bad.reputation),
     axes,
@@ -188,8 +190,8 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   const mature = family || corporate;
   const noise = (random() - 0.5) * 2 * REVENUE_NOISE * (mature ? FAMILY_NOISE : 1);
   // Big companies are tankers: pushes above their potential fade faster.
-  const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m) / SCALE_DRAG) * SCALE_PULL));
-  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) : potentialGrowth(m) + pushGrowth(s)) - m.growth) * pull;
+  const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m, s.raum) / SCALE_DRAG) * SCALE_PULL));
+  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) : potentialGrowth(m, s.raum) + pushGrowth(s)) - m.growth) * pull;
   const growth = mature ? Math.min(EBITDA_GROWTH_CAP, Math.max(EBITDA_GROWTH_FLOOR, drift)) : drift;
   const revenue = Math.max(0, m.revenue * (1 + growth + noise));
   const interest = corporate ? corporateInterest(m.debt) : monthlyInterest(m);

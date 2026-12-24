@@ -8,8 +8,10 @@ import { daysLeft } from "@/lib/game/engine";
 import { roundPrepView } from "@/lib/game/round-prep";
 import { growthLeverViews } from "@/lib/game/growth-levers";
 import { GoalProgress, RoundPrep } from "./RoundPrep";
+import { marktView } from "@/lib/game/markt";
 import { GrowthLevers } from "./GrowthLevers";
-import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40, SEED_POST } from "@/lib/game/venture-config";
+import { Markt } from "./Markt";
+import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
 import { eur, pct } from "@/components/game/format";
 
 // Der Wachstumspfad einer jungen Firma: sechs Stufen bis zum Unicorn, was die
@@ -27,6 +29,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const days = daysLeft(state);
   const prep = s.status === "active" && s.stake > 0 ? roundPrepView(state, s, days) : null;
   const levers = growthLeverViews(state, s);
+  const markt = s.stake > 0 ? marktView(s) : null;
   const hilfe = helpView(state, s);
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
@@ -70,7 +73,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         ))}
         <li className={`ladder__step ladder__step--ipo${listed ? " is-reached is-current" : ""}`}>
           <b>Börsengang</b>
-          <small>ab {v.stages[4]?.label ?? "Serie D"}</small>
+          <small>ab {v.stages[VENTURE_IPO_STAGE]?.label}</small>
         </li>
       </ol>
       {!onPath && (
@@ -120,7 +123,8 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
           <b>{(v.odds * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %</b>.
         </p>
       )}
-      {!unicorn && v.ended === undefined && <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />}
+      {markt && <Markt view={markt} revenue={s.metrics.revenue} growth={s.metrics.growth} />}
+      <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />
       {hilfe && <GroupHelpPanel view={hilfe} startupId={s.id} name={s.name} revision={revision} daysLeft={days} />}
       {!onPath && (
         <p className="small muted">

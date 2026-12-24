@@ -142,9 +142,9 @@ export const ENTRY_MAX_STAGE = 1;
 /** Months between two tries for the next round. */
 export const VENTURE_GAP: [number, number] = [8, 13];
 /** Chance of the next round: base + span × fulfilment (0..1), then times the market mood. */
-export const VENTURE_CHANCE = { base: 0.16, span: 0.4, min: 0.05, max: 0.6 } as const;
-/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (with the growth levers this keeps the unicorn near one in 15 to 25 games for good players). */
-export const UNICORN_ROUND_FACTOR = 0.33;
+export const VENTURE_CHANCE = { base: 0.1, span: 0.58, min: 0.05, max: 0.72 } as const;
+/** The Pre-IPO round to the unicorn is the rarest: its chance counts only this much (the way there is the hard part: a market for 3.5 Mio. € a month has to be opened first). */
+export const UNICORN_ROUND_FACTOR = 0.85;
 export const VENTURE_MOOD: Record<"boom" | "normal" | "weak" | "crash", number> = { boom: 1.15, normal: 1, weak: 0.85, crash: 0.6 };
 /** A failed try is a down round: the paper value falls by this share; most of them end the path. */
 export const DOWN_ROUND_CUT = 0.35;
@@ -156,8 +156,8 @@ export const PAPER_FADE = 0.97;
 /** Until the exit only this share of the paper gain counts towards net worth, at most PAPER_CAP per company. */
 export const PAPER_CREDIT = 0.3;
 export const PAPER_CAP = 5_000_000;
-/** Companies on the path list from Serie D on (or once the path is over). */
-export const VENTURE_IPO_STAGE = 4;
+/** Companies on the path list from Serie C on (or once the path is over). */
+export const VENTURE_IPO_STAGE = 3;
 export const GROWTH_INVESTORS = ["Atlas Growth", "Kranich Capital", "Elbtal Growth Partners", "Silberhorn Ventures", "Vierwald Capital", "Brückentor Partners"];
 
 // ---------------------------------------------------------------------------
@@ -185,9 +185,8 @@ export interface StageGoals {
 
 /**
  * Milestones per round (index = stage the round leads to; index 0 is the
- * entry to the path, the last entry is the listing). Derived from the company model: SCALE_REVENUE 150.000 € per
- * month, growth that drags with every doubling above it, and the entry to the
- * path at 6 Mio. € value (about 100.000 € revenue per month at 4 % growth).
+ * entry to the path, the last entry is the listing). The later rounds ask for
+ * revenue no home market carries alone: the company has to open new markets first (markt.ts).
  */
 export const STAGE_GOALS: StageGoals[] = [
   {
@@ -224,7 +223,7 @@ export const STAGE_GOALS: StageGoals[] = [
     theme: "Skalierung",
     text: "Die Firma wächst über Länder und Produkte, die Marge hält, die Führung trägt die Größe.",
     goals: [
-      ["revenue", 380_000],
+      ["revenue", 600_000],
       ["growth", 0.024],
       ["margin", 0.6],
       ["management", 65],
@@ -235,7 +234,7 @@ export const STAGE_GOALS: StageGoals[] = [
     theme: "Weg zur Profitabilität",
     text: "Der Verlust schrumpft im Verhältnis zum Umsatz, die Zahlen sind prüfbar wie bei einer AG.",
     goals: [
-      ["revenue", 600_000],
+      ["revenue", 1_500_000],
       ["growth", 0.018],
       ["burn", -0.2],
       ["finance", 65],
@@ -246,7 +245,7 @@ export const STAGE_GOALS: StageGoals[] = [
     theme: "Größe und Gewinn",
     text: "Fast profitabel, groß genug für die Börse: Crossover-Fonds kaufen vor dem Börsengang.",
     goals: [
-      ["revenue", 900_000],
+      ["revenue", 3_500_000],
       ["growth", 0.014],
       ["burn", -0.05],
       ["management", 70],
@@ -257,7 +256,7 @@ export const STAGE_GOALS: StageGoals[] = [
     theme: "Börsenreife",
     text: "Prüfbare Zahlen, eine Geschichte für Fondsmanager und ein Gewinn in Sichtweite.",
     goals: [
-      ["revenue", 700_000],
+      ["revenue", 1_200_000],
       ["growth", 0.012],
       ["burn", -0.1],
       ["finance", 70],
@@ -280,7 +279,7 @@ export const INTRO_BONUS = 0.06;
 export const INTRO_WARMTH = 15;
 export const INTRO_WARMTH_MIN = 40;
 /** With a prepared round the chance may climb this high. */
-export const PREP_CHANCE_MAX = 0.72;
+export const PREP_CHANCE_MAX = 0.85;
 
 export const AMBITION: Record<"cautious" | "market" | "bold", { label: string; text: string; price: number; chance: number; pref: number }> = {
   cautious: { label: "Vorsichtig", text: "Etwas unter Markt: mehr Investoren sagen zu.", price: 0.9, chance: 0.08, pref: 1 },
@@ -390,8 +389,8 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     axis: "management",
     badShare: 0.3,
     cooldown: 24,
-    good: { text: "Der Markteintritt gelingt: Erste große Kunden im neuen Land, die Kundschaft wird breiter.", delta: { axes: { market: 5, edge: 3 }, topCustomer: -0.05 } },
-    bad: { text: "Der Markteintritt holpert: Das Team vor Ort findet kaum Kunden, die Zentrale ist abgelenkt.", delta: { axes: { management: -4 }, morale: -3 } },
+    good: { text: "Der Markteintritt gelingt: Erste große Kunden im neuen Land, die Kundschaft wird breiter.", delta: { axes: { market: 5, edge: 3 }, topCustomer: -0.05, raum: 2.4 } },
+    bad: { text: "Der Markteintritt holpert: Das Team vor Ort findet kaum Kunden, die Zentrale ist abgelenkt.", delta: { axes: { management: -4 }, morale: -3, raum: 1.25 } },
   },
   launch: {
     title: "Produktlaunch",
@@ -405,8 +404,8 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     axis: "product",
     badShare: 0.3,
     cooldown: 12,
-    good: { text: "Der Launch kommt an: Kunden kaufen das Neue dazu, das Produkt wird stärker.", delta: { axes: { product: 8 } } },
-    bad: { text: "Der Launch floppt halb: Fehler zum Start, Kunden warten ab, das Team muss nachbessern.", delta: { axes: { product: -2 }, morale: -4 } },
+    good: { text: "Der Launch kommt an: Kunden kaufen das Neue dazu, das Produkt wird stärker.", delta: { axes: { product: 8 }, raum: 1.8 } },
+    bad: { text: "Der Launch floppt halb: Fehler zum Start, Kunden warten ab, das Team muss nachbessern.", delta: { axes: { product: -2 }, morale: -4, raum: 1.15 } },
   },
   hire: {
     title: "Top-Hire (C-Level)",
@@ -437,7 +436,10 @@ export const GROWTH_LEVERS: Record<import("./types").GrowthLeverId, GrowthLeverD
     axis: "edge",
     badShare: 0.3,
     cooldown: 24,
-    good: { text: "Der Zukauf passt: Das neue Team liefert, Technik und Kunden ergänzen sich.", delta: { axes: { product: 5, edge: 5 } } },
-    bad: { text: "Der Zukauf knirscht: Zwei Kulturen, doppelte Systeme, die Hälfte des Teams geht wieder.", delta: { axes: { management: -3 }, morale: -6 } },
+    good: { text: "Der Zukauf passt: Das neue Team liefert, Technik und Kunden ergänzen sich.", delta: { axes: { product: 5, edge: 5 }, raum: 1.6 } },
+    bad: { text: "Der Zukauf knirscht: Zwei Kulturen, doppelte Systeme, die Hälfte des Teams geht wieder.", delta: { axes: { management: -3 }, morale: -6, raum: 1.1 } },
   },
 };
+
+/** Each closed growth round brings contacts and trust: the reachable market grows by this factor. */
+export const ROUND_RAUM = 1.3;

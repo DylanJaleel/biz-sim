@@ -243,7 +243,7 @@ export function explainValueChange(before: Metrics, after: Metrics, extra: { pay
 // Hebel für eigene Mittelstandsfirmen
 // ---------------------------------------------------------------------------
 
-export const LEVER_IDS: LeverId[] = ["interim", "costs", "pricing", "workingCapital", "refinance"];
+export const LEVER_IDS: LeverId[] = ["interim", "costs", "pricing", "workingCapital", "refinance", "ausbau", "kunden"];
 
 /**
  * Fees, effects and risks of the levers. Effects are relative to the company
@@ -256,6 +256,8 @@ export const LEVERS = {
   pricing: { title: "Preise anpassen", days: 1, margin: 0.02, keeps: 0.5, loss: 0.01, delay: 1, cooldown: 12 },
   workingCapital: { title: "Working-Capital-Programm", days: 1, freed: 0.35, fee: 0.02, delay: 2, cooldown: 12, risk: 0.2 },
   refinance: { title: "Refinanzierung", days: 1, fee: 0.01, cooldown: 12 },
+  ausbau: { title: "Kapazität ausbauen", days: 2, cost: 0.6, revenue: 0.15, small: 0.05, delay: 6, cooldown: 18 },
+  kunden: { title: "Neue Kundengruppe", days: 1, cost: 0.15, revenue: 0.06, delay: 4, cooldown: 12 },
 } as const;
 
 export interface LeverView {
@@ -296,6 +298,9 @@ export function refinanceTerms(state: GameState, s: Startup): { rate: number; pa
 }
 
 const costRisk = (m: Metrics) => clamp(LEVERS.costs.risk - m.axes.management / 400, 0.05, 0.3);
+/** Ausbau: Führung und Nachfrage entscheiden, ob die neuen Maschinen ausgelastet sind. */
+const ausbauChance = (m: Metrics) => clamp(0.45 + (m.axes.management + m.axes.market) / 500, 0.5, 0.85);
+const kundenChance = (m: Metrics) => clamp(0.35 + (m.axes.product + m.axes.edge) / 400, 0.45, 0.85);
 const priceChance = (m: Metrics) => clamp(0.4 + (m.axes.edge + m.axes.market) / 400, 0.4, 0.85);
 /** "ab nächstem Monat" or "in 2 Monaten"; `cap` for the start of a sentence. */
 const whenText = (n: number, cap = false) => {
@@ -368,6 +373,27 @@ export function leverViews(state: GameState, s: Startup): LeverView[] {
     risk: "Länger Schulden heißt insgesamt mehr Zinsen. Steigt der Marktzins, kann die neue Rate auch höher sein.",
     days: LEVERS.refinance.days,
     blocker: !refi ? "Die Firma hat keinen Bankkredit." : lbo.status !== "ok" ? "Mit gebrochenem Covenant verhandelt die Bank nicht." : (cd("refinance") ?? tooPoor(refi.fee)),
+  });
+  const zuwachs = (share: number) => eur(roundTo(m.revenue * share, 1000));
+  out.push({
+    id: "ausbau",
+    title: LEVERS.ausbau.title,
+    text: "Neue Halle, Maschinen oder Filialen: Die Firma ist ausgelastet und muss Aufträge ablehnen. Mehr Kapazität, mehr Umsatz bei gleicher Marge.",
+    cost: `${eur(roundTo(m.revenue * LEVERS.ausbau.cost, 1000))} aus der Kasse der Firma`,
+    effect: `${whenText(LEVERS.ausbau.delay, true)} rund ${Math.round(LEVERS.ausbau.revenue * 100)} % mehr Umsatz auf Dauer, etwa ${zuwachs(LEVERS.ausbau.revenue)} im Monat.`,
+    risk: `In etwa ${Math.round((1 - ausbauChance(m)) * 100)} % der Fälle bleiben die Maschinen halb leer: nur ${Math.round(LEVERS.ausbau.small * 100)} % mehr Umsatz und Unruhe im Betrieb.`,
+    days: LEVERS.ausbau.days,
+    blocker: cd("ausbau") ?? cure ?? tooPoor(m.revenue * LEVERS.ausbau.cost),
+  });
+  out.push({
+    id: "kunden",
+    title: LEVERS.kunden.title,
+    text: "Dasselbe Können für andere Kunden: vom Handwerk zur Industrie, vom Laden zum Onlinegeschäft. Macht unabhängiger vom größten Kunden.",
+    cost: `${eur(roundTo(m.revenue * LEVERS.kunden.cost, 1000))} für Vertrieb und Muster`,
+    effect: `${whenText(LEVERS.kunden.delay, true)} rund ${Math.round(LEVERS.kunden.revenue * 100)} % mehr Umsatz, etwa ${zuwachs(LEVERS.kunden.revenue)} im Monat. Der Markt der Firma wird stärker.`,
+    risk: `Gelingt in etwa ${Math.round(kundenChance(m) * 100)} % der Fälle (besser mit starkem Produkt). Sonst ist das Geld weg.`,
+    days: LEVERS.kunden.days,
+    blocker: cd("kunden") ?? cure ?? tooPoor(m.revenue * LEVERS.kunden.cost),
   });
   return out;
 }
@@ -453,6 +479,34 @@ export function playLever(ctx: Ctx, s: Startup, id: LeverId): void {
       next = { ...next, metrics: { ...next.metrics, cash: next.metrics.cash - t.fee }, lbo: { ...lbo(), bank: lbo().bank + t.rolled, rate: t.rate, payment: t.payment, vendors } };
       text = `Refinanzierung von ${s.name}: neue Rate ${eur(t.payment)} statt ${eur(t.oldPayment)} im Monat, ${(t.rate * 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} % Zins, sieben Jahre.${t.rolled > 0 ? ` Die Bank übernimmt ${eur(t.rolled)} Verkäuferdarlehen.` : ""} Gebühr ${eur(t.fee)}.`;
       ctx.lesson("refinanzierung");
+      break;
+    }
+    case "ausbau": {
+      const kosten = m.revenue * LEVERS.ausbau.cost;
+      // Neue Leute und Maschinen kosten im gleichen Verhältnis: Die Marge bleibt.
+      const mehr = (share: number) => ({ revenuePct: share, opex: m.opex * share, topCustomer: -0.02 });
+      next = applyDelta(next, { cash: -kosten });
+      schedule(LEVERS.ausbau.delay, {
+        chance: ausbauChance(m),
+        good: { ...mehr(LEVERS.ausbau.revenue), morale: 3 },
+        bad: { ...mehr(LEVERS.ausbau.small), morale: -4 },
+        goodText: `Der Ausbau läuft: ${s.name} nimmt Aufträge an, die bisher liegen blieben. Rund ${Math.round(LEVERS.ausbau.revenue * 100)} % mehr Umsatz.`,
+        badText: `Der Ausbau steht, aber die Maschinen sind halb leer. Nur ${Math.round(LEVERS.ausbau.small * 100)} % mehr Umsatz, und im Betrieb fragt man sich, wofür das nötig war.`,
+      });
+      text = `${s.name} baut aus. ${eur(kosten)} fließen in Halle, Maschinen und Leute. Der Betrieb startet ${whenText(LEVERS.ausbau.delay)}.`;
+      break;
+    }
+    case "kunden": {
+      const kosten = m.revenue * LEVERS.kunden.cost;
+      next = applyDelta(next, { cash: -kosten });
+      schedule(LEVERS.kunden.delay, {
+        chance: kundenChance(m),
+        good: { revenuePct: LEVERS.kunden.revenue, opex: m.opex * LEVERS.kunden.revenue * 0.9, topCustomer: -0.05, axes: { market: 5 } },
+        bad: { morale: -2 },
+        goodText: `Die neue Kundengruppe bestellt: rund ${Math.round(LEVERS.kunden.revenue * 100)} % mehr Umsatz, und der größte Kunde wiegt weniger.`,
+        badText: "Die neue Kundengruppe hat höflich abgelehnt. Muster und Messen waren umsonst.",
+      });
+      text = `${s.name} geht auf eine neue Kundengruppe zu. ${eur(kosten)} für Vertrieb und Muster. Was daraus wird, zeigt sich ${whenText(LEVERS.kunden.delay)}.`;
       break;
     }
   }

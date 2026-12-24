@@ -89,7 +89,7 @@ const MANDATE_MOVES: readonly MandateMove[] = ["accept", "decline", "comps", "la
 const MANDATE_LEVERS: readonly MandateLever[] = ["bnf", "exclusive", "earnout", "batna"];
 const BUYER_FOCUS: readonly BuyerFocus[] = ["strategic", "financial", "mixed"];
 const PROCESSES: readonly ProcessKind[] = ["exclusive", "auction"];
-const LEVER_IDS: readonly LeverId[] = ["interim", "costs", "pricing", "workingCapital", "refinance"];
+const LEVER_IDS: readonly LeverId[] = ["interim", "costs", "pricing", "workingCapital", "refinance", "ausbau", "kunden"];
 const GROWTH_LEVER_IDS: readonly GrowthLeverId[] = ["sales", "international", "launch", "hire", "acquihire"];
 
 /** A share between 0 and max, or null. */

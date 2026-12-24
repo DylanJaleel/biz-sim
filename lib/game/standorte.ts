@@ -204,7 +204,7 @@ function schliesse(ctx: Ctx, x: Standort, text: string): void {
   if (s?.status === "active") {
     // Abfindungen und Restmiete; vom Umsatz bleibt ein Drittel als Export aus der Zentrale.
     const kosten = Math.round(x.rate * 3 + x.umsatz * 1.5);
-    ctx.replace(applyDelta(s, { cash: -kosten, revenuePct: -(x.umsatz * 0.67) / Math.max(1, s.metrics.revenue), morale: -4, trust: -2, axes: { management: 1 } }));
+    ctx.replace(applyDelta(s, { cash: -kosten, revenuePct: -(x.umsatz * 0.67) / Math.max(1, s.metrics.revenue), morale: -4, trust: -2, axes: { management: 1 }, raum: 0.65 }));
     text = `${text} Abfindungen und Restmiete: ${eur(kosten)}.`;
   }
   beende(state, x);
@@ -265,6 +265,8 @@ export function standortMonat(ctx: Ctx, notes: string[]): void {
         x.status = "offen";
         x.offen = month;
         x.umsatz = 0;
+        // Ein neues Land macht den Markt einer jungen Firma auf Dauer größer.
+        ctx.replace(applyDelta(state.startups.find((y) => y.id === x.startupId)!, { raum: 1 + x.guete / 80 }));
         x.log.push({ month, text: "Eröffnet." });
         notes.push(`${s.name} eröffnet in ${stadt.name}.`);
         rufe(ctx, x, s, "eroeffnung");

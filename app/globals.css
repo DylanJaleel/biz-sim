@@ -9512,3 +9512,42 @@ summary.inbox__h:hover {
     background: var(--surface);
   }
 }
+
+/* Wachstum: wie voll der Markt ist */
+.markt {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.markt--eng {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.markt__balken {
+  height: 10px;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.markt__balken span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.markt--eng .markt__balken span {
+  background: var(--warn);
+}
+
+.markt__zahlen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 18px;
+  margin: 0 0 6px;
+}

@@ -261,7 +261,7 @@ export const mogulBot = (prefer?: string): Bot => {
 
 /** How promising a company looks: today's growth and where product, market and edge pull it. */
 function promise(s: Startup): number {
-  return (s.metrics.growth + potentialGrowth(s.metrics)) / 2;
+  return (s.metrics.growth + potentialGrowth(s.metrics, s.raum)) / 2;
 }
 
 /** Monthly fixed costs of the player: living, rent, team, cars, loan instalments. */

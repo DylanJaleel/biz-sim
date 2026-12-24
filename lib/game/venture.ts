@@ -23,6 +23,7 @@ import {
   RULE_OF_40,
   SALE_PAPER_SHARE,
   STAGE_GOALS,
+  ROUND_RAUM,
   UNICORN_ROUND_FACTOR,
   UNICORN_STAGE,
   VENTURE_CHANCE,
@@ -271,8 +272,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
       if (month >= path.prep.due) ipoTry(ctx, s, path, path.prep, notes);
       continue;
     }
-    // The unicorn round stays rare: a path that ended before it does not reopen.
-    if (path.ended !== undefined && path.stage + 1 < UNICORN_STAGE && month - path.ended >= PATH_REOPEN.months && fulfilment(ventureChecks(state, s)) >= PATH_REOPEN.fulfil) {
+    if (path.ended !== undefined && path.stage < UNICORN_STAGE && month - path.ended >= PATH_REOPEN.months && fulfilment(ventureChecks(state, s)) >= PATH_REOPEN.fulfil) {
       // Better numbers open the door again: the investors look at the company anew.
       const reopened: VenturePath = { ...path, next: month + 2 };
       delete reopened.ended;
@@ -301,7 +301,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     const f = fulfilment(checks);
     const chance = preparedChance(state, s, prep);
     if (r() < chance) openVentureRound(ctx, s, path, r, prep, f);
-    else if (path.stage + 1 < UNICORN_STAGE && monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, r, checks, notes);
+    else if (monthlyCashFlow(s.metrics) >= 0 && f >= DOWN_ROUND_END_BELOW) noRound(ctx, s, path, r, checks, notes);
     else if (f >= BRIDGE_FULFIL && !path.log.some((l) => l.bridge && l.stage === path.stage)) bridgeRound(ctx, s, path, checks, notes);
     else downRound(ctx, s, path, r, notes, checks);
   }
@@ -412,8 +412,8 @@ function noRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, check
 
 function downRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, notes: string[], checks: VentureCheck[]): void {
   const state = ctx.state;
-  // Only a company far from its goals loses the investors for good; before the unicorn round any miss can end the path.
-  const ends = r() < DOWN_ROUND_END && (path.stage + 1 >= UNICORN_STAGE || fulfilment(checks) < DOWN_ROUND_END_BELOW);
+  // Only a company far from its goals loses the investors, and better numbers bring them back.
+  const ends = r() < DOWN_ROUND_END && fulfilment(checks) < DOWN_ROUND_END_BELOW;
   const paper = Math.max(valuation(s.metrics), path.paper * (1 - DOWN_ROUND_CUT));
   const next: VenturePath = {
     ...withoutPrep(path),
@@ -454,7 +454,8 @@ export function ventureRoundClosed(ctx: Ctx, round: Round, notes: string[]): voi
     team: m.team + Math.max(2, Math.round(round.amount / 400_000)),
     axes: { ...m.axes, market: Math.min(100, m.axes.market + 3), management: Math.min(100, m.axes.management + 2) },
   };
-  let next: Startup = { ...s, venture: path, metrics };
+  // New investors open doors: the market the company can reach gets bigger.
+  let next: Startup = { ...s, venture: path, metrics, raum: (s.raum ?? 1) * ROUND_RAUM };
   // The lead takes the venture capital seat of the board: a partner who watches the numbers.
   if (round.terms?.seat) {
     const partner = LEAD_PARTNERS[(round.venture + s.id.length) % LEAD_PARTNERS.length]!;

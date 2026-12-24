@@ -7,6 +7,7 @@ import { prepBlocker } from "./round-prep";
 import { leverOpen } from "./rounds";
 import { fulfilment, ipoChance, ventureChecks, ventureEligible } from "./venture";
 import { activePushes, growthLeverBlocker } from "./growth-levers";
+import { marktView, OEFFNET } from "./markt";
 import { valuation } from "./sim";
 import { VENTURE_ENTRY } from "./venture-config";
 
@@ -93,6 +94,14 @@ export function growthLeverActions(s: GameState): GameAction[] {
   const out: GameAction[] = [];
   for (const c of s.startups.filter((x) => x.status === "active" && x.stake > 0 && ventureEligible(x))) {
     const path = c.venture;
+    // A market that fills up is opened early, whatever the rounds do.
+    if (marktView(c)?.eng && !activePushes(c).some((p) => (OEFFNET as readonly string[]).includes(p.id))) {
+      const id = OEFFNET.find((x) => growthLeverBlocker(s, c, x) === null);
+      if (id) {
+        out.push({ type: "growthLever", startupId: c.id, lever: id });
+        continue;
+      }
+    }
     if (path?.unicorn !== undefined || path?.ended !== undefined || path?.prep || activePushes(c).length > 0) continue;
     // Before the path only when the company is worth enough already; on the path only shortly before the next try.
     if (!path && valuation(c.metrics) < VENTURE_ENTRY.value) continue;

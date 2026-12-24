@@ -221,6 +221,8 @@ export function MonthOverview({ report, outlook, animate, onClose }: { report: M
         [
           ["Beratung", report.income.consulting],
           ["Beiratsvergütung", report.income.boardFees],
+          ["M&A-Mandate", report.income.mandates ?? 0],
+          ["Suchkapital", report.income.search ?? 0],
           ["Zinsen und Dividenden", report.income.payouts],
           ["Lebenshaltung", report.income.living],
           ["Büromiete", report.income.rent ?? 0],

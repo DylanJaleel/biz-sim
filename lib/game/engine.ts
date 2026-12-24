@@ -160,6 +160,7 @@ import { luxBesuch, luxMonat, playLux } from "./luxemburg";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
+import { marktMonat, mitRaum } from "./markt";
 import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
 import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
@@ -303,13 +304,13 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state))));
+  if (state.version >= 6) return mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state)))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next))));
+  return mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next)))));
 }
 
 /** Seit es den Rang gibt, geht Freigeschaltetes nicht mehr verloren. Ältere Stände bekommen ihn aus ihrem Verlauf. */
@@ -2148,6 +2149,7 @@ export function closeMonth(state: GameState): MonthReport {
   }
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
   ventureMonth(mna, notes);
+  marktMonat(mna, notes);
   fundsMonth(mna, notes);
   studioMonth(mna, notes);
   planRounds(state);

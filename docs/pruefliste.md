@@ -41,6 +41,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Verkaufte Firmen standen noch unter „Tranchen und Meilensteine“ | Liste zeigte alles, was es je gab | Übersichten trennen: was läuft, was fertig ist, was daraus wurde |
 | Mit dem Jet zum Notar um die Ecke, aus Italien so nah wie aus Köln | Weg nach Besitz gewählt, nicht nach Entfernung | Jeder Termin rechnet ab dem Wohnort: Strecke, Preis, Tage und Fahrzeug passen zusammen |
 | Drei Mienen waren dasselbe Bild | Platzhalter kopiert und nie ersetzt | Bilder, die sich unterscheiden sollen, auf gleiche Dateien prüfen |
+| Firmen stockten irgendwann, niemand sagte warum | Feste Obergrenze in der Formel, ohne Anzeige und ohne Ausweg | Jede Grenze ist sichtbar, hat einen Grund und einen Weg, sie zu verschieben. Mit 20 Spieljahren rechnen |
+| Einnahmen fehlten in der Monatssumme | Neue Geldart gebucht, aber nicht in die Anzeige aufgenommen | Summe der Anzeige gegen die Kontobewegung prüfen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 
 ## Aussehen

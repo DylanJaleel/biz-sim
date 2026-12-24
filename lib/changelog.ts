@@ -58,6 +58,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-12-wachstum",
+    date: "2027-02-12",
+    title: "Firmen wachsen weiter",
+    items: [
+      {
+        title: "Jede junge Firma zeigt ihre Decke",
+        text: "Unter „Wachstum“ siehst du, wie voll der Markt der Firma ist. Wird es eng, meldet sich die Geschäftsführung. Neues Land, neues Produkt oder Zukauf hebt die Decke auf Dauer.",
+        where: "Menü › Meine Firmen › Portfolio › Firma › Wachstum",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Unicorn und Börsengang sind erreichbar",
+        text: "Die späten Runden verlangen echten Umsatz, dafür entscheidet weniger das Glück. Eine geplatzte Runde wirft zurück, beendet den Weg aber nicht mehr. Börsenreif ist eine Firma schon ab der Serie C.",
+        where: "Menü › Meine Firmen › Portfolio › Firma › Wachstum",
+        href: "/portfolio",
+        isNew: false,
+      },
+      {
+        title: "Mittelstand ausbauen",
+        text: "Zwei neue Hebel für deine eigenen Mittelstandsfirmen: Kapazität ausbauen und eine neue Kundengruppe gewinnen. Beide kosten Geld aus der Firmenkasse und bringen dauerhaft mehr Umsatz, wenn sie gelingen.",
+        where: "Menü › Meine Firmen › Portfolio › Firma › Zahlen",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Monatsabschluss vollständig",
+        text: "Honorare aus M&A-Mandaten und das Suchkapital fehlten in deinen Einnahmen und Ausgaben. Jetzt stimmt die Summe.",
+        where: "Nach „Monat abschließen“",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-11-saal",
     date: "2027-02-11",
     title: "Voller Saal",

@@ -3,7 +3,8 @@ import { applyAction, exitOfferChance, newGame } from "../lib/game/engine";
 import { exitVote } from "../lib/game/captable";
 import { activePushes, growthLeverBlocker, growthLeverViews } from "../lib/game/growth-levers";
 import { goalsMet, prepBlocker } from "../lib/game/round-prep";
-import { stepMonth, valuation } from "../lib/game/sim";
+import { applyDelta, potentialGrowth, stepMonth, valuation } from "../lib/game/sim";
+import { marktView, mitRaum } from "../lib/game/markt";
 import { entryStage, ruleOf40, ventureChecks, ventureEligible, ventureEntryReady } from "../lib/game/venture";
 import { GROWTH_LEVER_MAX, GROWTH_LEVERS, LATE_ROUND_REPUTATION, PREP_EXIT_FACTOR, ROUND_PREP_REPUTATION, UNICORN_STAGE } from "../lib/game/venture-config";
 import { parseAction } from "../lib/game/validate";
@@ -133,17 +134,17 @@ describe("growth levers", () => {
   });
 });
 
-describe("starting a round yourself", () => {
-  function onPathReady(reputation: number) {
-    const { state, s } = bigFirm(reputation);
-    s.metrics.axes.management = 90;
-    s.metrics.morale = 90;
-    s.venture = { stage: 2, paper: 70_000_000, since: 24, next: 40, log: [{ stage: 2, month: 24, lead: "Atlas Growth", amount: 12_600_000, post: 70_000_000 }] };
-    // A board that decided well (investors look at it in every round).
-    for (let i = 0; i < 4; i++) state.items.push({ id: `b${i}`, startupId: s.id, decision: { judgment: "strong" } } as unknown as GameState["items"][number]);
-    return { state, s };
-  }
+function onPathReady(reputation: number) {
+  const { state, s } = bigFirm(reputation);
+  s.metrics.axes.management = 90;
+  s.metrics.morale = 90;
+  s.venture = { stage: 2, paper: 70_000_000, since: 24, next: 40, log: [{ stage: 2, month: 24, lead: "Atlas Growth", amount: 12_600_000, post: 70_000_000 }] };
+  // A board that decided well (investors look at it in every round).
+  for (let i = 0; i < 4; i++) state.items.push({ id: `b${i}`, startupId: s.id, decision: { judgment: "strong" } } as unknown as GameState["items"][number]);
+  return { state, s };
+}
 
+describe("starting a round yourself", () => {
   it("with every goal met the round starts without a big name, in two months", () => {
     const { state, s } = onPathReady(LATE_ROUND_REPUTATION - 20);
     expect(state.reputation).toBeLessThan(ROUND_PREP_REPUTATION);
@@ -186,7 +187,7 @@ describe("starting a round yourself", () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it("the round to the unicorn stays rare: a miss there is a down round, not a free retry", () => {
+  it("a missed unicorn round is a setback, but good numbers keep the path open", () => {
     let checked = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const { state, s } = onPathReady(70);
@@ -197,8 +198,41 @@ describe("starting a round yourself", () => {
       const path = find(next, s.id).venture!;
       if (next.rounds.some((r) => r.startupId === s.id && r.status === "open")) continue;
       checked++;
-      expect(path.log.some((l) => l.down || l.bridge)).toBe(true);
+      expect(path.ended).toBeUndefined();
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe("the market of a young company", () => {
+  const firm = () => {
+    const { state, s } = onPathReady(70);
+    s.metrics = { ...s.metrics, revenue: 2_500_000, growth: 0.03, cash: 50_000_000 };
+    return { state, s };
+  };
+
+  it("fills up, and opening a new one lifts the ceiling for good", () => {
+    const { s } = firm();
+    const before = marktView(s)!;
+    const opened = applyDelta(s, { raum: 2 });
+    const after = marktView(opened)!;
+    expect(before.eng).toBe(true);
+    expect(after.decke).toBeCloseTo(before.decke * 2, -3);
+    expect(potentialGrowth(opened.metrics, opened.raum)).toBeGreaterThan(potentialGrowth(s.metrics, s.raum));
+  });
+
+  it("the management speaks up once when the market gets tight, not every month", () => {
+    const { state, s } = firm();
+    let next = act(state, { type: "closeMonth" });
+    next = act(next, { type: "closeMonth" });
+    expect(next.mails.filter((m) => m.startupId === s.id && m.subject.includes("Markt wird zu klein")).length).toBe(1);
+  });
+
+  it("companies that were already big keep growing after loading an older game", () => {
+    const { state, s } = firm();
+    s.metrics = { ...s.metrics, revenue: 3_000_000 };
+    const raum = mitRaum(state).startups.find((x) => x.id === s.id)!.raum!;
+    expect(raum).toBeCloseTo(5, 5);
+    expect(mitRaum(mitRaum(state)).startups.find((x) => x.id === s.id)!.raum).toBeCloseTo(raum, 5);
   });
 });

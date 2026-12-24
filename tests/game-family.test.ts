@@ -246,7 +246,7 @@ describe("levers for the majority owner", () => {
   it("are offered for an own family business with costs, effect and risk", () => {
     const { state, id } = boughtBySeller(11, 10_000_000);
     const levers = leverViews(state, startupOf(state, id));
-    expect(levers.map((l) => l.id)).toEqual(["interim", "costs", "pricing", "workingCapital", "refinance"]);
+    expect(levers.map((l) => l.id)).toEqual(["interim", "costs", "pricing", "workingCapital", "refinance", "ausbau", "kunden"]);
     for (const l of levers) {
       expect(l.cost.length).toBeGreaterThan(0);
       expect(l.effect.length).toBeGreaterThan(0);
@@ -275,6 +275,20 @@ describe("levers for the majority owner", () => {
       without = calmMonth(without, id);
     }
     expect(startupOf(withLever, id).metrics.opex).toBeLessThan(startupOf(without, id).metrics.opex * 0.97);
+  });
+
+  it("an expansion costs money now and brings lasting revenue half a year later", () => {
+    const { state, id } = boughtBySeller(12, 10_000_000);
+    const s = startupOf(state, id);
+    s.metrics.cash = s.metrics.revenue * 5;
+    let a = act(state, { type: "lever", startupId: id, lever: "ausbau" });
+    let b = state;
+    expect(startupOf(a, id).metrics.cash).toBeLessThan(s.metrics.cash - s.metrics.revenue * 0.5);
+    for (let i = 0; i < 7; i++) {
+      a = calmMonth(a, id);
+      b = calmMonth(b, id);
+    }
+    expect(startupOf(a, id).metrics.revenue).toBeGreaterThan(startupOf(b, id).metrics.revenue * 1.03);
   });
 
   it("a working-capital programme frees cash two months later, less the second time", () => {
