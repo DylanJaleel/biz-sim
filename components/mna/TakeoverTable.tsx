@@ -11,6 +11,7 @@ import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
 import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest, type FundMode } from "./FundCoInvest";
+import type { Absatz } from "@/lib/game/urkunde-regeln";
 import { SignButton } from "@/components/welt/SignButton";
 import type { Anreise } from "@/lib/reise";
 
@@ -33,6 +34,7 @@ export interface TakeoverTableProps {
   acquireDays: number;
   revision: number;
   weg?: Anreise;
+  urkunde?: Absatz[];
   blocker: string | null;
   /** The player's fund invests alongside (null: no fund takes part). */
   fund: CoInvestOffer | null;
@@ -241,6 +243,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
                 }}
                 revision={p.revision}
                 weg={p.weg}
+                urkunde={p.urkunde}
                 vertrag={p.name}
                 days={p.acquireDays}
                 disabled={pending || short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}

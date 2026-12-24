@@ -66,7 +66,7 @@ function Nachbarn({ nachbarn, frei, waehle }: { nachbarn: NachbarnView; frei: nu
       <ul>
         {nachbarn.leute.map((n) => (
           <li key={n.id}>
-            <i style={{ backgroundImage: `url(/welt/leute/${n.figur}-${n.vertraut ? "froh" : "neutral"}.webp)` }} />
+            <i style={{ backgroundImage: `url(/welt/leute/frei-${n.figur}-${n.vertraut ? "froh" : "neutral"}.webp)` }} />
             <div>
               <b>{n.name}</b>
               <span>{n.rolle}</span>
@@ -98,7 +98,7 @@ export function NachbarSzene({ nachbarn, id, haus, revision, zu }: { nachbarn: N
       <Szene bild={WELT[haus === "penthouse" ? "tisch" : "tisch-garten"]} fahrt={false} />
       <div className="empfang empfang--eins">
         <div>
-          <Mensch id={n.figur} laune={gesagt && n.naehe >= 40 ? 1 : 0} className="empfang__mensch" />
+          <Mensch id={n.figur} laune={gesagt && n.naehe >= 40 ? 1 : 0} className="empfang__mensch" privat />
           <b>{n.name}</b>
           <span>{n.rolle}</span>
         </div>

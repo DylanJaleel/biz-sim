@@ -1432,6 +1432,8 @@ export type GameAction =
       fundLead?: boolean;
       cover?: import("./mna-config").CoverKind;
       payer?: string;
+      /** Beim Notar nachgefragte Absätze (urkunde.ts); fehlt, wenn der Vertrag per Post kam. */
+      gefragt?: import("./urkunde-regeln").KlauselId[];
     }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }

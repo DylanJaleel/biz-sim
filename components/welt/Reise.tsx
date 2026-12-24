@@ -12,6 +12,12 @@ interface ReiseProps {
   jet?: string;
   /** Auf einen anderen Kontinent. */
   fern?: boolean;
+  /** Entfernung: Je weiter, desto länger dauert die Fahrt. */
+  km?: number;
+  /** Wo es losgeht. */
+  von?: string;
+  /** Zum ersten Mal dorthin: Die Strecke lässt sich nicht abkürzen. */
+  neu?: boolean;
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
   kosten: string;
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
@@ -26,8 +32,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, jet, fern, kosten, unterlagen, onDone, children }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern), [mittel, ziel, jet, fern]);
+export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, unterlagen, onDone, children }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km), [mittel, ziel, jet, fern, km]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];
@@ -47,6 +53,8 @@ export function Reise({ ziel, mittel, jet, fern, kosten, unterlagen, onDone, chi
     return () => clearTimeout(timer);
   }, [weiter, etappe?.ms, beschaeftigt]);
 
+  // Unterwegs bei der ersten Reise dorthin; was sich gerade meldet, hat Vorrang.
+  const fest = Boolean(neu && etappe?.unterlagen && !beschaeftigt);
   if (!etappe) return <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>{null}</Vollbild>;
   const danach = szenen[i + 1]?.bild;
 
@@ -63,7 +71,7 @@ export function Reise({ ziel, mittel, jet, fern, kosten, unterlagen, onDone, chi
           {danach.clip && <video src={danach.clip} preload="auto" muted />}
         </div>
       )}
-      {!beschaeftigt && <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />}
+      {!beschaeftigt && !fest && <button type="button" className="reise__weiter" onClick={weiter} tabIndex={-1} aria-hidden="true" />}
       <p className="reise__kosten">{kosten}</p>
       {beschaeftigt && children}
       {etappe.unterlagen && unterlagen && !beschaeftigt && (
@@ -74,14 +82,26 @@ export function Reise({ ziel, mittel, jet, fern, kosten, unterlagen, onDone, chi
       )}
       <div className={beschaeftigt ? "reise__leiste reise__leiste--leise" : "reise__leiste"}>
         <b aria-live="polite">{etappe.text}</b>
-        <span className="reise__punkte" aria-hidden="true">
-          {szenen.map((_, n) => (
-            <i key={n} className={n <= i ? "is-on" : undefined} />
-          ))}
-        </span>
-        <button type="button" className="gbtn" onClick={ende} autoFocus={!beschaeftigt}>
-          Überspringen
-        </button>
+        {etappe.unterlagen && km && von ? (
+          <span className="reise__strecke">
+            {von}
+            <i key={String(beschaeftigt)} aria-hidden="true" style={{ animationDuration: `${etappe.ms}ms`, animationPlayState: beschaeftigt ? "paused" : "running" }} />
+            {km.toLocaleString("de-DE")} km
+          </span>
+        ) : (
+          <span className="reise__punkte" aria-hidden="true">
+            {szenen.map((_, n) => (
+              <i key={n} className={n <= i ? "is-on" : undefined} />
+            ))}
+          </span>
+        )}
+        {fest ? (
+          <small>Erste Reise dorthin</small>
+        ) : (
+          <button type="button" className="gbtn" onClick={neu && szenen.slice(i + 1).some((e) => e.unterlagen) ? weiter : ende} autoFocus={!beschaeftigt}>
+            Überspringen
+          </button>
+        )}
       </div>
     </Vollbild>
   );

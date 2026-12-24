@@ -31,6 +31,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Zwei Optionen waren praktisch gleich („Pro rata“ und „Anführen“) | Feste Quote, nur mit kleinem Anteil gerechnet | Optionen bei 5, 50 und 90 % Anteil nebeneinanderlegen: Preis und Nutzen müssen sich unterscheiden |
 | Fenster platzte in eine laufende Szene (Pokal in der Quartalsrunde) | Hinweis hing an der Aktion, nicht am Ort | Hinweise warten, bis die Szene vorbei ist |
 | Text nannte eine feste Zahl, das Spiel eine andere („zwei Türen“, „Zeit für 3“) | Zahl im Text statt aus der Regel | Zahlen kommen aus dem Spielstand oder stehen nicht im Text |
+| Überspringen am Anfang ließ die ganze Szene aus, die Pflicht sein sollte | Nur die Pflichtszene geprüft, nicht die davor | Ablauf mit „alles überspringen“ durchspielen |
+| Drei Mienen waren dasselbe Bild | Platzhalter kopiert und nie ersetzt | Bilder, die sich unterscheiden sollen, auf gleiche Dateien prüfen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 
 ## Aussehen

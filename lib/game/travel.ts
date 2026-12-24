@@ -509,6 +509,12 @@ export function vonZuhause(state: Pick<GameState, "lifestyle">, city: City): Cit
   return { ...city, km, distance: km <= ort.region ? "local" : ort.land.includes(city.id) ? "national" : "international" };
 }
 
+/** Wo du gerade wohnst: Hier beginnt jede Reise. */
+export function heimatort(state: Pick<GameState, "lifestyle">): string {
+  const lives = wohnRead(state).lives;
+  return (lives && HAUS_ORT[lives]?.name) || CITIES.koeln!.name;
+}
+
 /** So nah müssen zwei Termine liegen, damit deine Assistenz sie auf eine Reise legt. */
 export const BUENDEL_KM = 350;
 

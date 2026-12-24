@@ -14,6 +14,7 @@ import { TakeoverTable } from "./TakeoverTable";
 import { takeoverView } from "@/lib/game/takeover";
 import { besterWeg } from "@/lib/reise";
 import { garageOf, rideOf } from "@/lib/game/travel";
+import { urkundeFuer, zumNotar } from "@/lib/game/urkunde";
 import { weltAn } from "@/lib/welt-an";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
@@ -39,9 +40,11 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
     notFound();
   }
   const addon = v.kind === "addon";
-  const weg = (await weltAn()) ? besterWeg(garageOf(state), rideOf(state)) : undefined;
   const duel = addon ? null : duelView(state, id);
   const deal = addon ? undefined : state.startups.find((x) => x.id === id);
+  // Große Übernahmen beurkundet der Notar vor Ort, kleine Verträge und Zukäufe kommen per Post.
+  const weg = deal && zumNotar(v.ask) && (await weltAn()) ? besterWeg(garageOf(state), rideOf(state)) : undefined;
+  const urkunde = weg && deal ? urkundeFuer(state, deal) : undefined;
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
   return (
     <div className="page mna mna--acq">
@@ -210,6 +213,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           acquireDays={v.acquireDays}
           revision={revision}
           weg={weg}
+          urkunde={urkunde}
           blocker={v.blocker}
           fund={v.fund}
           cover={v.cover}
@@ -222,6 +226,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           kind={v.kind}
           revision={revision}
           weg={weg}
+          urkunde={urkunde}
           name={v.name}
           dd={v.dd}
           preview={v.preview}

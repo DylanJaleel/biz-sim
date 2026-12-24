@@ -58,6 +58,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-06-notar",
+    date: "2027-02-06",
+    title: "Beim Notar zählt jedes Wort",
+    items: [
+      {
+        title: "Lies die Urkunde",
+        text: "Bei Übernahmen ab 3 Mio. € vergleichst du die Absätze mit dem Handschlag. Manchmal weicht einer ab. Zweimal darfst du nachfragen. Was du übersiehst, holt dich Monate später ein. Kleinere Verträge und Zukäufe kommen per Post.",
+        where: "Beim Unterschreiben eines Kaufvertrags",
+        isNew: true,
+      },
+      {
+        title: "Weit weg dauert länger",
+        text: "Je weiter das Ziel, desto länger bist du unterwegs: ein paar Sekunden im Umkreis, zwanzig bis Tokio. Die erste Reise an einen Ort lässt sich nicht abkürzen, danach schon.",
+        where: "Auf dem Weg zu Terminen",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-04-vorfahrt",
     date: "2027-02-04",
     title: "Dein Wagen fährt vor",

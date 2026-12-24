@@ -3,7 +3,7 @@ import { gueteWort } from "@/lib/game/standort-regeln";
 import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cityOf, travelOptions } from "@/lib/game/travel";
+import { cityOf, gigStats, heimatort, vonZuhause, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
 import { mitkommen } from "@/lib/game/begleitung";
@@ -39,6 +39,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   }
 
   const stadt = cityOf(gig).name;
+  const ziel = vonZuhause(state, cityOf(gig));
+  const strecke = { von: heimatort(state), km: ziel.km, neu: ziel.distance !== "local" && !gigStats(state).cities.includes(ziel.id) };
   const { ankunft, raum } = vorOrt(gig.kind);
 
   const fall = fallFuer(state, gig);
@@ -128,6 +130,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
       wagen={wagenVorOrt(state, option)}
       fern={cityOf(gig).fern === true}
+      strecke={strecke}
       ankunft={ankunft}
       raum={raum}
       wand={folie}

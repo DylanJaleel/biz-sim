@@ -12,6 +12,7 @@ import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
 import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
 import { FundCoInvest, type FundMode } from "./FundCoInvest";
+import type { Absatz } from "@/lib/game/urkunde-regeln";
 import { SignButton } from "@/components/welt/SignButton";
 import type { Anreise } from "@/lib/reise";
 
@@ -23,6 +24,7 @@ export interface DealDeskProps {
   kind: "deal" | "addon";
   revision: number;
   weg?: Anreise;
+  urkunde?: Absatz[];
   /** Name der Firma, für den Vertrag auf dem Tisch. */
   name: string;
   dd: { module: DdModule; title: string; text: string; cost: number; done: boolean }[];
@@ -274,6 +276,7 @@ export function DealDesk(p: DealDeskProps) {
             revision={p.revision}
             days={p.acquireDays}
             weg={p.weg}
+                urkunde={p.urkunde}
             vertrag={p.name}
             disabled={short || Boolean(p.blocker) || p.daysLeft < p.acquireDays}
           >

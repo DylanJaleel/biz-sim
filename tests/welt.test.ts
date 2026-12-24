@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
 import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
 import { GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
-import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
+import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
@@ -56,6 +56,14 @@ describe("Welt: Reise", () => {
     expect(etappen("jet", ziel).map((e) => e.bild)).toEqual([WELT.abheben, WELT["kabine-jet"]]);
     expect(etappen("jet", ziel, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
     expect(etappen("chauffeur", wien).at(-1)!.bild).toBe(wien.bild);
+  });
+
+  it("je weiter, desto länger bist du unterwegs", () => {
+    const ms = [15, 575, 1745, 5_000, 9_400].map(unterwegsMs);
+    expect([...ms].sort((a, b) => a - b)).toEqual(ms);
+    expect(ms[0]).toBeLessThan(4_500);
+    expect(ms.at(-1)).toBe(20_000);
+    expect(etappen("jet", wien, "g700", true, 9_400).find((e) => e.unterlagen)!.ms).toBe(20_000);
   });
 
   it("der Zubringer zum Jet folgt der Wahl in der Garage", () => {

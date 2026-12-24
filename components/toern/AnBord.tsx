@@ -49,7 +49,7 @@ export function AnBord({ view, revision }: { view: AnBordView; revision: number 
         {view.gaeste.map((x) => (
           <li key={x.id} className={wen === x.id ? "is-an" : wen ? "is-aus" : undefined}>
             <button type="button" disabled={pending || !!view.presse} aria-pressed={wen === x.id} onClick={() => setWen(wen === x.id ? null : x.id)}>
-              <Mensch id={x.figur} laune={miene(x.laune)} className="crew__mensch" />
+              <Mensch id={x.figur} laune={miene(x.laune)} className="crew__mensch" privat />
               <span className="crew__schild">
                 <b>{x.name}</b>
                 <i role="img" aria-label={`Laune ${x.laune} von 100`}>

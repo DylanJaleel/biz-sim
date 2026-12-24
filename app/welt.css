@@ -1489,6 +1489,34 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   background: var(--accent);
 }
 
+/* Die Strecke füllt sich, während du unterwegs bist. */
+.reise__strecke {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.reise__strecke i {
+  width: clamp(40px, 9vw, 120px);
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--accent) 0 0) 0 0 / 0 100% no-repeat color-mix(in srgb, var(--ink) 18%, transparent);
+  animation: strecke linear both;
+}
+
+@keyframes strecke {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+.reise__leiste small {
+  padding-right: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* Handy quer: flacher, damit das Bild frei bleibt. */
 @media (max-height: 500px) {
   .heim__morgen {
@@ -3019,4 +3047,79 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   .vollbild:has(.empfang--eins) .tischrede h2 {
     font-size: 15px;
   }
+}
+
+/* Die Urkunde beim Notar: Handschlag oben, Wortlaut darunter */
+.welt-tafel.urkunde {
+  width: min(440px, 44vw);
+}
+
+.urkunde__liste {
+  margin: 0 0 12px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.urkunde__liste li {
+  border-bottom: 1px solid var(--line);
+}
+
+.urkunde__liste li > button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.urkunde__liste li > button b {
+  font-size: 14px;
+}
+
+.urkunde__liste li > button span {
+  grid-column: 1;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.urkunde__liste li > button em {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.urkunde__liste li > div {
+  padding: 0 0 12px;
+}
+
+.urkunde__liste blockquote {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f7f3ea;
+  color: #2b261c;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.welt-tafel .urkunde__antwort {
+  margin: 0;
+}
+
+.welt-tafel .urkunde__rest {
+  color: var(--muted);
 }

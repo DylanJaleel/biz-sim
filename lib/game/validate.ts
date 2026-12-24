@@ -1,3 +1,4 @@
+import { KLAUSELN, NACHFRAGEN } from "./urkunde-regeln";
 import type { PressAction } from "./press";
 import { LAENDER } from "./standort-regeln";
 import type { StandortAction } from "./standorte";
@@ -324,6 +325,7 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.fundLead === true ? { fundLead: true } : {}),
         ...(a.cover === "warranty" || a.cover === "wi" ? { cover: a.cover } : {}),
         ...(a.payer !== undefined ? { payer: a.payer as string } : {}),
+        ...(Array.isArray(a.gefragt) ? { gefragt: KLAUSELN.filter((k) => (a.gefragt as unknown[]).includes(k)).slice(0, NACHFRAGEN) } : {}),
       };
     }
     case "lever":

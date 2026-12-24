@@ -25,14 +25,18 @@ export interface Etappe {
 const FAHRT_MS = 3200;
 const RUHE_MS = 4200;
 
+/** So lange bist du unterwegs: rund vier Sekunden im Umkreis, sechs bis Mailand, zwanzig bis Tokio. */
+export const unterwegsMs = (km = 0) => Math.min(20_000, Math.round(RUHE_MS + Math.min(km, 1500) * 1.6 + Math.max(0, km - 1500) * 1.7));
+
 /**
  * Die Etappen einer Reise, so wenige wie möglich. Wer selbst fährt, sieht den Wagen nicht von innen,
  * sondern steht gleich vor dem Haus (`ziel.bild`). Mit Fahrer, Zug oder Flugzeug sitzt du
  * unterwegs an Telefon und Laptop (`unterlagen`). Auf Fernflügen (`fern`) ist der Platz am Esstisch des G700.
  */
-export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false): Etappe[] {
+export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0): Etappe[] {
+  const ruhe = unterwegsMs(km);
   const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
-  const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: FAHRT_MS, unterlagen: true };
+  const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: ruhe, unterlagen: true };
   switch (mittel) {
     case "car":
       return ankunft;
@@ -42,18 +46,18 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false):
       const gross = jet === "g700";
       return [
         { bild: gross ? WELT["g700-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
-        { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: RUHE_MS, unterlagen: true },
+        { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
         ...ankunft,
       ];
     }
     case "heli":
       return [
         { bild: WELT["heli-abheben"], text: "Abheben", ms: FAHRT_MS },
-        { bild: WELT["heli-kabine"], text: "300 Meter über dem Stau", ms: RUHE_MS, unterlagen: true },
+        { bild: WELT["heli-kabine"], text: "300 Meter über dem Stau", ms: ruhe, unterlagen: true },
         ...ankunft,
       ];
     default:
-      return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: RUHE_MS, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: RUHE_MS, unterlagen: true }, ...ankunft];
+      return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: ruhe, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: ruhe, unterlagen: true }, ...ankunft];
   }
 }
 

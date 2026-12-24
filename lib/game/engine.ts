@@ -104,6 +104,7 @@ import { CYCLE_REVENUE } from "./mna-config";
 import { NEWS, targetsOf } from "./news";
 import { monthDays, OFFICES, officeOf } from "./office";
 import { addBal, contactDef, contactOf, helpStrength, initialContacts, introCooldown, introWarmthCost, personOf, refuses, ringOpen } from "./network";
+import { beurkunde } from "./urkunde";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
@@ -626,6 +627,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         action.integration,
       );
       afterAcquire(state, action.targetId);
+      const gekauft = state.startups.find((s) => s.id === action.targetId && s.status === "active" && s.lbo);
+      if (action.gefragt && gekauft) beurkunde(ctxOf(state), gekauft, action.gefragt);
       afterDuelPurchase(ctxOf(state), action.targetId);
       return { state, result: { kind: "none" } };
     }
