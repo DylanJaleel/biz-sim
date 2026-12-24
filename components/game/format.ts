@@ -34,6 +34,8 @@ export function kassenText(cash: number, opex: number, flow: number): { text: st
   if (flow < 0) return { text: cash <= 0 ? "Kasse leer" : `Runway ${runwayText(cash / -flow)}`, knapp: cash / -flow < 6 };
   if (cash < 0) return { text: `im Minus, ${eur(flow)} kommen im Monat dazu`, knapp: true };
   const monate = cash / Math.max(1, opex);
+  // Wer jeden Monat verdient, läuft nicht leer: Dann zählt, was dazukommt.
+  if (flow > 0 && monate < 1 && monate >= 0.2) return { text: `füllt sich, ${eur(flow)} kommen im Monat dazu`, knapp: false };
   if (monate >= 1) return { text: `Puffer für ${monate.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Monatskosten`, knapp: false };
   const tage = Math.max(1, Math.round(monate * 30));
   return { text: `Puffer nur für ${tage === 1 ? "1 Tag" : `${tage} Tage`} Kosten`, knapp: monate < 0.5 };

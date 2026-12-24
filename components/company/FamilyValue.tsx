@@ -63,6 +63,15 @@ export function FamilyValue({ view, startupId, revision, daysLeft }: { view: Fam
               <td>{eur(view.earnout.expected)}</td>
             </tr>
           )}
+          {view.vertrauen !== 0 && (
+            <tr>
+              <th>
+                {view.vertrauen > 0 ? "+" : "−"} Vertrauen am Markt nach deinen Zahlentagen ({view.vertrauen > 0 ? "+" : "−"}
+                {pctText(Math.abs(view.vertrauen))})
+              </th>
+              <td>{eur(Math.abs(p.equity - p.equity / (1 + view.vertrauen)))}</td>
+            </tr>
+          )}
           <tr className="mna-table__sum">
             <th>= Eigenkapitalwert</th>
             <td>{eur(p.equity)}</td>

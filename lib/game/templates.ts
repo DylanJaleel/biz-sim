@@ -99,11 +99,13 @@ export const later = (delay: number, text: string, delta: Delta): Effect => ({ d
 
 /** Replaces {ceo}, {cto}, {vc}, {indep}, {angel}, {name}, {city}, {competitor}, {partner}, {acquirer}, {customer}. */
 export function fill(text: string, s: Startup): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) => {
+  // Beginnt der Satz mit einem Namen aus dem Spielstand („eine Klinikkette“), beginnt er trotzdem groß.
+  const voll = text.replace(/\{(\w+)\}/g, (match, key: string) => {
     const member = s.board.find((b) => b.seat === key);
     if (member) return member.short;
     if (key === "name") return s.name;
     if (key in s.names) return s.names[key as keyof Startup["names"]];
     return match;
   });
+  return text.startsWith("{") ? voll.charAt(0).toUpperCase() + voll.slice(1) : voll;
 }

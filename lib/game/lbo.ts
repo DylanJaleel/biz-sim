@@ -1,3 +1,4 @@
+import { zahle } from "./kasse";
 import { familyTrend, generateDeal, LAST } from "./dealgen";
 import { annualEbitda, enterpriseValue, fairMultiple, familyGrowth, nextLtm, sizeMultiple, valueEbitda } from "./ebitda";
 import {
@@ -654,9 +655,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
 // Monatslauf: Konjunktur, Zins und Tilgung, Earn-outs, Übergabe, Covenants
 // ---------------------------------------------------------------------------
 
-function pay(s: Startup, amount: number): Startup {
-  return { ...s, metrics: { ...s.metrics, cash: s.metrics.cash - amount } };
-}
+const pay = zahle;
 
 export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<string, string[]>): void {
   const state = ctx.state;
@@ -722,30 +721,30 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     // Interest and repayment.
     const interest = (lbo.bank * lbo.rate) / 12;
     const principal = Math.min(lbo.bank, Math.max(0, lbo.payment - interest));
-    s = pay(s, interest + principal);
+    s = pay(s, interest + principal, "Zins und Tilgung an die Bank");
     lbo.bank = Math.max(0, lbo.bank - principal);
     const vendorInterest = lbo.vendors.reduce((sum, v) => sum + (v.amount * VENDOR_RATE) / 12, 0);
-    s = pay(s, vendorInterest);
+    s = pay(s, vendorInterest, "Zins fürs Verkäuferdarlehen");
     const ebitda = valueEbitda(s.metrics);
     // Vendor loans due: pay from cash, else the bank refinances, else it hurts.
     for (const v of lbo.vendors.filter((x) => x.due <= month)) {
       const spare = s.metrics.cash - s.metrics.opex;
       if (spare >= v.amount) {
-        s = pay(s, v.amount);
+        s = pay(s, v.amount, "Verkäuferdarlehen zurückgezahlt");
         texts.push(`${v.label} über ${eur(v.amount)} zurückgezahlt.`);
       } else if (ebitda > 0 && (lbo.bank + v.amount) / ebitda <= BANK_MAX_LEVERAGE) {
         lbo.bank += v.amount;
         lbo.payment = annuityOf(lbo.bank, lbo.rate, BANK_YEARS * 12);
         texts.push(`${v.label}: Die Bank finanziert die Rückzahlung von ${eur(v.amount)}.`);
       } else {
-        s = pay(s, v.amount);
+        s = pay(s, v.amount, "Verkäuferdarlehen zurückgezahlt");
         texts.push(`${v.label} fällig: ${eur(v.amount)}. Die Bank finanziert nicht, die Kasse muss zahlen.`);
       }
     }
     lbo.vendors = lbo.vendors.filter((x) => x.due > month);
     for (const e of lbo.earnouts.filter((x) => x.due <= month)) {
       if (ebitda >= e.target) {
-        if (s.metrics.cash - s.metrics.opex >= e.amount || !(ebitda > 0 && (lbo.bank + e.amount) / ebitda <= BANK_MAX_LEVERAGE)) s = pay(s, e.amount);
+        if (s.metrics.cash - s.metrics.opex >= e.amount || !(ebitda > 0 && (lbo.bank + e.amount) / ebitda <= BANK_MAX_LEVERAGE)) s = pay(s, e.amount, "Earn-out an den Verkäufer");
         else {
           lbo.bank += e.amount;
           lbo.payment = annuityOf(lbo.bank, lbo.rate, BANK_YEARS * 12);
@@ -875,7 +874,7 @@ function covenantTest(ctx: Ctx, s: Startup, month: number, texts: string[]): Sta
     lbo.rate += COVENANT_PENALTY_RATE;
     lbo.payment = annuityOf(lbo.bank, lbo.rate, BANK_YEARS * 12);
     const fee = roundTo(lbo.bank * COVENANT_WAIVER_FEE, 100);
-    const next = pay({ ...s, lbo }, fee);
+    const next = pay({ ...s, lbo }, fee, "Gebühr der Bank");
     texts.push(
       `Covenant gebrochen: Nettoverschuldung ${levText}, erlaubt sind ${times(limit)}. Die Bank verlangt ${eur(fee)} Gebühr und ${Math.round(COVENANT_PENALTY_RATE * 100)} Prozentpunkte mehr Zins.`,
     );

@@ -1,3 +1,5 @@
+import { aufraeumen } from "./aufraeumen";
+import { grundDer, kassensturz, kassenstand, nachbuchen } from "./kasse";
 import {
   ACTION_DAYS,
   REPUTATION_FADE_FROM,
@@ -572,8 +574,11 @@ export function applyAction(current: GameState, action: GameAction): { state: Ga
     current = moved.state;
   }
   const payer = payingHolding(current, action);
+  const kassenVorher = kassenstand(current);
   const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
+  if (action.type !== "closeMonth") nachbuchen(out.state, kassenVorher, grundDer(action));
   attachBought(out.state);
+  aufraeumen(out.state);
   out.state.rang = rang(out.state);
   gesichterVergeben(out.state);
   // New tombstones for the cabinet; the game announces them until seen.
@@ -2103,6 +2108,13 @@ export function closeMonth(state: GameState): MonthReport {
   const before = new Map(state.startups.map((s) => [s.id, { revenue: s.metrics.revenue, cash: s.metrics.cash, valuation: valuation(s.metrics), metrics: s.metrics }]));
   const payouts = new Map<string, number>();
 
+  // Nach jedem Abschnitt bekommt jede Kassenbewegung ihren Grund.
+  let kassen = kassenstand(state);
+  const buche = (was: string) => {
+    nachbuchen(state, kassen, was);
+    kassen = kassenstand(state);
+  };
+
   // Rounds the player let run: the meeting votes without them.
   for (const round of state.rounds.filter((r) => r.status === "open")) {
     if (startupOf(state, round.startupId).status === "active") settleRound(state, round, "none", "abstain", notes);
@@ -2120,7 +2132,9 @@ export function closeMonth(state: GameState): MonthReport {
   // Calls, crises and pitch days nobody answered take their default course; market money comes back.
   const momentLines = momentsMonth(ctxOf(state), month);
   const lines = new Map<string, string[]>();
+  buche("Runden, Verkäufe und offene Beschlüsse");
   resolveEffects(state, month + 1, lines);
+  buche("Folgen früherer Entscheidungen");
   const income: IncomeLines = { consulting: 0, boardFees: 0, payouts: 0, living: 0, interest: 0, rent: 0, salaries: 0, fundFee: 0, dividends: 0, loans: 0, lockups: 0 };
 
   // Consulting booked this month is invoiced now.
@@ -2169,16 +2183,20 @@ export function closeMonth(state: GameState): MonthReport {
     replaceStartup(state, next);
   }
 
+  buche("Laufendes Geschäft");
   // Succession programme and buy-and-build: business cycle, debt, covenants, integrations, mandates.
   const mna = ctxOf(state);
   lboMonth(mna, month, notes, lines);
+  buche("Bank und Übergabe");
   consortiumMonth(mna, month, notes, income);
   platformMonth(mna, month, notes, lines);
   mandatesMonth(mna, month, notes, income);
   duelsMonth(mna, month, notes);
   searchMonth(mna, month, notes, income);
 
+  buche("Zukäufe und Eingliederung");
   if (month >= NEWS_FROM_MONTH) publishNews(state, month, lines, notes);
+  buche("Ereignisse am Markt");
 
   // Private side: living costs, rent, the stock market, the overdraft.
   routeMonat(ctxOf(state), notes);
@@ -2190,6 +2208,7 @@ export function closeMonth(state: GameState): MonthReport {
   state.cash -= upkeep;
   income.vehicles = -upkeep;
   holdingMonth(state, month, income, notes, payouts);
+  buche("Ausschüttung an die Gesellschafter");
   wealthMonth(mna, month, income, notes);
   lifestyleMonth(mna, month, income, notes);
   homeMonth(mna, income, notes);
@@ -2254,12 +2273,14 @@ export function closeMonth(state: GameState): MonthReport {
       if (pick) createShareOffer(state, s, pick.id, pick.pct / 2, SECONDARY_DISCOUNT);
     }
   }
+  buche("Sonstiges");
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);
   studioMonth(mna, notes);
   planRounds(state);
+  buche("Finanzierungsrunde");
   planExits(state);
   saleMonth(mna, notes);
   ipoMonth(mna, notes);
@@ -2268,8 +2289,10 @@ export function closeMonth(state: GameState): MonthReport {
   scoutMonth(mna, month, notes);
   // Fame fades a little at the very top: a big name needs to keep delivering.
   if (state.reputation > REPUTATION_FADE_FROM && !(state.reputationMonth?.month === month && state.reputationMonth.gained > 0)) state.reputation -= 1;
+  buche("Umbau und Hilfe zwischen deinen Firmen");
   corporatesMonth(mna, notes);
   diligenceMonth(mna, notes);
+  buche("Nachforderungen nach einer Prüfung");
   announceNextStep(state);
   pruneDeals(state);
   planDeals(state);
@@ -2284,8 +2307,10 @@ export function closeMonth(state: GameState): MonthReport {
   ];
 
   nachspielMonat(mna, state.month, income, notes);
+  buche("Folgen früherer Termine");
   standortMonat(mna, notes);
   luxMonat(mna, notes);
+  buche("Standorte im Ausland");
 
   state.daysUsed = 0;
   state.calendar = [];
@@ -2305,9 +2330,12 @@ export function closeMonth(state: GameState): MonthReport {
   pressMonth(mna, month, notes);
   // Die Ziele der letzten Runde, bevor die neue sie abhakt.
   const ziele = month % 3 === 0 ? zielstand(state) : [];
+  aufraeumen(state);
   // Last: the Quartalsrunde looks at the books as they stand now.
   rundeMonat(mna, notes);
 
+  buche("Beschlüsse der Quartalsrunde");
+  kassensturz(state, (s) => valuation(s.metrics));
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
   for (const s of state.startups) {

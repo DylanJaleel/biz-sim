@@ -213,7 +213,10 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   }
   // More business needs more people; their pay is already in the running costs.
   const heads = (shockedRevenue * 12) / (family ? PER_HEAD.family : PER_HEAD.startup);
-  const team = !corporate && heads > m.team ? Math.ceil(m.team + (heads - m.team) * PER_HEAD.pace) : m.team;
+  // Nobody works for nothing: a company cannot keep more people than its costs pay for.
+  const bezahlbar = Math.max(PER_HEAD.ab, opex / PER_HEAD.kosten);
+  const ziel = Math.min(bezahlbar, Math.max(heads, m.team));
+  const team = corporate || ziel === m.team ? m.team : ziel > m.team ? Math.ceil(m.team + (ziel - m.team) * PER_HEAD.pace) : Math.floor(m.team + (ziel - m.team) * PER_HEAD.pace);
   let next: Startup = { ...s, metrics: { ...m, team, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
   if (m.mood) next.metrics.mood = Math.abs(m.mood) < 0.005 ? 0 : m.mood * MOOD_FADE;
   if (s.bindung) next = { ...next, bindung: s.bindung - 1 };

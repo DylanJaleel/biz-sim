@@ -47,7 +47,7 @@ export const MARGIN_REVERSION = 0.15;
  */
 export const REINVEST = { above: 0.38, rate: 0.06, most: 0.012, yield: 1.3 } as const;
 /** Revenue per head and year above which a company hires, and how fast it closes the gap. */
-export const PER_HEAD = { family: 230_000, startup: 260_000, pace: 0.06 } as const;
+export const PER_HEAD = { family: 230_000, startup: 260_000, pace: 0.06, /** Monthly running costs one person needs at least: more people than that cannot be paid. */ kosten: 4_000, ab: 25 } as const;
 /** Share of the gap to the gross margin at purchase that closes each month. */
 export const GROSS_MARGIN_REVERSION = 0.1;
 /** Equity is never valued at exactly zero (keeps share maths sane): a sliver of annual revenue. */

@@ -1,0 +1,108 @@
+import { netWorth } from "../../lib/game/engine";
+import { valueParts } from "../../lib/game/family";
+import { fusionBlocker } from "../../lib/game/fusion";
+import { summeBuch } from "../../lib/game/kasse";
+import { currentMandates, stelleSperre, STELLEN } from "../../lib/game/team";
+import type { GameAction, GameState } from "../../lib/game/types";
+
+// Die Systemprüfung: Regeln, die in jedem Monat jedes Spiels gelten müssen. Jeder Fund aus dem echten
+// Spiel wird hier zu einer Regel, damit derselbe Fehler nirgends wiederkommt.
+
+const LEER = /\bNaN\b|undefined|Infinity|\[object|\bnull\b|\{[a-z]+\}/;
+
+export function widersprueche(s: GameState): string[] {
+  const out: string[] = [];
+  const f = (regel: string, was: string) => out.push(`${regel}: ${was}`);
+  const aktiv = new Map(s.startups.filter((x) => x.status === "active").map((x) => [x.id, x]));
+  const name = (id: string) => `${s.startups.find((x) => x.id === id)?.name ?? id} (${s.startups.find((x) => x.id === id)?.status ?? "fehlt"})`;
+
+  for (const x of aktiv.values()) {
+    const m = x.metrics;
+    for (const [k, v] of Object.entries(m)) if (typeof v === "number" && !Number.isFinite(v)) f("Zahl", `${x.name}.${k}`);
+    // Die Kasse geht auf, und der Verlauf zeigt denselben Stand wie die Firma.
+    const [a, b] = [x.history.at(-2), x.history.at(-1)];
+    if (b && b.month === s.month) {
+      if (Math.abs(b.cash - m.cash) > 1) f("Kasse", `${x.name}: Verlauf ${Math.round(b.cash)}, Firma ${Math.round(m.cash)}`);
+      if (a && a.month === s.month - 1 && Math.abs(b.cash - a.cash - summeBuch(b.buch)) > 25) f("Kassenbuch", `${x.name}: ${Math.round(b.cash - a.cash - summeBuch(b.buch))} ohne Grund`);
+      if (Math.abs(b.revenue - m.revenue) > 1) f("Verlauf", `${x.name}: Umsatz weicht ab`);
+    }
+    const summe = x.stake + x.capTable.reduce((n, h) => n + h.pct, 0);
+    if (!x.corporate && Math.abs(summe - 100) > 0.6) f("Anteile", `${x.name}: ${summe.toFixed(1)} %`);
+    // Was in der Tabelle steht, ergibt den Wert.
+    if (m.valuedOn === "ebitda" && !x.corporate) {
+      const p = valueParts(m);
+      const wert = (p.ev + p.excessCash - p.debt) * (1 + (m.mood ?? 0));
+      if (wert > 0 && Math.abs(wert - p.equity) > Math.max(2, wert * 0.001) && p.equity > m.revenue * 12 * 0.2) f("Wertrechnung", `${x.name}: ${Math.round(wert)} statt ${Math.round(p.equity)}`);
+      const teile = (x.lbo?.bank ?? 0) + (x.lbo?.vendors ?? []).reduce((n, v) => n + v.amount, 0) + (x.lbo?.earnouts ?? []).reduce((n, e) => n + e.amount, 0);
+      if (p.debt > teile + 1) f("Schulden", `${x.name}: ${Math.round(p.debt - teile)} stehen in keiner Zeile`);
+    }
+    // Glaubwürdig: Marge, Umsatz je Kopf.
+    if (!x.corporate && s.month - x.joined > 24) {
+      const marge = m.revenue > 0 ? (m.revenue * m.grossMargin - m.opex) / m.revenue : 0;
+      if (marge > 0.62) f("Marge", `${x.name}: ${Math.round(marge * 100)} %`);
+      const kopf = (m.revenue * 12) / m.team;
+      if (kopf > 700_000) f("Umsatz je Kopf", `${x.name}: ${Math.round(kopf / 1000)} Tsd. €, ${Math.round(m.team)} Leute`);
+      if (m.team > 60 && m.opex / m.team < 2_500) f("Leute", `${x.name}: ${Math.round(m.team)} Leute bei ${Math.round(m.opex / 1000)} Tsd. € Kosten im Monat`);
+    }
+    if (x.fusion && !x.fusionen?.length) f("Fusion", x.name);
+  }
+
+  // Wer weg ist, taucht nirgends mehr als lebendig auf.
+  const weg = (wo: string, id: string | undefined) => id && !aktiv.has(id) && f("Verweis", `${wo}: ${name(id)}`);
+  for (const i of s.items) if (i.status === "open") weg("offene Vorlage", i.startupId);
+  for (const h of s.holdings ?? []) for (const id of h.companies) weg(`Holding ${h.name}`, id);
+  for (const m of s.team ?? []) for (const x of currentMandates(m)) weg(`Mandat ${m.name}`, x.id);
+  for (const e of s.exits) if (e.status === "open") weg("Kaufangebot", e.startupId);
+  for (const r of s.rounds) if (r.status === "open") weg("Runde", r.startupId);
+  for (const o of s.shareOffers) if (o.status === "open") weg("Anteilsangebot", o.startupId);
+  for (const x of s.standorte?.liste ?? []) weg("Standort", x.startupId);
+  for (const x of s.standorte?.vorschlaege ?? []) weg("Standortvorschlag", x.startupId);
+  for (const v of s.runde?.offen?.vortraege ?? []) if (!v.antwort) weg("Quartalsrunde", v.startupId);
+  for (const z of s.runde?.ziele ?? []) weg("Quartalsziel", z.startupId);
+  for (const g of s.reports[0]?.gruende ?? []) if (g.id.startsWith("f:") && s.startups.find((x) => x.id === g.id.slice(2))?.status === "merged") f("Verweis", `Monatsabschluss: ${name(g.id.slice(2))}`);
+
+  // Was es einmal gibt, gibt es einmal.
+  for (const st of STELLEN) if ((s.team ?? []).filter((m) => (st === "holding" ? m.chair : m.bereich === st && !m.chair)).length > 1) f("Einmalig", `Stelle ${st}`);
+  const namen = (s.team ?? []).map((m) => m.name);
+  if (new Set(namen).size !== namen.length) f("Einmalig", "zwei Leute mit demselben Namen im Team");
+  const wuensche = (s.runde?.offen?.vortraege ?? []).filter((v) => ["leitung", "abwerbung", "last"].includes(v.thema));
+  if (wuensche.length > 1) f("Gleichzeitig", `${wuensche.length} Wünsche in einer Runde`);
+  const titel = (s.runde?.offen?.vortraege ?? []).map((v) => v.titel);
+  for (const t of new Set(titel)) if (titel.filter((x) => x === t).length > 2) f("Gleichzeitig", `${titel.filter((x) => x === t).length} × „${t}“ in der Runde`);
+
+  // Post dieses Monats: keine leeren Stellen, nicht dreimal dasselbe.
+  const post = s.mails.filter((m) => m.month === s.month);
+  for (const m of post) if (LEER.test(`${m.subject} ${m.body}`)) f("Text", `${m.subject}: ${`${m.subject} ${m.body}`.match(LEER)![0]}`);
+  const muster = post.map((m) => `${m.kind}|${m.subject.replace(/[„“"].*?[„“"]|[A-ZÄÖÜ][\wäöüß&.-]+|\d[\d.,]*/g, "·")}`);
+  for (const t of new Set(muster)) if (!t.startsWith("founder") && t.length > 14 && muster.filter((x) => x === t).length > 4) f("Gleichzeitig", `${muster.filter((x) => x === t).length} × Post „${t}“`);
+  const r = s.reports[0];
+  if (r) {
+    for (const n of r.notes) if (LEER.test(n)) f("Text", `Notiz: ${n.slice(0, 80)}`);
+    if (r.gruende && r.start !== undefined && r.worth !== undefined && Math.abs(r.gruende.reduce((n, g) => n + g.betrag, 0) - (Math.round(r.worth) - r.start)) > 2) f("Monatsabschluss", "Gründe ergeben nicht die Veränderung");
+  }
+  if (!Number.isFinite(netWorth(s)) || !Number.isFinite(s.cash)) f("Zahl", "Vermögen");
+  for (const h of s.holdings ?? []) if (!Number.isFinite(h.cash) || h.cash < -1) f("Holding", `${h.name}: ${Math.round(h.cash)}`);
+  const klein = s.gigs.filter((g) => g.month === s.month && g.status === "offered" && !g.lux && !g.standort && g.fee < 5_000);
+  if (netWorth(s) > 60_000_000 && klein.length > 0) f("Größenordnung", `Auftrag für ${klein[0]!.fee} € bei ${Math.round(netWorth(s) / 1e6)} Mio. €`);
+  return out;
+}
+
+/** Züge, die die Bots von sich aus nicht machen: Firmen zusammenlegen, Stellen besetzen, Frühprogramm, Börsengang. */
+export function wildeZuege(s: GameState, random: () => number): GameAction[] {
+  const out: GameAction[] = [];
+  const eigene = s.startups.filter((x) => x.status === "active" && !x.corporate);
+  if (random() < 0.15) {
+    const paare = eigene.flatMap((a) => eigene.filter((b) => b !== a && fusionBlocker(s, a, b) === null).map((b) => [a, b] as const));
+    const p = paare[Math.floor(random() * paare.length)];
+    if (p) out.push({ type: "fusion", startupId: p[0].id, mit: p[1].id, modus: random() < 0.5 ? "voll" : "dach", leitung: random() < 0.5 ? "a" : "b" });
+  }
+  if (random() < 0.2) {
+    const st = STELLEN[Math.floor(random() * 4)]!;
+    const m = (s.team ?? []).find((x) => stelleSperre(s, x, st) === null);
+    if (m) out.push({ type: "stelle", memberId: m.id, stelle: st });
+  }
+  if (random() < 0.1 && s.team?.[0]) out.push({ type: "scout", move: "start", wer: s.team[0].id, budget: "mittel", zahlt: "p" });
+  const g = eigene[Math.floor(random() * eigene.length)];
+  if (g && random() < 0.1) out.push({ type: "verkauf", move: "start", startupId: g.id } as never);
+  return out;
+}

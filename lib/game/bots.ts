@@ -752,8 +752,9 @@ export function withHoldings(bot: Bot, name = bot.name): Bot {
   };
 }
 
-export function runBot(bot: Bot, seed: number, months: number): BotRun {
-  let state = newGame(seed);
+/** `start` verändert den Spielstand am Anfang, `nach` sieht ihn nach jedem Abschluss (Systemprüfung), `extra` spielt zusätzliche Züge. */
+export function runBot(bot: Bot, seed: number, months: number, o: { start?: (s: GameState) => GameState; nach?: (s: GameState) => void; extra?: (s: GameState, random: () => number) => GameAction[] } = {}): BotRun {
+  let state = o.start?.(newGame(seed)) ?? newGame(seed);
   const worth: number[] = [];
   const income: Record<string, number> = {};
   const curve: number[] = [];
@@ -772,9 +773,11 @@ export function runBot(bot: Bot, seed: number, months: number): BotRun {
     play(taxActions(state, bot.tax === "advisor"), false);
     play(rundeActions(state), false);
     play(bot.month(state, random), true);
+    if (o.extra) play(o.extra(state, randomFor(seed, `extra|${m}`)), false);
     if (bot.end) play(bot.end(state), false);
     const result = applyAction(state, { type: "closeMonth" });
     state = result.state;
+    o.nach?.(state);
     if (result.result.kind === "report") for (const [k, v] of Object.entries(result.result.report.income ?? {})) income[k] = (income[k] ?? 0) + (v ?? 0);
     worth.push(netWorth(state));
     if ((m + 1) % 12 === 0) curve.push(netWorth(state));

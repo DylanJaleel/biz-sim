@@ -4104,7 +4104,7 @@ a.desk__item:focus-visible {
 /* Rhythm of a company: busy months stand out, calm ones recede. */
 .pill--pace-busy {
   border-color: transparent;
-  background: var(--maybe-soft);
+  background: color-mix(in srgb, var(--maybe) 14%, #fff);
   color: var(--maybe);
 }
 

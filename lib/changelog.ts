@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-26-kassenbuch",
+    date: "2027-02-26",
+    title: "Jede Zahl hat jetzt einen Grund",
+    items: [
+      {
+        title: "Kassenbuch in jeder Firma",
+        text: "Unter „Zahlen“ steht, warum die Kasse gestiegen oder gefallen ist: laufendes Geschäft, Tilgung, Darlehen, Ausschüttung, Zukäufe, Beschlüsse. Die Summe geht immer auf.",
+        where: "Auf der Seite deiner Firma unter „Zahlen“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Der Wert deiner Firma rechnet sich vollständig vor",
+        text: "In der Tabelle fehlte das Vertrauen am Markt aus deinen Zahlentagen. Jetzt steht es als eigene Zeile da.",
+        where: "Auf der Seite deiner Firma unter „Was den Wert treibt“",
+        isNew: false,
+      },
+      {
+        title: "Verkaufte Firmen verschwinden überall",
+        text: "Offene Anteilsangebote, Quartalsziele und Aufgaben enden mit dem Verkauf. Keine Firma hat mehr Leute, als sie bezahlen kann.",
+        where: "Im ganzen Spiel",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-25-fuehrung",
     date: "2027-02-25",
     title: "Führung im Team und Honorare, die zu dir passen",

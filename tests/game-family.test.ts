@@ -365,7 +365,7 @@ describe("Große Familienfirmen", () => {
     for (let i = 0; i < 18; i++) s = close(s);
     expect(vorher.marge).toBeCloseTo(0.68, 2);
     expect(marge(s)).toBeLessThan(0.58);
-    expect(company(s, id).metrics.team).toBeGreaterThan(210);
+    expect(company(s, id).metrics.team).toBeGreaterThan(187);
     // Wert geht dabei nicht verloren.
     expect(annualEbitda(company(s, id).metrics)).toBeGreaterThan(vorher.ebitda * 0.85);
   });

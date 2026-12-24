@@ -522,6 +522,8 @@ export function playLever(ctx: Ctx, s: Startup, id: LeverId): void {
 
 export interface FamilyValueView {
   parts: ValueParts;
+  /** Share added or cut for the trust results days built. */
+  vertrauen: number;
   /** This month's EBITDA × 12; the value uses the smoothed twelve months (parts.ebitda). */
   runRate: number;
   /** Why the value moved last month (from the monthly report). */
@@ -560,6 +562,7 @@ export function familyValueView(state: GameState, s: Startup, covenant: number):
     lbo && lbo.earnouts.length > 0 ? { open: lbo.earnouts.reduce((sum, x) => sum + x.amount, 0), expected: lbo.earnouts.reduce((sum, x) => sum + expectedEarnout(x, e), 0) } : null;
   const why = state.reports[0]?.lines.find((l) => l.startupId === s.id)?.valueWhy ?? null;
   return {
+    vertrauen: m.mood ?? 0,
     parts,
     runRate: annualEbitda(m),
     why,

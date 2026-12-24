@@ -53,6 +53,10 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Neuer Kauf ohne erkennbaren Zweck (Kunst, Verein, Gala) | Feature gebaut, weil es ging | Vor dem Bau beantworten: Warum würde ich da von mir aus hingehen? |
 | Vier Leute wollten am selben Tag die Holding leiten, und das Spiel hätte alle vier ernannt | Jede Person einzeln geprüft, nie die ganze Runde gelesen | Alles, was mehrere Figuren tun können, mit fünf gleich alten Leuten durchspielen: Wer fragt, wie oft, was schließt sich aus |
 | Aufträge für 1.000 € bei 400 Mio. € Vermögen | Beträge und Anzahl hingen nur am Ruf | Jeden Betrag und jede Anfrage bei 1, 50 und 500 Mio. € Vermögen lesen: Würde diese Person das noch selbst machen? |
+| Kasse fiel um 5 Mio. €, niemand sagte warum | Geld an 40 Stellen bewegt, nirgends mit Grund | Jede Geldbewegung hat einen Grund und steht in einer Rechnung, die aufgeht (`lib/game/kasse.ts`) |
+| Wertrechnung in der Tabelle ergab nicht die Summe darunter | Neuer Faktor im Modell, nicht in der Anzeige | Jede Tabelle mit Summe nachrechnen, `tests/helpers/pruefung.ts` |
+| „Gekauft mit Bankkredit“ bei einer schuldenfreien Firma | Text hing am Kauf, nicht am heutigen Stand | Jeden Zustandstext nach dem Ende des Zustands lesen |
+| Derselbe Fehler steckte an mehreren Stellen | Nur die gemeldete Stelle repariert | Jeder Fund wird eine Regel in der Systemprüfung und läuft über viele simulierte Spiele |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

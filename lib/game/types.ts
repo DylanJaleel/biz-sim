@@ -116,6 +116,8 @@ export interface StartupHistoryPoint {
   netDebt?: number;
   /** Operating profit of the month (EBITDA); missing before it was recorded. */
   profit?: number;
+  /** Why the till moved in this month (kasse.ts); kept for a year. */
+  buch?: import("./kasse").Buchung[];
 }
 
 /** A due diligence played with the CFO (diligence.ts). */
@@ -210,6 +212,8 @@ export interface Holder {
 }
 
 export interface Startup {
+  /** Money moved this month, with the reason (kasse.ts). */
+  buch?: import("./kasse").Buchung[];
   id: string;
   status: StartupStatus;
   name: string;

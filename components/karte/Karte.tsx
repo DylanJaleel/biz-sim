@@ -266,13 +266,15 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                     className={`nadel nadel--${haus ? "haus" : "firma"}${wohnt ? " ist-zuhause" : ""}${an ? " ist-an" : ""}${schildOben(p, view.sitze, abstand) ? " ist-daneben" : ""}`}
                     style={{ left: `${p.x}%`, top: `${p.y}%` }}
                     aria-pressed={an}
+                    aria-label={viele ? `${g.length} Orte` : undefined}
                     onClick={() => {
                       setWahl(g.map((q) => q.id));
                       setOffen(null);
                     }}
                   >
                     <i>{viele ? g.length : haus ? "⌂" : ""}</i>
-                    <span>{viele ? (wohnt ? "Zuhause" : `${g.length} Orte`) : p.name}</span>
+                    {/* Die Zahl steht schon im Kreis, ein zweites Schild läge nur über den Nachbarn. */}
+                    {(!viele || wohnt) && <span>{viele ? "Zuhause" : p.name}</span>}
                   </button>
                 );
               })}

@@ -1,3 +1,4 @@
+import { zusammen } from "./kasse";
 import { controlPct } from "./captable";
 import { annualEbitda } from "./ebitda";
 import { mnaRandom, syncDebt } from "./lbo";
@@ -85,6 +86,8 @@ function verlauf(a: Startup, b: Startup): StartupHistoryPoint[] {
     if (!o) return h;
     const sum = (k: "revenue" | "cash" | "valuation" | "ebitda" | "netDebt" | "profit") => (h[k] === undefined && o[k] === undefined ? undefined : (h[k] ?? 0) + (o[k] ?? 0));
     const p: StartupHistoryPoint = { ...h, revenue: h.revenue + o.revenue, cash: h.cash + o.cash, valuation: h.valuation + o.valuation };
+    const buch = zusammen(h.buch, o.month === h.month ? o.buch : undefined);
+    if (buch) p.buch = buch;
     for (const k of ["ebitda", "netDebt", "profit"] as const) if (sum(k) !== undefined) p[k] = sum(k);
     return p;
   });
@@ -136,6 +139,7 @@ export function vereint(a: Startup, b: Startup, leitung: FusionLeitung = "a"): S
     playerCost: (a.playerCost ?? 0) + (b.playerCost ?? 0),
     ...(a.playerPref || b.playerPref ? { playerPref: (a.playerPref ?? 0) + (b.playerPref ?? 0) } : {}),
     history: verlauf(a, b),
+    buch: zusammen(a.buch, b.buch),
     // Costs follow revenue from the size both have together.
     refRevenue: revenue,
     ...(lbo ? { lbo } : {}),

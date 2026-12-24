@@ -9,7 +9,9 @@ import { companyView } from "@/lib/game/views";
 import { companyRedirect } from "@/lib/game/mna-views";
 import { familyValueView } from "@/lib/game/family";
 import { COVENANT } from "@/lib/game/mna-config";
+import { kassenbuch } from "@/lib/game/kasse";
 import { FamilyValue } from "./FamilyValue";
+import { Kassenbuch } from "./Kassenbuch";
 import { ActionButton } from "@/components/game/ActionButton";
 import { Quartale } from "./Quartale";
 import { annualGrowth, eur, kassenText, pct, runwayText } from "@/components/game/format";
@@ -62,6 +64,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const m = s.metrics;
   const kasse = kassenText(m.cash, m.opex, view.cashFlow);
   const vormonat = s.history.find((h) => h.month === state.month - 1)?.cash ?? null;
+  const buch = kassenbuch(s, state.month);
+  const grund = buch && vormonat !== null ? [...buch.zeilen, ...buch.seither].filter((z) => Math.sign(z.betrag) === Math.sign(m.cash - vormonat)).sort((a, b) => Math.abs(b.betrag) - Math.abs(a.betrag))[0] : undefined;
   const people = peopleOf(s.board, Boolean(s.corporate), s.flags.includes("mittelstand"));
   const active = s.status === "active";
   const item = view.item;
@@ -151,8 +155,12 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
         )}
         {s.lbo && active && (
           <p className="notice">
-            Gekauft mit Bankkredit: Die Firma zahlt Zins und Tilgung, die Bank prüft jedes Quartal den Covenant. Ausschüttungen gibt es nur bei niedriger Verschuldung.{" "}
-            <Link href={`/plattform/${s.id}`}>{s.platform ? "Zur Plattform" : "Schulden, Covenant und Buy-and-Build (Plattform ausrufen)"}</Link>
+            {s.lbo.bank > 0
+              ? "Gekauft mit Bankkredit: Die Firma zahlt Zins und Tilgung, die Bank prüft jedes Quartal den Covenant. Ausschüttungen gibt es nur bei niedriger Verschuldung."
+              : s.lbo.vendors.length > 0
+                ? "Der Bankkredit ist abbezahlt, offen ist noch das Darlehen des Verkäufers. Was über drei Monatskosten in der Kasse liegt, wird jedes Quartal ausgeschüttet."
+                : "Schuldenfrei: Alle Kredite aus dem Kauf sind abbezahlt. Was über drei Monatskosten in der Kasse liegt, wird jedes Quartal ausgeschüttet."}{" "}
+            <Link href={`/plattform/${s.id}`}>{s.platform ? "Zur Plattform" : s.lbo.bank > 0 || s.lbo.vendors.length > 0 ? "Schulden, Covenant und Buy-and-Build (Plattform ausrufen)" : "Andere Firmen dazukaufen (Plattform ausrufen)"}</Link>
           </p>
         )}
         {corporate && (
@@ -177,7 +185,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             <small>Kasse</small>
             <b>{eur(m.cash)}</b>
             <span className={kasse.knapp ? "neg" : undefined}>{kasse.text}</span>
-            {vormonat !== null && Math.abs(m.cash - vormonat) > 0.5 * m.opex && <span>{m.cash < vormonat ? "−" : "+"}{eur(Math.abs(m.cash - vormonat))} seit dem Vormonat</span>}
+            {vormonat !== null && Math.abs(m.cash - vormonat) > 0.5 * m.opex && <span>{m.cash < vormonat ? "−" : "+"}{eur(Math.abs(m.cash - vormonat))} seit dem Vormonat{grund ? `, vor allem: ${grund.was}` : ""}</span>}
           </div>
           <div>
             <small>{corporate ? "Firmenwert" : "Bewertung"}</small>
@@ -412,6 +420,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
 
             <CovenantPrep view={view} revision={revision} hints={view.agenda.map((i) => hintsFor(state, i.id))} />
 
+            {buch && !corporate && <Kassenbuch b={buch} heute={m.cash} />}
             {family && <FamilyValue view={family} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
 
             <Quartale s={s} />
