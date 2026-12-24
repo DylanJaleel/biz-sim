@@ -207,6 +207,8 @@ export const proBot = (prefer?: string): Bot => {
         else if (e.price >= value && e.choice !== "negotiate") actions.push({ type: "exit", exitId: e.id, choice: "negotiate" }, { type: "exit", exitId: e.id, choice: "accept" });
         else actions.push({ type: "exit", exitId: e.id, choice: "reject" });
       }
+      // Shares from an own IPO go to a large investor once the lock-up is over.
+      for (const [listedId, st] of Object.entries(s.market.stakes ?? {})) if (st.lock !== undefined && st.lock <= s.month) actions.push({ type: "stake", move: "block", listedId });
       if (corporatesRead(s).offer && activeSeats(s).length < CORP.maxSeats) actions.push({ type: "joinCorporate", accept: true });
       const next = OFFICES[s.office + 1];
       if (next && s.reputation >= next.reputation && netWorth(s) >= next.worth && s.cash > next.rent * 12) actions.push({ type: "moveOffice", level: next.level });

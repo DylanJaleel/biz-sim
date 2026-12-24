@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { HvVote, StakeCard, TalkTopic } from "@/lib/game/stakes";
+import type { AktieView } from "@/lib/boerse-view";
+import type { TalkTopic } from "@/lib/game/stakes";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
-import { HoldingTopUp } from "@/components/holding/HoldingControls";
-import { Spark } from "./Spark";
 
-// Eine börsennotierte Firma als strategische Beteiligung: Paket aufbauen mit Meldeschwellen,
-// ab 10 % mit dem Vorstand reden, ab 15 % in den Aufsichtsrat, bei der Hauptversammlung abstimmen,
-// ab 20 % ein Übernahmeangebot, und 30 % nur mit Angebot an alle.
+// Was dir dein Anteil an Einfluss gibt: ab 10 % ein Gespräch mit dem Vorstand, ab 15 % der
+// Aufsichtsrat, ab 20 % ein Übernahmeangebot. Dazu die Hauptversammlung.
 
 const THRESHOLDS = [3, 5, 10, 15, 20, 25, 30, 50];
 const SCALE = 50;
@@ -20,10 +18,14 @@ const TOPICS: { id: TalkTopic; label: string }[] = [
   { id: "strategie", label: "Klarere Strategie" },
   { id: "kosten", label: "Kosten senken" },
 ];
-
-export type StakePanelCard = Omit<StakeCard, "hv"> & {
-  hv?: { month: number; items: { id: string; title: string; text: string; hint?: string }[]; votes: Partial<Record<string, HvVote>>; tally: Record<string, { yes: number; passed: boolean }> };
-};
+const STUFEN = [
+  { ab: 3, text: "Meldung in der Zeitung" },
+  { ab: 10, text: "Gespräch mit dem Vorstand" },
+  { ab: 15, text: "Sitz im Aufsichtsrat" },
+  { ab: 20, text: "Übernahmeangebot" },
+  { ab: 25, text: "Beschlüsse blockieren" },
+  { ab: 50, text: "Der Vorstand folgt dir" },
+];
 
 export function ThresholdBar({ pct, anchor }: { pct: number; anchor?: { name: string; pct: number } }) {
   const at = (v: number) => `${(Math.min(v, SCALE) / SCALE) * 100}%`;
@@ -46,101 +48,31 @@ export function ThresholdBar({ pct, anchor }: { pct: number; anchor?: { name: st
   );
 }
 
-export function StakePanel({ c, payers, revision }: { c: StakePanelCard; payers: { id: string; name: string; cash: number }[]; revision: number }) {
+export function Einfluss({ c, revision }: { c: AktieView["card"]; revision: number }) {
   const { play, pending, error } = usePlay(revision);
-  const [amount, setAmount] = useState(1_000_000);
-  const [payer, setPayer] = useState(c.shares > 0 ? c.owner : "p");
   const [topic, setTopic] = useState<TalkTopic>("dividende");
   const [premium, setPremium] = useState(0.15);
-  const held = c.shares > 0;
-  const buyer = payers.find((p) => p.id === (held ? c.owner : payer));
-  const cash = buyer?.cash ?? 0;
-  const first = c.history[0] ?? c.price;
-  const change = first ? c.price / first - 1 : 0;
   const offer = Math.round(c.minOffer * (1 + premium) * 100) / 100;
   const restCost = (c.cap / c.price - c.shares) * offer;
-  const below = Number.isFinite(c.maxBelow) ? c.maxBelow : null;
+  const naechste = STUFEN.find((s) => c.pct < s.ab);
   return (
-    <article className="card stake" id={`b-${c.id}`} aria-labelledby={`b-${c.id}-t`}>
+    <article className="card stake" id="einfluss" aria-labelledby="einfluss-t">
       <div className="ch">
         <div>
-          <h3 id={`b-${c.id}-t`}>{c.name}</h3>
-          <small>
-            {c.sector} · Börsenwert {eur(c.cap)} · Dividende {p1(c.yield * 100)}
-          </small>
+          <h2 id="einfluss-t">Dein Einfluss</h2>
+          <small>{naechste ? `Ab ${naechste.ab} %: ${naechste.text}` : "Mehr geht nicht: Die Firma hört auf dich"}</small>
         </div>
-        <div className="stake__price">
-          <b>{price2(c.price)}</b>
-          <span className={change >= 0 ? "pos" : "neg"}>{(change * 100).toLocaleString("de-DE", { maximumFractionDigits: 1, signDisplay: "always" })} %</span>
-        </div>
-      </div>
-      <Spark values={c.history} label={`Kursverlauf ${c.name}`} />
-      <p className="muted small">{c.note}</p>
-      <div className="trio">
-        <div>
-          <small>Dein Anteil</small>
-          <b>{p1(c.pct)}</b>
-        </div>
-        <div>
-          <small>Wert</small>
-          <b>{eur(c.value)}</b>
-        </div>
-        <div>
-          <small>Gewinn</small>
-          <b className={c.value - c.cost >= 0 ? "pos" : "neg"}>{held ? eur(c.value - c.cost) : "–"}</b>
-        </div>
+        <b>{p1(c.pct)}</b>
       </div>
       <ThresholdBar pct={c.pct} {...(c.anchor ? { anchor: c.anchor } : {})} />
       <div className="stake__chips">
-        {held && <span className="schip">{c.ownerName}</span>}
         {c.seat && <span className="schip k-acc">Aufsichtsrat</span>}
-        {c.seatAsk && <span className="schip k-warn">Kandidatur zur HV</span>}
-        {c.anchor && <span className="schip">{`${c.anchor.name} ${c.anchor.pct} %`}</span>}
+        {c.seatAsk && <span className="schip k-warn">Kandidatur zur Hauptversammlung</span>}
+        {c.anchor && <span className="schip">{`${c.anchor.name} hält ${c.anchor.pct} %`}</span>}
         {c.push && <span className="schip k-pos">Zusage des Vorstands</span>}
-        {c.loan > 0 && <span className="schip k-neg">Kredit {eur(c.loan)}</span>}
+        {c.loan > 0 && <span className="schip k-neg">Kredit der Übernahme {eur(c.loan)}</span>}
       </div>
-
-      <div className="asset__trade">
-        <label>
-          <span className="sr-only">Betrag in Euro</span>
-          <input type="number" min={1000} step={100_000} value={amount} onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))} />
-        </label>
-        {!held && payers.length > 1 && (
-          <label>
-            <span className="sr-only">Wer kauft</span>
-            <select value={payer} onChange={(e) => setPayer(e.target.value)}>
-              {payers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <button
-          type="button"
-          className="btn btn--sm btn--primary"
-          disabled={pending || amount < 1000 || amount > cash || c.volumeLeft <= 0}
-          onClick={() => play({ type: "stake", move: "buy", listedId: c.id, amount, ...(held ? {} : { payer }) })}
-        >
-          Kaufen
-        </button>
-        <button type="button" className="btn btn--sm" disabled={pending || !held} onClick={() => play({ type: "stake", move: "sell", listedId: c.id, amount: Math.min(amount, c.value) })}>
-          Verkaufen
-        </button>
-        <button type="button" className="btn btn--sm btn--ghost" aria-pressed={c.watched} disabled={pending} onClick={() => play({ type: "stake", move: "watch", listedId: c.id })}>
-          {c.watched ? "Von der Merkliste" : "Merken"}
-        </button>
-      </div>
-      {buyer && buyer.id !== "p" && amount > cash && (
-        <HoldingTopUp holdingId={buyer.id} holdingName={buyer.name} missing={amount - cash} privateCash={payers.find((p) => p.id === "p")?.cash ?? 0} revision={revision} />
-      )}
-      <p className="muted small">
-        Diesen Monat noch {c.volumeLeft.toLocaleString("de-DE")} Aktien handelbar
-        {below !== null ? (below > 0 ? `, bis 29,9 % höchstens ${eur(below)}` : ", unter 30 % geht nichts mehr") : ""}. Jeder Kauf hebt den Kurs, jede Meldeschwelle steht in der Zeitung.
-      </p>
-
-      {held && c.pct >= 10 && (
+      {c.shares > 0 && c.pct >= 10 && (
         <div className="stake__gov">
           <div className="asset__trade">
             <label>
@@ -157,7 +89,7 @@ export function StakePanel({ c, payers, revision }: { c: StakePanelCard; payers:
               Gespräch mit dem Vorstand{c.canTalk ? ` (${c.canTalk})` : " (1 Tag)"}
             </button>
             <button type="button" className="btn btn--sm" disabled={pending || Boolean(c.canSeat)} onClick={() => play({ type: "stake", move: "seat", listedId: c.id })}>
-              {c.canSeat ? `Aufsichtsrat: ${c.canSeat}` : "Aufsichtsratssitz verlangen"}
+              {c.canSeat ? (c.seat ? "Du sitzt im Aufsichtsrat" : `Aufsichtsrat: ${c.canSeat}`) : "Aufsichtsratssitz verlangen"}
             </button>
           </div>
           <label className="tko-slider">
@@ -173,7 +105,7 @@ export function StakePanel({ c, payers, revision }: { c: StakePanelCard; payers:
             </span>
           </label>
           <button type="button" className="btn btn--sm" disabled={pending || Boolean(c.canTender)} onClick={() => play({ type: "stake", move: "tender", listedId: c.id, premium })}>
-            {c.canTender ? `Angebot: ${c.canTender}` : "Angebot veröffentlichen (2 Tage)"}
+            {c.canTender ? `${c.canTender.charAt(0).toUpperCase()}${c.canTender.slice(1)}` : "Angebot veröffentlichen (2 Tage)"}
           </button>
         </div>
       )}

@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-16-boerse",
+    date: "2027-02-16",
+    title: "Die Börse ist neu",
+    items: [
+      {
+        title: "25 Aktien mit eigenem Geschäft",
+        text: "Jede Firma hat Umsatz, Marge und Nachrichten und legt einmal im Quartal Zahlen vor. Auf ihrer Seite siehst du, was den Kurs bewegt hat. Nenn beim Kauf deinen Grund: Nach zwölf Monaten erfährst du, ob du recht hattest.",
+        where: "Menü › Vermögen anlegen › Börse",
+        href: "/boerse",
+        isNew: true,
+      },
+      {
+        title: "Alles auch über die Holding",
+        text: "Aktien, Fonds und Tagesgeld kaufst du privat oder mit dem Geld einer Holding.",
+        where: "Menü › Vermögen anlegen › Börse",
+        href: "/boerse",
+        isNew: false,
+      },
+      {
+        title: "Schutz und Kredit",
+        text: "Sichere dein Depot gegen einen Einbruch ab oder leih dir Geld darauf, ohne etwas zu verkaufen. Fallen die Kurse zu weit, verlangt die Bank Geld nach. Kommt keins, verkauft sie.",
+        where: "Börse, Abschnitt „Schutz und Kredit“",
+        isNew: true,
+      },
+      {
+        title: "Bietergefechte und dein Börsengang",
+        text: "Fremde bieten für deine Aktien, und bei einer Übernahme kann dich jemand überbieten. Bringst du eine Firma ab 20 Mio. € an die Börse, bleiben deine restlichen Aktien dort sichtbar, und nach der Sperrfrist entscheidest du selbst.",
+        where: "Auf der Seite der jeweiligen Aktie",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-02-15-route",
     date: "2027-02-15",
     title: "Dein Monat wird eine Reise",

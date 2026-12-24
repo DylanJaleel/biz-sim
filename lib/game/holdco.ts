@@ -9,6 +9,7 @@ import { abroadOf, addEinlage, book, distributable, distribute, holdingList, hol
 import { estateRead, propertyValue } from "./estate";
 import { altTotals } from "./alternatives";
 import type { HoldingCo } from "./tax-types";
+import { ausgleich } from "./depotbank";
 import { ASSETS, stakesValue } from "./market";
 import { TRADE_FEE } from "./config";
 import type { AddonTarget, AssetId, GameAction, GameState, Holder, Startup } from "./types";
@@ -856,6 +857,7 @@ export function tradeInHolding(state: GameState, h: HoldingCo, id: AssetId, amou
     delete depot.units[id];
     delete depot.invested[id];
   }
+  ausgleich(state, h.id);
 }
 
 /** Interest and dividends in the holdings' depots, at the prices before this month's move (like the private depot). */

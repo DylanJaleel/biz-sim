@@ -1,8 +1,13 @@
+import { gespuer, setzeThese, urteile, wirkeAufBuch, type ThesenArt } from "./boerse";
+import { PLAENE } from "./boerse-firmen";
 import { TRADE_FEE } from "./config";
-import { listedHistory, listedOf, listedPrice, LISTED, type ListedDef } from "./market";
+import { ausgleich } from "./depotbank";
+import { tradeInHolding } from "./holdco";
+import { alleFirmen, ASSETS, listedHistory, listedOf, listedPrice, type ListedDef } from "./market";
 import { eur, mio, type Ctx } from "./mna-core";
 import { book, calIndex, holdingsOf, TAX, withhold } from "./tax";
-import type { GameState, IncomeLines, MarketState } from "./types";
+import type { AssetId, GameState, IncomeLines, MarketState } from "./types";
+import { gegengebot, paketPreis, verloren, type Gegenbieter } from "./uebernahme";
 
 // Strategische Beteiligungen an börsennotierten Firmen: Pakete aufbauen, über
 // Meldeschwellen (WpHG) in die Zeitung kommen, ab 10 % mit dem Vorstand reden,
@@ -49,6 +54,11 @@ export const ANCHORS: Record<string, { name: string; pct: number }> = {
   kessler: { name: "Familie Kessler", pct: 35 },
 };
 
+/** The large shareholder of a company: the founding family or whoever took it over. */
+export function ankerVon(market: MarketState, id: string): { name: string; pct: number } | undefined {
+  return market.anker?.[id] ?? ANCHORS[id];
+}
+
 export type TalkTopic = "dividende" | "strategie" | "kosten";
 export type HvVote = "yes" | "no";
 export type HvItemKind = "dividende" | "strategie" | "entlastung" | "wahl";
@@ -74,6 +84,8 @@ export interface ListedStake {
   push?: { topic: TalkTopic; until: number };
   /** Bank loan from a takeover offer. */
   loan?: { balance: number; rate: number };
+  /** Shares from your own IPO: not for sale before this month. */
+  lock?: number;
 }
 
 export interface HvItem {
@@ -107,6 +119,8 @@ export interface TenderOffer {
   minPrice: number;
   premium: number;
   owner: string;
+  /** Somebody bids against you (uebernahme.ts). */
+  gegen?: Gegenbieter;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -197,8 +211,9 @@ export function hvTally(stakePct: number, vote: HvVote | null | undefined, prese
 }
 
 /** Chance the board follows your wish in a talk. */
-export function talkChance(pct: number, reputation: number, seat: boolean): number {
-  return clamp(0.15 + pct / 50 + reputation / 400 + (seat ? 0.15 : 0), 0.1, 0.9);
+export function talkChance(pct: number, reputation: number, seat: boolean, ruf = 0): number {
+  if (pct >= 50) return 1;
+  return clamp(0.15 + pct / 50 + reputation / 400 + (seat ? 0.15 : 0) + ruf * 0.15, 0.1, 0.9);
 }
 
 // ---------------------------------------------------------------------------
@@ -228,12 +243,12 @@ function addCash(state: GameState, owner: string, amount: number): void {
 }
 
 function def(ctx: Ctx, id: string): ListedDef {
-  const d = listedOf(id);
+  const d = listedOf(id, ctx.state.market);
   if (!d) ctx.fail("Diese Aktie gibt es nicht.");
   return d!;
 }
 
-function setPrice(market: MarketState, id: string, price: number): void {
+export function setPrice(market: MarketState, id: string, price: number): void {
   market.listed = { ...(market.listed ?? {}), [id]: Math.max(1, Math.round(price * 100) / 100) };
 }
 
@@ -242,7 +257,8 @@ function report(ctx: Ctx, d: ListedDef, st: ListedStake, before: number, after: 
   const state = ctx.state;
   const m = state.market;
   for (const c of crossings(before, after)) {
-    const r = STAKE.reaction[c.t];
+    // Others follow an investor whose theses were right.
+    const r = STAKE.reaction[c.t] * (1 + 0.5 * Math.max(0, gespuer(m)));
     setPrice(m, d.id, listedPrice(m, d.id) * (1 + (c.up ? r : -r / 2)));
     const who = ownerName(state, st.owner);
     const title = c.up ? `Stimmrechtsmitteilung: ${d.name}, über ${c.t} %` : `Stimmrechtsmitteilung: ${d.name}, unter ${c.t} %`;
@@ -257,7 +273,7 @@ function report(ctx: Ctx, d: ListedDef, st: ListedStake, before: number, after: 
         kind: "news",
         from: `${d.ceo}, ${d.name}`,
         subject: `${d.name}: Gesprächsangebot des Vorstands`,
-        body: `Wir haben Ihre Meldung gelesen. Mit 10 % sind Sie einer unserer größten Aktionäre; wir würden Sie gern kennenlernen. Auf der Börsen-Seite finden Sie unter „Strategische Beteiligungen“ den Weg zu einem Gespräch.`,
+        body: `Wir haben Ihre Meldung gelesen. Mit 10 % sind Sie einer unserer größten Aktionäre; wir würden Sie gern kennenlernen. Auf der Seite unserer Aktie finden Sie den Weg zu einem Gespräch.`,
         listedId: d.id,
       });
     if (c.up && c.t === 25)
@@ -278,7 +294,7 @@ function volumeLeft(d: ListedDef, st: ListedStake | undefined, month: number): n
 
 /** What still keeps a purchase from going through (for the page); null when it can go. */
 export function buyBlocker(state: GameState, id: string, amount: number, owner: string): string | null {
-  const d = listedOf(id);
+  const d = listedOf(id, state.market);
   if (!d) return "Diese Aktie gibt es nicht.";
   const st = state.market.stakes?.[id];
   if (st && st.owner !== owner) return `Diese Aktien hält schon ${st.owner === "p" ? "dein Privatdepot" : "eine deiner Holdings"}. Ein Paket hat einen Eigentümer.`;
@@ -290,7 +306,7 @@ export function buyBlocker(state: GameState, id: string, amount: number, owner: 
 
 /** Most you can buy this month before crossing 30 % (in euros at today's prices, with impact). */
 export function maxBelowControl(state: GameState, id: string): number {
-  const d = listedOf(id);
+  const d = listedOf(id, state.market);
   if (!d) return 0;
   const st = state.market.stakes?.[id];
   const have = st?.shares ?? 0;
@@ -306,13 +322,17 @@ export function maxBelowControl(state: GameState, id: string): number {
 // ---------------------------------------------------------------------------
 
 export type StakeAction =
-  | { type: "stake"; move: "buy"; listedId: string; amount: number; payer?: string }
+  | { type: "stake"; move: "buy"; listedId: string; amount: number; payer?: string; these?: ThesenArt }
   | { type: "stake"; move: "sell"; listedId: string; amount: number }
   | { type: "stake"; move: "watch"; listedId: string }
   | { type: "stake"; move: "talk"; listedId: string; topic: TalkTopic }
   | { type: "stake"; move: "seat"; listedId: string }
   | { type: "stake"; move: "vote"; listedId: string; itemId: string; vote: HvVote }
-  | { type: "stake"; move: "tender"; listedId: string; premium: number };
+  | { type: "stake"; move: "block"; listedId: string }
+  | { type: "stake"; move: "these"; listedId: string; these: ThesenArt }
+  | { type: "stake"; move: "tender"; listedId: string; premium: number }
+  | { type: "stake"; move: "erhoehen"; listedId: string; preis: number }
+  | { type: "stake"; move: "andienen" | "aussteigen"; listedId: string };
 
 export function playStake(ctx: Ctx, a: StakeAction): void {
   const state = ctx.state;
@@ -329,7 +349,24 @@ export function playStake(ctx: Ctx, a: StakeAction): void {
       return;
     }
     case "buy":
-      return buy(ctx, d, a.amount, a.payer ?? st?.owner ?? "p");
+      buy(ctx, d, a.amount, a.payer ?? st?.owner ?? "p");
+      if (a.these) setzeThese(ctx, d, a.these);
+      return;
+    case "these":
+      return setzeThese(ctx, d, a.these);
+    case "block":
+      return block(ctx, d);
+    case "erhoehen":
+      return erhoehen(ctx, d, a.preis);
+    case "andienen":
+    case "aussteigen": {
+      const o = m.tender;
+      if (!o?.gegen || o.listedId !== d.id) return ctx.fail("Hier läuft kein Bietergefecht.");
+      const g = o.gegen;
+      verloren(ctx, d, g, state.month);
+      if (a.move === "andienen") verkaufAn(ctx, d, st!, st!.shares, g.preis);
+      return;
+    }
     case "sell":
       return sell(ctx, d, a.amount);
     case "talk": {
@@ -338,7 +375,7 @@ export function playStake(ctx: Ctx, a: StakeAction): void {
       ctx.spend("stake", `Gespräch mit dem Vorstand von ${d.name}`, STAKE.days.talk);
       st!.talked = state.month;
       ctx.lesson("hauptversammlung");
-      const chance = talkChance(stakePct(st!, d), state.reputation, Boolean(st!.seat));
+      const chance = talkChance(stakePct(st!, d), state.reputation, Boolean(st!.seat), gespuer(m));
       const ok = rand(state.seed, `talk|${d.id}|${state.month}`)() < chance;
       const wish: Record<TalkTopic, string> = {
         dividende: "eine höhere Dividende",
@@ -429,48 +466,109 @@ function sell(ctx: Ctx, d: ListedDef, amount: number): void {
   const m = state.market;
   const st = m.stakes?.[d.id];
   if (!st || st.shares <= 0) ctx.fail("Davon hältst du nichts.");
+  if (gesperrt(st!, state.month)) ctx.fail(sperrText(st!, state.month));
   if (m.tender?.listedId === d.id) ctx.fail("Während dein Übernahmeangebot läuft, verkaufst du nicht.");
   const price = listedPrice(m, d.id);
   const left = volumeLeft(d, st, state.month);
   let n = Math.min(st!.shares, Math.ceil(Math.max(0, amount) / price));
   if (n > left) n = left;
   if (n < 1) ctx.fail(left <= 0 ? "Das Handelsvolumen dieses Monats ist ausgeschöpft." : "Bitte einen Betrag angeben.");
-  const before = stakePct(st, d);
   const { avg, after: next } = impactPrices(-n, price, d.shares);
+  abrechnen(ctx, d, st!, n, avg, next);
+}
+
+const gesperrt = (st: ListedStake, month: number) => st.lock !== undefined && st.lock > month;
+const sperrText = (st: ListedStake, month: number) => `Nach dem Börsengang sind deine Aktien noch ${st.lock! - month} Monat${st.lock! - month === 1 ? "" : "e"} gesperrt (Lock-up).`;
+
+/** The whole package to one large investor: at once, below the market price. */
+function block(ctx: Ctx, d: ListedDef): void {
+  const state = ctx.state;
+  const st = state.market.stakes?.[d.id];
+  if (!st || st.shares <= 0) return ctx.fail("Davon hältst du nichts.");
+  if (gesperrt(st, state.month)) ctx.fail(sperrText(st, state.month));
+  if (state.market.tender?.listedId === d.id) ctx.fail("Während dein Übernahmeangebot läuft, verkaufst du nicht.");
+  const price = listedPrice(state.market, d.id);
+  abrechnen(ctx, d, st, st.shares, paketPreis(price), price * 0.98);
+}
+
+/** Sells shares to a bidder at a fixed price. */
+export function verkaufAn(ctx: Ctx, d: ListedDef, st: ListedStake, n: number, preis: number): void {
+  if (gesperrt(st, ctx.state.month)) ctx.fail(sperrText(st, ctx.state.month));
+  abrechnen(ctx, d, st, n, preis, listedPrice(ctx.state.market, d.id));
+}
+
+/** Money, taxes, loans and notices of a sale of n shares at `avg`. */
+function abrechnen(ctx: Ctx, d: ListedDef, st: ListedStake, n: number, avg: number, next: number): void {
+  const state = ctx.state;
+  const m = state.market;
+  const before = stakePct(st, d);
   const gross = Math.round(n * avg);
   const fee = Math.max(1, Math.round(gross * TRADE_FEE));
-  const share = n / st!.shares;
-  const basis = st!.cost * share;
+  const share = n / st.shares;
+  const basis = st.cost * share;
   const gain = gross - fee - basis;
   let proceeds = gross - fee;
   // A bank loan on the shares is paid back first.
-  if (st!.loan && st!.loan.balance > 0) {
-    const repay = Math.min(st!.loan.balance * (st!.shares - n <= 0 ? 1 : share), proceeds);
-    st!.loan.balance -= repay;
+  if (st.loan && st.loan.balance > 0) {
+    const repay = Math.min(st.loan.balance * (st.shares - n <= 0 ? 1 : share), proceeds);
+    st.loan.balance -= repay;
     proceeds -= repay;
-    if (st!.loan.balance < 1) delete st!.loan;
+    if (st.loan.balance < 1) delete st.loan;
   }
-  if (st!.owner === "p") {
+  if (st.owner === "p") {
     // From 1 % a private sale counts as § 17 EStG (60 % taxable with the assessment), below that Abgeltungsteuer.
     if (before >= 1) book(state, "p", "stake", gain, TAX.partial);
     else state.cash -= withhold(state, "depot", gain);
   } else {
-    const h = holdingsOf(state).find((x) => x.id === st!.owner);
+    const h = holdingsOf(state).find((x) => x.id === st.owner);
     if (h) {
       const tax = book(state, h.id, "h8b", gain, gain > 0 ? TAX.taxable8b : 0);
       h.profit = Math.round(h.profit + gain - tax);
     }
   }
-  addCash(state, st!.owner, proceeds);
-  st!.shares -= n;
-  st!.cost -= basis;
-  st!.volume = { month: state.month, shares: (st!.volume?.month === state.month ? st!.volume.shares : 0) + n };
+  addCash(state, st.owner, proceeds);
+  st.shares -= n;
+  st.cost -= basis;
+  st.volume = { month: state.month, shares: (st.volume?.month === state.month ? st.volume.shares : 0) + n };
   setPrice(m, d.id, next);
-  report(ctx, d, st!, before, stakePct(st, d));
-  if (st!.shares <= 0) {
+  report(ctx, d, st, before, stakePct(st, d));
+  if (st.shares <= 0) {
     delete m.stakes![d.id];
     if (m.hv?.[d.id]) delete m.hv[d.id];
+    // Sold out: the thesis gets its verdict now.
+    for (const t of m.thesen ?? []) if (t.listedId === d.id && !t.urteil) urteile(ctx, t);
   }
+  ausgleich(state, st.owner);
+}
+
+/** The depot bank sells for you: funds first, then shares below the price. False when nothing is left. */
+export function notverkauf(ctx: Ctx, owner: string, betrag: number): boolean {
+  const state = ctx.state;
+  const m = state.market;
+  const h = holdingsOf(state).find((x) => x.id === owner);
+  const units = (id: AssetId) => (owner === "p" ? m.holdings[id] : (h?.depot?.units[id] ?? 0));
+  const fund = ASSETS.map((a) => ({ id: a.id, v: units(a.id) * m.prices[a.id] })).sort((p, q) => q.v - p.v)[0]!;
+  if (fund.v >= 100) {
+    const sell = Math.min(fund.v, betrag);
+    if (h) tradeInHolding(state, h, fund.id, -sell, ctx.fail);
+    else {
+      const share = sell / fund.v;
+      const basis = m.invested[fund.id] * share;
+      state.cash += sell - withhold(state, "depot", sell - basis);
+      m.holdings[fund.id] *= 1 - share;
+      m.invested[fund.id] -= basis;
+      if (share >= 1) m.holdings[fund.id] = m.invested[fund.id] = 0;
+    }
+    return true;
+  }
+  const paket = Object.entries(m.stakes ?? {})
+    .filter(([id, st]) => st.owner === owner && !gesperrt(st, state.month) && m.tender?.listedId !== id)
+    .sort((p, q) => q[1].shares * listedPrice(m, q[0]) - p[1].shares * listedPrice(m, p[0]))[0];
+  const d = paket && listedOf(paket[0], m);
+  if (!paket || !d) return false;
+  const preis = paketPreis(listedPrice(m, d.id));
+  abrechnen(ctx, d, paket[1], Math.min(paket[1].shares, Math.ceil(betrag / preis)), preis, listedPrice(m, d.id) * 0.98);
+  return true;
 }
 
 function tender(ctx: Ctx, d: ListedDef, premiumIn: number): void {
@@ -500,6 +598,23 @@ function tender(ctx: Ctx, d: ListedDef, premiumIn: number): void {
     text: `${ownerName(state, st!.owner)} bietet allen Aktionären ${price2(price)} je Aktie, ${pctText(premium * 100)} über dem gesetzlichen Mindestpreis. Die Annahmefrist läuft bis Monatsende.`,
     startupIds: [],
   });
+}
+
+/** In a bidding war you go above the other side; the bank checks the money again. */
+function erhoehen(ctx: Ctx, d: ListedDef, preisIn: number): void {
+  const state = ctx.state;
+  const m = state.market;
+  const o = m.tender;
+  if (!o?.gegen || o.listedId !== d.id) return ctx.fail("Hier läuft kein Bietergefecht.");
+  const preis = Math.round(preisIn * 100) / 100;
+  if (o.price > o.gegen.preis) ctx.fail("Du liegst schon vorn. Jetzt ist die Gegenseite dran.");
+  if (!(preis >= o.gegen.preis * 1.01)) ctx.fail(`Du musst mindestens ${price2(o.gegen.preis * 1.01)} bieten.`);
+  if (preis > o.gegen.preis * 1.4) ctx.fail("So viel mehr zu bieten, hält auch deine Bank für ein Versehen.");
+  const st = m.stakes![d.id]!;
+  const own = (d.shares - st.shares) * preis * (1 - STAKE.bankShare);
+  if (ownerCash(state, o.owner) < own) ctx.fail(`Die Bank will die Hälfte von dir sehen: ${mio(own)}. Es liegen ${mio(ownerCash(state, o.owner))} bereit.`);
+  ctx.spend("stake", `Angebot für ${d.name} erhöhen`, 1);
+  m.tender = { ...o, price: preis, premium: preis / o.minPrice - 1 };
 }
 
 // ---------------------------------------------------------------------------
@@ -532,7 +647,7 @@ function planHv(ctx: Ctx, d: ListedDef, st: ListedStake, month: number): void {
   const change = hist.length > 1 ? hist[hist.length - 1]! / hist[0]! - 1 : 0;
   const proposal: HvItem["proposal"] = st.push?.topic === "dividende" && st.push.until >= state.month ? "up" : r() < 0.5 ? "hold" : r() < 0.5 ? "up" : "down";
   const yieldNow = d.yield + (state.market.yieldAdj?.[d.id] ?? 0);
-  const plan = STRATEGIES[d.id]![Math.floor(r() * 2) % 2]!;
+  const plan = (STRATEGIES[d.id] ?? PLAENE[d.id] ?? ["Zukauf eines kleineren Wettbewerbers", "Start in zwei Nachbarländern"])[Math.floor(r() * 2) % 2]!;
   const good = r() < 0.55;
   const informed = st.seat || (st.talked !== undefined && state.month - st.talked <= 6);
   const items: HvItem[] = [
@@ -577,7 +692,7 @@ function planHv(ctx: Ctx, d: ListedDef, st: ListedStake, month: number): void {
     kind: "news",
     from: `${d.name}, Investor Relations`,
     subject: `Einladung zur Hauptversammlung der ${d.name}`,
-    body: `Die ordentliche Hauptversammlung findet im nächsten Monat statt. Tagesordnung: ${items.map((i) => i.title).join(", ")}. Abstimmen kannst du per Briefwahl auf der Börsen-Seite unter „Strategische Beteiligungen“.`,
+    body: `Die ordentliche Hauptversammlung findet im nächsten Monat statt. Tagesordnung: ${items.map((i) => i.title).join(", ")}. Abstimmen kannst du per Briefwahl auf der Seite der Aktie.`,
     listedId: d.id,
   });
 }
@@ -621,6 +736,7 @@ function settleHv(ctx: Ctx, d: ListedDef, hv: HvMeeting, notes: string[], income
     if (item.kind === "strategie") {
       const move = t.passed ? (item.good ? 0.06 : -0.06) : item.good ? -0.03 : 0.03;
       setPrice(m, d.id, price * (1 + move));
+      if (t.passed) wirkeAufBuch(m, d, { trend: item.good ? 0.012 : -0.014 });
     }
     if (item.kind === "entlastung" && !t.passed) {
       const hist = listedHistory(m, d.id).slice(-12);
@@ -647,14 +763,16 @@ function settleTender(ctx: Ctx, notes: string[]): void {
   const state = ctx.state;
   const m = state.market;
   const o = m.tender!;
-  const d = listedOf(o.listedId);
+  const d = listedOf(o.listedId, m);
   const st = m.stakes?.[o.listedId];
   delete m.tender;
   if (!d || !st) return;
   const before = stakePct(st, d);
+  if (before >= 95) return;
   const price = listedPrice(m, d.id);
-  const premium = o.price / Math.max(0.01, price) - 1;
-  const anchor = ANCHORS[d.id];
+  // After a bidding war the price already sits at the offer: what counts is the premium on the price before.
+  const premium = o.price / Math.max(0.01, o.gegen ? o.minPrice : price) - 1;
+  const anchor = ankerVon(m, d.id);
   const anchorShares = anchor ? Math.round((d.shares * anchor.pct) / 100) : 0;
   const free = Math.max(0, d.shares - st.shares - anchorShares);
   const tendered = Math.floor(free * acceptance(Math.max(0, premium), m.regime)) + (anchor && premium >= 0.25 ? Math.floor(anchorShares * 0.8) : 0);
@@ -688,13 +806,13 @@ export function stakesMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
   const state = ctx.state;
   const m = state.market;
   if (!m.stakes && !m.hv && !m.tender) return;
-  if (m.tender && m.tender.month <= month) settleTender(ctx, notes);
+  if (m.tender && m.tender.month <= month && !gegengebot(ctx, month, notes)) settleTender(ctx, notes);
   for (const hv of Object.values(m.hv ?? {})) {
-    const d = listedOf(hv.listedId);
+    const d = listedOf(hv.listedId, m);
     if (d && hv.month <= month) settleHv(ctx, d, hv, notes, income);
   }
   for (const [id, st] of Object.entries(m.stakes ?? {})) {
-    const d = listedOf(id);
+    const d = listedOf(id, state.market);
     if (!d) continue;
     if (st.seat) {
       state.cash += STAKE.seatFee;
@@ -705,6 +823,8 @@ export function stakesMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
       addCash(state, st.owner, -interest);
       if (st.owner === "p") income.loans = (income.loans ?? 0) - interest;
     }
+    // What the board promised you shows in the business, quarter by quarter.
+    if (st.push && st.push.until >= month && month % 3 === 0) wirkeAufBuch(m, d, st.push.topic === "kosten" ? { marge: 1.015 } : st.push.topic === "strategie" ? { trend: 0.005 } : {});
     if (calIndex(month + 1) === d.hvMonth && stakePct(st, d) >= 1 && !m.hv?.[id]) planHv(ctx, d, st, month);
   }
 }
@@ -714,6 +834,10 @@ export function stakesMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
 // ---------------------------------------------------------------------------
 
 export interface StakeCard {
+  /** Months until shares from your IPO may be sold. */
+  gesperrt: number;
+  /** You brought this company to the exchange. */
+  eigen: boolean;
   id: string;
   name: string;
   sector: string;
@@ -748,7 +872,7 @@ export interface StakeCard {
 export function stakeCards(state: GameState): StakeCard[] {
   const m = state.market;
   const holdings = holdingsOf(state);
-  return LISTED.map((d) => {
+  return alleFirmen(m).map((d) => {
     const st = m.stakes?.[d.id];
     const pct = stakePct(st, d);
     const price = listedPrice(m, d.id);
@@ -782,7 +906,9 @@ export function stakeCards(state: GameState): StakeCard[] {
       minOffer: minOfferPrice(m, d.id, state.month),
       ...(hv && hv.month === state.month ? { hv: { ...hv, tally: Object.fromEntries(hv.items.map((i) => [i.id, hvTally(pct, hv.votes[i.id], i.presence, i.othersYes)])) } } : {}),
       ...(st?.push && st.push.until >= state.month ? { push: st.push } : {}),
-      ...(ANCHORS[d.id] ? { anchor: ANCHORS[d.id] } : {}),
+      ...(ankerVon(m, d.id) ? { anchor: ankerVon(m, d.id)! } : {}),
+      gesperrt: st && gesperrt(st, state.month) ? st.lock! - state.month : 0,
+      eigen: Boolean(d.startupId),
       hvMonth: d.hvMonth,
     };
   });

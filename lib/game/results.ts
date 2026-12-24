@@ -1,8 +1,9 @@
+import { buchVon } from "./boerse";
 import { controlPct } from "./captable";
 import { activeSeats, corporateFee } from "./corporates";
 import { annuityOf, netLeverage } from "./lbo";
 import { BANK_YEARS, COVENANT } from "./mna-config";
-import { listedHistory, listedOf, listedPrice, marketCap } from "./market";
+import { listedOf, listedPrice, marketCap } from "./market";
 import { eur, mio, times, type Ctx } from "./mna-core";
 import { netRandom } from "./network";
 import { reiseHin } from "./fahrt";
@@ -243,18 +244,15 @@ export function startupOfRef(state: GameState, ref: ResultRef): Startup | undefi
 }
 
 export function refName(state: GameState, ref: ResultRef): string {
-  return ref.kind === "boerse" ? (listedOf(ref.id)?.name ?? ref.id) : (state.startups.find((s) => s.id === ref.id)?.name ?? ref.id);
+  return ref.kind === "boerse" ? (listedOf(ref.id, state.market)?.name ?? ref.id) : (state.startups.find((s) => s.id === ref.id)?.name ?? ref.id);
 }
 
-const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
-
-/** Annual revenue. A listed company has no books in the game: they follow its average price of three months. */
+/** Annual revenue. A listed company reports the figures behind its price (boerse.ts). */
 export function refRevenue(state: GameState, ref: ResultRef): number {
   if (ref.kind !== "boerse") return (startupOfRef(state, ref)?.metrics.revenue ?? 0) * 12;
-  const d = listedOf(ref.id);
+  const d = listedOf(ref.id, state.market);
   if (!d) return 0;
-  const h = listedHistory(state.market, ref.id).slice(-3);
-  return (h.length ? avg(h) : listedPrice(state.market, ref.id)) * d.shares * 0.9;
+  return buchVon(state.market, d).umsatz;
 }
 
 export function refValue(state: GameState, ref: ResultRef): number {
@@ -287,10 +285,9 @@ export function figures(state: GameState, ref: ResultRef): Figures {
   const value = refValue(state, ref);
   const s = startupOfRef(state, ref);
   if (!s) {
-    const h = listedHistory(state.market, ref.id);
-    const now = avg(h.slice(-3));
-    const before = avg(h.slice(-6, -3));
-    return { revenue, growth: before > 0 ? now / before - 1 : 0, ebitda: revenue * 0.12, margin: 0.12, cash: null, months: null, runway: null, leverage: null, limit: null, trust: 60, finance: 65, topCustomer: 0.1, value };
+    const d = listedOf(ref.id, state.market);
+    const b = d ? buchVon(state.market, d) : null;
+    return { revenue, growth: b?.q.at(-1)?.ist ?? (b?.wachstum ?? 0) / 4, ebitda: revenue * (b?.marge ?? 0) * 1.5, margin: (b?.marge ?? 0) * 1.5, cash: null, months: null, runway: null, leverage: null, limit: null, trust: 60, finance: 65, topCustomer: 0.1, value };
   }
   const m = s.metrics;
   const past = s.history.find((h) => h.month === state.month - 3) ?? s.history[Math.max(0, s.history.length - 4)];
@@ -322,10 +319,10 @@ export const tolerance = (state: GameState, ref: ResultRef) => (mature(state, re
 export function outlook(state: GameState, ref: ResultRef): number {
   const s = startupOfRef(state, ref);
   if (!s) {
-    // The average of three prices follows a move with a delay.
-    const now = listedPrice(state.market, ref.id);
-    const mean = avg(listedHistory(state.market, ref.id).slice(-3)) || now;
-    return clamp(now / mean - 1 + (listedOf(ref.id)?.drift ?? 0) * 2, -0.2, 0.2);
+    // Half of the hidden trend is visible to the CFO.
+    const d = listedOf(ref.id, state.market);
+    const b = d ? buchVon(state.market, d) : null;
+    return b ? clamp(b.wachstum / 4 + b.trend * 0.5, -0.2, 0.2) : 0;
   }
   const p = project(s, 3).months;
   return s.metrics.revenue > 0 && p.length > 0 ? p[p.length - 1]!.revenue / s.metrics.revenue - 1 : 0;
@@ -415,7 +412,7 @@ function factsFor(state: GameState, ref: ResultRef): QuestionFacts {
 export function shiftValue(state: GameState, ref: ResultRef, d: number): number {
   if (d === 0) return 0;
   if (ref.kind === "boerse") {
-    if (!listedOf(ref.id)) return 0;
+    if (!listedOf(ref.id, state.market)) return 0;
     const price = listedPrice(state.market, ref.id);
     state.market.listed = { ...(state.market.listed ?? {}), [ref.id]: Math.max(1, Math.round(price * (1 + d) * 100) / 100) };
     return d;
@@ -488,7 +485,7 @@ export function reporters(state: GameState): ResultRef[] {
     list.push({ ref: { kind: "firma", id: s.id }, weight: (value * s.stake) / 100 });
   }
   for (const [id, st] of Object.entries(state.market.stakes ?? {})) {
-    if (st.seat && st.shares > 0 && listedOf(id)) list.push({ ref: { kind: "boerse", id }, weight: st.shares * listedPrice(state.market, id) });
+    if (st.seat && st.shares > 0 && listedOf(id, state.market)) list.push({ ref: { kind: "boerse", id }, weight: st.shares * listedPrice(state.market, id) });
   }
   return list.sort((a, b) => b.weight - a.weight).map((x) => x.ref);
 }
@@ -615,7 +612,10 @@ function checkForecasts(state: GameState, notes: string[]): void {
   const rs = resultsOf(state);
   for (const f of rs.forecasts.filter((x) => x.due === state.month)) {
     if (refRevenue(state, f.ref) <= 0 || f.base <= 0) continue;
-    const actual = refRevenue(state, f.ref) / f.base - 1;
+    const boerse = f.ref.kind === "boerse" ? listedOf(f.ref.id, state.market) : undefined;
+    // Forecasts from before the companies had books of their own are measured by the last quarter.
+    const roh = refRevenue(state, f.ref) / f.base - 1;
+    const actual = boerse && Math.abs(roh) > 0.3 ? (buchVon(state.market, boerse).q.at(-1)?.ist ?? f.value) : roh;
     const tol = tolerance(state, f.ref);
     const gap = actual - f.value;
     const half = f.cfo ? 0.4 : 1;

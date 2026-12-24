@@ -264,7 +264,7 @@ export function Inbox({
             </Link>
           )}
           {mail.listedId && (
-            <Link className="btn btn--primary" href={`/boerse#b-${mail.listedId}`}>
+            <Link className="btn btn--primary" href={`/boerse/${mail.listedId}`}>
               Zur Beteiligung
             </Link>
           )}

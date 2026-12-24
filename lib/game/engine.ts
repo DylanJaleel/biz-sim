@@ -109,7 +109,11 @@ import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
 import { anteilKm, CITIES, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
-import { playStake, stakePush, stakesMonth } from "./stakes";
+import { notverkauf, playStake, stakePush, stakesMonth, thresholdOf } from "./stakes";
+import { BOERSE, boerseMonat, eigeneNotierung, thesenMonat } from "./boerse";
+import { annualEbitda } from "./ebitda";
+import { ausgleich, depotbankMonat, playDepot } from "./depotbank";
+import { gebotMonat, playGebot } from "./uebernahme";
 import { CONSORTIUM, consortiumMonth, consortiumValue, playConsortium } from "./consortium";
 import { templateOf, TEMPLATES } from "./content";
 import { judge, bestOf, bestVote, isClose, judgmentWeight, outlook, resolveVote, VOTES } from "./judge";
@@ -595,6 +599,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "foundation":
     case "dynasty": {
       playWealth(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "depot": {
+      playDepot(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "gebot": {
+      playGebot(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "stake": {
@@ -1153,6 +1165,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
           m.invested[asset.id] = 0;
         }
         state.cash += sell - fee;
+        ausgleich(state, "p");
         unlockLesson(state, "liquiditaet");
       }
       return { state, result: { kind: "none" } };
@@ -1481,7 +1494,18 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
     // Listed shares: half now, the rest after the lockup at the market's price.
     const later = own * (1 - IPO_CASH_SHARE);
     state.cash += settleSale(state, s, mine, mine - later);
-    state.lockups.push({ id: nextId(state, "l"), name: s.name, amount: later, index: state.market.prices.tech, due: state.month + IPO_LOCKUP, ...(owner ? { holding: owner.id } : {}) });
+    const kurs = offer.price / BOERSE.eigeneAktien;
+    if (offer.price >= BOERSE.eigeneAb) {
+      // A real listing: the rest of your shares stay yours and trade on the exchange.
+      const d = eigeneNotierung(
+        state.market,
+        { id: s.id, name: s.name, sector: s.sector, revenue: s.metrics.revenue * 12, growth: s.metrics.growth, ebitda: annualEbitda(s.metrics), chef: s.board[0]?.name ?? "Vorstand" },
+        offer.price,
+        state.month,
+      );
+      const shares = Math.round(later / kurs);
+      if (shares > 0) state.market.stakes = { ...(state.market.stakes ?? {}), [d.id]: { shares, cost: later, owner: owner?.id ?? "p", since: state.month, reported: thresholdOf((shares / d.shares) * 100), lock: state.month + IPO_LOCKUP } };
+    } else state.lockups.push({ id: nextId(state, "l"), name: s.name, amount: later, index: state.market.prices.tech, due: state.month + IPO_LOCKUP, ...(owner ? { holding: owner.id } : {}) });
     unlockLesson(state, "ipo");
   } else state.cash += settleSale(state, s, mine);
   unlockLesson(state, owner ? "holdingprivileg" : "veraeusserungsgewinn");
@@ -1491,7 +1515,7 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
   replaceStartup(state, { ...s, status: "exited", exitValue: offer.price, flags: [...s.flags.filter((f) => f !== "round_open"), "offered_exit"] });
   state.items = state.items.filter((i) => !(i.startupId === s.id && i.status === "open"));
   const text = offer.ipo
-    ? `${s.name} geht an die Börse, bewertet mit ${offer.price.toLocaleString("de-DE")} €. Du erhältst ${Math.round(mine).toLocaleString("de-DE")} €; die Hälfte deiner Aktien ist ${IPO_LOCKUP} Monate gesperrt und folgt bis dahin dem Markt.`
+    ? `${s.name} geht an die Börse, bewertet mit ${offer.price.toLocaleString("de-DE")} €. Du erhältst ${Math.round(mine).toLocaleString("de-DE")} €; die Hälfte deiner Aktien ist ${IPO_LOCKUP} Monate gesperrt${offer.price >= BOERSE.eigeneAb ? ", du findest sie an der Börse und entscheidest danach selbst, ob du verkaufst" : " und folgt bis dahin dem Markt"}.`
     : `${s.name} ist an ${offer.buyer} verkauft, für ${offer.price.toLocaleString("de-DE")} €. ${owner ? `Die ${owner.name} erhält` : "Du erhältst"} ${Math.round(mine).toLocaleString("de-DE")} €${result.carry > 0 ? `, davon ${Math.round(result.carry).toLocaleString("de-DE")} € Carry` : ""}${fundCarry > 0 ? `, dazu ${Math.round(fundCarry).toLocaleString("de-DE")} € Carry aus deinem Fonds` : ""}.`;
   const teamText = team.lines.length > 0 ? ` Carry für dein Team: ${team.lines.map((l) => `${l.name} ${Math.round(l.amount).toLocaleString("de-DE")} €`).join(", ")}.` : "";
   const taxText = saleTaxText(saleTaxed);
@@ -2148,10 +2172,17 @@ export function closeMonth(state: GameState): MonthReport {
   holdingDepotPayouts(state, month);
   // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.
   stakesMonth(mna, month, income, notes);
+  gebotMonat(mna, month, notes);
+  const geschaeft = boerseMonat(mna, month);
   const depotsVorher = alleDepots(state);
-  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), stakePush(state));
+  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), summe(geschaeft, stakePush(state)));
   state.market = market.market;
+  // While somebody bids, the price sticks to the offer.
+  const fest = state.market.gebot ? { id: state.market.gebot.listedId, preis: state.market.gebot.preis * 0.98 } : state.market.tender?.gegen ? { id: state.market.tender.listedId, preis: Math.max(state.market.tender.price, state.market.tender.gegen.preis) * 0.99 } : null;
+  if (fest) state.market.listed = { ...state.market.listed, [fest.id]: Math.round(fest.preis * 100) / 100 };
   const kurse = alleDepots(state) - depotsVorher;
+  thesenMonat(mna);
+  depotbankMonat(mna, month, income, notes, (owner, betrag) => notverkauf(mna, owner, betrag));
   // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.
   const payoutTax = withhold(state, "yield", market.payout);
   state.cash += market.payout - payoutTax;
@@ -2315,6 +2346,12 @@ export function closeMonth(state: GameState): MonthReport {
   return report;
 }
 
+const summe = (a: Record<string, number>, b: Record<string, number>) => {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = (out[k] ?? 0) + v;
+  return out;
+};
+
 /**
  * The bank calls the overdraft: first the depot is sold, then the smallest
  * stake goes to another investor at a discount.
@@ -2329,6 +2366,7 @@ function forceLiquidity(state: GameState, notes: string[]): void {
       m.holdings[key] = 0;
       m.invested[key] = 0;
     }
+    ausgleich(state, "p");
     notes.push(`Die Bank hat den Dispo gekündigt. Dein Depot wurde für ${Math.round(depot).toLocaleString("de-DE")} € verkauft.`);
   }
   if (state.cash >= -OVERDRAFT_LIMIT) return;

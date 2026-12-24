@@ -13,6 +13,8 @@ import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellIte
 import { ROUTEN, type ToernAction } from "./toern";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
+import type { ThesenArt } from "./boerse";
+import type { DepotAction } from "./depotbank";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
 import type { GrayAction } from "./grauzone";
@@ -451,6 +453,10 @@ export function parseAction(input: unknown): GameAction | null {
       return parseHome(a);
     case "toern":
       return parseToern(a);
+    case "depot":
+      return parseDepot(a);
+    case "gebot":
+      return a.move === "annehmen" || a.move === "fordern" ? { type: "gebot", move: a.move } : null;
     case "stake":
       return parseStake(a);
     case "consortium":
@@ -561,6 +567,19 @@ function parseGray(a: Record<string, unknown>): GrayAction | null {
 
 const TALK_TOPICS = ["dividende", "strategie", "kosten"] as const;
 
+const THESEN_ARTEN = ["wachstum", "bewertung", "dividende", "wende", "uebernahme"] as const;
+
+/** Insurance and loan on a depot (see depotbank.ts). */
+function parseDepot(a: Record<string, unknown>): DepotAction | null {
+  if (!id(a.owner)) return null;
+  const owner = a.owner;
+  if (a.move === "einloesen") return { type: "depot", move: "einloesen", owner };
+  const zahl = Number(a.move === "schutz" ? a.summe : a.betrag);
+  if (!Number.isFinite(zahl) || Math.abs(zahl) > 5_000_000_000 || Math.round(zahl) === 0) return null;
+  if (a.move === "schutz") return zahl > 0 ? { type: "depot", move: "schutz", owner, summe: Math.round(zahl) } : null;
+  return a.move === "kredit" ? { type: "depot", move: "kredit", owner, betrag: Math.round(zahl) } : null;
+}
+
 /** Strategic stakes in listed companies (see stakes.ts). */
 function parseStake(a: Record<string, unknown>): StakeAction | null {
   if (!id(a.listedId)) return null;
@@ -571,12 +590,22 @@ function parseStake(a: Record<string, unknown>): StakeAction | null {
     case "buy":
       if (!money) return null;
       if (a.payer !== undefined && !id(a.payer)) return null;
-      return { type: "stake", move: "buy", listedId, amount: Math.round(amount), ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
+      if (a.these !== undefined && !oneOf(THESEN_ARTEN, a.these)) return null;
+      return { type: "stake", move: "buy", listedId, amount: Math.round(amount), ...(a.payer !== undefined ? { payer: a.payer as string } : {}), ...(a.these !== undefined ? { these: a.these as ThesenArt } : {}) };
+    case "these":
+      return oneOf(THESEN_ARTEN, a.these) ? { type: "stake", move: "these", listedId, these: a.these } : null;
+    case "erhoehen": {
+      const preis = Number(a.preis);
+      return Number.isFinite(preis) && preis > 0 && preis < 1_000_000 ? { type: "stake", move: "erhoehen", listedId, preis } : null;
+    }
     case "sell":
       return money ? { type: "stake", move: "sell", listedId, amount: Math.round(amount) } : null;
     case "watch":
     case "seat":
-      return { type: "stake", move: a.move, listedId };
+    case "block":
+    case "andienen":
+    case "aussteigen":
+      return { type: "stake", move: a.move, listedId } as StakeAction;
     case "talk":
       return oneOf(TALK_TOPICS, a.topic) ? { type: "stake", move: "talk", listedId, topic: a.topic } : null;
     case "vote":

@@ -46,6 +46,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Gekaufte Rolle ohne Aufgabe („Passiert da wirklich was?“) | Rolle als Etikett gebaut, Rechte nirgends gezeigt | Jede Rolle zeigt, was sie darf, und hat mindestens eine eigene Entscheidung mit Preis |
 | Text versprach 12 %, gerechnet wurden 15 %; Fondsgeld verschwand | Sonderfälle nie durchgerechnet | Jeden Ausgang einmal testen: Geld von allen Beteiligten vorher und nachher zählen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
+| Knopf war aktiv, erst der Klick sagte, dass das Geld nicht reicht | Prüfung nur in der Regel, nicht auf der Seite | Fehlt Geld, steht der Betrag neben dem Knopf und der Weg, wie man daran kommt |
+| Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen
 

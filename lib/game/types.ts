@@ -652,6 +652,24 @@ export interface MarketState {
   tender?: import("./stakes").TenderOffer;
   /** Dividend changes decided at past general meetings (share of the price per year). */
   yieldAdj?: Record<string, number>;
+  /** Your own companies after their IPO (boersengang). */
+  eigene?: import("./market").ListedDef[];
+  /** Revenue, margin and quarterly figures per company (boerse.ts). */
+  buecher?: Record<string, import("./boerse").Buch>;
+  /** What the companies reported lately, newest first. */
+  meldungen?: import("./boerse").Meldung[];
+  /** Why you bought: judged after a year. */
+  thesen?: import("./boerse").These[];
+  /** Theses that were right and wrong. */
+  bilanz?: { richtig: number; falsch: number };
+  /** Insurance against a falling market, per owner (depotbank.ts). */
+  schutz?: Record<string, import("./depotbank").Schutz>;
+  /** Loans on the depot, per owner. */
+  kredit?: Record<string, import("./depotbank").Depotkredit>;
+  /** A stranger bids for a listed company (uebernahme.ts). */
+  gebot?: import("./uebernahme").Gebot;
+  /** Who took over a listed company since, with the share they hold. */
+  anker?: Record<string, { name: string; pct: number }>;
 }
 
 export interface IncomeLines {
@@ -1487,6 +1505,8 @@ export type GameAction =
   | import("./home-life").HomeAction
   | import("./toern").ToernAction
   | import("./stakes").StakeAction
+  | import("./depotbank").DepotAction
+  | import("./uebernahme").GebotAction
   | import("./consortium").ConsortiumAction
   | import("./grauzone").GrayAction
   | import("./moments").MomentAction

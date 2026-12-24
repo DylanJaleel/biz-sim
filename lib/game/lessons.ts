@@ -264,6 +264,24 @@ export const LESSONS: Lesson[] = [
     inGame: "Lebenshaltung kostet jeden Monat Geld. Rutscht das Konto zu tief ins Minus, verkauft die Bank erst dein Depot und dann deinen kleinsten Anteil mit Abschlag.",
   },
   {
+    id: "absicherung",
+    title: "Depot absichern",
+    summary:
+      "Mit einer Verkaufsoption auf den Markt kaufst du dir einen Boden: Fällt der Markt unter eine Schwelle, zahlt die Gegenseite die Differenz. Das kostet eine Prämie, die weg ist, wenn nichts passiert. Je nervöser der Markt, desto teurer der Schutz.",
+    rule: "Auszahlung = Summe × (Verlust des Marktes − Selbstbehalt)",
+    example: "Du sicherst 10 Mio. € mit 10 % Selbstbehalt ab. Der Markt fällt um 25 %: Du bekommst 1,5 Mio. €. Fällt nur deine eigene Aktie, bekommst du nichts.",
+    inGame: "An der Börse unter „Schutz und Kredit“, privat und für jede Holding. Der Schutz läuft sechs Monate.",
+  },
+  {
+    id: "lombardkredit",
+    title: "Lombardkredit und Nachschuss",
+    summary:
+      "Die Depotbank leiht dir Geld gegen deine Wertpapiere. So kommst du an Kapital, ohne zu verkaufen und Steuern auszulösen. Fallen die Kurse, deckt das Depot den Kredit nicht mehr: Die Bank verlangt Geld nach, und wenn es nicht kommt, verkauft sie zum schlechtesten Zeitpunkt.",
+    rule: "Kreditrahmen = Wert der Papiere × Beleihungsquote",
+    example: "20 Mio. € in Aktien, Quote 50 %: bis zu 10 Mio. € Kredit. Wer ihn voll ausschöpft, muss schon nach 13 % Kursverlust nachzahlen.",
+    inGame: "An der Börse unter „Schutz und Kredit“. Ein laufender Schutz erhöht die Quote um 10 Punkte.",
+  },
+  {
     id: "diversifikation",
     title: "Diversifikation",
     summary:
@@ -1361,6 +1379,8 @@ export const CURRICULUM = [
   "infrastruktur",
   "private_credit",
   "club_deal",
+  "absicherung",
+  "lombardkredit",
   "meldeschwellen",
   "pflichtangebot",
   "hauptversammlung",

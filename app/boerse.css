@@ -1,0 +1,521 @@
+/* Börse: Kurstafel, Aktienseite, Schutz und Kredit. */
+
+.boerse__wartet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.boerse__wartet > a {
+  display: grid;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.boerse__wartet > a:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.boerse__wartet > .is-dringend {
+  background: color-mix(in srgb, var(--neg, #b4372f) 8%, #fff);
+}
+
+.boerse__news {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boerse__news li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+}
+
+.boerse__news a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.boerse__news small {
+  grid-column: 1 / -1;
+}
+
+.boerse__thesen {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.boerse__thesen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto;
+  gap: 6px 18px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.boerse__thesen li:first-child {
+  border-top: 0;
+}
+
+.boerse__thesen li > span:first-child {
+  display: grid;
+}
+
+.tafel {
+  display: grid;
+  gap: 14px;
+}
+
+.tafel > .btn {
+  justify-self: start;
+}
+
+.tafel__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tafel__filter .btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tafel__filter small {
+  opacity: 0.7;
+}
+
+.tafel__sort {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tafel__sort::after {
+  content: " ↓";
+  opacity: 0.25;
+}
+
+.tafel__sort.is-on::after {
+  opacity: 1;
+}
+
+.tafel__sort.is-on {
+  font-weight: 700;
+}
+
+.tafel td {
+  vertical-align: middle;
+}
+
+.tafel td a {
+  font-weight: 600;
+}
+
+.tafel__kurve .asset__chart {
+  width: 96px;
+  height: 34px;
+  margin: 0;
+}
+
+.bank {
+  display: grid;
+  gap: 14px;
+}
+
+.bank__paar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bank__karte {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.bank__karte > * {
+  margin: 0;
+}
+
+.bank__karte > .btn {
+  justify-self: start;
+}
+
+.bank__karte.is-ruf {
+  box-shadow: inset 0 0 0 2px var(--neg, #b4372f);
+}
+
+/* Aktienseite */
+
+.aktie__kopf {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.aktie__kopf .eyebrow a {
+  color: inherit;
+}
+
+.aktie__kurs {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  flex: none;
+  color: #fff;
+  text-align: right;
+}
+
+.aktie__kurs > b {
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.aktie__raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.aktie__links,
+.aktie__rechts {
+  display: grid;
+  gap: 16px;
+}
+
+.aktie__kenn {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.aktie__kenn > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.aktie__kenn b {
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.aktie__these {
+  margin: 14px 0 0;
+}
+
+.kurs__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kurs__svg text {
+  fill: var(--muted, #6b7a80);
+  font-size: 12px;
+}
+
+.kurs__grid {
+  stroke: var(--line);
+}
+
+.kurs__flaeche {
+  fill: var(--accent);
+  opacity: 0.08;
+}
+
+.kurs__linie {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.kurs__einstand {
+  stroke: var(--ink, #14252b);
+  stroke-dasharray: 5 5;
+  opacity: 0.45;
+}
+
+.kurs__punkt {
+  fill: #7b8b91;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.kurs__punkt.is-up {
+  fill: var(--pos, #1f7a4d);
+}
+
+.kurs__punkt.is-down {
+  fill: var(--neg, #b4372f);
+}
+
+.kurs__punkt.is-on {
+  stroke-width: 3;
+}
+
+.kurs__treffer {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.kurs__treffer:focus-visible {
+  stroke: var(--accent);
+}
+
+.kurs__news {
+  display: grid;
+  gap: 10px;
+  min-height: 74px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.kurs__news p {
+  margin: 0;
+}
+
+.quart {
+  margin: 0;
+}
+
+.quart__reihe {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.quart__feld {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quart__feld svg {
+  width: 100%;
+  max-width: 64px;
+  height: 96px;
+}
+
+.quart__feld .is-up {
+  fill: var(--pos, #1f7a4d);
+}
+
+.quart__feld .is-down {
+  fill: var(--neg, #b4372f);
+}
+
+.quart__null {
+  stroke: var(--line);
+}
+
+.quart__soll {
+  stroke: var(--ink, #14252b);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.handel,
+.bieten {
+  display: grid;
+  gap: 14px;
+}
+
+.handel > *,
+.bieten p {
+  margin: 0;
+}
+
+.handel__zeile {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.handel__zeile label {
+  display: grid;
+  gap: 4px;
+}
+
+.handel__zeile input,
+.handel__zeile select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+}
+
+.handel__thesen {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.handel__thesen legend {
+  padding: 0 0 8px;
+}
+
+.handel__thesen label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.handel__thesen label.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
+}
+
+.handel__thesen span {
+  display: grid;
+}
+
+.handel__verkauf {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.handel__verkauf p {
+  margin: 0;
+}
+
+.bieten {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-bottom: 16px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.bieten h2 {
+  margin: 4px 0 8px;
+  font-size: 22px;
+}
+
+.bieten__wahl {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+@container app (max-width: 1000px) {
+  .aktie__raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aktie__rechts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .aktie__rechts > .handel:not(:first-child) {
+    grid-row: span 2;
+  }
+
+  .aktie__rechts > .handel:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .tafel__kurve {
+    display: none;
+  }
+}
+
+@container app (max-width: 760px) {
+  .aktie__rechts,
+  .bank__paar,
+  .bieten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aktie__kopf {
+    flex-direction: column;
+  }
+
+  .aktie__kurs {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .aktie__kenn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .boerse__thesen li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+}
+
+.page .tko-slider input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.handel h2,
+.bank__karte h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.asset__trade select {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.asset .asset__trade label:has(select) {
+  flex: 1 0 100%;
+}
+
+.asset .asset__trade select {
+  width: 100%;
+}
+
+.assets.assets--vier {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container app (max-width: 1250px) {
+  .assets.assets--vier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

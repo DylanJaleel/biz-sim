@@ -7,7 +7,7 @@ import { daysLeft, netWorth, portfolioValue } from "./game/engine";
 import { depotValue } from "./game/holdco";
 import { lifestyleValue } from "./game/lifestyle";
 import { kellerWert } from "./game/home-life";
-import { ASSETS, holdingsValue, LISTED, listedPrice, REGIME_LABEL, stakesValue } from "./game/market";
+import { ASSETS, alleFirmen, holdingsValue, listedPrice, REGIME_LABEL, stakesValue } from "./game/market";
 import { monthDays } from "./game/office";
 import { scoutWert } from "./game/scout";
 import { holdingsOf } from "./game/tax";
@@ -150,7 +150,7 @@ export function monitorView(state: GameState): MonitorView {
       // Was dir gehört, zuerst; dann der übrige Markt.
       zeilen: [
         ...ASSETS.filter((a) => a.vol > 0).map((a) => zeile(a.id, a.name, a.kind, m.prices[a.id], verlauf.map((h) => h.prices[a.id]), m.holdings[a.id] * m.prices[a.id])),
-        ...LISTED.map((l) => zeile(l.id, l.name, l.sector, listedPrice(m, l.id), verlauf.map((h) => h.listed?.[l.id] ?? l.price0), (m.stakes?.[l.id]?.shares ?? 0) * listedPrice(m, l.id))),
+        ...alleFirmen(m).map((l) => zeile(l.id, l.name, l.sector, listedPrice(m, l.id), verlauf.map((h) => h.listed?.[l.id] ?? l.price0), (m.stakes?.[l.id]?.shares ?? 0) * listedPrice(m, l.id))),
       ].sort((a, b) => Number(b.bestand !== "–") - Number(a.bestand !== "–")),
     },
     firmen: {

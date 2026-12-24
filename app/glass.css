@@ -1078,3 +1078,30 @@ a.grow:hover {
   }
 
 }
+
+/* Handy quer: Pokal links, Text rechts, damit nichts abgeschnitten ist. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .award__card {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 24px;
+    align-content: center;
+    width: min(680px, 94vw);
+    text-align: left;
+  }
+
+  .award__card .tomb {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    align-self: center;
+    margin: 0;
+  }
+
+  .award__card > :not(.tomb, .award__burst) {
+    grid-column: 2;
+  }
+
+  .award__actions {
+    justify-content: flex-start;
+  }
+}
