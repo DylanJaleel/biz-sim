@@ -23,7 +23,20 @@ if (process.env.VERCEL_ENV === "production") {
   }
 
   console.log("Applying database migrations…");
-  run("prisma", ["migrate", "deploy"], { DATABASE_URL: migrateUrl });
+  // The database sleeps when nobody plays and needs a moment to wake up: try again,
+  // but only when it could not be reached. A failing migration stops the build at once.
+  for (let attempt = 1; ; attempt++) {
+    const result = spawnSync("prisma", ["migrate", "deploy"], {
+      stdio: ["inherit", "inherit", "pipe"],
+      encoding: "utf8",
+      env: { ...process.env, DATABASE_URL: migrateUrl },
+    });
+    process.stderr.write(result.stderr ?? "");
+    if (result.status === 0) break;
+    if (attempt >= 5 || !/P100[12]/.test(result.stderr ?? "")) process.exit(result.status ?? 1);
+    console.log(`Database not reachable yet, trying again (${attempt}/4)…`);
+    spawnSync("sleep", ["6"]);
+  }
 } else if (process.env.VERCEL_ENV === "preview") {
   console.log("Preview build: skipping database migrations.");
 }
