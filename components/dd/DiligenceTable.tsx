@@ -1,5 +1,7 @@
 "use client";
 
+import { VorOrt } from "@/components/game/VorOrt";
+import type { AnreiseView } from "@/lib/anreise-view";
 import { useState } from "react";
 import Link from "next/link";
 import type { DiligenceView, ExpertId } from "@/lib/game/diligence";
@@ -13,15 +15,16 @@ import { eur } from "@/components/game/format";
 const SEV = { high: "Hoch", mid: "Mittel", low: "Info", miss: "Übersehen" } as const;
 const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)} T€` : n > 0 ? eur(n) : "intern");
 
-export function DiligenceTable({ v, revision, back }: { v: DiligenceView; revision: number; back: { href: string; label: string } }) {
+export function DiligenceTable({ v, revision, back, anreise }: { v: DiligenceView; revision: number; back: { href: string; label: string }; anreise: AnreiseView }) {
   const [picked, setPicked] = useState<ExpertId[]>([]);
   // Feedback of the step just played stays until "Nächster Schritt".
   const [seen, setSeen] = useState(v.findings.length);
+  const [hin, setHin] = useState(anreise.sperre === null && (anreise.geplant || anreise.nah));
   const { play, pending, error } = usePlay(revision);
   const showLast = v.last && seen < v.findings.length;
   const toggle = (id: ExpertId) => setPicked((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   const check = () =>
-    play({ type: "diligence", startupId: v.id, picks: picked }, () => {
+    play({ type: "diligence", startupId: v.id, picks: picked, ...(!v.started && hin ? { vorOrt: true } : {}) }, () => {
       setPicked([]);
       setSeen(v.findings.length);
     });
@@ -104,6 +107,7 @@ export function DiligenceTable({ v, revision, back }: { v: DiligenceView; revisi
                 {v.current.say}
               </p>
             </div>
+            {!v.started && <VorOrt v={anreise} frage="Siehst du dir den Betrieb selbst an?" value={hin} onChange={setHin} />}
             <div>
               <p className="ddc__ask">{v.current.ask}</p>
               <div className="ddc__chips">

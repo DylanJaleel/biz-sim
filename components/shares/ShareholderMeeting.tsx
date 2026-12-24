@@ -1,5 +1,7 @@
 "use client";
 
+import { VorOrt } from "@/components/game/VorOrt";
+import type { AnreiseView } from "@/lib/anreise-view";
 import Link from "next/link";
 import { useState } from "react";
 import { ACTION_DAYS } from "@/lib/game/config";
@@ -15,7 +17,7 @@ import { TermSheet } from "./TermSheet";
 // Die Gesellschafterversammlung: Hier zählt nicht jede Person, sondern jedes
 // Prozent. Das Halbrund hat hundert Plätze, einen pro Prozent der Firma.
 
-export function ShareholderMeeting({ view, revision }: { view: RoundView; revision: number }) {
+export function ShareholderMeeting({ view, revision, anreise }: { view: RoundView; revision: number; anreise: AnreiseView }) {
   const { round } = view;
   const open = round.status === "open";
   const [payer, setPayer] = useState(view.buyers.start);
@@ -25,13 +27,14 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
     return can("prorata") ? "prorata" : can("half") ? "half" : "none";
   });
   const [vote, setVote] = useState<GvVote>("go");
+  const [hin, setHin] = useState(anreise.sperre === null && (anreise.geplant || anreise.nah));
   const { play, pending, error } = usePlay(revision);
   const ballots: GvBallot[] = round.ballots ?? [];
   // After the vote the ballots arrive with the new server state; reveal them one by one.
   const { revealed, start, voting, current, finished, yes, no } = useReveal(ballots, !open);
 
   const submit = () => {
-    play({ type: "round", roundId: round.id, take, vote, ...(take !== "none" ? { payer } : {}) }, start);
+    play({ type: "round", roundId: round.id, take, vote, ...(hin ? { vorOrt: true } : {}), ...(take !== "none" ? { payer } : {}) }, start);
   };
 
   const seats: Seat[] = voting
@@ -142,11 +145,12 @@ export function ShareholderMeeting({ view, revision }: { view: RoundView; revisi
                   </button>
                 </div>
               </div>
+              {!tooBusy && <VorOrt v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
               {tooBusy ? (
                 <p className="notice notice--warn">Die Versammlung kostet {ACTION_DAYS.round} Tage. Ohne dich stimmt sie am Monatsende ab, und du ziehst nicht mit.</p>
               ) : (
                 <button type="button" className="btn btn--primary btn--lg gv__submit" onClick={submit} disabled={pending || !choice.allowed || short}>
-                  {pending ? "Die Versammlung tagt…" : `In der Versammlung abstimmen · ${ACTION_DAYS.round} Tage`}
+                  {pending ? "Die Versammlung tagt…" : `In der Versammlung abstimmen · ${ACTION_DAYS.round + (hin ? anreise.tage : 0)} Tage`}
                 </button>
               )}
               {error && (

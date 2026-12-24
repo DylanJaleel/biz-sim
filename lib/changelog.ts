@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-15-route",
+    date: "2027-02-15",
+    title: "Dein Monat wird eine Reise",
+    items: [
+      {
+        title: "Route planen",
+        text: "Der Kalender zeigt alle Termine mit ihrem Ort auf der Karte. Leg mehrere auf eine Reise, dann teilen sie sich Weg und Reisetag. Allein schaffst du zwei Orte, deine Assistenz plant bis zu sechs.",
+        where: "Menü › Arbeitsplatz › Kalender",
+        href: "/kalender",
+        isNew: true,
+      },
+      {
+        title: "Hinfahren oder per Video",
+        text: "Vor Ort stimmst du in Versammlungen einen Zweifler um, Käufer geben beim Nachverhandeln eher nach, und bei Prüfungen fällt dir eine Lücke selbst auf. Viele Aufträge gehen auch am Bildschirm, für 75 % Honorar.",
+        where: "Bei Versammlung, Verkauf, Prüfung und im Kalender",
+        isNew: false,
+      },
+      {
+        title: "Immobilien besichtigen",
+        text: "Fahr vor dem Kauf hin: Findest du einen Mangel, senkt der Verkäufer den Preis. Kaufst du ungesehen, kommt er Monate später als Rechnung.",
+        where: "Menü › Vermögen anlegen › Immobilien",
+        href: "/immobilien",
+        isNew: true,
+      },
+      {
+        title: "Entfernungen zählen überall",
+        text: "Der Zahlentag findet am Sitz der Firma statt. Wohnst du weit weg, reist du zur Quartalsrunde nach Köln oder lässt dein Team kommen. Und 900 km im Auto kosten jetzt auch mit einem schnellen Wagen einen Tag.",
+        where: "Gilt für jede Anreise",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-14-abschluss",
     date: "2027-02-14",
     title: "Monatsabschluss und Privatgeld",

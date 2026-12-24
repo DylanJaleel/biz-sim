@@ -172,7 +172,7 @@ describe("Assistenz und Gehaltsliste", () => {
     s = act(s, { type: "gig", gigId: "a" });
     const nachher = travelOptions(s, s.gigs.find((g) => g.id === "b")!).find((o) => o.id === "bahn2")!;
     expect(nachher.days).toBe(vorher - 1);
-    expect(nachher.duration).toContain("verbunden mit");
+    expect(nachher.duration).toContain("auf einer Reise mit");
   });
 
   it("ein zugesagtes Abendessen findet wirklich statt", () => {

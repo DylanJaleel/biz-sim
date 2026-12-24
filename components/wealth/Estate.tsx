@@ -1,3 +1,5 @@
+import { anreiseView } from "@/lib/anreise-view";
+import { HALT } from "@/lib/game/route";
 import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { estatePage, type RatePoint } from "@/lib/game/wealth-views";
@@ -51,6 +53,7 @@ export async function Estate() {
   const { state, revision } = await currentGame();
   const v = estatePage(state);
   const t = v.totals;
+  const anreisen = Object.fromEntries(v.offers.map((o) => [o.id, anreiseView(state, HALT.objekt(o.id), o.cityName, 1, "", { titel: "", text: "" })]));
   const tier = v.magnate.tier >= 0 ? v.magnate.tiers[v.magnate.tier]! : null;
   const nextTier = v.magnate.tiers[v.magnate.tier + 1];
   return (
@@ -135,7 +138,7 @@ export async function Estate() {
             {v.offers.length === 0 ? (
               <p className="muted">Gerade ist nichts auf dem Markt. Neue Angebote kommen zum Quartalsbeginn.</p>
             ) : (
-              <BuyPanel offers={v.offers} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} payers={v.payers} covenant={v.premium.covenant} />
+              <BuyPanel offers={v.offers} daysLeft={v.daysLeft} days={v.days.buy} revision={revision} payers={v.payers} covenant={v.premium.covenant} anreisen={anreisen} />
             )}
           </section>
 

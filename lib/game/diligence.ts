@@ -1,3 +1,5 @@
+import { reiseHin } from "./fahrt";
+import { monthDays } from "./office";
 import type { DdModule } from "./mna-config";
 import { eur, roundTo, type Ctx } from "./mna-core";
 import { applyDelta } from "./sim";
@@ -187,8 +189,11 @@ function target(ctx: Ctx, id: string): Startup {
   return s!;
 }
 
+/** Schritte, bei denen man im Betrieb etwas sehen kann. */
+const SICHTBAR: StepKey[] = ["finance", "tax", "legal", "market", "tech"];
+
 /** One step of the review: the people at the table. Starting costs days; each step costs the fees of those called. */
-export function playDiligence(ctx: Ctx, id: string, picks: string[]): void {
+export function playDiligence(ctx: Ctx, id: string, picks: string[], vorOrt = false): void {
   const state = ctx.state;
   const s = target(ctx, id);
   const kind = kindOf(s);
@@ -197,8 +202,9 @@ export function playDiligence(ctx: Ctx, id: string, picks: string[]): void {
   if (valid.length === 0) ctx.fail("Hol mindestens eine Person an den Tisch.");
   let run = s.diligence && !s.diligence.done ? s.diligence : undefined;
   if (!run) {
+    if (vorOrt) reiseHin(ctx, `dd|${s.id}`, s.names.city, `Prüfung ${s.name}`, "dd", DILIGENCE_DAYS.start, monthDays(state) - state.daysUsed);
     ctx.spend("dd", `Due Diligence ${s.name}: Auftakt`, DILIGENCE_DAYS.start);
-    run = { step: 0, log: [], started: state.month, days: DILIGENCE_DAYS.start, cost: 0, priceBefore: kind === "deal" ? s.offer!.ev! : sizeOf(s) };
+    run = { step: 0, log: [], started: state.month, days: DILIGENCE_DAYS.start, cost: 0, priceBefore: kind === "deal" ? s.offer!.ev! : sizeOf(s), ...(vorOrt ? { vorOrt } : {}) };
     s.diligence = run;
   }
   const step = steps[run.step]!;
@@ -214,8 +220,11 @@ export function playDiligence(ctx: Ctx, id: string, picks: string[]): void {
   } else {
     s.metrics = { ...s.metrics, cash: s.metrics.cash - cost };
   }
-  const missed = step.need.some((n) => !valid.includes(n));
-  run.log.push({ step: run.step, picks: valid, missed, cost });
+  const luecke = step.need.some((n) => !valid.includes(n));
+  // Wer selbst durch den Betrieb gegangen ist, bemerkt die erste Lücke, die Geld kosten würde.
+  const gesehen = luecke && !!run.vorOrt && SICHTBAR.includes(step.key) && !run.log.some((l) => l.gesehen);
+  const missed = luecke && !gesehen;
+  run.log.push({ step: run.step, picks: valid, missed, cost, ...(gesehen ? { gesehen } : {}) });
   run.cost += cost;
   if (step.module && !missed && kind === "deal") {
     const findings = s.findings ?? [];
@@ -386,7 +395,9 @@ export function diligenceView(state: GameState, s: Startup, facts: { label: stri
             ...lastStep.need.map((id) =>
               lastEntry.picks.includes(id)
                 ? { who: expertName(id, kind), text: lastStep.why[id] ?? "", tone: "ok" as const }
-                : { who: `Gefehlt: ${expertName(id, kind)}`, text: lastStep.missed, tone: "miss" as const },
+                : lastEntry.gesehen
+                  ? { who: "Du, beim Rundgang", text: `${expertName(id, kind)} saß nicht am Tisch. Weil du selbst im Betrieb warst, ist dir die Stelle aufgefallen, und du hast nachgefragt.`, tone: "ok" as const }
+                  : { who: `Gefehlt: ${expertName(id, kind)}`, text: lastStep.missed, tone: "miss" as const },
             ),
             ...(lastEntry.picks as ExpertId[])
               .filter((id) => !lastStep.need.includes(id))

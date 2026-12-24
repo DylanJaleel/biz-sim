@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { VorOrt } from "@/components/game/VorOrt";
+import type { AnreiseView } from "@/lib/anreise-view";
 import { HOLDER_LABEL } from "@/lib/game/captable";
 import { ACTION_DAYS, IPO_LOCKUP } from "@/lib/game/config";
 import type { ExitChoice, GvBallot } from "@/lib/game/types";
@@ -21,7 +24,7 @@ const STATUS_TEXT: Record<ExitView["offer"]["status"], string> = {
   withdrawn: "Zurückgezogen",
 };
 
-export function ExitMeeting({ view, revision }: { view: ExitView; revision: number }) {
+export function ExitMeeting({ view, revision, anreise }: { view: ExitView; revision: number; anreise: AnreiseView }) {
   const { offer } = view;
   const open = offer.status === "open";
   const { play, pending, error } = usePlay(revision);
@@ -29,7 +32,9 @@ export function ExitMeeting({ view, revision }: { view: ExitView; revision: numb
   const { revealed, start, voting, current, finished, yes, no } = useReveal(ballots, !open);
   const negotiated = offer.choice === "negotiate";
 
-  const decide = (choice: ExitChoice) => play({ type: "exit", exitId: offer.id, choice }, choice === "negotiate" ? undefined : start);
+  const [hin, setHin] = useState(anreise.sperre === null && (anreise.geplant || anreise.nah));
+  const extra = hin ? anreise.tage : 0;
+  const decide = (choice: ExitChoice) => play({ type: "exit", exitId: offer.id, choice, ...(hin ? { vorOrt: true } : {}) }, choice === "negotiate" ? undefined : start);
 
   const seats: Seat[] = voting
     ? ballots.map((b, i) => ({ ...b, vote: i < revealed ? b.vote : undefined }))
@@ -183,20 +188,21 @@ export function ExitMeeting({ view, revision }: { view: ExitView; revision: numb
                 Bei diesem Preis bekommst du {eur(net)} für deinen Anteil von {fmtPct(view.stake)}. Danach ist die Firma nicht mehr in deinem Portfolio, das Geld aber auf deinem
                 Konto.
               </p>
+              {!tooBusy && <VorOrt v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
               {tooBusy ? (
                 <p className="notice notice--warn">Die Versammlung kostet {ACTION_DAYS.exit} Tage. Ohne dich stimmen die anderen am Monatsende ab.</p>
               ) : (
                 <div className="exit__buttons">
                   <button type="button" className="btn btn--primary btn--lg" onClick={() => decide("accept")} disabled={pending}>
-                    Zustimmen · {ACTION_DAYS.exit} Tage
+                    Zustimmen · {ACTION_DAYS.exit + extra} Tage
                   </button>
                   {!negotiated && (
                     <button type="button" className="btn btn--lg" onClick={() => decide("negotiate")} disabled={pending || view.daysLeft < ACTION_DAYS.negotiate}>
-                      Nachverhandeln · {ACTION_DAYS.negotiate} Tag
+                      Nachverhandeln · {ACTION_DAYS.negotiate + extra} {ACTION_DAYS.negotiate + extra === 1 ? "Tag" : "Tage"}
                     </button>
                   )}
                   <button type="button" className="btn btn--lg" onClick={() => decide("reject")} disabled={pending}>
-                    Ablehnen · {ACTION_DAYS.exit} Tage
+                    Ablehnen · {ACTION_DAYS.exit + extra} Tage
                   </button>
                 </div>
               )}

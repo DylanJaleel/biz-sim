@@ -97,7 +97,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.unread,
     badgeTone: "alert",
   },
-  { href: "/kalender", label: "Kalender", group: "work", icon: "calendar", description: "Termine und Fristen des Jahres" },
+  { href: "/kalender", label: "Kalender", group: "work", icon: "calendar", description: "Reisen planen, Termine und Fristen" },
   {
     href: "/portfolio",
     label: "Portfolio",

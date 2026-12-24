@@ -774,6 +774,8 @@ export function playWithHolding<R>(state: GameState, payer: { id: string; startu
   h.cash += held - fromHolding;
   next.cash -= held - fromHolding;
   const own = Math.max(0, spent - fromHolding);
+  // Die Anreise zum Kauf hat dann die Holding bezahlt, nicht du.
+  if (own === 0) next.reisen = state.reisen;
   if (own > 0) fluss(next, "p", h.id, own, "Zuschuss zu einem Kauf");
   const s = next.startups.find((x) => x.id === payer.startupId);
   if (payer.fresh) {

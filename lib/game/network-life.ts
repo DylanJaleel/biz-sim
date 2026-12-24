@@ -45,6 +45,7 @@ import {
 } from "./network-config";
 import { eventCost, eventDef, eventIn, type EventDef } from "./network-events";
 import { eventTalk } from "./moments";
+import { merkeFahrt } from "./fahrt";
 import { eventWarmthBonus } from "./lifestyle";
 import { netRandom } from "./network";
 import type { ContactState, Favor, FavorKind, GameState, NetEvent, Startup } from "./types";
@@ -865,6 +866,8 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
   const def = eventDef(e.def)!;
   const cost = eventCost(state, def, talk);
   if (state.cash < cost.money) ctx.fail(`Ticket und Reise kosten ${eur(cost.money)}.`);
+  const { travel } = cost;
+  merkeFahrt(state, `event|${e.id}`, def.name, travel.city, { id: travel.wegId, days: travel.days, cost: travel.cost }, travel.anteil);
   ctx.spend("event", def.name, cost.days);
   state.cash -= cost.money;
   reisekosten(state, cost.money);

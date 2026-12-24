@@ -4,7 +4,9 @@ import { daysLeft, netWorth } from "./game/engine";
 import { todayView } from "./game/moments-views";
 import { contactRead, personOf } from "./game/network";
 import { calendarEvents } from "./game/network-views";
-import { anreise, cityOf, garageOf, garageUpkeep, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
+import { halte, istFern, istNah } from "./game/route";
+import { routeRead } from "./game/route-regeln";
+import { anreise, cityOf, gigHalt, garageOf, garageUpkeep, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -34,7 +36,7 @@ export function termine(state: GameState): Termin[] {
     .map((g): Termin => {
       const wege = travelOptions(state, g).filter((o) => !o.locked);
       const billigster = Math.min(...wege.map((o) => o.cost));
-      const fahrt = anreise(state, cityOf(g));
+      const fahrt = anreise(state, cityOf(g), gigHalt(g.id));
       return {
         id: g.id,
         titel: g.title,
@@ -62,7 +64,17 @@ export function termine(state: GameState): Termin[] {
   const essen: Termin[] = state.home?.dinner
     ? [{ id: "essen", titel: `Abendessen mit ${state.home.dinner.guests.map((g) => personOf(state, contactRead(state, g)).name).join(" und ")}`, wo: "Zuhause am Esstisch, heute Abend", href: "/schreibtisch" }]
     : [];
-  return [...runde, ...essen, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+  // Liegen mehrere Termine weiter weg, lohnt sich eine gemeinsame Reise.
+  const geplant = routeRead(state);
+  const offen = geplant.plan.filter((h) => !geplant.fahrten.some((f) => f.id === h.id));
+  const weit = halte(state).filter((h) => h.dringend || h.art === "auftrag").filter((h) => !istNah(state, h.ort) && !istFern(h.ort));
+  const reise: Termin[] =
+    offen.length > 0
+      ? [{ id: "route", titel: "Deine Reise", wo: `Noch offen: ${[...new Set(offen.map((h) => h.ort))].join(", ")}`, href: "/kalender" }]
+      : new Set(weit.map((h) => h.ort)).size > 1
+        ? [{ id: "route", titel: "Reise planen", wo: `${weit.length} Termine liegen weiter weg, zusammen teilen sie sich Weg und Tage`, href: "/kalender" }]
+        : [];
+  return [...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
 }
 
 /** Ein Weg zum Auftrag, so wie ihn die Garage anbietet. */

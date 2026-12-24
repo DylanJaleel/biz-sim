@@ -5,6 +5,8 @@ import { BANK_YEARS, COVENANT } from "./mna-config";
 import { listedHistory, listedOf, listedPrice, marketCap } from "./market";
 import { eur, mio, times, type Ctx } from "./mna-core";
 import { netRandom } from "./network";
+import { reiseHin } from "./fahrt";
+import { monthDays } from "./office";
 import { calendarMonth } from "./network-events";
 import { valueEbitda } from "./ebitda";
 import { JOURNALISTS } from "./press-people";
@@ -174,7 +176,7 @@ export interface ResultsState {
 
 export type ResultsAction =
   | { type: "results"; move: "prepare"; days: 1 | 2 }
-  | { type: "results"; move: "stage"; forecast: number; named?: Topic }
+  | { type: "results"; move: "stage"; forecast: number; named?: Topic; /** Zum Saal gefahren (die Seite schickt es immer mit). */ vorOrt?: boolean }
   | { type: "results"; move: "answer"; index: number; choice: Answer }
   | { type: "results"; move: "delegate" }
   | { type: "results"; move: "audit"; choice: "correct" | "explain" | "dig" };
@@ -1105,6 +1107,10 @@ export function playResults(ctx: Ctx, a: ResultsAction): void {
       const range = forecastRange(state, d);
       if (a.forecast < range.min - 1e-9 || a.forecast > range.max + 1e-9) ctx.fail(`Die Prognose muss zwischen ${pctText(range.min)} und ${pctText(range.max)} liegen.`);
       if (a.named && !weaknesses(state, d.ref).some((w) => w.topic === a.named)) ctx.fail("Diese Schwäche gibt es gerade nicht.");
+      if (a.vorOrt) {
+        const ort = resultsOrt(state, d);
+        reiseHin(ctx, `zahlen|${d.id}`, ort, `Zahlentag ${refName(state, d.ref)}`, "results", 0, monthDays(state) - state.daysUsed);
+      }
       openStage(ctx, d, a.forecast, a.named);
       return;
     }
@@ -1122,6 +1128,9 @@ export function playResults(ctx: Ctx, a: ResultsAction): void {
       return;
   }
 }
+
+/** Wo der Saal steht: am Sitz der Firma, für Aktiengesellschaften in Frankfurt. */
+export const resultsOrt = (state: GameState, day: ResultsDay): string => startupOfRef(state, day.ref)?.names.city ?? "Frankfurt";
 
 /** The day still waits for the player. */
 export function resultsOpen(state: GameState): ResultsDay | null {

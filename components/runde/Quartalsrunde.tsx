@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { VorOrt } from "@/components/game/VorOrt";
+import type { AnreiseView } from "@/lib/anreise-view";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { usePlay } from "@/components/game/usePlay";
 import { Szene } from "@/components/welt/Szene";
@@ -235,12 +237,13 @@ function Vortrag({ p, revision, onWeiter, letzter }: { p: RundePerson; revision:
   );
 }
 
-export function Quartalsrunde({ view, revision }: { view: Sitzungssaal; revision: number }) {
+export function Quartalsrunde({ view, revision, anreise }: { view: Sitzungssaal; revision: number; anreise: AnreiseView }) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
   const [wer, setWer] = useState<string | null>(() => view.leute.find((p) => !p.antwort)?.wer ?? null);
   const [seite, setSeite] = useState<string | null>(null);
   const [nah, setNah] = useState(false);
+  const [hin, setHin] = useState(anreise.sperre === null && anreise.geplant);
   const tisch = useRef<HTMLElement>(null);
   const p = view.leute.find((x) => x.wer === wer);
   const i = p ? view.leute.indexOf(p) : -1;
@@ -306,9 +309,10 @@ export function Quartalsrunde({ view, revision }: { view: Sitzungssaal; revision
             </div>
             <div className="runde__wahl">
               <p>Jeder zeigt dir seine Zahlen und bringt eine Sache mit. Du fragst nach, entscheidest und setzt das Ziel fürs nächste Quartal.</p>
-              <button type="button" className="btn btn--primary" disabled={pending || view.frei < view.tage} onClick={() => play({ type: "runde", move: "beginnen" })}>
+              {!anreise.nah && <VorOrt v={anreise} frage={`Der Sitzungssaal ist in ${anreise.ort}. Wer fährt?`} value={hin} onChange={setHin} />}
+              <button type="button" className="btn btn--primary" disabled={pending || view.frei < view.tage} onClick={() => play({ type: "runde", move: "beginnen", ...(anreise.nah ? {} : { wie: hin ? "hin" : "her" }) })}>
                 <span>Runde beginnen</span>
-                <span className="btn__days">1 Tag</span>
+                <span className="btn__days">{1 + (hin ? anreise.tage : 0) === 1 ? "1 Tag" : `${1 + anreise.tage} Tage`}</span>
               </button>
               {view.chef && (
                 <button type="button" className="btn" disabled={pending} onClick={() => play({ type: "runde", move: "leiten" }, () => router.push("/post"))}>

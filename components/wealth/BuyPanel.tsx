@@ -1,5 +1,6 @@
 "use client";
 
+import type { AnreiseView } from "@/lib/anreise-view";
 import { useState } from "react";
 import type { OfferView } from "@/lib/game/wealth-views";
 import type { Binding } from "@/lib/game/wealth-types";
@@ -20,7 +21,10 @@ export function BuyPanel({
   revision,
   payers,
   covenant,
+  anreisen,
 }: {
+  /** Der Weg zur Besichtigung, je Angebot. */
+  anreisen: Record<string, AnreiseView>;
   offers: OfferView[];
   /** Mindest-Zinsdeckung der Bank für große Objekte. */
   covenant: number;
@@ -35,6 +39,7 @@ export function BuyPanel({
   const cash = payer.cash;
   const [selectedId, setSelectedId] = useState(offers.find((o) => !o.blocker)?.id ?? offers[0]!.id);
   const offer = offers.find((o) => o.id === selectedId) ?? offers[0]!;
+  const weg = anreisen[offer.id]!;
   const ltvs = [...new Set(offer.options.map((o) => o.ltv))];
   const [ltvWish, setLtv] = useState<number | null>(null);
   const [binding, setBinding] = useState<Binding>(10);
@@ -98,6 +103,29 @@ export function BuyPanel({
         <p className="muted small">
           {offer.label} in {offer.cityName}, Zustand {offer.conditionLabel}. Steht bis Ende des Quartals.
         </p>
+        {offer.befund ? (
+          <div className={`wl-befund ist-${offer.befund.art}`}>
+            <b>Besichtigt: {offer.befund.titel}</b>
+            <p>
+              {offer.befund.text}
+              {offer.befund.art === "mangel" && ` Der Verkäufer senkt den Preis um ${eur(offer.befund.betrag)}.`}
+              {offer.befund.art === "plus" && ` Das bringt ${eur(offer.befund.betrag)} Miete mehr im Jahr.`}
+            </p>
+          </div>
+        ) : (
+          !offer.blocker && (
+            <div className="wl-befund">
+              <b>Noch nicht besichtigt</b>
+              <p>
+                Ein Mangel, den vorher niemand sieht, wird nach dem Kauf zu deiner Rechnung. {weg.nah ? `${weg.ort} liegt bei dir um die Ecke.` : `${weg.ort}: ${weg.km.toLocaleString("de-DE")} km, ${weg.womit}, ${eur(weg.kosten)}${weg.geplant ? ", liegt auf deiner Route" : ""}.`}
+              </p>
+              <ActionButton action={{ type: "estate", move: "visit", offerId: offer.id }} revision={revision} days={1 + weg.tage} size="sm" disabled={weg.sperre !== null}>
+                Besichtigen
+              </ActionButton>
+              {weg.sperre && <p>{weg.sperre}</p>}
+            </div>
+          )
+        )}
         <div className="wl-lines">
           <div>
             <span>Kaufpreis</span>
@@ -228,13 +256,13 @@ export function BuyPanel({
           </p>
         )}
         <ActionButton
-          action={{ type: "estate", move: "buy", offerId: offer.id, ltv, binding, ...(payer.id !== "p" ? { payer: payer.id } : {}) }}
+          action={{ type: "estate", move: "buy", offerId: offer.id, ltv, binding, ...(offer.befund ? {} : { ungesehen: true }), ...(payer.id !== "p" ? { payer: payer.id } : {}) }}
           revision={revision}
           days={days}
           variant="primary"
           disabled={offer.blocker !== null || short > 0 || daysLeft < days}
         >
-          Kaufen
+          {offer.befund ? "Kaufen" : "Ungesehen kaufen"}
         </ActionButton>
         {offer.blocker ? (
           <p className="muted small">{offer.blocker}</p>

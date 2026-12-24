@@ -42,6 +42,17 @@ export interface EstateOffer {
   expires: number;
   /** Große Objekte: der Ankermieter, den du mitkaufst. */
   lease?: Lease;
+  /** Was du bei der Besichtigung gefunden hast. */
+  befund?: Befund;
+}
+
+/** Ergebnis eines Rundgangs: ein Mangel drückt den Preis, ungesehen gekauft wird er später zur Rechnung. */
+export interface Befund {
+  art: "mangel" | "plus" | "sauber";
+  titel: string;
+  text: string;
+  /** Mangel: Kosten der Reparatur. Plus: mehr Miete im Jahr. */
+  betrag: number;
 }
 
 export interface Mortgage {
@@ -85,6 +96,8 @@ export interface Property {
   worn?: number;
   /** Last month's occupancy (0..1), for the page. */
   occupancy?: number;
+  /** Ungesehen gekauft: Der Mangel kommt am Ende dieses Monats ans Licht. */
+  mangel?: { month: number; titel: string; text: string; betrag: number };
   /** Own money put in: equity, costs, renovations, extra repayments. */
   invested: number;
   /** Gehört einer deiner Holdings (Id) statt dir privat. */
@@ -313,7 +326,8 @@ export interface AltState {
 }
 
 export type WealthAction =
-  | { type: "estate"; move: "buy"; offerId: string; ltv: number; binding: Binding; /** "p" oder die Id einer Holding, die kauft. */ payer?: string }
+  | { type: "estate"; move: "buy"; offerId: string; ltv: number; binding: Binding; /** "p" oder die Id einer Holding, die kauft. */ payer?: string; /** Gekauft, ohne das Objekt gesehen zu haben. */ ungesehen?: boolean }
+  | { type: "estate"; move: "visit"; offerId: string }
   | { type: "estate"; move: "sell" | "renovate" | "relet"; propertyId: string }
   | { type: "alt"; move: "infra" | "credit"; offerId: string; payer?: string }
   | { type: "alt"; move: "sellInfra"; stakeId: string }

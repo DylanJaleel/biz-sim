@@ -121,7 +121,9 @@ export interface StartupHistoryPoint {
 /** A due diligence played with the CFO (diligence.ts). */
 export interface DiligenceRun {
   step: number;
-  log: { step: number; picks: string[]; missed: boolean; cost: number }[];
+  log: { step: number; picks: string[]; missed: boolean; cost: number; /** Lücke, die dir vor Ort selbst aufgefallen ist. */ gesehen?: boolean }[];
+  /** Zum Auftakt hingefahren: Eine Lücke fällt dir selbst auf. */
+  vorOrt?: boolean;
   started: number;
   days: number;
   cost: number;
@@ -1229,6 +1231,8 @@ export interface GameState {
   assistenz?: import("./assistenz").Assistenz;
   /** Lebensstil und Gehalt aus einer Holding (privat.ts). */
   privat?: import("./privat").PrivatState;
+  /** Die Reisen dieses Monats: was geplant ist und was schon gefahren wurde. */
+  route?: import("./route-regeln").RouteState;
   /** Der Stand nach dem letzten Abschluss (abschluss.ts). */
   stand?: import("./abschluss").Stand;
   /** Geld zwischen deinen Konten in diesem Monat (fluss.ts). */
@@ -1375,7 +1379,7 @@ export type GameAction =
   | { type: "readMail"; mailId: string }
   | { type: "readMails"; mailIds: string[] }
   | { type: "closeMonth" }
-  | { type: "round"; roundId: string; take: RoundTake; vote: GvVote; /** "p" or the holding that pays; a private stake moves under it. */ payer?: string }
+  | { type: "round"; roundId: string; take: RoundTake; vote: GvVote; /** Hingefahren statt per Video. */ vorOrt?: boolean; /** "p" or the holding that pays; a private stake moves under it. */ payer?: string }
   | { type: "buyShares"; offerId: string; payer?: string }
   | { type: "askShares"; startupId: string }
   | { type: "meetContact"; contactId: string }
@@ -1390,11 +1394,11 @@ export type GameAction =
   | { type: "chooseRide"; vehicleId: string; driven: boolean }
   | { type: "seenTrophies" }
   | { type: "trade"; assetId: AssetId; amount: number }
-  | { type: "exit"; exitId: string; choice: ExitChoice }
+  | { type: "exit"; exitId: string; choice: ExitChoice; vorOrt?: boolean }
   | { type: "moveOffice"; level: number }
   | { type: "joinCorporate"; accept: boolean }
   | { type: "corporateResign"; startupId: string }
-  | { type: "diligence"; startupId: string; picks?: string[]; restart?: boolean }
+  | { type: "diligence"; startupId: string; picks?: string[]; restart?: boolean; vorOrt?: boolean }
   | { type: "takeover"; startupId: string; move: "offer" | "accept" | "leave"; price?: number; vendor?: number; earnout?: number; pledge?: boolean; warranty?: boolean }
   | { type: "foundFamilyOffice" }
   | { type: "hire"; role: TeamRole; profile?: string }
@@ -1479,6 +1483,7 @@ export type GameAction =
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
   | import("./privat").PrivatAction
+  | import("./route").RouteAction
   | import("./home-life").HomeAction
   | import("./toern").ToernAction
   | import("./stakes").StakeAction

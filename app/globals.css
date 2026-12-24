@@ -15,6 +15,7 @@
 @import "./toern.css";
 @import "./design.css";
 @import "./finanzen.css";
+@import "./route.css";
 
 /* ---------------------------------------------------------------------------
    Tokens. Ruhig, hell, präzise; im Dunkeln wie ein abendlicher Sitzungssaal.
@@ -7989,6 +7990,10 @@ html:has(dialog.news__card[open]) {
   max-width: 70ch;
   margin: 14px 0 0;
   font-size: 16px;
+}
+
+.room__header .kaufgrund {
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .kaufgrund cite {

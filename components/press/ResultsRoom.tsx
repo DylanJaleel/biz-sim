@@ -1,5 +1,7 @@
 "use client";
 
+import { eur } from "@/components/game/format";
+import type { AnreiseView } from "@/lib/anreise-view";
 import Link from "next/link";
 import { useState } from "react";
 import type { EveningView, ResultsDayView, StageView } from "@/lib/game/press-views";
@@ -27,7 +29,7 @@ function Figures({ rows }: { rows: { label: string; value: string; warn?: boolea
 
 const STEPS = ["Zahlen", "Vorbereitung", "Prognose", "Schwäche"] as const;
 
-function Evening({ view, e, revision, onStage }: { view: ResultsDayView; e: EveningView; revision: number; onStage: () => void }) {
+function Evening({ view, e, revision, onStage, anreise }: { view: ResultsDayView; e: EveningView; revision: number; onStage: () => void; anreise: AnreiseView }) {
   const { play, pending, error } = usePlay(revision);
   const [step, setStep] = useState(0);
   const [value, setValue] = useState(e.range.start);
@@ -143,9 +145,14 @@ function Evening({ view, e, revision, onStage }: { view: ResultsDayView; e: Even
               <p className="scene__muted">Selbst genannt kostet es morgen etwas Wert, bringt Glaubwürdigkeit und nimmt die Frage vom Tisch.</p>
             </>
           )}
+          {last && !anreise.nah && (
+            <p>
+              Der Saal steht in <b>{anreise.ort}</b>, {anreise.km.toLocaleString("de-DE")} km von hier. {anreise.sperre ?? `Mit ${anreise.womit}: ${eur(anreise.kosten)}, ${anreise.tage === 0 ? "ohne Reisetag" : "ein Reisetag"}${anreise.geplant ? ", liegt auf deiner Route" : ""}.`}
+            </p>
+          )}
           <div className="scene__foot">
             {last ? (
-              <button type="button" className="btn btn--primary" disabled={pending} onClick={() => play({ type: "results", move: "stage", forecast: value, ...(named ? { named } : {}) }, onStage)}>
+              <button type="button" className="btn btn--primary" disabled={pending || (!anreise.nah && anreise.sperre !== null)} onClick={() => play({ type: "results", move: "stage", vorOrt: true, forecast: value, ...(named ? { named } : {}) }, onStage)}>
                 Ans Pult mit {pct(value)}
               </button>
             ) : (
@@ -372,7 +379,7 @@ function Audit({ view, revision }: { view: ResultsDayView; revision: number }) {
   );
 }
 
-export function ResultsRoom({ view, revision }: { view: ResultsDayView; revision: number }) {
+export function ResultsRoom({ view, revision, anreise }: { view: ResultsDayView; revision: number; anreise: AnreiseView }) {
   const intro = useIntro(null);
   if (intro.step) return <IntroScene step={intro.step} skip={intro.skip} />;
   if (view.audit) return <Audit view={view} revision={revision} />;
@@ -381,6 +388,7 @@ export function ResultsRoom({ view, revision }: { view: ResultsDayView; revision
       <Evening
         view={view}
         e={view.evening}
+        anreise={anreise}
         revision={revision}
         onStage={() =>
           intro.start([

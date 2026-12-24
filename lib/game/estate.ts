@@ -6,7 +6,9 @@ import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
 import { contactOf, netRandom, personOf } from "./network";
 import { officeOf } from "./office";
 import type { GameState, IncomeLines, Regime } from "./types";
-import type { Binding, EstateKind, EstateOffer, EstateState, Lease, Mortgage, PremiumKind, Property, TenantGrade } from "./wealth-types";
+import { reiseHin } from "./fahrt";
+import { monthDays } from "./office";
+import type { Befund, Binding, EstateKind, EstateOffer, EstateState, Lease, Mortgage, PremiumKind, Property, TenantGrade } from "./wealth-types";
 import { rang } from "./ruf";
 
 // Immobilien: eine Anlageklasse neben den Beteiligungen. Kaufen mit Hypothek,
@@ -747,7 +749,47 @@ function payFor(state: GameState, p: Pick<Property, "owner">, amount: number): v
   }
 }
 
-export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: Binding, payer = "p"): void {
+const MAENGEL: readonly { titel: string; text: string }[] = [
+  { titel: "Feuchter Keller", text: "Hinter dem Regal im Keller steht die Wand bis zur halben Höhe nass. Die Abdichtung fehlt auf der ganzen Nordseite." },
+  { titel: "Alte Leitungen", text: "Die Steigleitungen stammen aus der Bauzeit. In zwei Einheiten tropft es schon, die nächste ist eine Frage der Zeit." },
+  { titel: "Undichtes Dach", text: "Unter dem Dach stehen Eimer. Der Hausmeister leert sie seit dem Frühjahr, im Exposé steht davon nichts." },
+  { titel: "Aufzug ohne Zulassung", text: "Der Prüfbericht des Aufzugs ist abgelaufen, die Steuerung gibt es nicht mehr. Er muss ersetzt werden." },
+  { titel: "Heizung am Ende", text: "Der Kessel läuft nur noch, weil jemand jeden Morgen draufschlägt. Eine neue Anlage steht im ersten Winter an." },
+];
+
+/** Was in einem Objekt steckt. Steht mit dem Angebot fest, zu sehen ist es nur vor Ort. */
+export function befundVon(state: Pick<GameState, "seed">, o: EstateOffer): Befund {
+  const r = netRandom(state.seed, `befund|${o.id}`);
+  const wurf = r();
+  // Je schlechter der Zustand, desto eher steckt etwas dahinter.
+  const mangel = 0.5 - o.condition * 0.06;
+  if (wurf < mangel) {
+    const m = MAENGEL[Math.floor(r() * MAENGEL.length)]!;
+    return { art: "mangel", ...m, betrag: Math.round((o.price * (0.025 + r() * 0.045)) / 1000) * 1000 };
+  }
+  if (wurf < mangel + 0.2 && o.kind !== "penthouse")
+    return { art: "plus", titel: "Ungenutzte Fläche", text: "Die Verwaltung zeigt dir trockene Kellerräume und Stellplätze im Hof, die niemand vermietet. Das geht ohne Umbau.", betrag: Math.round((o.rent * 0.03) / 100) * 100 };
+  return { art: "sauber", titel: "Alles wie beschrieben", text: "Du gehst vom Keller bis unters Dach. Nichts, was nicht im Exposé stünde.", betrag: 0 };
+}
+
+/** Schon angesehen? Dann steht das Ergebnis am Angebot. */
+export const besichtigt = (state: GameState, offerId: string) => !!state.wealth?.estate?.offers.find((o) => o.id === offerId)?.befund;
+
+/** Hinfahren und durchgehen: Der Befund ändert Preis oder Miete, bevor du kaufst. */
+export function visitProperty(ctx: Ctx, offerId: string): void {
+  const { state } = ctx;
+  const offer = estateOf(state).offers.find((o) => o.id === offerId);
+  if (!offer || offer.expires < state.month) return ctx.fail("Dieses Objekt ist nicht mehr auf dem Markt.");
+  if (offer.befund) return ctx.fail("Dieses Objekt hast du schon besichtigt.");
+  const ort = estateCity(offer.city).name;
+  reiseHin(ctx, `objekt|${offer.id}`, ort, `Besichtigung ${offer.name}`, "estate", 1, monthDays(state) - state.daysUsed);
+  ctx.spend("estate", `Besichtigung ${offer.name}`, 1);
+  offer.befund = befundVon(state, offer);
+  if (offer.befund.art === "mangel") offer.price -= offer.befund.betrag;
+  if (offer.befund.art === "plus") offer.rent += offer.befund.betrag;
+}
+
+export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: Binding, payer = "p", ungesehen = false): void {
   const { state } = ctx;
   const holding = payer === "p" ? undefined : holdingList(state).find((h) => h.id === payer);
   if (payer !== "p" && !holding) ctx.fail("Diese Holding gibt es nicht.");
@@ -787,6 +829,7 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
     worn: state.month,
     occupancy: offer.lease ? offer.lease.share + (1 - offer.lease.share) * (1 - def.vacancy.normal) : 1 - def.vacancy.normal,
     invested: f.cash,
+    ...(ungesehen && !offer.befund ? spaeterMangel(state, offer) : {}),
     ...(holding ? { owner: holding.id } : {}),
     ...(offer.lease ? { lease: { ...offer.lease }, anchorShare: offer.lease.share } : {}),
   };
@@ -822,6 +865,33 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
         ? ` Ankermieter ist ${p.lease.tenant} (Bonität ${p.lease.grade}) mit ${Math.round(p.lease.share * 100)} % der Miete bis ${monthLabel(p.lease.until)}.${loan ? ` Die Bank verlangt eine Zinsdeckung von mindestens ${COVENANT_ICR.toLocaleString("de-DE")}: Miete nach Kosten mindestens das ${COVENANT_ICR.toLocaleString("de-DE")}-Fache der Zinsen.` : ""}`
         : "") +
       (p.kind === "penthouse" ? " Ab jetzt arbeitest du von hier aus: keine Büromiete mehr." : ""),
+  });
+}
+
+function spaeterMangel(state: GameState, offer: EstateOffer): Pick<Property, "mangel"> {
+  const b = befundVon(state, offer);
+  if (b.art !== "mangel") return {};
+  const monate = 3 + Math.floor(netRandom(state.seed, `mangel|${offer.id}`)() * 6);
+  // Wer erst nach dem Kauf davon erfährt, zahlt den Notdienst mit.
+  return { mangel: { month: state.month + monate, titel: b.titel, text: b.text, betrag: Math.round((b.betrag * 1.25) / 1000) * 1000 } };
+}
+
+/** Ein Mangel, den vor dem Kauf niemand gesehen hat. */
+function mangelZeigt(ctx: Ctx, p: Property, month: number, notes: string[]): void {
+  const m = p.mangel;
+  if (!m || month < m.month) return;
+  const { state } = ctx;
+  delete p.mangel;
+  const h = ownerHolding(state, p);
+  if (h) h.cash -= m.betrag;
+  else state.cash -= m.betrag;
+  p.invested += m.betrag;
+  notes.push(`${p.name}: ${m.titel}. Die Reparatur kostet ${eur(m.betrag)}.`);
+  ctx.mail({
+    kind: "system",
+    from: "Hausverwaltung",
+    subject: `${p.name}: ${m.titel}`,
+    body: `${m.text} Bezahlt hat ${h ? `die ${h.name}` : "dein Privatkonto"}: ${eur(m.betrag)}. Du hast das Objekt gekauft, ohne es gesehen zu haben. Bei einer Besichtigung wäre es aufgefallen, und der Verkäufer hätte den Preis gesenkt.`,
   });
 }
 
@@ -983,6 +1053,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
   let taxable = 0;
   const held = new Map<string, { flow: number; taxable: number }>();
   for (const p of estate.owned) {
+    mangelZeigt(ctx, p, month, notes);
     const def = KINDS[p.kind];
     const r = netRandom(state.seed, `estate|${p.id}|${month}`);
     const building = p.renovating !== undefined && p.renovating >= month;

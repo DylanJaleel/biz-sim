@@ -125,7 +125,7 @@ export function parseAction(input: unknown): GameAction | null {
     case "round":
       if (a.payer !== undefined && !id(a.payer)) return null;
       return id(a.roundId) && TAKES.includes(a.take as RoundTake) && GV_VOTES.includes(a.vote as GvVote)
-        ? { type: "round", roundId: a.roundId, take: a.take as RoundTake, vote: a.vote as GvVote, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
+        ? { type: "round", roundId: a.roundId, take: a.take as RoundTake, vote: a.vote as GvVote, ...(a.vorOrt === true ? { vorOrt: true } : {}), ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
         : null;
     case "gig": {
       if (!id(a.gigId)) return null;
@@ -157,7 +157,7 @@ export function parseAction(input: unknown): GameAction | null {
       return { type: "trade", assetId: a.assetId as AssetId, amount: Math.round(amount) };
     }
     case "exit":
-      return id(a.exitId) && EXIT_CHOICES.includes(a.choice as ExitChoice) ? { type: "exit", exitId: a.exitId, choice: a.choice as ExitChoice } : null;
+      return id(a.exitId) && EXIT_CHOICES.includes(a.choice as ExitChoice) ? { type: "exit", exitId: a.exitId, choice: a.choice as ExitChoice, ...(a.vorOrt === true ? { vorOrt: true } : {}) } : null;
     case "moveOffice": {
       const level = Number(a.level);
       return Number.isInteger(level) && level >= 0 && level <= 4 ? { type: "moveOffice", level } : null;
@@ -168,7 +168,7 @@ export function parseAction(input: unknown): GameAction | null {
       if (!id(a.startupId)) return null;
       if (a.restart === true) return { type: "diligence", startupId: a.startupId, restart: true };
       const picks = Array.isArray(a.picks) && a.picks.length <= 12 && a.picks.every((p) => typeof p === "string" && p.length <= 20) ? (a.picks as string[]) : null;
-      return picks ? { type: "diligence", startupId: a.startupId, picks } : null;
+      return picks ? { type: "diligence", startupId: a.startupId, picks, ...(a.vorOrt === true ? { vorOrt: true } : {}) } : null;
     }
     case "takeover": {
       if (!id(a.startupId) || !["offer", "accept", "leave"].includes(a.move as string)) return null;
@@ -401,6 +401,9 @@ export function parseAction(input: unknown): GameAction | null {
     }
     case "runde":
       return parseRunde(a);
+    case "route":
+      if (a.move === "vorschlag") return { type: "route", move: "vorschlag" };
+      return a.move === "plan" && Array.isArray(a.ids) && a.ids.length <= 12 && a.ids.every((x) => typeof x === "string" && x.length <= 60) ? { type: "route", move: "plan", ids: a.ids as string[] } : null;
     case "privat": {
       const stil = STILE.find((x) => x.id === a.stil)?.id;
       if (a.move === "stil") return stil ? { type: "privat", move: "stil", stil } : null;
@@ -479,7 +482,7 @@ function parseResults(a: Record<string, unknown>): ResultsAction | null {
     case "stage":
       if (typeof a.forecast !== "number" || !Number.isFinite(a.forecast) || Math.abs(a.forecast) > 1) return null;
       if (a.named !== undefined && !oneOf(TOPICS, a.named)) return null;
-      return { type: "results", move: "stage", forecast: a.forecast, ...(a.named !== undefined ? { named: a.named as Topic } : {}) };
+      return { type: "results", move: "stage", forecast: a.forecast, ...(a.named !== undefined ? { named: a.named as Topic } : {}), ...(a.vorOrt === true ? { vorOrt: true } : {}) };
     case "answer":
       return small(a.index) && oneOf(["zahl", "zusage", "ausweichen", "cfo"] as const, a.choice) ? { type: "results", move: "answer", index: a.index, choice: a.choice } : null;
     case "delegate":
@@ -651,7 +654,8 @@ const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
 /** Die Quartalsrunde (runde.ts). */
 function parseRunde(a: Record<string, unknown>): RundeAction | null {
   const type = "runde" as const;
-  if (oneOf(["einberufen", "beginnen", "leiten", "ende"] as const, a.move)) return { type, move: a.move };
+  if (a.move === "beginnen") return { type, move: "beginnen", ...(oneOf(["hin", "her"] as const, a.wie) ? { wie: a.wie } : {}) };
+  if (oneOf(["einberufen", "leiten", "ende"] as const, a.move)) return { type, move: a.move };
   if (!id(a.wer)) return null;
   if (a.move === "fragen") return small(a.frage) ? { type, move: "fragen", wer: a.wer, frage: a.frage } : null;
   if (a.move !== "antworten" || !id(a.wahl)) return null;
@@ -766,9 +770,10 @@ function parseWealth(a: Record<string, unknown>): WealthAction | null {
       const binding = Number(a.binding);
       if (a.payer !== undefined && !id(a.payer)) return null;
       return id(a.offerId) && ltv !== null && oneOf(BINDINGS, binding)
-        ? { type: "estate", move: "buy", offerId: a.offerId, ltv, binding, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
+        ? { type: "estate", move: "buy", offerId: a.offerId, ltv, binding, ...(a.ungesehen === true ? { ungesehen: true } : {}), ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
         : null;
     }
+    if (a.move === "visit") return id(a.offerId) ? { type: "estate", move: "visit", offerId: a.offerId } : null;
     return (a.move === "sell" || a.move === "renovate" || a.move === "relet") && id(a.propertyId) ? { type: "estate", move: a.move, propertyId: a.propertyId } : null;
   }
   if (a.type === "alt") {

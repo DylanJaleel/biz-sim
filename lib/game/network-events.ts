@@ -192,14 +192,18 @@ export interface EventTravel {
   cost: number;
   how: string;
   km: number;
+  /** Berechnete Kilometer auf der Monatsroute. */
+  anteil: number;
+  wegId: string;
   von: string;
 }
 
 /** The trip from the house you live in, the best way you own. Two-day events include the night there. */
 export function eventTravel(state: GameState, def: EventDef): EventTravel {
   const city = CITIES[def.city] ?? EVENT_CITIES[def.city] ?? CITIES.koeln!;
-  const weg = anreise(state, city);
-  return { city, days: def.days >= 2 ? Math.max(0, weg.days - 1) : weg.days, cost: weg.cost, how: weg.name, km: weg.km, von: weg.von };
+  const id = state.network?.events.find((e) => e.def === def.id && e.month === state.month)?.id;
+  const weg = anreise(state, city, id && `event|${id}`);
+  return { city, days: def.days >= 2 ? Math.max(0, weg.days - 1) : weg.days, cost: weg.cost, how: weg.name, km: weg.km, von: weg.von, anteil: weg.anteil, wegId: weg.id };
 }
 
 /** Days and money for going, with or without a talk. */

@@ -1,5 +1,8 @@
 import { assistenzDef, assistenzName, STUFEN } from "./assistenz";
 import { monthName } from "./config";
+import { fahrtZu, reiseHin } from "./fahrt";
+import { reisekosten } from "./fluss";
+import { monthDays } from "./office";
 import { monthlyEbitda } from "./ebitda";
 import { gastSperre, playHome, type MenuId, type StaffId } from "./home-life";
 import { eur, type Ctx } from "./mna-core";
@@ -113,13 +116,13 @@ export interface RundeState {
 
 export type RundeAction =
   | { type: "runde"; move: "einberufen" }
-  | { type: "runde"; move: "beginnen" }
+  | { type: "runde"; move: "beginnen"; /** Wohnst du weit weg: selbst nach Köln reisen oder das Team kommen lassen. */ wie?: "hin" | "her" }
   | { type: "runde"; move: "leiten" }
   | { type: "runde"; move: "fragen"; wer: string; frage: number }
   | { type: "runde"; move: "antworten"; wer: string; wahl: string; ziel?: 0 | 1 | 2 }
   | { type: "runde"; move: "ende" };
 
-export const RUNDE = { pause: 2, tage: 1, versaeumt: -4, ehrgeiz: [{ treffer: 2, daneben: -4 }, { treffer: 6, daneben: -3 }, { treffer: 10, daneben: -6 }] } as const;
+export const RUNDE = { ort: "Köln", flug: 480, besuch: 2, pause: 2, tage: 1, versaeumt: -4, ehrgeiz: [{ treffer: 2, daneben: -4 }, { treffer: 6, daneben: -3 }, { treffer: 10, daneben: -6 }] } as const;
 
 export const rundeRead = (state: Pick<GameState, "runde">): RundeState => state.runde ?? { nr: 0, ziele: [], versprochen: [], log: [], linien: { kolumne: 0, werbung: 0 } };
 const rundeOf = (state: GameState): RundeState => (state.runde ??= rundeRead(state));
@@ -360,6 +363,9 @@ const klemm = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
 // Spielen
 // ---------------------------------------------------------------------------
 
+/** Was es kostet, wenn alle zu dir fliegen. */
+export const teamFlug = (state: GameState): number => (fahrtZu(state, "runde", RUNDE.ort).nah ? 0 : (state.runde?.offen?.vortraege.length ?? 0) * RUNDE.flug);
+
 export function playRunde(ctx: Ctx, a: RundeAction): void {
   const { state } = ctx;
   if (a.move === "einberufen") {
@@ -371,6 +377,14 @@ export function playRunde(ctx: Ctx, a: RundeAction): void {
   const o = r.offen ?? ctx.fail("Gerade steht keine Runde an.");
   if (a.move === "beginnen") {
     if (o.begonnen) return;
+    if (a.wie === "hin" && !fahrtZu(state, "runde", RUNDE.ort).nah) for (const m of state.team) m.trust = klemm(trustOf(m) + RUNDE.besuch);
+    if (a.wie === "hin") reiseHin(ctx, "runde", RUNDE.ort, "Quartalsrunde", "runde", RUNDE.tage, monthDays(state) - state.daysUsed);
+    if (a.wie === "her") {
+      const kosten = teamFlug(state);
+      if (state.cash < kosten) return ctx.fail(`Für die Flüge deines Teams brauchst du privat ${eur(kosten)}.`);
+      state.cash -= kosten;
+      reisekosten(state, kosten);
+    }
     ctx.spend("runde", "Quartalsrunde", RUNDE.tage);
     o.begonnen = true;
     return;

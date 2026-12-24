@@ -1,5 +1,5 @@
 import { altMonth, buyInfra, giveCredit, sellInfra } from "./alternatives";
-import { buyProperty, estateMonth, reletProperty, renovateProperty, sellProperty } from "./estate";
+import { visitProperty, buyProperty, estateMonth, reletProperty, renovateProperty, sellProperty } from "./estate";
 import { chooseHeir, decideCouncil, dynastyMonth, handover, mentor, setStrategy, signCharter } from "./dynasty";
 import { foundationMonth, foundFoundation, giveFoundation, managedAssets, recordLegacy } from "./legacy";
 import type { Ctx } from "./mna-core";
@@ -12,7 +12,8 @@ import type { WealthAction } from "./wealth-types";
 export function playWealth(ctx: Ctx, action: WealthAction): void {
   switch (action.type) {
     case "estate":
-      if (action.move === "buy") buyProperty(ctx, action.offerId, action.ltv, action.binding, action.payer);
+      if (action.move === "buy") buyProperty(ctx, action.offerId, action.ltv, action.binding, action.payer, action.ungesehen);
+      else if (action.move === "visit") visitProperty(ctx, action.offerId);
       else if (action.move === "sell") sellProperty(ctx, action.propertyId);
       else if (action.move === "relet") reletProperty(ctx, action.propertyId);
       else renovateProperty(ctx, action.propertyId);

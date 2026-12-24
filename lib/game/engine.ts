@@ -107,7 +107,7 @@ import { beurkunde } from "./urkunde";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { garageOf, cityOf, wegZumNotar, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { anteilKm, CITIES, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { playStake, stakePush, stakesMonth } from "./stakes";
 import { CONSORTIUM, consortiumMonth, consortiumValue, playConsortium } from "./consortium";
@@ -181,6 +181,10 @@ import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "
 import { playRunde, rundeMonat } from "./runde";
 import { alleDepots, fluesseVon, gruende, jahresblick, kontoZeilen, messen, standJetzt, zielstand } from "./abschluss";
 import { reisekosten } from "./fluss";
+import { merkeFahrt, reiseHin } from "./fahrt";
+import { clubRead } from "./consortium";
+import { HALT, playRoute, routeMonat, videoGeht, videoHonorar } from "./route";
+import { ROUTE } from "./route-regeln";
 import { playPrivat, privatMonat } from "./privat";
 import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
@@ -497,16 +501,22 @@ export type ActionResult =
   | { kind: "exit"; exitId: string };
 
 /** Wer weit weg wohnt, reist zur Unterschrift an: prüft Geld und Tage vorher und bucht die Reise danach. */
-function notarReise(state: GameState, termin: number): (() => void) | null {
-  const weg = wegZumNotar(state);
+function notarReise(state: GameState, termin: number, id: string, name: string): (() => void) | null {
+  const weg = wegZumNotar(state, HALT.notar(id));
   if (weg.nah) return null;
   if (daysLeft(state) < termin + weg.days) throw new GameRuleError(`Der Notar sitzt in ${weg.ziel}, ${weg.km} km von hier. Mit der Anreise brauchst du ${termin + weg.days} Tage.`);
   return () => {
     if (state.cash < weg.cost) throw new GameRuleError(`Für die Anreise zum Notar nach ${weg.ziel} brauchst du privat noch ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
+    merkeFahrt(state, HALT.notar(id), `Signing ${name}`, CITIES.koeln!, weg, weg.anteil);
     state.cash -= weg.cost;
     reisekosten(state, weg.cost);
     if (weg.days > 0) spendDays(state, "acquire", `Anreise zum Notar nach ${weg.ziel}`, weg.days);
   };
+}
+
+/** Selbst hinfahren statt per Video: Reisetage und Geld nach Strecke. In der Gegend kostet es nichts. */
+function hinfahren(state: GameState, id: string, ort: string, titel: string, kind: ActionKind, termin: number): void {
+  reiseHin(ctxOf(state), id, ort, titel, kind, termin, daysLeft(state));
 }
 
 function spendDays(state: GameState, kind: keyof typeof ACTION_DAYS | ActionKind, label: string, custom?: number): void {
@@ -592,7 +602,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     }
     case "consortium": {
-      const zumNotar = action.move === "sign" ? notarReise(state, CONSORTIUM.days.sign) : null;
+      const zumNotar = action.move === "sign" ? notarReise(state, CONSORTIUM.days.sign, action.dealId, clubRead(state).deals.find((d) => d.id === action.dealId)?.name ?? "Konsortium") : null;
       playConsortium(ctxOf(state), action);
       zumNotar?.();
       return { state, result: { kind: "none" } };
@@ -637,7 +647,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "acquire": {
       // A rival the player has warmed up to steps back before the price is set.
       defuseRivals(ctxOf(state));
-      const zumNotar = action.gefragt ? notarReise(state, ACQUIRE_DAYS) : null;
+      const zumNotar = action.gefragt ? notarReise(state, ACQUIRE_DAYS, action.targetId, state.startups.find((x) => x.id === action.targetId)?.name ?? "Übernahme") : null;
       const duel = duelBlocker(state, action.targetId, action.bid);
       if (duel) throw new GameRuleError(duel);
       acquire(
@@ -731,6 +741,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "assistenz":
       playAssistenz(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "route":
+      playRoute(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "privat":
       playPrivat(ctxOf(state), action);
@@ -918,8 +931,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         if (why) throw new GameRuleError(why);
       }
       if (state.cash < playerAmount(round, s.stake, action.take)) throw new GameRuleError("Dafür reicht das Geld nicht, auch nicht zusammen mit der Holding.");
+      if (action.vorOrt) hinfahren(state, HALT.gv(round.id), s.names.city, `${round.label} ${s.name}`, "round", ACTION_DAYS.round);
       spendDays(state, "round", `Gesellschafterversammlung ${s.name}`);
-      settleRound(state, round, action.take, action.vote, []);
+      settleRound(state, round, action.take, action.vote, [], action.vorOrt);
       return { state, result: { kind: "round", roundId: round.id } };
     }
     case "buyShares": {
@@ -1013,6 +1027,26 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "gig": {
       const gig = state.gigs.find((g) => g.id === action.gigId);
       if (!gig || gig.status !== "offered") throw new GameRuleError("Dieser Auftrag ist nicht mehr zu haben.");
+      if (action.travel === "video") {
+        if (!videoGeht(gig)) throw new GameRuleError("Diesen Auftrag kannst du nur vor Ort erledigen.");
+        spendDays(state, "gig", `${gig.title} (${gig.client}), per Video`, gig.days);
+        gig.trip = {
+          travel: "video",
+          travelName: "Per Video",
+          approach: "safe",
+          travelDays: 0,
+          travelCost: 0,
+          offeredFee: gig.fee,
+          reputation: -(gig.reputation ?? 0),
+          success: true,
+          head: "Per Video erledigt",
+          text: "Der Kunde bekommt, was er braucht. Gesehen hat er dich nur auf dem Bildschirm, deshalb zahlt er weniger und erzählt niemandem davon.",
+        };
+        gig.fee = videoHonorar(gig);
+        gig.warmth = 0;
+        gig.status = "booked";
+        return { state, result: { kind: "none" } };
+      }
       // Without a choice: second class by train, done the safe way.
       const options = travelOptions(state, gig);
       const option = options.find((o) => o.id === (action.travel ?? "bahn2"));
@@ -1029,6 +1063,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.
       const anruf = action.unterwegs ? unterwegs(state, gig, option.id) : null;
       if (anruf) gespielt(() => wirkeUnterwegs(ctxOf(state), gig, anruf, action.unterwegs!));
+      merkeFahrt(state, gigHalt(gig.id), gig.title, cityOf(gig), option, anteilKm(state, cityOf(gig), gigHalt(gig.id)));
       state.cash -= option.cost;
       reisekosten(state, option.cost);
       gig.trip = {
@@ -1129,14 +1164,16 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (s.status !== "active") throw new GameRuleError("Die Firma ist nicht mehr aktiv.");
       if (action.choice === "negotiate") {
         if (offer.choice === "negotiate") throw new GameRuleError("Du hast schon nachverhandelt. Jetzt muss die Versammlung entscheiden.");
+        if (action.vorOrt) hinfahren(state, HALT.verkauf(offer.id), s.names.city, `Verhandlung ${s.name}`, "negotiate", ACTION_DAYS.negotiate);
         spendDays(state, "negotiate", `Verhandlung ${s.name}`);
         offer.choice = "negotiate";
-        negotiate(state, offer, s);
+        negotiate(state, offer, s, action.vorOrt);
         return { state, result: { kind: "none" } };
       }
+      if (action.vorOrt) hinfahren(state, HALT.verkauf(offer.id), s.names.city, `Verkauf ${s.name}`, "exit", ACTION_DAYS.exit);
       spendDays(state, "exit", `Gesellschafterversammlung ${s.name}`);
       offer.choice = action.choice;
-      settleExit(state, offer, action.choice === "accept" ? "go" : "no", []);
+      settleExit(state, offer, action.choice === "accept" ? "go" : "no", [], action.vorOrt);
       return { state, result: { kind: "exit", exitId: offer.id } };
     }
     case "moveOffice": {
@@ -1283,7 +1320,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "diligence": {
       if (action.restart) restartDiligence(ctxOf(state), action.startupId);
-      else playDiligence(ctxOf(state), action.startupId, action.picks ?? []);
+      else playDiligence(ctxOf(state), action.startupId, action.picks ?? [], action.vorOrt);
       return { state, result: { kind: "none" } };
     }
     case "takeover": {
@@ -1382,9 +1419,9 @@ function repayLoans(state: GameState, startupId: string, notes: string[]): void 
 }
 
 /** The buyer either adds to the price or walks away. */
-function negotiate(state: GameState, offer: ExitOffer, s: Startup): void {
+function negotiate(state: GameState, offer: ExitOffer, s: Startup, vorOrt = false): void {
   const random = randomFor(state.seed, `negotiate|${offer.id}`);
-  const chance = Math.min(0.85, NEGOTIATE_CHANCE + (state.reputation - 50) / 200 + (s.stake > 25 ? 0.1 : 0));
+  const chance = Math.min(0.85, NEGOTIATE_CHANCE + (state.reputation - 50) / 200 + (s.stake > 25 ? 0.1 : 0) + (vorOrt ? ROUTE.vorOrtChance : 0));
   if (random() < chance) {
     offer.price = Math.round((offer.price * (1 + NEGOTIATE_GAIN)) / 10_000) * 10_000;
     mail(state, {
@@ -1410,9 +1447,9 @@ function negotiate(state: GameState, offer: ExitOffer, s: Startup): void {
 }
 
 /** The shareholders vote on a sale; if it passes, the money flows through the waterfall. */
-function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain", notes: string[]): void {
+function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain", notes: string[], vorOrt = false): void {
   const s = startupOf(state, offer.startupId);
-  const result = exitVote(offer, s, vote);
+  const result = exitVote(offer, s, vote, vorOrt);
   offer.ballots = result.ballots;
   offer.payouts = result.payouts;
   offer.carry = result.carry;
@@ -1549,12 +1586,13 @@ function checkMajority(state: GameState, s: Startup, before: number): void {
 const FUNDING_TEMPLATES = ["bridge", "seed_round"];
 
 /** Closes a round: the shareholders vote, money and shares move if it passes. */
-function settleRound(state: GameState, round: Round, take: RoundTake, vote: GvVote | "abstain", notes: string[]): void {
+function settleRound(state: GameState, round: Round, take: RoundTake, vote: GvVote | "abstain", notes: string[], vorOrt = false): void {
   let s = startupOf(state, round.startupId);
   // Growth rounds are led by the growth investor: the player can only follow pro rata.
   if (round.venture !== undefined && (take === "syndicate" || (take === "lead" && round.venture > VENTURE_LEAD_MAX_STAGE)))
     throw new GameRuleError("Eine Wachstumsrunde führt der Wachstumsinvestor. Du kannst anteilig mitziehen.");
-  const { ballots, approved } = shareholderVote(round, s, vote);
+  const { ballots, approved } = shareholderVote(round, s, vote, vorOrt);
+  if (vorOrt) s = applyDelta(s, { trust: 2 });
   round.ballots = ballots;
   round.take = take;
   round.stakeBefore = s.stake;
@@ -2092,6 +2130,7 @@ export function closeMonth(state: GameState): MonthReport {
   if (month >= NEWS_FROM_MONTH) publishNews(state, month, lines, notes);
 
   // Private side: living costs, rent, the stock market, the overdraft.
+  routeMonat(ctxOf(state), notes);
   privatMonat(state, month, income, notes);
   const rent = officeRent(state);
   state.cash -= rent;

@@ -171,12 +171,20 @@ function withSyndicate(h: Holder, player: GvVote | "abstain", own: () => { vote:
   return { vote: player, reason: player === "abstain" ? "Ohne deine Weisung keine Stimme." : h.kind === "fund" ? "Dein Fonds stimmt wie du." : "Das Syndikat stimmt wie du." };
 }
 
+/** Wer selbst kommt, spricht vorher mit den Zweiflern: Der größte unter den Menschen (nicht den Fonds) stimmt wie du. */
+function umstimmen(ballots: GvBallot[], player: GvVote | "abstain"): void {
+  if (player === "abstain") return;
+  const b = ballots.filter((x) => (x.kind === "angel" || x.kind === "founder" || x.kind === "cofounder") && x.vote !== player).sort((x, y) => y.pct - x.pct)[0];
+  if (b) Object.assign(b, { vote: player, reason: player === "go" ? "Du hast mich vor der Sitzung überzeugt. Ich gehe mit." : "Dein Argument vorhin hat mich umgestimmt. Ich bin auch dagegen." });
+}
+
 /**
  * The shareholders' meeting: every holder votes with their percentage, the
  * option pool does not vote. Majority of the voting shares decides.
  */
-export function shareholderVote(r: Round, s: Startup, player: GvVote | "abstain"): { ballots: GvBallot[]; approved: boolean } {
+export function shareholderVote(r: Round, s: Startup, player: GvVote | "abstain", vorOrt = false): { ballots: GvBallot[]; approved: boolean } {
   const ballots: GvBallot[] = votingHolders(s).map((h) => ({ id: h.id, name: h.name, kind: h.kind, pct: round2(h.pct), ...withSyndicate(h, player, () => holderVote(h, r, s)) }));
+  if (vorOrt) umstimmen(ballots, player);
   ballots.push({
     id: "you",
     name: "Du",
@@ -312,7 +320,7 @@ function holderExitVote(h: Holder, offer: ExitOffer, s: Startup, payout: number)
 }
 
 /** The shareholders vote on selling the company; payouts follow the waterfall. */
-export function exitVote(offer: ExitOffer, s: Startup, player: GvVote | "abstain"): { ballots: GvBallot[]; approved: boolean; payouts: Payout[]; carry: number } {
+export function exitVote(offer: ExitOffer, s: Startup, player: GvVote | "abstain", vorOrt = false): { ballots: GvBallot[]; approved: boolean; payouts: Payout[]; carry: number } {
   const { payouts, carry } = waterfall(s, offer.price);
   const paid = (id: string) => payouts.find((p) => p.id === id)?.amount ?? 0;
   const ballots: GvBallot[] = votingHolders(s).map((h) => ({
@@ -322,6 +330,7 @@ export function exitVote(offer: ExitOffer, s: Startup, player: GvVote | "abstain
     pct: round2(h.pct),
     ...withSyndicate(h, player, () => holderExitVote(h, offer, s, paid(h.id))),
   }));
+  if (vorOrt) umstimmen(ballots, player);
   ballots.push({
     id: "you",
     name: "Du",
