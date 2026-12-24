@@ -156,6 +156,7 @@ import { fusionMonth, playFusion } from "./fusion";
 import { playRival } from "./rivalen";
 import { playScout, scoutBlocker, scoutMonth, scoutWert } from "./scout";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
+import { luxBesuch, luxMonat, playLux } from "./luxemburg";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
@@ -711,6 +712,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "assistenz":
       playAssistenz(ctxOf(state), action);
       return { state, result: { kind: "none" } };
+    case "luxemburg":
+      playLux(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "standort": {
       playStandort(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -1019,6 +1023,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       };
       if (fall && trip.wirkungen) merkeFall(state, gig, fall, trip.wirkungen);
       if (gig.standort) standortBesuch(ctxOf(state), gig, trip.wirkungen ?? []);
+      if (gig.lux) luxBesuch(ctxOf(state), gig, trip.wirkungen ?? [], fall?.id);
       if (mit) warDabei(state, gig, mit.id, trip.success);
       gig.fee = trip.fee;
       gig.days = trip.days;
@@ -2155,6 +2160,7 @@ export function closeMonth(state: GameState): MonthReport {
 
   nachspielMonat(mna, state.month, income, notes);
   standortMonat(mna, notes);
+  luxMonat(mna, notes);
 
   state.daysUsed = 0;
   state.calendar = [];

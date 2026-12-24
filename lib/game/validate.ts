@@ -403,6 +403,12 @@ export function parseAction(input: unknown): GameAction | null {
     case "assistenz":
       if (a.move === "entlassen") return { type: "assistenz", move: "entlassen" };
       return a.move === "einstellen" && oneOf(["winkelmann", "rehm", "sommer", "grund"] as const, a.id) ? { type: "assistenz", move: "einstellen", id: a.id } : null;
+    case "luxemburg": {
+      const wer = (["treuhand", "vorort", "senior"] as const).find((x) => x === a.wer);
+      if (!id(a.holdingId)) return null;
+      if (a.move === "aufgeben") return { type: "luxemburg", move: "aufgeben", holdingId: a.holdingId };
+      return a.move === "leitung" && wer ? { type: "luxemburg", move: "leitung", holdingId: a.holdingId, wer } : null;
+    }
     case "standort":
       return parseStandort(a);
     case "studio": {

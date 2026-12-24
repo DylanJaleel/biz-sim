@@ -100,9 +100,9 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
           </ActionButton>
         )}
         {h.lux && (
-          <ActionButton action={{ type: "holding", move: "substance", holdingId: h.id }} revision={revision} size="sm" variant={h.lux.substance ? "ghost" : "primary"}>
-            {h.lux.substance ? "Substanz aufgeben" : `Substanz aufbauen (${eur(v.lux.substance)} im Monat)`}
-          </ActionButton>
+          <Link href={`/karte?ort=${h.id}`} className={h.lux.substance ? "btn btn--sm" : "btn btn--sm btn--primary"}>
+            {h.lux.substance ? "Büro in Luxemburg" : "Büro in Luxemburg aufbauen"}
+          </Link>
         )}
         {!h.zwischen && !h.buyer && !h.lux && (
           <ActionButton action={{ type: "holding", move: "buyer", holdingId: h.id }} revision={revision} size="sm" variant="ghost">

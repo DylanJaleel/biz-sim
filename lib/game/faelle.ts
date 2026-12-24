@@ -2,6 +2,7 @@ import { gendered, personOf } from "./network";
 import { FAELLE } from "./faelle-texte";
 import { bilanz, FallFehler, gibtZuSehen, spiele, zuZweit, type Fall, type Figur, type Wirkung } from "./fall-regeln";
 import { applyDelta } from "./sim";
+import { luxFall } from "./luxemburg";
 import { standortFall } from "./standorte";
 import type { Ctx } from "./mna-core";
 import type { TravelOption, TripResult } from "./travel";
@@ -17,6 +18,7 @@ const TEAM_ANTEIL = 0.6;
 /** Der Fall zu einem Auftrag: der passende, der am längsten nicht dran war. Namen aus dem Netzwerk werden eingesetzt. */
 export function fallFuer(state: GameState, gig: Gig): Fall | null {
   if (gig.standort) return standortFall(state, gig);
+  if (gig.lux) return luxFall(state, gig);
   const alle = FAELLE.filter((f) => (f.stadt ? f.stadt === gig.city : f.kind === gig.kind));
   const pool = alle.some((f) => f.stadt) ? alle.filter((f) => f.stadt) : alle;
   if (!pool.length) return null;

@@ -566,6 +566,8 @@ export interface Gig {
   city?: string;
   /** Ein Besuch am eigenen Standort (standorte.ts): kein Honorar, dafür ändert er dort etwas. */
   standort?: string;
+  /** Ein Termin bei der eigenen Holding in Luxemburg (luxemburg.ts). */
+  lux?: string;
   /** How you got there and how it went; set when booked with a trip. */
   trip?: GigTrip;
 }
@@ -1399,6 +1401,7 @@ export type GameAction =
       lever?: "price" | "pref" | "seat";
     }
   | import("./standorte").StandortAction
+  | import("./luxemburg").LuxAction
   | import("./runde").RundeAction
   | import("./assistenz").AssistenzAction
   | { type: "studio"; move: StudioMove; ideaId?: string; ceo?: number; keep?: number; startupId?: string; size?: "lean" | "plan" | "big" }

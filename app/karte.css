@@ -25,6 +25,16 @@
 .nadel--standort.ist-bau i { background: repeating-linear-gradient(45deg, var(--c3) 0 4px, var(--c4) 4px 8px); }
 .nadel--standort.ist-ruf { z-index: 3; }
 .nadel--standort.ist-ruf i { background: var(--disagree); animation: nadel-ruf 1.8s ease-out infinite; }
+.nadel--sitz { z-index: 2; }
+.nadel--sitz i { width: 26px; height: 26px; border-radius: 7px; background: var(--c1); color: #fff; font-weight: 700; }
+.nadel--sitz span { top: 50%; right: calc(50% + 17px); left: auto; transform: translateY(-50%); }
+.nadel--sitz.ist-ruf { z-index: 3; }
+.nadel--sitz.ist-ruf i { background: var(--disagree); animation: nadel-ruf 1.8s ease-out infinite; }
+.sitz__wahl { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sitz__wahl li { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.sitz__wahl b { display: flex; justify-content: space-between; gap: 10px; }
+.sitz__wahl b small { color: var(--ink-2); font-weight: 400; white-space: nowrap; }
+.sitz__wahl p { margin: 4px 0 10px; }
 .nadel--plan { z-index: 3; }
 .nadel--plan i { width: 22px; height: 22px; background: #fff; border-color: var(--accent); }
 .nadel--plan.ist-an i { background: var(--accent); border-color: #fff; }
@@ -78,7 +88,7 @@
 .ort dl, .plan dl { display: grid; gap: 8px; margin: 0; }
 .ort dl div, .plan dl div { display: flex; justify-content: space-between; gap: 14px; }
 .ort dt, .plan dt { color: var(--muted); }
-.ort dd, .plan dd { margin: 0; font-weight: 650; text-align: right; }
+.ort dd, .plan dd { margin: 0; font-weight: 650; text-align: right; white-space: nowrap; }
 .ort__log { display: grid; gap: 6px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
 .ort__log small { margin-right: 6px; }
 .ort__eintrag { display: grid; gap: 8px; justify-items: start; }

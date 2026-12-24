@@ -1,5 +1,7 @@
 import { BrandMark } from "@/components/brand/BrandMark";
+import { nachweisWort } from "@/lib/game/luxemburg-regeln";
 import { gueteWort } from "@/lib/game/standort-regeln";
+import { holdingsOf } from "@/lib/game/tax";
 import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -41,7 +43,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const stadt = cityOf(gig).name;
   const ziel = vonZuhause(state, cityOf(gig));
   const strecke = { von: heimatort(state), km: ziel.km, neu: ziel.distance !== "local" && !gigStats(state).cities.includes(ziel.id) };
-  const { ankunft, raum } = vorOrt(gig.kind);
+  const { ankunft, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
 
   const fall = fallFuer(state, gig);
   // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
@@ -64,6 +66,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   if (gig.status === "booked") {
     const t = gig.trip;
     const standort = standortRead(state).liste.find((x) => x.id === gig.standort && x.status !== "zu");
+    const holding = holdingsOf(state).find((x) => x.id === gig.lux && x.lux);
+    const ort = gig.standort ?? gig.lux;
     const ruf = (gig.reputation ?? 0) + (t?.reputation ?? 0);
     return (
       <OrtSzene bild={raum} wand={folie} label={`${gig.title} bei ${gig.client}`} figur={t?.fall && fall ? { id: fall.person.figur, laune: t.success ? 1 : t.reputation < 0 || gig.fee < t.offeredFee ? -1 : 0 } : undefined}>
@@ -73,7 +77,12 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
         <h2>{t ? t.head : "Gebucht"}</h2>
         <p>{t ? t.text : "Der Auftrag ist gebucht. Bezahlt wird am Monatsende."}</p>
         <dl className="wagen__daten">
-          {gig.standort ? (
+          {gig.lux ? (
+            <div>
+              <dt>Nachweis für das Finanzamt</dt>
+              <dd>{holding?.lux?.substance ? nachweisWort(holding.lux.nachweis ?? 55) : "nicht anerkannt"}</dd>
+            </div>
+          ) : gig.standort ? (
             <div>
               <dt>Der Standort</dt>
               <dd>{standort ? gueteWort(standort.guete) : "geschlossen"}</dd>
@@ -111,8 +120,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
           <Link href="/schreibtisch?raum=eingang" className="btn btn--primary">
             Nach Hause
           </Link>
-          <Link href={gig.standort ? `/karte?ort=${gig.standort}` : "/schreibtisch?raum=garage"} className="btn">
-            {gig.standort ? "Auf der Karte ansehen" : "Zum nächsten Termin"}
+          <Link href={ort ? `/karte?ort=${ort}` : "/schreibtisch?raum=garage"} className="btn">
+            {ort ? "Auf der Karte ansehen" : "Zum nächsten Termin"}
           </Link>
         </div>
       </OrtSzene>

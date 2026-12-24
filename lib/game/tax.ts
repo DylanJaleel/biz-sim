@@ -241,7 +241,10 @@ export function book(state: GameState, subject: TaxSubject, kind: TaxKind, gross
   const base = gross * share;
   const tax = base * rateIn(state, subject, kind);
   // Hinzurechnungsbesteuerung (§§ 7 ff. AStG): passive income of a foreign holding without substance counts as yours, the tax there is credited.
-  if (subject !== "p" && PASSIVE.includes(kind) && !abroadOf(state) && holdingsOf(state).find((h) => h.id === subject)?.lux?.substance === false) book(state, "p", "cfc", base);
+  const lux = subject !== "p" && PASSIVE.includes(kind) && !abroadOf(state) ? holdingsOf(state).find((h) => h.id === subject)?.lux : undefined;
+  if (lux?.substance === false) book(state, "p", "cfc", base);
+  // With substance the difference stays yours, until an auditor asks for the proof (luxemburg.ts).
+  else if (lux) lux.gespart = Math.max(0, Math.round((lux.gespart ?? 0) + base * rateIn(state, "p", "cfc")));
   let line: TaxLine | undefined = y.lines.find((l) => l.subject === subject && l.kind === kind);
   if (!line) {
     line = { subject, kind, gross: 0, base: 0, tax: 0 };

@@ -6,8 +6,9 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import type { KarteStandort, KarteView, KarteVorschlag } from "@/lib/karte-view";
 import { Entscheidung } from "./Entscheidung";
+import { Sitz } from "./Sitz";
 
-type Art = "haus" | "firma" | "standort" | "vorschlag";
+type Art = "sitz" | "haus" | "firma" | "standort" | "vorschlag";
 interface Punkt {
   id: string;
   art: Art;
@@ -41,6 +42,7 @@ function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (
     ...view.haeuser.map((h) => ({ ...h, art: "haus", punkt: "", zeile: h.wohnt ? `${h.ort}, hier wohnst du` : `${h.ort}, ${h.km.toLocaleString("de-DE")} km`, wert: "" })),
     ...view.firmen.map((f) => ({ ...f, art: "firma", punkt: f.licht, zeile: `${f.ort}, ${f.km === 0 ? "vor der Tür" : `${f.km.toLocaleString("de-DE")} km`}`, wert: f.wert > 0 ? eur(f.wert) : "–" })),
     ...view.standorte.map((s) => ({ ...s, name: `${s.firma} ${s.land}`, art: "standort", punkt: s.status === "aufbau" ? "bau" : { gut: "green", mittel: "yellow", schlecht: "red" }[s.stufe], zeile: `${s.ort}, ${s.km.toLocaleString("de-DE")} km`, wert: s.status === "aufbau" ? `${s.fort} % fertig` : `${eur(s.umsatz)}/Monat` })),
+    ...view.sitze.map((s) => ({ ...s, art: "sitz", punkt: s.substanz ? { gut: "green", mittel: "yellow", schlecht: "red" }[s.stufe] : "red", zeile: `${s.ort}, ${s.km.toLocaleString("de-DE")} km`, wert: s.depot > 0 ? eur(s.depot) : "–" })),
   ].sort((a, b) => a.km - b.km);
   return (
     <section className="orte" aria-label="Deine Orte">
@@ -52,7 +54,7 @@ function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (
           <li key={z.id}>
             <button type="button" aria-pressed={wahl.includes(z.id)} onClick={() => onOrt(z.id, z)}>
               <i data-art={z.art} data-licht={z.punkt} aria-hidden="true">
-                {z.art === "haus" ? "⌂" : ""}
+                {z.art === "haus" ? "⌂" : z.art === "sitz" ? "H" : ""}
               </i>
               <span>
                 <b>{z.name}</b>
@@ -150,7 +152,7 @@ function StandortKarte({ s, revision, team, frei }: { s: KarteStandort; revision
 
 export function Karte({ view, revision, frei, start }: { view: KarteView; revision: number; frei: number; start?: string }) {
   const erste = view.vorschlaege.find((v) => v.id === start || v.firmaId === start);
-  const [wahl, setWahl] = useState<string[]>(start && [...view.standorte, ...view.firmen, ...view.haeuser].some((p) => p.id === start) ? [start] : []);
+  const [wahl, setWahl] = useState<string[]>(start && [...view.standorte, ...view.firmen, ...view.haeuser, ...view.sitze].some((p) => p.id === start) ? [start] : []);
   const [offen, setOffen] = useState<string | null>(erste?.id ?? null);
   const [stadt, setStadt] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0);
@@ -195,7 +197,9 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
   const feste: Punkt[] = [...view.haeuser.map((h) => ({ ...h, art: "haus" as const })), ...view.firmen.map((f) => ({ ...f, art: "firma" as const }))];
   const gewaehlt = (id: string) => wahl.includes(id);
   const standort = view.standorte.find((s) => gewaehlt(s.id));
+  const sitz = view.sitze.find((s) => gewaehlt(s.id));
   const rufe = view.standorte.filter((s) => s.anlass);
+  const luxRufe = view.sitze.filter((s) => s.anlass || !s.substanz);
   const liste = wahl.length > 0 ? wahl : [];
 
   return (
@@ -268,6 +272,22 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <span>{s.ort}</span>
                 </button>
               ))}
+              {view.sitze.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`nadel nadel--sitz${s.anlass ? " ist-ruf" : ""}${gewaehlt(s.id) ? " ist-an" : ""}`}
+                  style={{ left: `${s.x}%`, top: `${s.y}%` }}
+                  aria-pressed={gewaehlt(s.id)}
+                  onClick={() => {
+                    setWahl([s.id]);
+                    setOffen(null);
+                  }}
+                >
+                  <i>{s.anlass ? "!" : "H"}</i>
+                  <span>{s.ort}</span>
+                </button>
+              ))}
               {vorschlag?.staedte.map((c) => (
                 <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}${schildOben(c, vorschlag.staedte, abstand) ? " ist-oben" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
                   <i />
@@ -289,12 +309,14 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
         <aside className="karte__tafel" ref={tafel}>
           {standort ? (
             <StandortKarte key={standort.id} s={standort} revision={revision} team={view.team} frei={frei} />
+          ) : sitz ? (
+            <Sitz key={sitz.id} s={sitz} revision={revision} frei={frei} />
           ) : liste.length > 0 ? (
             <Auswahl ids={liste} view={view} revision={revision} zeige={(p) => zu(ZOOM.length - 1, p)} oeffne={setOffen} />
           ) : (
             <article className="ort">
               <header>
-                <h2>{rufe.length + view.vorschlaege.length > 0 ? "Hier wirst du gebraucht" : "Alles ruhig"}</h2>
+                <h2>{rufe.length + luxRufe.length + view.vorschlaege.length > 0 ? "Hier wirst du gebraucht" : "Alles ruhig"}</h2>
                 <p>Im hellen Kreis kostet ein Termin keinen Reisetag: {view.regionKm} km um dein Zuhause.</p>
               </header>
               <ul className="ort__liste">
@@ -305,6 +327,14 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                         {ANLASS[s.anlass!.art]} in {s.ort}
                       </b>
                       <small>{s.firma}, nur in diesem Monat</small>
+                    </button>
+                  </li>
+                ))}
+                {luxRufe.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" onClick={() => setWahl([s.id])}>
+                      <b>{s.anlass ? (s.anlass.art === "pruefung" ? "Steuerprüfung in Luxemburg" : "Versammlung in Luxemburg") : "Luxemburg ist nur ein Briefkasten"}</b>
+                      <small>{s.anlass ? `${s.name}, nur in diesem Monat` : `${s.name} spart so keine Steuern`}</small>
                     </button>
                   </li>
                 ))}

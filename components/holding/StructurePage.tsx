@@ -1,3 +1,4 @@
+import { LUX_LEITUNG } from "@/lib/game/luxemburg-regeln";
 import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { netWorth } from "@/lib/game/engine";
@@ -162,7 +163,7 @@ export async function StructurePage() {
           <Disclosure as="h3" headingId="lux-title" headingClass="hg-list__title" title="Luxemburger Holding">
             <p className="muted">
               Eine S.à r.l. in Luxemburg kostet {eur(v.lux.notary + v.lux.capital)} zum Gründen und {eur(v.lux.upkeep)} Abschluss im Jahr. Sie zahlt rund {p(TAX.lux)} statt{" "}
-              {p(TAX.corp)}, aber nur mit Substanz: eigenes Büro und Geschäftsführer für {eur(v.lux.substance)} im Monat. Ohne Substanz rechnet das deutsche Finanzamt ihre Zinsen,
+              {p(TAX.corp)}, aber nur mit Substanz: ein Büro und jemand, der dort entscheidet, ab {eur(LUX_LEITUNG.treuhand.monat)} im Monat. Beides richtest du auf der Europakarte ein, und das Finanzamt sieht alle paar Jahre nach. Ohne Substanz rechnet das deutsche Finanzamt ihre Zinsen,
               Mieten und Kursgewinne dir privat zu (Hinzurechnungsbesteuerung). Richtig lohnt sie sich erst nach einem Wegzug nach Dubai: Ausschüttungen aus Luxemburg sind dort
               steuerfrei.
             </p>

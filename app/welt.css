@@ -3123,3 +3123,22 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 .welt-tafel .urkunde__rest {
   color: var(--muted);
 }
+
+/* Näher an den Tisch: So bleibt neben der Urkunde jedes Gesicht frei. */
+.vollbild:has(.urkunde) .szene__bild {
+  transform: scale(1.25);
+  transform-origin: 100% 62%;
+  transition: transform 0.7s ease-out;
+}
+
+@media (max-width: 1240px) {
+  .welt-tafel.urkunde {
+    width: min(440px, 37vw);
+  }
+}
+
+@media (max-height: 500px) {
+  .welt-tafel.urkunde {
+    width: 44vw;
+  }
+}

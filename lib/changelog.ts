@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-07-luxemburg",
+    date: "2027-02-07",
+    title: "Deine Holding in Luxemburg lebt",
+    items: [
+      {
+        title: "Wer führt sie?",
+        text: "Die Holding steht jetzt auf der Europakarte. Du wählst zwischen Treuhandbüro, eigenem Büro und früherer Bankdirektion. Je besser sich belegen lässt, dass dort entschieden wird, desto sicherer ist der Steuervorteil.",
+        where: "Menü › Meine Firmen › Europakarte",
+        href: "/karte",
+        isNew: true,
+      },
+      {
+        title: "Versammlung und Steuerprüfung",
+        text: "Alle zwei Jahre fährst du zur Versammlung. Und wenn der Sitz viel Steuer spart, kommt das Finanzamt nachsehen. Fällst du durch, zahlst du die Ersparnis mit Zinsen zurück und fängst dort neu an.",
+        where: "Auf der Europakarte und in der Terminmappe",
+        isNew: true,
+      },
+      {
+        title: "Echte Menschen beim Notar und in der Oper",
+        text: "Am Tisch beim Notar, am roten Teppich, in der Oper und im Vortragssaal sitzen keine Klötzchen mehr. Prüfung, Café und Werkhalle folgen.",
+        where: "Beim Unterschreiben und bei Presseterminen",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-06-notar",
     date: "2027-02-06",
     title: "Beim Notar zählt jedes Wort",

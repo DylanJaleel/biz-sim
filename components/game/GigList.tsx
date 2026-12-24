@@ -25,7 +25,7 @@ export function GigList({ gigs, reputation, daysLeft, compact }: { gigs: Gig[]; 
                 {g.client} · {cityOf(g).name} · {g.days === 1 ? "1 Tag" : `${g.days} Tage`} · {g.trip ? g.trip.head : "gebucht"}
               </span>
             </span>
-            <span className="gig__fee">{g.standort ? "Dein Standort" : eur(g.fee)}</span>
+            <span className="gig__fee">{g.lux ? "Deine Holding" : g.standort ? "Dein Standort" : eur(g.fee)}</span>
           </li>
         ))}
         {offered.map((g) => (
@@ -39,7 +39,7 @@ export function GigList({ gigs, reputation, daysLeft, compact }: { gigs: Gig[]; 
               </span>
               {!compact && <span className="gig__text">{g.text}</span>}
             </span>
-            <span className="gig__fee">{g.standort ? "Dein Standort" : eur(g.fee)}</span>
+            <span className="gig__fee">{g.lux ? "Deine Holding" : g.standort ? "Dein Standort" : eur(g.fee)}</span>
             <Link href={`/auftrag/${g.id}`} className={g.days > daysLeft ? "btn btn--sm btn--ghost" : "btn btn--sm"} aria-label={`${g.title}: Reise planen`}>
               <span>Reise planen</span>
               <span className="btn__days">{g.days === 1 ? "1 Tag" : `${g.days} Tage`}</span>

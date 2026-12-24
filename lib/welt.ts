@@ -70,7 +70,7 @@ export const WELT = {
   kanzlei: { img: "/welt/raum-kanzlei.webp", wand: [35.44, 15.15, 29.12, 29.16], glanz: "/welt/glanz-kanzlei.webp", alt: "Kanzlei mit dunklem Holz, Lichtdecke und Bücherwand, vier Leute am Steintisch" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
-  notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },
+  notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar: drei Leute, die Urkunde mit Siegel liegt vor dir" },
   // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.
   "laptop-abend": { img: "/welt/schreibtisch.webp", alt: "Der Abend davor: dein Laptop, draußen die Stadt" },
   "buehne-saal": { img: "/welt/buehne-pult.webp", alt: "Der volle Saal, bevor du ans Pult gehst" },
@@ -88,6 +88,7 @@ type Szenenname = keyof typeof WELT;
 const ORTE: Record<string, [Szenenname, Szenenname]> = {
   workshop: ["vor-klein", "betrieb"],
   standort: ["vor-mittel", "grossraum"],
+  lux: ["vor-mittel", "kanzlei"],
   dd: ["vor-konzern", "verhandlung"],
   corporate: ["vor-konzern", "konzern"],
   board: ["vor-mittel", "besprechung"],

@@ -25,6 +25,8 @@ export interface Wirkung {
   waerme?: number;
   /** Hebt oder senkt einen eigenen Standort (standorte.ts), in Punkten von 100. */
   guete?: number;
+  /** Geld der Luxemburger Holding (luxemburg.ts). */
+  kasse?: number;
   /** Trifft deine größte Beteiligung sofort. */
   jetzt?: Delta;
   spaeter?: Spaeter;
@@ -95,7 +97,7 @@ export function spiele(fall: Fall, zuege: readonly number[], vorab: boolean): St
     const v = wert(w);
     if (v !== 0) s.laune = v > 0 ? 1 : -1;
     if (w.merkt) s.merkt.push(w.merkt);
-    s.wirkungen.push({ honorar: w.honorar, ruf: w.ruf, tage: w.tage, waerme: w.waerme, guete: w.guete, jetzt: w.jetzt, spaeter: w.spaeter });
+    s.wirkungen.push({ honorar: w.honorar, ruf: w.ruf, tage: w.tage, waerme: w.waerme, guete: w.guete, kasse: w.kasse, jetzt: w.jetzt, spaeter: w.spaeter });
     s.verlauf.push({ wer: "person", text: w.antwort });
     s.knoten = w.dann ? (fall.knoten[w.dann] ?? null) : null;
     s.gesehen = [];

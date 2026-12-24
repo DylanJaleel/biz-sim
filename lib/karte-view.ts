@@ -1,8 +1,12 @@
 import { cockpitRows } from "@/lib/game/cockpit";
 import { monthLabel } from "@/lib/game/config";
+import { holdingValue } from "@/lib/game/holdco";
+import { luxKosten, sitzOf } from "@/lib/game/luxemburg";
+import { LUX_REGELN, nachweisWort, type LuxAnlass, type LuxLeitung } from "@/lib/game/luxemburg-regeln";
 import { aufKarte, KARTE, luftlinie, ortVon, wegKm, type Ort } from "@/lib/game/orte";
 import { gueteWort, landOf, STANDORT, stadtOf, type AnlassArt, type LandId } from "@/lib/game/standort-regeln";
 import { standortBlocker, standortRead } from "@/lib/game/standorte";
+import { holdingsOf } from "@/lib/game/tax";
 import type { GameState, Metrics } from "@/lib/game/types";
 import { hausOf, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
 
@@ -48,6 +52,23 @@ export interface KarteStandort extends Lage {
   anlass?: { art: AnlassArt; gigId: string };
   log: { wann: string; text: string }[];
 }
+/** Eine Holding mit Sitz im Ausland. */
+export interface KarteSitz extends Lage {
+  id: string;
+  name: string;
+  /** Ohne Büro vor Ort: nur ein Briefkasten. */
+  substanz: boolean;
+  leitung: LuxLeitung;
+  chef: string;
+  monat: number;
+  nachweis: string;
+  stufe: "gut" | "mittel" | "schlecht";
+  punkte: number;
+  gespart: number;
+  depot: number;
+  anlass?: { art: LuxAnlass; gigId: string };
+  log: { wann: string; text: string }[];
+}
 export interface KarteVorschlag {
   id: string;
   firmaId: string;
@@ -60,6 +81,7 @@ export interface KarteView {
   haeuser: KarteHaus[];
   firmen: KarteFirma[];
   standorte: KarteStandort[];
+  sitze: KarteSitz[];
   vorschlaege: KarteVorschlag[];
   /** Der Kreis um dein Zuhause, in dem ein Termin keinen Reisetag kostet, als SVG-Punkte (0 bis 1000). */
   region: string;
@@ -131,6 +153,30 @@ export function karteView(state: GameState): KarteView {
         },
       ];
     }),
+    sitze: holdingsOf(state)
+      .filter((h) => h.lux)
+      .map((h) => {
+        const s = sitzOf(h);
+        return {
+          id: h.id,
+          name: h.name,
+          ...lage("Luxemburg"),
+          substanz: s.substance,
+          leitung: s.leitung,
+          chef: s.chef.name,
+          monat: luxKosten(h),
+          nachweis: nachweisWort(s.nachweis),
+          stufe: s.nachweis >= 60 ? ("gut" as const) : s.nachweis >= LUX_REGELN.haelt ? ("mittel" as const) : ("schlecht" as const),
+          punkte: Math.round(s.nachweis),
+          gespart: s.gespart,
+          depot: Math.round(holdingValue(state, h)),
+          ...(s.anlass ? { anlass: { art: s.anlass.art, gigId: s.anlass.gigId } } : {}),
+          log: (s.log ?? [])
+            .slice(-4)
+            .reverse()
+            .map((l) => ({ wann: monthLabel(l.month), text: l.text })),
+        };
+      }),
     vorschlaege: st.vorschlaege.flatMap((v) => {
       const s = firma(v.startupId);
       if (!s) return [];

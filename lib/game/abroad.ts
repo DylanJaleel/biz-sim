@@ -1,4 +1,5 @@
-import { holdingValue, LUX } from "./holdco";
+import { holdingValue } from "./holdco";
+import { luxKosten } from "./luxemburg";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
 import { ABROAD, abroadOf, addEinlage, book, holdingsOf, holdingList, TAX, taxOf, taxYearOf } from "./tax";
@@ -92,7 +93,7 @@ export function abroadMonth(ctx: Ctx, month: number, notes: string[]): void {
   const state = ctx.state;
   if (abroadOf(state)) for (const c of state.contacts.filter((x) => x.met && x.warmth > 20)) c.warmth = Math.max(20, c.warmth - MOVE.warmth);
   for (const h of holdingList(state).filter((x) => x.lux?.substance)) {
-    const cost = LUX.substance;
+    const cost = luxKosten(h);
     if (h.cash < cost) {
       state.cash -= cost;
       addEinlage(state, h, cost);

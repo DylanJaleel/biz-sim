@@ -33,6 +33,7 @@ export const CITIES: Record<string, City> = {
   muenchen: { id: "muenchen", name: "München", distance: "national", km: 575 },
   luzern: { id: "luzern", name: "Luzern", distance: "international", km: 520 },
   wien: { id: "wien", name: "Wien", distance: "international", km: 910 },
+  luxemburg: { id: "luxemburg", name: "Luxemburg", distance: "international", km: 195, eigen: true },
   graz: { id: "graz", name: "Graz", distance: "international", km: 1050, eigen: true },
   zuerich: { id: "zuerich", name: "Zürich", distance: "international", km: 585, eigen: true },
   basel: { id: "basel", name: "Basel", distance: "international", km: 490, eigen: true },

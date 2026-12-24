@@ -167,7 +167,7 @@ export interface HoldingCo {
   /** Gehört einer anderen deiner Holdings (der Familienholding) statt dir direkt. */
   parent?: string;
   /** Sitz in Luxemburg; `substance`: eigenes Büro und Geschäftsführer vor Ort. */
-  lux?: { substance: boolean };
+  lux?: import("./luxemburg-regeln").LuxSitz;
   /** Konsum, den die Holding bezahlt hat. */
   perks?: Perk[];
   /** Darlehen von anderen deiner Holdings: Schuld je Holding-ID. */

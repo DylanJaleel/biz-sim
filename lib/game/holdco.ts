@@ -1,3 +1,4 @@
+import { playLux } from "./luxemburg";
 import { annualEbitda, enterpriseValue } from "./ebitda";
 import { COVENANT } from "./mna-config";
 import { eur, type Ctx } from "./mna-core";
@@ -233,7 +234,7 @@ export interface StructureHolding {
   /** Gehört der Familienholding: Ausschüttungen gehen an sie. */
   parent?: { id: string; name: string };
   /** Sitz in Luxemburg, mit oder ohne Substanz. */
-  lux?: { substance: boolean };
+  lux?: import("./luxemburg-regeln").LuxSitz;
   /** Was die Holding heute wert ist (mit Firmen, Immobilien und Töchtern). */
   value: number;
   /** Immobilien der Holding nach Hypothek. */
@@ -598,8 +599,7 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
     }
     case "substance": {
       if (!h.lux) ctx.fail("Substanz braucht nur eine Holding im Ausland.");
-      h.lux = { substance: !h.lux.substance };
-      ctx.lesson("hinzurechnung");
+      playLux(ctx, h.lux.substance ? { type: "luxemburg", move: "aufgeben", holdingId: h.id } : { type: "luxemburg", move: "leitung", holdingId: h.id, wer: "vorort" });
       return;
     }
     case "buyer": {
