@@ -22,6 +22,8 @@ export interface WeltBild {
   draussen?: Landschaft;
   /** Der Bildschirm an der Wand, in Prozent des Bildes: links, oben, breit, hoch. Er zeigt den echten Termin. */
   wand?: readonly [number, number, number, number];
+  /** Was sich auf dem Glas dieses Bildschirms spiegelt: Lampen und Fenster des Raums, eigens gerechnet. */
+  glanz?: string;
   alt: string;
 }
 
@@ -29,7 +31,7 @@ export interface WeltBild {
 export const modelliert = (bild: WeltBild) => bild.img.startsWith("/welt/");
 
 /** Bildschirm der Sitzungsräume: genau mittig über dem Tisch, über den Köpfen. */
-const SCHIRM = [33.4, 9.1, 33.2, 33.2] as const;
+const SCHIRM = [33.35, 9.01, 33.31, 33.36] as const;
 
 export const WELT = {
   garage: { img: "/welt/garage.webp", alt: "Dein Wagen in der Tiefgarage" },
@@ -51,9 +53,9 @@ export const WELT = {
   "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
   "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
   "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
-  sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
-  besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
-  verhandlung: { img: "/welt/raum-lang.webp", wand: SCHIRM, alt: "Langer Tisch mit acht Leuten, vier auf jeder Seite, dahinter der Bildschirm" },
+  sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, glanz: "/welt/glanz-saal.webp", alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
+  besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, glanz: "/welt/glanz-hell.webp", alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
+  verhandlung: { img: "/welt/raum-lang.webp", wand: SCHIRM, glanz: "/welt/glanz-lang.webp", alt: "Langer Tisch mit acht Leuten, vier auf jeder Seite, dahinter der Bildschirm" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar, der Vertrag liegt bereit" },

@@ -43,17 +43,36 @@
   translate: -50% -50%;
 }
 
-/* Der Bildschirm im Raum läuft in den Farben von Boardroom; oben links spiegelt sich das Deckenlicht. */
+/* Ein Bildschirm an der Wand, kein Feld über dem Bild: Der Inhalt ist weich und gedämpft wie der Raum,
+   darüber liegt, was sich im Glas spiegelt, ringsum der schwarze Rand des Panels. */
 .szene__wand {
   position: absolute;
+  container-type: size;
+  overflow: hidden;
+  background: #06090a;
+  color: #e6f0f1;
+  line-height: 1.15;
+}
+
+.szene__inhalt {
+  position: absolute;
+  inset: 0.55cqw;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 4%;
-  padding: 2.2% 2.2% 1.8%;
-  container-type: size;
-  background: linear-gradient(112deg, #ffffff26, #fff0 36%), var(--feat);
-  color: #fff;
-  line-height: 1.15;
+  padding: 5% 6% 4.6%;
+  background: radial-gradient(120% 130% at 50% 42%, #14596a 0%, #0f4655 55%, #0a333f 100%);
+  filter: blur(0.4px) saturate(0.86) brightness(0.96);
+}
+
+.szene__glanz {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.62;
+  box-shadow: inset 0 0 0 0.55cqw #06090a, inset 0 0 2.4cqw #00000080;
+  pointer-events: none;
 }
 
 .szene__wand i {
@@ -81,6 +100,19 @@
 .szene__wand span {
   color: #cfe8ec;
   font-size: 4cqw;
+}
+
+.szene__wand .szene__folie {
+  display: flex;
+  justify-content: space-between;
+  gap: 4cqw;
+  padding-top: 2.6cqh;
+  border-top: 0.25cqw solid #ffffff38;
+  font-size: 3.4cqw;
+}
+
+.szene__folie span:last-child {
+  flex: none;
 }
 
 @keyframes welt-fahrt {
@@ -361,9 +393,13 @@
   scale: 1.01;
 }
 
-/* Der Bildschirm im Raum bleibt scharf und lesbar. */
-.vollbild:has(.mensch) .szene > :not(.szene__flaeche) {
+/* Die Kamera steht auf der Person: Der Raum dahinter wird weich, der Bildschirm an der Wand mit ihm. */
+.vollbild:has(.mensch) .szene > * {
   filter: blur(1.6px) brightness(0.94);
+}
+
+.vollbild:has(.mensch) .szene > .szene__flaeche {
+  filter: blur(0.9px) brightness(0.92);
 }
 
 /* Das Gespräch: ruhige Tafel rechts, was gesagt wird, steht groß. */

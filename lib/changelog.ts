@@ -68,8 +68,14 @@ export const RELEASES: Release[] = [
         isNew: false,
       },
       {
-        title: "Esstisch im Penthouse",
-        text: "Die Stühle stehen tagsüber endlich mit dem Sitz zum Tisch. Abends und in den Häusern folgt das noch.",
+        title: "Bildschirme, die im Raum hängen",
+        text: "Was im Sitzungssaal an der Wand steht, liegt jetzt im Bildschirm: mit Rand, Spiegelung der Lampen und derselben Unschärfe wie der Raum.",
+        where: "Quartalsrunde und Termine vor Ort",
+        isNew: false,
+      },
+      {
+        title: "Stühle am Esstisch",
+        text: "Die Stühle stehen endlich mit dem Sitz zum Tisch, tagsüber, abends und in allen Häusern.",
         href: "/schreibtisch",
         where: "Menü › Arbeitsplatz › Zuhause",
         isNew: false,

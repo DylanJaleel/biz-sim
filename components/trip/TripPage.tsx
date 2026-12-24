@@ -50,8 +50,11 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
         {gig.client}
       </i>
       <b>{gig.title}</b>
-      <span>
-        {stadt}, {monthLabel(state.month)}
+      <span className="szene__folie">
+        <span>Vertraulich</span>
+        <span>
+          {stadt}, {monthLabel(state.month)}
+        </span>
       </span>
     </>
   );

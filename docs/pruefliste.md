@@ -11,6 +11,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Bildschirm hing neben der Mitte und hinter Köpfen | Raum gebaut, ohne an die Einblendung zu denken | Mitte auf die Blickachse, Unterkante über Augenhöhe. Mit eingeblendetem Text ansehen |
 | Stühle ohne Leute, Leute ohne Stuhl | Stühle und Leute getrennt aufgestellt | Ein Sitzplan für beides |
 | Fahrer mit Kopf an der Decke, schwebender Wagen | Modelle ohne echtes Maß übernommen | Größe, Bodenkontakt und Kopffreiheit messen |
+| Schrift klebte auf dem Bildschirm statt darin zu stehen | Scharfes Feld über unscharfem Foto, ohne Glas und Rand | Inhalt bekommt Unschärfe, Helligkeit, Spiegelung und Panelrand des Raums |
+| Sechs Tombstones für über sechzig Erfolge, falsche Beschriftung | Platzhalter wiederverwendet und nie im Ganzen angesehen | Alle Stücke auf einem Bogen ansehen: jedes eigen, Beschriftung passt |
 | Monitore gestapelt, wie sie niemand hinstellen könnte | Mehr Bildschirme statt besserer | Könnte es real so stehen und benutzt werden? Augenhöhe, Neigung zum Sitzenden, Standfuß, Kabel |
 | Vorlagen lagen vor und wurden nicht genutzt | Aus dem Gedächtnis gebaut | Passende Vorlage öffnen und danebenlegen. Gibt es keine, vorher danach fragen |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
