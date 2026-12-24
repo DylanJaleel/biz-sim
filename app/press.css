@@ -53,6 +53,18 @@
   transition: filter 1.2s;
 }
 
+/* Vor der Tür: der Ausschnitt rückt nach links, damit das Feld kein Gesicht verdeckt. */
+.scene__bg:has([src*="presse-pulk"]) :is(.szene__bild, .szene__clip) {
+  object-position: 100% 50%;
+}
+
+@media (min-aspect-ratio: 5 / 3) {
+  .scene__bg:has([src*="presse-pulk"]) .szene {
+    transform: scale(1.18);
+    transform-origin: 100% 55%;
+  }
+}
+
 .scene.is-cold .scene__bg .szene {
   filter: saturate(0.55) brightness(0.78);
 }
