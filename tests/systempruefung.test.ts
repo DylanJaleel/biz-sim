@@ -14,12 +14,12 @@ function pruefe(bot: Bot, seed: number, start?: (s: GameState) => GameState): st
   const quote = new Map<string, number>();
   const nach = (s: GameState) => {
     widersprueche(s).forEach((x) => funde.add(`M${s.month} ${x}`));
-    // Kosten springen nicht von einem Monat auf den anderen davon.
+    // Kosten springen nicht von einem Monat auf den anderen davon, außer frisches Rundengeld wird ausgegeben.
     for (const x of s.startups) {
       if (x.status !== "active" || x.metrics.revenue < 150_000) continue;
       const jetzt = x.metrics.opex / x.metrics.revenue;
       const vorher = quote.get(x.id);
-      if (vorher && jetzt > vorher * 1.6 && jetzt - vorher > 0.25) funde.add(`M${s.month} Kostensprung: ${x.name} ${vorher.toFixed(2)} auf ${jetzt.toFixed(2)}`);
+      if (vorher && jetzt > vorher * 1.6 && jetzt - vorher > 0.25 && !x.history.at(-1)?.buch?.some((b) => b.betrag > 1_000_000)) funde.add(`M${s.month} Kostensprung: ${x.name} ${vorher.toFixed(2)} auf ${jetzt.toFixed(2)}`);
       quote.set(x.id, jetzt);
     }
   };
