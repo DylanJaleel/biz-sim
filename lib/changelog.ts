@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-08-weltkarte",
+    date: "2027-02-08",
+    title: "Startbahn und Weltkarte",
+    items: [
+      {
+        title: "Weltkarte für deine Fernreisen",
+        text: "Oben links auf der Karte wechselst du auf „Welt“. Du siehst New York, Dubai, Singapur und Tokio mit Flugweg und Flugzeit, und wer dich gerade dorthin einlädt.",
+        href: "/karte",
+        where: "Menü › Meine Firmen › Europakarte",
+        isNew: true,
+      },
+      {
+        title: "Abends wird die Karte dunkel",
+        text: "Sind alle Tage des Monats verplant, wechselt die Karte in die Nacht. Deine Yacht hat jetzt auch einen Platz darauf, mit den Zielen, die sie anlaufen kann.",
+        href: "/karte",
+        where: "Menü › Meine Firmen › Europakarte",
+        isNew: false,
+      },
+      {
+        title: "Neuer Start auf der Bahn",
+        text: "Beide Jets rollen jetzt auf der Mittellinie einer breiten Startbahn an und heben vor Terminal, Tower und Hangars ab.",
+        where: "Bei jeder Reise mit dem Jet",
+        isNew: false,
+      },
+      {
+        title: "Neue Gesichter",
+        text: "In der Prüfung und im Café sitzen dir jetzt echte Menschen gegenüber, und man sieht ihnen an, ob sie zufrieden oder verstimmt sind.",
+        where: "Bei Terminen vor Ort",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-07-luxemburg",
     date: "2027-02-07",
     title: "Deine Holding in Luxemburg lebt",
@@ -695,7 +728,7 @@ export const RELEASES: Release[] = [
     items: [
       {
         title: "Du wachst im Penthouse auf",
-        text: "Schlafzimmer, Arbeitszimmer, Wohnzimmer und Eingang sind modelliert. Zieh das Bild, um dich umzusehen, und geh durch die Türen oder über den Grundriss.",
+        text: "Schlafzimmer, Arbeitszimmer, Wohnzimmer und Eingang sind modelliert. Zieh das Bild, um dich umzusehen, und geh durch die Türen.",
         href: "/schreibtisch",
         where: "Nach dem Login und nach jedem Monatsabschluss",
         isNew: true,

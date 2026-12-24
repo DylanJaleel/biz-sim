@@ -55,7 +55,7 @@ export interface HeimView {
   monitore: MonitorView;
 }
 
-type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "plan" | "wege" | { wagen: string } | { ort: AbendOrt };
+type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "wege" | { wagen: string } | { ort: AbendOrt };
 
 const SCHIRM = { w: 960, h: 618 };
 /** Der Laptop zählt neben den Monitoren als eigener Bildschirm. */
@@ -369,39 +369,12 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
 
       {raum !== "garage" && !tafel && nah === null && <AbendAnzeige abend={view.zuhause} />}
       <nav className="heim__wege" aria-label="Räume">
-        {haus === "penthouse" && (
-          <button type="button" onClick={() => setTafel(tafel === "plan" ? null : "plan")} aria-expanded={tafel === "plan"}>
-            Grundriss
-          </button>
-        )}
         {RAUM_IDS.map((r) => (
           <button key={r} type="button" aria-current={r === raum ? "true" : undefined} onClick={() => geh(r)}>
             {raumIn(haus, r).name}
           </button>
         ))}
       </nav>
-
-      {tafel === "plan" && (
-        <div className="heim__plan">
-          <div className="heim__grundriss">
-            {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-            <img src="/heim/grundriss.webp" alt={`${view.hausName} von oben`} />
-            {RAUM_IDS.map((r) => {
-              const plan = raumIn(haus, r).plan;
-              if (!plan) return null;
-              const [left, top, width, height] = plan;
-              return (
-                <button key={r} type="button" aria-current={r === raum ? "true" : undefined} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }} onClick={() => geh(r)}>
-                  <span>{raumIn(haus, r).name}</span>
-                </button>
-              );
-            })}
-          </div>
-          <button type="button" className="btn" onClick={() => setTafel(null)}>
-            Schließen
-          </button>
-        </div>
-      )}
 
       {raum === "garage" && fahrt && !tafel && (
         <section className="heim__fahrt" aria-live="polite">
@@ -445,7 +418,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       {nachbar && view.zuhause.nachbarn && <NachbarSzene key={nachbar} nachbarn={view.zuhause.nachbarn} id={nachbar} haus={haus} revision={view.revision} zu={() => setNachbar(null)} />}
       {view.zuhause.dinner && !pause && <Abendessen abend={view.zuhause} haus={haus} revision={view.revision} onPause={() => setPause(true)} />}
 
-      {tafel && typeof tafel === "string" && tafel !== "plan" && (
+      {tafel && typeof tafel === "string" && (
         <section className="welt-tafel zettel" aria-live="polite">
           {tafel === "einrichten" ? <Einrichten view={view} raum={raum} /> : <Inhalt tafel={tafel} view={view} los={los} fahrt={fahrt} />}
           <div className="welt-tafel__tun">

@@ -1,12 +1,17 @@
 import { cockpitRows } from "@/lib/game/cockpit";
+import { daysLeft } from "@/lib/game/engine";
 import { monthLabel } from "@/lib/game/config";
 import { holdingValue } from "@/lib/game/holdco";
 import { luxKosten, sitzOf } from "@/lib/game/luxemburg";
 import { LUX_REGELN, nachweisWort, type LuxAnlass, type LuxLeitung } from "@/lib/game/luxemburg-regeln";
-import { aufKarte, KARTE, luftlinie, ortVon, wegKm, type Ort } from "@/lib/game/orte";
+import { fernGastgeber, FERN_MONAT, FERN_RUF } from "@/lib/game/gigs";
+import { YACHTS } from "@/lib/game/lifestyle";
+import { aufKarte, aufWelt, FERN_ORTE, flugweg, KARTE, luftlinie, ortVon, wegKm, type Ort } from "@/lib/game/orte";
 import { gueteWort, landOf, STANDORT, stadtOf, type AnlassArt, type LandId } from "@/lib/game/standort-regeln";
 import { standortBlocker, standortRead } from "@/lib/game/standorte";
 import { holdingsOf } from "@/lib/game/tax";
+import { TOERN, toernRead, toernSperre } from "@/lib/game/toern";
+import { CITIES, cityOf, gigStats, vehicleOf } from "@/lib/game/travel";
 import type { GameState, Metrics } from "@/lib/game/types";
 import { hausOf, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
 
@@ -77,7 +82,39 @@ export interface KarteVorschlag {
   staedte: (Lage & { id: string; land: LandId })[];
   noch: number;
 }
+/** Eine Stadt auf einem anderen Kontinent. */
+export interface KarteFern {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  km: number;
+  stunden: number;
+  /** Der Flugweg als SVG-Punkte (0 bis 1000). */
+  weg: string;
+  gastgeber: string;
+  warDa: boolean;
+  auftrag?: { id: string; titel: string; kunde: string; tage: number; honorar: number; gebucht: boolean };
+}
+export interface KarteYacht {
+  name: string;
+  ort: string;
+  x: number;
+  y: number;
+  /** Warum gerade kein Törn geht, oder null. */
+  sperre: string | null;
+  ziele: { ort: string; x: number; y: number }[];
+}
 export interface KarteView {
+  fern: KarteFern[];
+  heim: { ort: string; x: number; y: number };
+  /** Dein bestes Flugzeug für die Langstrecke. */
+  flugzeug: { name: string; nonstop: boolean } | null;
+  /** Was noch fehlt, bis Einladungen von anderen Kontinenten kommen, oder null. */
+  fernFehlt: string | null;
+  yacht: KarteYacht | null;
+  /** Die Tage des Monats sind verplant: Es ist Abend, die Karte wird dunkel. */
+  abend: boolean;
   haeuser: KarteHaus[];
   firmen: KarteFirma[];
   standorte: KarteStandort[];
@@ -116,8 +153,38 @@ export function karteView(state: GameState): KarteView {
   const firma = (id: string) => firmen.find((s) => s.id === id);
   const reihe = new Map(cockpitRows(state).map((r) => [r.id, r]));
   const st = standortRead(state);
+  const flugzeug = ["g700", "jet", "jetkarte"].filter((id) => state.garage.includes(id)).map((id) => vehicleOf(id)!)[0];
+  const yacht = state.lifestyle?.yacht;
+  const t = toernRead(state);
+  const monat = ((state.month - 1) % 12) + 1;
+  const liegt = t.fahrt && t.fahrt.route !== "mallorca" ? (t.fahrt.route === "monaco" ? "Monaco" : "Porto Cervo") : "Palma";
   const regionKm = w.lives ? HAUS_ORT[w.lives].region : 60;
   return {
+    fern: Object.entries(FERN_ORTE).map(([id, o]) => {
+      const g = state.gigs.find((x) => x.month === state.month && x.status !== "expired" && cityOf(x).id === id);
+      const km = Math.round(luftlinie(zuhause, o) / 50) * 50;
+      return {
+        id,
+        name: CITIES[id as keyof typeof CITIES].name,
+        ...aufWelt(o),
+        km,
+        stunden: Math.round(km / 890 + (flugzeug?.nonstop ? 0.8 : flugzeug ? 2.3 : 3.5)),
+        weg: flugweg(zuhause, o)
+          .map((p) => aufWelt(p))
+          .map((p) => `${(p.x * 10).toFixed(1)},${(p.y * 10).toFixed(1)}`)
+          .join(" "),
+        gastgeber: fernGastgeber(id),
+        warDa: gigStats(state).cities.includes(id),
+        ...(g ? { auftrag: { id: g.id, titel: g.title, kunde: g.client, tage: g.days, honorar: g.fee, gebucht: g.status === "booked" } } : {}),
+      };
+    }),
+    heim: { ort: zuhause.name, ...aufWelt(zuhause) },
+    flugzeug: flugzeug ? { name: flugzeug.name, nonstop: !!flugzeug.nonstop } : null,
+    fernFehlt: state.month < FERN_MONAT ? `Einladungen von anderen Kontinenten kommen ab deinem dritten Jahr und Ruf ${FERN_RUF}.` : state.reputation < FERN_RUF ? `Einladungen von anderen Kontinenten kommen ab Ruf ${FERN_RUF}. Du stehst bei ${Math.round(state.reputation)}.` : null,
+    yacht: yacht
+      ? { name: YACHTS[yacht.id].name, ort: (TOERN.saison as readonly number[]).includes(monat) ? liegt : "Palma, Winterlager", ...aufKarte(ortVon(liegt)), sperre: toernSperre(state), ziele: ["Porto Cervo", "Monaco"].filter((o) => o !== liegt).map((o) => ({ ort: o, ...aufKarte(ortVon(o)) })) }
+      : null,
+    abend: daysLeft(state) <= 0,
     haeuser: [
       { id: "stadt", name: "Penthouse", ...lage("Köln"), wohnt: !w.lives },
       ...w.owned.map((h) => ({ id: h.id, name: hausOf(h.id)?.name ?? "Haus", ...lage(HAUS_ORT[h.id].name), wohnt: w.lives === h.id })),

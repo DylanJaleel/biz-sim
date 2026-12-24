@@ -7,8 +7,9 @@ import { eur } from "@/components/game/format";
 import type { KarteStandort, KarteView, KarteVorschlag } from "@/lib/karte-view";
 import { Entscheidung } from "./Entscheidung";
 import { Sitz } from "./Sitz";
+import { Welt } from "./Welt";
 
-type Art = "sitz" | "haus" | "firma" | "standort" | "vorschlag";
+type Art = "yacht" | "sitz" | "haus" | "firma" | "standort" | "vorschlag";
 interface Punkt {
   id: string;
   art: Art;
@@ -43,6 +44,7 @@ function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (
     ...view.firmen.map((f) => ({ ...f, art: "firma", punkt: f.licht, zeile: `${f.ort}, ${f.km === 0 ? "vor der Tür" : `${f.km.toLocaleString("de-DE")} km`}`, wert: f.wert > 0 ? eur(f.wert) : "–" })),
     ...view.standorte.map((s) => ({ ...s, name: `${s.firma} ${s.land}`, art: "standort", punkt: s.status === "aufbau" ? "bau" : { gut: "green", mittel: "yellow", schlecht: "red" }[s.stufe], zeile: `${s.ort}, ${s.km.toLocaleString("de-DE")} km`, wert: s.status === "aufbau" ? `${s.fort} % fertig` : `${eur(s.umsatz)}/Monat` })),
     ...view.sitze.map((s) => ({ ...s, art: "sitz", punkt: s.substanz ? { gut: "green", mittel: "yellow", schlecht: "red" }[s.stufe] : "red", zeile: `${s.ort}, ${s.km.toLocaleString("de-DE")} km`, wert: s.depot > 0 ? eur(s.depot) : "–" })),
+    ...(view.yacht ? [{ id: "yacht", name: view.yacht.name, x: view.yacht.x, y: view.yacht.y, km: Infinity, art: "yacht", punkt: "", zeile: view.yacht.ort, wert: "" }] : []),
   ].sort((a, b) => a.km - b.km);
   return (
     <section className="orte" aria-label="Deine Orte">
@@ -54,7 +56,7 @@ function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (
           <li key={z.id}>
             <button type="button" aria-pressed={wahl.includes(z.id)} onClick={() => onOrt(z.id, z)}>
               <i data-art={z.art} data-licht={z.punkt} aria-hidden="true">
-                {z.art === "haus" ? "⌂" : z.art === "sitz" ? "H" : ""}
+                {z.art === "haus" ? "⌂" : z.art === "sitz" ? "H" : z.art === "yacht" ? "⚓" : ""}
               </i>
               <span>
                 <b>{z.name}</b>
@@ -156,6 +158,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
   const [offen, setOffen] = useState<string | null>(erste?.id ?? null);
   const [stadt, setStadt] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0);
+  const [welt, setWelt] = useState(start === "welt");
   const ziel = useRef<{ x: number; y: number }>({ x: 44, y: 36 });
   const feld = useRef<HTMLDivElement>(null);
   const tafel = useRef<HTMLElement>(null);
@@ -166,7 +169,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     if (!f) return;
     f.scrollLeft = (ziel.current.x / 100) * f.scrollWidth - f.clientWidth / 2;
     f.scrollTop = (ziel.current.y / 100) * f.scrollHeight - f.clientHeight / 2;
-  }, [zoom]);
+  }, [zoom, welt]);
   // Ein Schild braucht gut 55 Pixel Platz, egal wie breit die Karte gerade ist.
   const [breite, setBreite] = useState(1000);
   useEffect(() => {
@@ -175,7 +178,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     const ro = new ResizeObserver(() => setBreite(f.clientWidth || 1000));
     ro.observe(f);
     return () => ro.disconnect();
-  }, []);
+  }, [welt]);
   const zu = (stufe: number, p?: { x: number; y: number }) => {
     const f = feld.current;
     if (p) ziel.current = p;
@@ -192,6 +195,10 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     f?.scrollTo({ left: (p.x / 100) * f.scrollWidth - f.clientWidth / 2, top: (p.y / 100) * f.scrollHeight - f.clientHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
+  const waehleYacht = () => {
+    setWahl(["yacht"]);
+    setOffen(null);
+  };
   const abstand = 5600 / (breite * z);
   const vorschlag: KarteVorschlag | undefined = view.vorschlaege.find((v) => v.id === offen);
   const feste: Punkt[] = [...view.haeuser.map((h) => ({ ...h, art: "haus" as const })), ...view.firmen.map((f) => ({ ...f, art: "firma" as const }))];
@@ -202,10 +209,22 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
   const luxRufe = view.sitze.filter((s) => s.anlass || !s.substanz);
   const liste = wahl.length > 0 ? wahl : [];
 
+  const umschalter = (
+    <div className="karte__wahl" role="group" aria-label="Ausschnitt">
+      <button type="button" aria-pressed={!welt} onClick={() => setWelt(false)}>
+        Europa
+      </button>
+      <button type="button" aria-pressed={welt} onClick={() => setWelt(true)}>
+        Welt{!welt && view.fern.some((f) => f.auftrag) && <i aria-label="Einladung wartet" />}
+      </button>
+    </div>
+  );
+  if (welt) return <Welt view={view} frei={frei} umschalter={umschalter} />;
+
   return (
     <>
       <div className="karte">
-        <div className="karte__rahmen">
+        <div className="karte__rahmen" data-abend={view.abend || undefined}>
           <div
             className="karte__feld"
             ref={feld}
@@ -229,6 +248,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                 {view.standorte.map((s) => (
                   <Bogen key={s.id} von={s.von} nach={s} aktiv={gewaehlt(s.id)} />
                 ))}
+                {gewaehlt("yacht") && view.yacht?.ziele.map((o) => <Bogen key={o.ort} von={view.yacht!} nach={o} plan see />)}
                 {vorschlag?.staedte.map((c) => (
                   <Bogen key={c.id} von={vorschlag.firma} nach={c} aktiv={stadt === c.id} plan />
                 ))}
@@ -243,7 +263,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <button
                     key={p.id}
                     type="button"
-                    className={`nadel nadel--${haus ? "haus" : "firma"}${wohnt ? " ist-zuhause" : ""}${an ? " ist-an" : ""}`}
+                    className={`nadel nadel--${haus ? "haus" : "firma"}${wohnt ? " ist-zuhause" : ""}${an ? " ist-an" : ""}${schildOben(p, view.sitze, abstand) ? " ist-daneben" : ""}`}
                     style={{ left: `${p.x}%`, top: `${p.y}%` }}
                     aria-pressed={an}
                     onClick={() => {
@@ -288,6 +308,12 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <span>{s.ort}</span>
                 </button>
               ))}
+              {view.yacht && (
+                <button type="button" className={`nadel nadel--yacht${gewaehlt("yacht") ? " ist-an" : ""}`} style={{ left: `${view.yacht.x}%`, top: `${view.yacht.y}%` }} aria-pressed={gewaehlt("yacht")} onClick={() => waehleYacht()}>
+                  <i>⚓</i>
+                  <span>Yacht</span>
+                </button>
+              )}
               {vorschlag?.staedte.map((c) => (
                 <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}${schildOben(c, vorschlag.staedte, abstand) ? " ist-oben" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
                   <i />
@@ -304,6 +330,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
               −
             </button>
           </div>
+          {umschalter}
         </div>
 
         <aside className="karte__tafel" ref={tafel}>
@@ -311,6 +338,19 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
             <StandortKarte key={standort.id} s={standort} revision={revision} team={view.team} frei={frei} />
           ) : sitz ? (
             <Sitz key={sitz.id} s={sitz} revision={revision} frei={frei} />
+          ) : view.yacht && gewaehlt("yacht") ? (
+            <article className="ort">
+              <header>
+                <h2>{view.yacht.name}</h2>
+                <p>{view.yacht.ort}</p>
+              </header>
+              <p>{view.yacht.sperre ?? "Bereit zum Auslaufen. Du kannst um Mallorca bleiben oder nach Sardinien und Monaco fahren."}</p>
+              <div className="ort__tun">
+                <Link className={view.yacht.sperre ? "btn" : "btn btn--primary"} href="/toern">
+                  Wochenende an Bord
+                </Link>
+              </div>
+            </article>
           ) : liste.length > 0 ? (
             <Auswahl ids={liste} view={view} revision={revision} zeige={(p) => zu(ZOOM.length - 1, p)} oeffne={setOffen} />
           ) : (
@@ -382,10 +422,10 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
 }
 
 /** Verbindung zwischen Zentrale und Standort, leicht gebogen. */
-function Bogen({ von, nach, aktiv, plan }: { von: { x: number; y: number }; nach: { x: number; y: number }; aktiv?: boolean; plan?: boolean }) {
+function Bogen({ von, nach, aktiv, plan, see }: { von: { x: number; y: number }; nach: { x: number; y: number }; aktiv?: boolean; plan?: boolean; see?: boolean }) {
   const [a, b, c, d] = [von.x * 10, von.y * 10, nach.x * 10, nach.y * 10];
   const hoch = Math.hypot(c - a, d - b) * 0.22;
-  return <path d={`M${a} ${b}Q${(a + c) / 2} ${(b + d) / 2 - hoch} ${c} ${d}`} className={`karte__bogen${aktiv ? " ist-an" : ""}${plan ? " ist-plan" : ""}`} vectorEffect="non-scaling-stroke" />;
+  return <path d={`M${a} ${b}Q${(a + c) / 2} ${(b + d) / 2 - hoch} ${c} ${d}`} className={`karte__bogen${aktiv ? " ist-an" : ""}${plan ? " ist-plan" : ""}${see ? " ist-see" : ""}`} vectorEffect="non-scaling-stroke" />;
 }
 
 function Auswahl({ ids, view, revision, zeige, oeffne }: { ids: string[]; view: KarteView; revision: number; zeige: (p: { x: number; y: number }) => void; oeffne: (id: string) => void }) {

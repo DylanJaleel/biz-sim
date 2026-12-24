@@ -9,7 +9,7 @@
 .karte__blatt { position: relative; aspect-ratio: 1.3; background: url("/welt/karte-europa.webp") center / 100% 100%; user-select: none; }
 .karte__blatt > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .karte__region { fill: rgba(255, 255, 255, 0.34); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.karte__bogen { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0.75; }
+.karte__bogen { fill: none; stroke: var(--bogen, var(--accent)); stroke-width: 2; opacity: 0.75; }
 .karte__bogen.ist-plan { stroke-dasharray: 5 6; opacity: 0.6; }
 .karte__bogen.ist-an { stroke-width: 3; opacity: 1; stroke-dasharray: none; }
 .nadel { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; z-index: 1; }
@@ -43,6 +43,26 @@
 .nadel.ist-an span { background: var(--c1); color: #fff; }
 .nadel:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; border-radius: 99px; }
 @keyframes nadel-ruf { from { box-shadow: 0 0 0 0 rgba(191, 59, 51, 0.6); } to { box-shadow: 0 0 0 20px rgba(191, 59, 51, 0); } }
+.karte__rahmen[data-abend] { background: #082b34; --bogen: #bfe6ea; }
+.karte__rahmen[data-abend] .karte__blatt { background-image: url("/welt/karte-europa-nacht.webp"); }
+.karte__rahmen[data-abend] .karte__region { fill: rgba(191, 230, 234, 0.16); stroke: #bfe6ea; }
+.karte__blatt--welt { --bogen: var(--c1); background-image: url("/welt/karte-welt.webp"); }
+.karte__rahmen[data-abend] .karte__blatt--welt { --bogen: #fff; background-image: url("/welt/karte-welt-nacht.webp"); }
+.karte__wahl { position: absolute; left: 14px; top: 14px; z-index: 5; display: flex; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.94); box-shadow: var(--shadow-lift); }
+.karte__wahl button { position: relative; min-height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: var(--ink); font: 650 14px/1 var(--font-body); cursor: pointer; }
+.karte__wahl button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.karte__wahl i { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 99px; background: var(--disagree); }
+.karte__bogen.ist-see { stroke: #fff; opacity: 0.95; }
+.karte__blatt--welt .karte__bogen { opacity: 0.95; }
+.karte__saum { fill: none; stroke: #fff; stroke-width: 6; opacity: 0.5; }
+.karte__rahmen[data-abend] .karte__saum { display: none; }
+.nadel--fern.ist-links span { left: 6px; transform: none; }
+.nadel--fern.ist-rechts span { left: auto; right: 6px; transform: none; }
+.nadel--yacht { z-index: 2; }
+.nadel--yacht i { width: 26px; height: 26px; background: #fff; color: var(--c1); border-color: var(--c1); }
+.nadel--fern i { width: 24px; height: 24px; }
+.nadel--fern.ist-da i { background: var(--agree); }
+.nadel--fern.ist-ruf i { background: var(--disagree); animation: nadel-ruf 1.8s ease-out infinite; }
 .karte__zoom { position: absolute; right: 14px; bottom: 14px; display: grid; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-lift); }
 .karte__zoom button { width: 44px; height: 44px; border: 0; background: rgba(255, 255, 255, 0.94); font-size: 22px; color: var(--ink); cursor: pointer; }
 .karte__zoom button + button { border-top: 1px solid var(--line); }
@@ -60,12 +80,15 @@
 .orte span small { color: var(--muted); font-size: 13px; }
 .orte em { font-size: 13.5px; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .orte i { justify-self: center; width: 11px; height: 11px; border-radius: 99px; font: 700 15px/1 var(--font-body); font-style: normal; }
+.orte i[data-art="sitz"] { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: #fff; font-size: 11px; }
+.orte i[data-art="yacht"] { width: auto; height: auto; color: var(--c1); }
 .orte i[data-art="haus"] { width: auto; height: auto; color: var(--accent); }
 .orte i[data-art="standort"] { border-radius: 3px; }
 .orte i[data-licht="green"] { background: var(--agree); }
 .orte i[data-licht="yellow"] { background: var(--maybe); }
 .orte i[data-licht="red"] { background: var(--disagree); }
 .orte i[data-licht="bau"] { background: var(--c3); }
+.nadel.ist-daneben span { top: 50%; left: calc(50% + 18px); transform: translateY(-50%); }
 .nadel.ist-oben span { top: auto; bottom: calc(50% + 14px); }
 .ort { display: grid; gap: 16px; }
 .ort h2, .plan h2 { font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
@@ -128,3 +151,6 @@
   .plan__laender, .plan__reihe { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .nadel--standort.ist-ruf i { animation: none; } }
+@media (max-height: 500px) {
+  .karte__wahl { top: auto; bottom: 14px; }
+}

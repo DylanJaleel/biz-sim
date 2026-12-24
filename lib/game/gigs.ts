@@ -236,7 +236,7 @@ const FERN_GIGS: (Pick<GigDef, "kind" | "client" | "title" | "text" | "days" | "
   },
 ];
 export const FERN_RUF = 80;
-const FERN_MONAT = 24;
+export const FERN_MONAT = 24;
 const FERN_CHANCE = 0.3;
 
 /** Etwa alle drei Monate ruft jemand von einem anderen Kontinent an, sobald man dich dort kennt. */
@@ -288,3 +288,5 @@ export function boardFee(m: Metrics): number {
 
 export const GIG_KINDS = [...new Set(GIGS.map((g) => g.kind))];
 export const FERN_STAEDTE = FERN_GIGS.map((g) => g.city);
+/** Wer in welcher Stadt auf dich wartet, für die Weltkarte. */
+export const fernGastgeber = (city: string) => FERN_GIGS.find((g) => g.city === city)?.client ?? "";

@@ -968,7 +968,6 @@
 .pin:focus-visible,
 .heim-lap button:focus-visible,
 .heim__wege button:focus-visible,
-.heim__grundriss button:focus-visible,
 .zettel a:focus-visible {
   outline: 3px solid #fff;
   box-shadow: 0 0 0 6px var(--accent);
@@ -1169,58 +1168,6 @@
 .heim__wege button[aria-current] {
   background: #fff;
   color: #0d3a45;
-  font-weight: 600;
-}
-
-.heim__plan {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  padding: calc(var(--topbar) + 8px) 16px 16px;
-  background: rgba(8, 30, 36, 0.78);
-}
-
-.heim__grundriss {
-  position: relative;
-  height: calc(100dvh - var(--topbar) - 96px);
-  aspect-ratio: 1400 / 1700;
-  max-width: 100%;
-}
-
-.heim__grundriss img {
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius);
-  object-fit: cover;
-}
-
-.heim__grundriss button {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.heim__grundriss button:hover,
-.heim__grundriss button[aria-current] {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.heim__grundriss span {
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(13, 58, 69, 0.92);
-  color: #fff;
-  font-size: 13px;
   font-weight: 600;
 }
 

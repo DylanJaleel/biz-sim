@@ -58,3 +58,31 @@ export function aufKarte(o: Pick<Ort, "lon" | "lat">): { x: number; y: number } 
   const y = k * (Math.cos(B0) * Math.sin(b) - Math.sin(B0) * Math.cos(b) * Math.cos(l));
   return { x: (100 * (x - KARTE.x0)) / (KARTE.x1 - KARTE.x0), y: (100 * (KARTE.y1 - y)) / (KARTE.y1 - KARTE.y0) };
 }
+
+/** Die Städte auf anderen Kontinenten, nach Stadt-Kennung aus travel.ts. */
+export const FERN_ORTE: Record<string, Ort> = { newyork: O("New York", -74.01, 40.71), dubai: O("Dubai", 55.27, 25.2), singapur: O("Singapur", 103.82, 1.35), tokio: O("Tokio", 139.69, 35.69) };
+
+// Die Weltkarte: Equal-Earth-Projektion um 20° Ost, derselbe Ausschnitt wie das Kartenbild.
+const WELT_AUSSCHNITT = { x0: -1.42, x1: 1.78, y0: -1.1815, y1: 1.28 } as const;
+
+/** Lage auf der Weltkarte in Prozent von links und oben. */
+export function aufWelt(o: Pick<Ort, "lon" | "lat">): { x: number; y: number } {
+  const t = Math.asin((Math.sqrt(3) / 2) * Math.sin(o.lat * rad));
+  const nenner = 3 * (1.340264 - 0.243318 * t ** 2 + 0.006251 * t ** 6 + 0.034164 * t ** 8);
+  const x = (2 * Math.sqrt(3) * (o.lon - 20) * rad * Math.cos(t)) / nenner;
+  const y = t * (1.340264 - 0.081106 * t ** 2 + 0.000893 * t ** 6 + 0.003796 * t ** 8);
+  const w = WELT_AUSSCHNITT;
+  return { x: (100 * (x - w.x0)) / (w.x1 - w.x0), y: (100 * (w.y1 - y)) / (w.y1 - w.y0) };
+}
+
+/** Der kürzeste Flugweg über die Erdkugel, als Zwischenpunkte. */
+export function flugweg(a: Pick<Ort, "lon" | "lat">, b: Pick<Ort, "lon" | "lat">, schritte = 40): { lon: number; lat: number }[] {
+  const v = (o: Pick<Ort, "lon" | "lat">) => [Math.cos(o.lat * rad) * Math.cos(o.lon * rad), Math.cos(o.lat * rad) * Math.sin(o.lon * rad), Math.sin(o.lat * rad)] as const;
+  const [p, q] = [v(a), v(b)];
+  const w = Math.acos(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]);
+  return Array.from({ length: schritte + 1 }, (_, i) => {
+    const [m, n] = [Math.sin((1 - i / schritte) * w) / Math.sin(w), Math.sin((i / schritte) * w) / Math.sin(w)];
+    const [x, y, z] = [0, 1, 2].map((k) => m * p[k]! + n * q[k]!) as [number, number, number];
+    return { lon: Math.atan2(y, x) / rad, lat: Math.asin(z) / rad };
+  });
+}

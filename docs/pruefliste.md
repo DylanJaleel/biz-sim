@@ -15,6 +15,9 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Sechs Tombstones für über sechzig Erfolge, falsche Beschriftung | Platzhalter wiederverwendet und nie im Ganzen angesehen | Alle Stücke auf einem Bogen ansehen: jedes eigen, Beschriftung passt |
 | Monitore gestapelt, wie sie niemand hinstellen könnte | Mehr Bildschirme statt besserer | Könnte es real so stehen und benutzt werden? Augenhöhe, Neigung zum Sitzenden, Standfuß, Kabel |
 | Vorlagen lagen vor und wurden nicht genutzt | Aus dem Gedächtnis gebaut | Passende Vorlage öffnen und danebenlegen. Gibt es keine, vorher danach fragen |
+| Jet stand beim Start mit den Rädern auf der Graskante | Nur Abheben und Himmel angesehen, nicht das erste Bild | Erstes, mittleres und letztes Bild jedes Films ansehen: Räder auf festem Boden, Fahrzeug auf der Mittellinie |
+| Stühle am Abendessen falsch herum, obwohl „behoben“ | Fehler nur im Rundblick behoben, das zweite Bild vergessen | Nach jeder Korrektur alle Bilder und Filme mit demselben Gegenstand suchen und einzeln ansehen |
+| Eine Anzeige doppelte, was die Knöpfe darunter schon konnten (Grundriss) | Altes blieb stehen, als Neues dazukam | Bei jedem neuen Weg prüfen, welcher alte damit überflüssig wird |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
 ## Funktionen

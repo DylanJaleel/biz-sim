@@ -21,8 +21,6 @@ export interface Raum {
   name: string;
   start: Blick;
   dinge: Ding[];
-  /** Lage im Grundriss, in Prozent des Bildes: links, oben, Breite, Höhe. Die Garage liegt darunter. */
-  plan?: [number, number, number, number];
   /** Breitengrade des Bildes, wenn sie von HEIM_LAT abweichen. */
   lat?: [number, number];
 }
@@ -47,7 +45,6 @@ export const RAEUME: Record<RaumId, Raum> = {
       { name: "Training", lon: 74, lat: 1, griff: { abend: "training" } },
       { name: "Wohnzimmer", lon: 117, lat: 0.5, griff: { geh: "wohnen" } },
     ],
-    plan: [10, 5, 30, 20],
   },
   arbeiten: {
     name: "Arbeitszimmer",
@@ -61,7 +58,6 @@ export const RAEUME: Record<RaumId, Raum> = {
       { name: "Aktenregal", lon: -160, lat: 3, griff: { abend: "akten" } },
       { name: "Wohnzimmer", lon: 103.5, lat: 2.3, griff: { geh: "wohnen" } },
     ],
-    plan: [8, 46, 32, 24],
   },
   wohnen: {
     name: "Wohnzimmer",
@@ -75,7 +71,6 @@ export const RAEUME: Record<RaumId, Raum> = {
       { name: "Arbeitszimmer", lon: -162.8, lat: -0.9, griff: { geh: "arbeiten" } },
       { name: "Eingang", lon: 176, lat: 3, griff: { geh: "eingang" } },
     ],
-    plan: [41, 5, 49, 65],
   },
   eingang: {
     name: "Eingang",
@@ -87,7 +82,6 @@ export const RAEUME: Record<RaumId, Raum> = {
       { name: "Wohnzimmer", lon: 14, lat: 1, griff: { geh: "wohnen" } },
       { name: "Arbeitszimmer", lon: -31.5, lat: -2.8, griff: { geh: "arbeiten" } },
     ],
-    plan: [6, 71, 89, 23],
   },
   garage: {
     name: "Garage",
@@ -113,7 +107,6 @@ const HALLE: Raum = {
     { name: "Haustür", lon: 179, lat: -0.5, griff: { nimm: "aufzug" } },
     { name: "Arbeitszimmer", lon: -157.1, lat: -1.8, griff: { geh: "arbeiten" } },
   ],
-  plan: RAEUME.eingang.plan,
 };
 
 export type Wohnsitz = HausId | "penthouse";

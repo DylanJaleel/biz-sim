@@ -9,10 +9,9 @@ import { aufEcken, projektion } from "@/lib/rundblick";
 const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id)];
 
 describe("Zuhause", () => {
-  it("hat zu jedem Raum in jedem Haus Vorschau und vier Kacheln, dazu den Grundriss", () => {
+  it("hat zu jedem Raum in jedem Haus Vorschau und vier Kacheln", () => {
     for (const h of WOHNSITZE) for (const abend of [false, true]) for (const r of RAUM_IDS) for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public${raumBasis(r, h, abend)}${k}.webp`), `${h} ${r} ${k} ${abend ? "abends" : "tags"}`).toBe(true);
     for (const h of WOHNSITZE) for (const r of ["schlafen", "arbeiten", "wohnen"] as const) expect(raumBasis(r, h, true), `${h} ${r}`).not.toBe(raumBasis(r, h));
-    expect(existsSync("public/heim/grundriss.webp")).toBe(true);
   });
 
   it("jedes Haus, jede Yacht und jedes Möbelstück hat ein Bild, und jedes gekaufte Stück steht auch im Zimmer", () => {
