@@ -57,6 +57,31 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-29-boerse",
+    date: "2027-01-29",
+    title: "An die Börse, und deine Firmen helfen einander",
+    items: [
+      {
+        title: "Börsengang in vier Etappen",
+        text: "Ab 80 Mio. € Wert bringst du jede Firma selbst an die Börse, auch Mittelständler und Gruppen. Du entscheidest über Prüfer, Führung, Geschichte und Preis. Passt etwas nicht zu den Zahlen, springen die Fonds ab.",
+        where: "Firma › Gesellschafter › An die Börse bringen",
+        isNew: true,
+      },
+      {
+        title: "Hilfe für deine Startups",
+        text: "Eine deiner Firmen wird Pilotkunde oder schickt zwei erfahrene Leute. Nach drei Monaten siehst du, ob ein fester Auftrag daraus wird, der Test scheitert oder die Leute nicht zurückwollen.",
+        where: "Startup › Wachstum › Hilfe aus deinen Firmen",
+        isNew: true,
+      },
+      {
+        title: "Dein Fonds kauft selbst",
+        text: "Bei einer Übernahme kann der Fonds bis zu 90 % des Eigenkapitals zahlen. Du legst wenig dazu, führst die Firma weiter und bekommst Carry. Nach Fonds III sind jetzt auch IV und V möglich, bis 1,5 Mrd. €.",
+        where: "Kaufvertrag einer Übernahme › Dein Fonds",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-01-28-deals",
     date: "2027-01-28",
     title: "Große Deals und eine neue Vitrine",

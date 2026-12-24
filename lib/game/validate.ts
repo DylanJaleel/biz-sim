@@ -320,6 +320,7 @@ export function parseAction(input: unknown): GameAction | null {
         earnout,
         ...(a.integration !== undefined ? { integration: a.integration as "fast" | "careful" } : {}),
         ...(a.noFund === true ? { noFund: true } : {}),
+        ...(a.fundLead === true ? { fundLead: true } : {}),
         ...(a.cover === "warranty" || a.cover === "wi" ? { cover: a.cover } : {}),
         ...(a.payer !== undefined ? { payer: a.payer as string } : {}),
       };
@@ -344,6 +345,12 @@ export function parseAction(input: unknown): GameAction | null {
       return id(a.startupId) && ["wettbewerber", "lieferant", "region"].includes(a.art as string) && ["klein", "mittel", "gross"].includes(a.groesse as string)
         ? { type: "zielsuche", startupId: a.startupId, art: a.art as AddonArt, groesse: a.groesse as AddonSize }
         : null;
+    case "boersengang":
+      if (!id(a.startupId) || !["start", "wahl", "stop"].includes(a.move as string)) return null;
+      if (a.move === "wahl") return id(a.wahl) ? { type: "boersengang", startupId: a.startupId, move: "wahl", wahl: a.wahl } : null;
+      return { type: "boersengang", startupId: a.startupId, move: a.move as "start" | "stop" };
+    case "konzernhilfe":
+      return id(a.startupId) && id(a.von) && (a.art === "kunde" || a.art === "leute") ? { type: "konzernhilfe", startupId: a.startupId, art: a.art, von: a.von } : null;
     case "verkauf":
       if (!id(a.startupId) || !["start", "stop"].includes(a.move as string)) return null;
       if (a.move === "stop") return { type: "verkauf", startupId: a.startupId, move: "stop" };

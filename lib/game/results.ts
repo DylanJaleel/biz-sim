@@ -1,3 +1,4 @@
+import { controlPct } from "./captable";
 import { activeSeats, corporateFee } from "./corporates";
 import { annuityOf, netLeverage } from "./lbo";
 import { BANK_YEARS, COVENANT } from "./mna-config";
@@ -464,7 +465,7 @@ export function nextResultsMonth(month: number): number {
 }
 
 function leads(state: GameState, s: Startup): boolean {
-  if (s.stake >= 50) return true;
+  if (controlPct(s) >= 50) return true;
   return state.rounds.some((r) => r.startupId === s.id && r.status === "closed" && (r.take === "lead" || r.take === "syndicate")) && s.stake >= 10;
 }
 

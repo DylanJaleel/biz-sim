@@ -1,6 +1,9 @@
 import type { GameState, Startup } from "@/lib/game/types";
 import { monthLabel } from "@/lib/game/config";
-import { ventureView } from "@/lib/game/venture";
+import { companyValue, ventureView } from "@/lib/game/venture";
+import { IPO_VALUE } from "@/lib/game/boersengang";
+import { helpView } from "@/lib/game/konzernhilfe";
+import { GroupHelpPanel } from "./GroupHelpPanel";
 import { daysLeft } from "@/lib/game/engine";
 import { roundPrepView } from "@/lib/game/round-prep";
 import { growthLeverViews } from "@/lib/game/growth-levers";
@@ -24,6 +27,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const days = daysLeft(state);
   const prep = s.status === "active" && s.stake > 0 ? roundPrepView(state, s, days) : null;
   const levers = growthLeverViews(state, s);
+  const hilfe = helpView(state, s);
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
   const unicorn = v.unicorn !== undefined;
@@ -102,7 +106,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         </p>
       )}
       {prep && prep.target !== null ? (
-        <RoundPrep view={prep} startupId={s.id} revision={revision} month={state.month} />
+        <RoundPrep view={prep} startupId={s.id} revision={revision} month={state.month} boerse={companyValue(s) >= IPO_VALUE} />
       ) : (
         !unicorn &&
         v.ended === undefined && (
@@ -117,6 +121,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         </p>
       )}
       {!unicorn && v.ended === undefined && <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />}
+      {hilfe && <GroupHelpPanel view={hilfe} startupId={s.id} name={s.name} revision={revision} daysLeft={days} />}
       {!onPath && (
         <p className="small muted">
           Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein. Voll wirkt es nur, wenn der Beirat sie auch führt: Hat er ein halbes Jahr nichts entschieden, verpufft der größte Teil.

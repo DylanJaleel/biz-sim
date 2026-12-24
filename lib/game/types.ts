@@ -288,6 +288,12 @@ export interface Startup {
   platform?: PlatformState;
   /** Your own sale process for a company that is no platform (grossdeals.ts). */
   verkauf?: { process: ProcessKind; buyers: "strategic" | "financial"; started: number; due: number };
+  /** The road to the stock exchange in four steps (boersengang.ts). */
+  gang?: IpoPlan;
+  /** Help from one of your own firms: pilot customer or people on loan (konzernhilfe.ts). */
+  hilfe?: GroupHelp;
+  /** Month the last help of each kind ended. */
+  hilfeWar?: Partial<Record<HelpKind, number>>;
   /** Venture growth path towards a unicorn: stage, paper value, rounds (see venture.ts). */
   venture?: VenturePath;
   /** Founded by the player's venture studio: tranches and milestones (see studio.ts). */
@@ -319,6 +325,28 @@ export interface StartupNames {
 }
 
 /** A change to a company or to the player. Every field is optional and additive. */
+export type IpoStep = "pruefer" | "fuehrung" | "story" | "preis";
+export interface IpoPlan {
+  started: number;
+  /** Decisions so far, in the order of the steps. */
+  wahl: Partial<Record<IpoStep, string>>;
+  /** From this month on the next step can be decided (after the last step: the listing itself). */
+  ab: number;
+  /** The listing was put off once already. */
+  verschoben?: boolean;
+}
+
+export type HelpKind = "kunde" | "leute";
+export interface GroupHelp {
+  art: HelpKind;
+  /** The own firm that helps. */
+  von: string;
+  started: number;
+  due: number;
+  /** Pilot customer: revenue per month if the test works. */
+  umsatz?: number;
+}
+
 export interface Delta {
   cash?: number;
   /** Relative change of monthly revenue, e.g. 0.1 = +10 %. */
@@ -1379,11 +1407,15 @@ export type GameAction =
       earnout: number;
       integration?: IntegrationKind;
       noFund?: boolean;
+      /** The fund buys the majority itself. */
+      fundLead?: boolean;
       cover?: import("./mna-config").CoverKind;
       payer?: string;
     }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }
+  | { type: "boersengang"; startupId: string; move: "start" | "wahl" | "stop"; wahl?: string }
+  | { type: "konzernhilfe"; startupId: string; art: HelpKind; von: string }
   | { type: "verkauf"; startupId: string; move: "start" | "stop"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }

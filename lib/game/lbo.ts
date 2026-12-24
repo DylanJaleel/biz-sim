@@ -232,8 +232,8 @@ export interface Terms {
   bank: number;
   vendor: number;
   earnout: number;
-  /** false: the player's fund stays out of this deal (default: it invests alongside). */
-  fund?: boolean;
+  /** false: the player's fund stays out of this deal (default: it invests alongside); "mehrheit": the fund buys the majority itself. */
+  fund?: boolean | "mehrheit";
   /** Purchases of a family business: a seller's guarantee (higher price) or a W&I insurance (premium). */
   cover?: CoverKind;
 }
@@ -533,7 +533,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   // The player's fund takes part of the equity at the same price; the majority stays with the player.
   const stakeBefore = offer.stake - (search ? SEARCHER_EARN_IN.closing : 0);
   const co = terms.fund === false ? null : coInvestOfferLive(state, { stake: stakeBefore, keep: buyoutKeep(Boolean(search)) });
-  const fromFund = co ? coInvestAmount(co.offer, total) : 0;
+  const fromFund = co ? coInvestAmount(co.offer, total, terms.fund === "mehrheit") : 0;
   const need = total - fromFund;
   if (state.cash < need) ctx.fail(`Dafür fehlt dir Eigenkapital: ${eur(need)} nötig (Kaufpreisanteil und Nebenkosten).`);
   ctx.spend("acquire", `Übernahme ${s.name}`, ACQUIRE_DAYS);

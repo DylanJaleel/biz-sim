@@ -26,7 +26,7 @@ import {
   type FundCard,
 } from "@/lib/game/funds";
 import { FUND_MATCH } from "@/lib/game/config";
-import { CONCESSION_LABEL, FUND_BUYOUT_SHARE, FUND_FIRST_CLOSE, FUND_HARD_CAP, FUND_NEXT_INVESTED, LPAC_DAYS, ROADSHOW_DAYS } from "@/lib/game/venture-config";
+import { CONCESSION_LABEL, FUND_BUYOUT_SHARE, FUND_FIRST_CLOSE, FUND_HARD_CAP, FUND_LEAD_MAX_DEAL, FUND_LEAD_SHARE, FUND_NEXT_INVESTED, LPAC_DAYS, ROADSHOW_DAYS } from "@/lib/game/venture-config";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -71,7 +71,8 @@ function Committee({ state }: { state: Awaited<ReturnType<typeof currentGame>>["
       </p>
       <p className="muted small">
         Der Fonds steigt automatisch mit ein: bei Startups mit dem {FUND_MATCH}-Fachen deines Tickets, bei Übernahmen mit bis zu {Math.round(FUND_BUYOUT_SHARE * 100)} % des Eigenkapitals
-        (die Mehrheit bleibt bei dir), bei Zukäufen deiner Plattform mit seinem Anteil. Auf dem Kaufbildschirm kannst du ihn für einen Deal abwählen.
+        (die Mehrheit bleibt bei dir), bei Zukäufen deiner Plattform mit seinem Anteil. Auf dem Kaufbildschirm kann er eine Firma auch selbst mehrheitlich kaufen: bis{" "}
+        {Math.round(FUND_LEAD_SHARE * 100)} % des Eigenkapitals und {Math.round(FUND_LEAD_MAX_DEAL * 100)} % seines Volumens. Oder du lässt ihn weg.
       </p>
       {c.recent.length > 0 && (
         <Disclosure title={`Zuletzt (${c.recent.length})`}>
@@ -204,7 +205,7 @@ export async function FundsPage() {
         <section className="panel">
           <p className="eyebrow">Fonds I</p>
           <h2 className="panel__title">Noch kein eigener Fonds</h2>
-          <p>Den ersten Fonds legst du aus dem Family Office auf. Danach öffnen sich hier Fonds II und III mit echten Investoren.</p>
+          <p>Den ersten Fonds legst du aus dem Family Office auf. Danach öffnen sich hier bis zu vier weitere Fonds mit echten Investoren, jeder größer als der davor.</p>
           <p className="notice">{fundBlocker(state) ?? "Du kannst Fonds I jetzt in der Holding auflegen."}</p>
           <Link href="/holding" className="btn btn--sm btn--primary">
             Zur Holding

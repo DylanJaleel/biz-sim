@@ -28,7 +28,9 @@ import { ForecastTool } from "./ForecastTool";
 import { LEANING_LABEL, PACE_LABEL, PHASE_LABEL } from "./labels";
 import { Sparkline } from "./Sparkline";
 import { VenturePane } from "./VenturePane";
-import { ventureEligible } from "@/lib/game/venture";
+import { companyValue, ventureEligible } from "@/lib/game/venture";
+import { IPO_VALUE, ipoView } from "@/lib/game/boersengang";
+import { IpoPanel } from "./IpoPanel";
 import { corporatesView } from "@/lib/game/corporates";
 import { CorporateSeat } from "./CorporateSeat";
 
@@ -504,6 +506,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                 )}
               </section>
             )}
+
+            {active && !corporate && (s.gang || companyValue(s) >= IPO_VALUE / 2) && <IpoPanel view={ipoView(state, s)} name={s.name} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
 
             {active && !corporate && !s.platform && (
               <section className="panel" aria-labelledby="sell-title" data-pane="anteile">

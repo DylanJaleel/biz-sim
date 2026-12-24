@@ -1,4 +1,5 @@
 import { EXIT_MIN_VALUE, monthLabel } from "./config";
+import { controlPct } from "./captable";
 import { clubRead } from "./consortium";
 import { annualEbitda } from "./ebitda";
 import { monthsPlayed, yearOf } from "./league";
@@ -193,11 +194,12 @@ export function saleBlocker(state: GameState, s: Startup): string | null {
   if (s.status !== "active" || s.corporate) return "Diese Firma kannst du nicht verkaufen.";
   if (s.platform) return "Eine Plattform verkaufst du auf ihrer eigenen Seite.";
   if (s.verkauf) return "Der Verkauf läuft schon.";
+  if (s.gang) return "Die Firma bereitet gerade den Börsengang vor.";
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return "Es liegt schon ein Kaufangebot vor.";
   if (s.flags.includes("round_open") || s.venture?.prep) return "Erst die Finanzierungsrunde abschließen, dann verkaufen.";
   if (state.month - s.joined < 6) return "Käufer wollen mindestens sechs Monate unter deiner Beteiligung sehen.";
   if (saleValue(s) < EXIT_MIN_VALUE) return `Berater nehmen den Auftrag ab ${mio(EXIT_MIN_VALUE)} Firmenwert an.`;
-  if (s.stake <= 50 && s.metrics.trust < SALE_TRUST) return `Ohne Mehrheit muss die Gründung mitziehen: Vertrauen ${Math.round(s.metrics.trust)} von nötigen ${SALE_TRUST}.`;
+  if (controlPct(s) <= 50 && s.metrics.trust < SALE_TRUST) return `Ohne Mehrheit muss die Gründung mitziehen: Vertrauen ${Math.round(s.metrics.trust)} von nötigen ${SALE_TRUST}.`;
   return null;
 }
 

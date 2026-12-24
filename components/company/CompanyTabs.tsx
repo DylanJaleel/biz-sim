@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 // Die Firmenseite zeigt auf jedem Gerät immer nur einen Bereich.
 // Jeder Block im Inhalt trägt data-pane="…"; das CSS blendet die anderen aus.
@@ -22,6 +22,8 @@ export function CompanyTabs({ panes, start, children }: { panes: CompanyPane[]; 
     () => "",
   );
   const fromHash = ["#agenda", "#zahlen", "#wachstum", "#anteile"].includes(hash) ? hash.slice(1) : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
+  // Ein Link in einen anderen Bereich gilt auch, wenn vorher ein Reiter gewählt war.
+  useEffect(() => subscribeHash(() => setChosen(null)), []);
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);
   const active = known(chosen) ?? known(fromHash) ?? known(start) ?? panes[0]?.id ?? "";
 

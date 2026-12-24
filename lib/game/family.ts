@@ -1,3 +1,4 @@
+import { controlPct } from "./captable";
 import { annualEbitda, ebitdaEquityValue, enterpriseValue, fairMultiple, LTM_WEIGHT, qualityFactor, sizeMultiple, valueEbitda } from "./ebitda";
 import { annuityOf, bankRate, expectedEarnout, netLeverage, syncDebt } from "./lbo";
 import { BANK_MAX_LEVERAGE, BANK_YEARS, MULTIPLE_GROWTH_CAP, MULTIPLE_PER_GROWTH_POINT } from "./mna-config";
@@ -272,7 +273,7 @@ export interface LeverView {
 
 /** A company this player can steer: active, valued on EBITDA, majority, bought through the succession desk. */
 export function steerable(s: Startup): boolean {
-  return s.status === "active" && isFamily(s) && s.stake > 50 && Boolean(s.lbo);
+  return s.status === "active" && isFamily(s) && controlPct(s) > 50 && Boolean(s.lbo);
 }
 
 function cooldownBlocker(state: GameState, s: Startup, id: LeverId): string | null {

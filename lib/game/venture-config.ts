@@ -9,7 +9,7 @@
 /** The next fund can be raised once the newest fund has invested this share of its commitments. */
 export const FUND_NEXT_INVESTED = 0.7;
 /** Funds after Fund I: II and III. */
-export const FUND_FAMILY_MAX = 3;
+export const FUND_FAMILY_MAX = 5;
 /** Investment period and term of a fund, in months. */
 export const FUND_INVEST_MONTHS = 60;
 export const FUND_TERM_MONTHS = 120;
@@ -22,11 +22,14 @@ export const FUND_HURDLE = 0.08;
 export const FUND_TARGET_FACTOR: [number, number] = [1.5, 3];
 export const FUND_TARGET_BASE = 2;
 /** Bounds of the target; with the hard cap Fund III can reach about 250 Mio. €. */
-export const FUND_TARGET_LIMITS: Record<number, [number, number]> = { 2: [10_000_000, 50_000_000], 3: [25_000_000, 200_000_000] };
+export const FUND_TARGET_LIMITS: Record<number, [number, number]> = { 2: [10_000_000, 50_000_000], 3: [25_000_000, 200_000_000], 4: [50_000_000, 600_000_000], 5: [100_000_000, 1_500_000_000] };
 /** Takeovers: the investing fund takes up to this share of the equity, at the same price as the player. */
 export const FUND_BUYOUT_SHARE = 0.5;
 /** The player keeps at least this stake after the fund came in (the majority stays with you). */
 export const FUND_BUYOUT_KEEP = 51;
+/** The fund buys the company itself: up to this share of the equity, up to this part of the fund, and you put in at least the rest. */
+export const FUND_LEAD_SHARE = 0.9;
+export const FUND_LEAD_MAX_DEAL = 0.4;
 /** Below this amount the fund does not bother. */
 export const FUND_COINVEST_MIN = 50_000;
 /** How many of its investments a fund keeps in its log for the investment committee view. */

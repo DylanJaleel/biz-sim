@@ -49,6 +49,7 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
   if (s.status !== "active" || s.stake <= 0 || !ventureEligible(s)) return "Nur bei eigenen jungen Beteiligungen mit Wachstumsinvestoren.";
   const path = s.venture;
   if (!path) return "Erst auf Seed-Niveau schauen Wachstumsinvestoren hin. Bis dahin finanziert sich die Firma mit kleinen Runden.";
+  if (s.gang) return "Die Firma bereitet gerade den Börsengang vor.";
   if (path.prep) return "Eine Runde ist schon in Vorbereitung.";
   if (openRoundOf(state, s)) return "Gerade liegt ein Term Sheet auf dem Tisch.";
   if (ipo) {

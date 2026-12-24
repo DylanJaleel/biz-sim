@@ -33,6 +33,11 @@ export function totalPct(s: Startup): number {
   return s.stake + s.capTable.reduce((sum, h) => sum + h.pct, 0);
 }
 
+/** What you steer: your own shares plus those of your funds, percent. */
+export function controlPct(s: Pick<Startup, "stake" | "capTable">): number {
+  return s.stake + s.capTable.filter((h) => h.kind === "fund").reduce((sum, h) => sum + h.pct, 0);
+}
+
 /** Holders who vote in the shareholders' meeting; the option pool does not. */
 export function votingHolders(s: Startup): Holder[] {
   return s.capTable.filter((h) => h.kind !== "esop" && h.pct > 0.005);

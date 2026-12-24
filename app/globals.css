@@ -9378,3 +9378,69 @@ summary.inbox__h:hover {
     padding: 0 9px;
   }
 }
+
+/* Weg an die Börse: vier Etappen nebeneinander */
+.gang {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.gang li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 3px solid var(--line);
+  font-size: 13px;
+}
+
+.gang li span {
+  color: var(--muted);
+}
+
+.gang li.is-done,
+.gang li.is-now {
+  border-color: var(--accent);
+}
+
+.gang li.is-now span {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.gang__now h3 {
+  margin: 10px 0 4px;
+  font-size: 17px;
+}
+
+.gang__now .mna-cards,
+.gang__now + .btn {
+  margin-top: 12px;
+}
+
+.hilfe__wahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hilfe__wahl select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* Drei Möglichkeiten für den Fonds: untereinander, damit keine Lücke bleibt */
+.mna-options.mna-fund {
+  grid-template-columns: 1fr;
+}

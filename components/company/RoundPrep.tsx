@@ -48,7 +48,7 @@ export function GoalProgress({ checks, title }: { checks: VentureCheck[]; title:
   );
 }
 
-export function RoundPrep({ view, startupId, revision, month }: { view: RoundPrepView; startupId: string; revision: number; month: number }) {
+export function RoundPrep({ view, startupId, revision, month, boerse }: { view: RoundPrepView; startupId: string; revision: number; month: number; /** Big enough for the listing in four steps (IpoPanel). */ boerse: boolean }) {
   const [months, setMonths] = useState(view.ready ? 2 : 6);
   const [ambition, setAmbition] = useState<RoundAmbition>("market");
   const roundPossible = typeof view.target === "number" && !view.prep;
@@ -70,7 +70,7 @@ export function RoundPrep({ view, startupId, revision, month }: { view: RoundPre
       </h3>
       <p className="small muted">{text}</p>
 
-      {!prep && roundPossible && view.ipo.possible && (
+      {!prep && !boerse && roundPossible && view.ipo.possible && (
         <div className="segmented" role="group" aria-label="Ziel">
           <button type="button" aria-pressed={!ipo} onClick={() => setIpo(false)}>
             {view.label}
@@ -85,6 +85,10 @@ export function RoundPrep({ view, startupId, revision, month }: { view: RoundPre
 
       {prep ? (
         <PrepRunning view={view} startupId={startupId} revision={revision} month={month} />
+      ) : boerse && wantsIpo ? (
+        <p className="small rprep__blocker">
+          Den Börsengang bereitest du in vier Etappen vor. <a href="#anteile">Zum Börsengang</a>
+        </p>
       ) : blocker ? (
         <p className="small rprep__blocker">{blocker}</p>
       ) : (

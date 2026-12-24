@@ -13,6 +13,8 @@ import {
   FUND_ADMIN_COST,
   FUND_BUYOUT_KEEP,
   FUND_BUYOUT_SHARE,
+  FUND_LEAD_MAX_DEAL,
+  FUND_LEAD_SHARE,
   FUND_COINVEST_MIN,
   FUND_EXTENSION_MONTHS,
   FUND_FAMILY_MAX,
@@ -39,7 +41,7 @@ import {
 // dann 8 % Hurdle, dann holt der Manager auf (Catch-up), danach 80/20.
 // Der Investorenbeirat (LPAC) entscheidet Interessenkonflikte, Fristen und Gebühren.
 
-export const ROMAN = ["", "I", "II", "III"];
+export const ROMAN = ["", "I", "II", "III", "IV", "V"];
 const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
 const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
 const times = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
@@ -161,12 +163,15 @@ export interface CoInvestOffer {
   cap: number;
   /** Share of the equity (purchase price part and fees) the fund takes, 0..1. */
   share: number;
+  /** The fund can also buy the majority itself: you put in the rest and keep steering as its manager. */
+  lead?: { cap: number; share: number };
 }
 
 /** The fund's money for a given equity need: same price as the player, rounded to 1.000 €, nothing below the minimum. */
-export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number): number {
+export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number, lead = false): number {
   if (!o || need <= 0) return 0;
-  const amount = Math.floor(Math.min(o.cap, need * o.share) / 1000) * 1000;
+  const part = lead && o.lead ? o.lead : o;
+  const amount = Math.floor(Math.min(part.cap, need * part.share) / 1000) * 1000;
   return amount >= FUND_COINVEST_MIN ? amount : 0;
 }
 
@@ -184,7 +189,9 @@ function takeoverOffer(state: GameState, funds: FundState[], stake: number, keep
   if (!f || stake <= 0) return null;
   const share = Math.min(FUND_BUYOUT_SHARE, Math.max(0, (stake - keep) / stake));
   if (share <= 0) return null;
-  return { fundId: fundId(f), name: f.name, cap: Math.min(f.cash, f.size * FUND_MAX_DEAL), share };
+  // With a searcher the earn-in needs your own shares, so the fund stays a minority there.
+  const lead = keep <= FUND_BUYOUT_KEEP ? { cap: Math.min(f.cash, f.size * FUND_LEAD_MAX_DEAL), share: FUND_LEAD_SHARE } : undefined;
+  return { fundId: fundId(f), name: f.name, cap: Math.min(f.cash, f.size * FUND_MAX_DEAL), share, ...(lead ? { lead } : {}) };
 }
 
 /**
@@ -866,7 +873,7 @@ export function nextFundBlocker(state: GameState): string | null {
   const funds = fundsRead(state);
   if (funds.length === 0) return "Zuerst legst du in der Holding Fonds I auf.";
   if (familyRead(state).raising) return "Die Roadshow läuft schon.";
-  if (funds.length >= FUND_FAMILY_MAX) return "Drei Fonds sind genug für eine Fondsfamilie.";
+  if (funds.length >= FUND_FAMILY_MAX) return "Fünf Fonds sind genug für eine Fondsfamilie.";
   const latest = funds[funds.length - 1]!;
   const share = latest.size > 0 ? latest.invested / latest.size : 0;
   if (share < FUND_NEXT_INVESTED)

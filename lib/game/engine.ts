@@ -149,6 +149,8 @@ import { directOfferChance, investorMonth, playSale, saleMonth, withReason } fro
 import { leagueMonth } from "./league";
 import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
 import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
+import { ipoMonth, playIpo } from "./boersengang";
+import { helpMonth, playHelp } from "./konzernhilfe";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
@@ -609,7 +611,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       acquire(
         ctxOf(state),
         action.targetId,
-        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : {}), ...(action.cover ? { cover: action.cover } : {}) },
+        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : action.fundLead ? { fund: "mehrheit" as const } : {}), ...(action.cover ? { cover: action.cover } : {}) },
         action.integration,
       );
       afterAcquire(state, action.targetId);
@@ -655,6 +657,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "zielsuche": {
       startTargetSearch(ctxOf(state), startupOf(state, action.startupId), action.art, action.groesse);
+      return { state, result: { kind: "none" } };
+    }
+    case "boersengang": {
+      playIpo(ctxOf(state), startupOf(state, action.startupId), action.move, action.wahl);
+      return { state, result: { kind: "none" } };
+    }
+    case "konzernhilfe": {
+      playHelp(ctxOf(state), startupOf(state, action.startupId), action.art, action.von);
       return { state, result: { kind: "none" } };
     }
     case "verkauf": {
@@ -2090,6 +2100,8 @@ export function closeMonth(state: GameState): MonthReport {
   planRounds(state);
   planExits(state);
   saleMonth(mna, notes);
+  ipoMonth(mna, notes);
+  helpMonth(mna, notes);
   // Fame fades a little at the very top: a big name needs to keep delivering.
   if (state.reputation > REPUTATION_FADE_FROM && !(state.reputationMonth?.month === month && state.reputationMonth.gained > 0)) state.reputation -= 1;
   corporatesMonth(mna, notes);
@@ -2294,7 +2306,7 @@ const BUYERS = ["Alpenblick Private Equity", "Hanse Capital Partners", "Brückne
 function planExits(state: GameState): void {
   const mood = sentimentOf(state.market.regime);
   for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate)) {
-    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf) continue;
+    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf || s.gang) continue;
     // Companies on the venture path: buyers pay part of the last round's premium, a listing all of it.
     const value = saleValue(s);
     if (value < EXIT_MIN_VALUE) continue;
