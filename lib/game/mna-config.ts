@@ -24,14 +24,14 @@ export const LOSS_MAKER_REVENUE_MULTIPLE = 0.2;
 /** Share of running costs that moves with revenue (staff, rent, energy follow the business). */
 export const COST_FLEX = 0.7;
 /** Family businesses do not grow like startups: monthly growth is capped both ways. */
-export const EBITDA_GROWTH_CAP = 0.005;
+export const EBITDA_GROWTH_CAP = 0.008;
 export const EBITDA_GROWTH_FLOOR = -0.01;
 /**
  * Growth a family business drifts towards: flat at an average strength (product,
  * market, edge and management), a little more or less around it. No scale drag:
  * a bakery with twelve shops does not shrink because it is big.
  */
-export const FAMILY_GROWTH = { center: 0.4, slope: 0.015, morale: 0.001 } as const;
+export const FAMILY_GROWTH = { center: 0.4, slope: 0.018, morale: 0.001 } as const;
 /** Revenue noise of a mature business relative to a startup's. */
 export const FAMILY_NOISE = 0.6;
 /** Costs adapt to a lower margin: share of the gap below the purchase margin closed per month, by management quality. */
@@ -41,6 +41,13 @@ export const EARNOUT_FLOOR = 0.7;
 /** Margins revert: above this multiple of the margin at purchase, competition and wages eat a share of the excess each month. */
 export const MARGIN_CEILING = 1.25;
 export const MARGIN_REVERSION = 0.15;
+/**
+ * No family business keeps more than this for long: whoever earns that well hires. Each month a
+ * share of the excess (at most `most` of revenue) goes into new people, who bring `yield` € of revenue per € of cost.
+ */
+export const REINVEST = { above: 0.38, rate: 0.06, most: 0.012, yield: 1.3 } as const;
+/** Revenue per head and year above which a company hires, and how fast it closes the gap. */
+export const PER_HEAD = { family: 230_000, startup: 260_000, pace: 0.06 } as const;
 /** Share of the gap to the gross margin at purchase that closes each month. */
 export const GROSS_MARGIN_REVERSION = 0.1;
 /** Equity is never valued at exactly zero (keeps share maths sane): a sliver of annual revenue. */

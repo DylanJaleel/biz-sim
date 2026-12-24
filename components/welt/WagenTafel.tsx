@@ -25,6 +25,8 @@ export interface WagenView {
   /** Hinten sitzt man gut, der Fahrer kann dich fahren. */
   fond: boolean;
   deins: boolean;
+  /** Er hat einen der neun Stellplätze im Raum. */
+  stehtDa: boolean;
   /** Gerade gewählt, und wer am Steuer sitzt. */
   wahl: "selbst" | "fahrer" | null;
   sperre: string | null;
@@ -38,8 +40,9 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
   const jets = fahrt.wege.filter((x) => (x.mode === "jet" || x.mode === "heli") && x.sperre === null);
-  // Ein eigener Flieger ist vorgewählt, ein gemieteter Hubschrauber nicht.
-  const [flug, setFlug] = useState(jets.find((j) => j.id !== "helicharter")?.id ?? "");
+  // Vorgewählt ist der eigene Flieger nur, wenn er einen Reisetag spart; ein gemieteter Hubschrauber nie.
+  const strasse = fahrt.wege.find((x) => x.id === w.id)?.reisetage ?? 0;
+  const [flug, setFlug] = useState(jets.find((j) => j.id !== "helicharter" && (fahrt.nurFlug || j.reisetage < strasse))?.id ?? "");
   const jet = jets.find((x) => x.id === flug);
   // Auf einen anderen Kontinent bringt dich der Wagen nur bis zum Jet.
   const zumJet = fahrt.nurFlug ? jet : undefined;
@@ -98,6 +101,10 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
       <>
         <small>Dein Wagen</small>
         <h2>{w.name}</h2>
+        {!w.stehtDa && (
+          // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+          <img className="wagen__bild" src={`/boardroom/${w.bild}.webp`} alt="" />
+        )}
         <Losfahren wagen={w} hatFahrer={hatFahrer} revision={revision} fahrt={fahrt} />
       </>
     );
@@ -105,7 +112,7 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
     <>
       <small>{w.deins ? "Dein Wagen" : "Freier Stellplatz"}</small>
       <h2>{w.name}</h2>
-      {!w.deins && (
+      {!(w.deins && w.stehtDa) && (
         // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
         <img className="wagen__bild" src={`/boardroom/${w.bild}.webp`} alt="" />
       )}

@@ -136,6 +136,8 @@ export function vereint(a: Startup, b: Startup, leitung: FusionLeitung = "a"): S
     playerCost: (a.playerCost ?? 0) + (b.playerCost ?? 0),
     ...(a.playerPref || b.playerPref ? { playerPref: (a.playerPref ?? 0) + (b.playerPref ?? 0) } : {}),
     history: verlauf(a, b),
+    // Costs follow revenue from the size both have together.
+    refRevenue: revenue,
     ...(lbo ? { lbo } : {}),
     ...(a.venture ? { venture: { ...a.venture, paper: a.venture.paper + wert(b) } } : {}),
     board: leitung === "b" && chefVon(b) ? a.board.map((m) => (m.seat === "ceo" ? { ...m, name: chefVon(b)!.name, short: chefVon(b)!.short, personality: chefVon(b)!.personality } : m)) : a.board,

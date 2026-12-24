@@ -300,6 +300,8 @@ export interface Startup {
   fusion?: { id: string; name: string; modus: FusionModus; due: number; umsatz: number; spart: number; chance: number };
   /** Own companies this one took in; `ev`: what they once cost. */
   fusionen?: { id: string; name: string; month: number; ev: number }[];
+  /** Family business bought without a loan: last month's revenue, which its costs follow. */
+  refRevenue?: number;
   /** Merged into this company (status "merged"). */
   mergedInto?: string;
   /** Competitors this startup bought (rivalen.ts). */

@@ -22,7 +22,6 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
   const deals: Record<string, DealView> = {};
   for (const s of state.startups) {
     if (!s.offer) continue;
-    const def = definitionIn(state, s.id);
     // Takeovers valued by EBITDA: the fund takes part of the equity, the majority stays with the player.
     const co = s.offer.ev ? coInvestOfferRead(state, { stake: s.offer.stake }) : null;
     deals[s.id] = {
@@ -48,7 +47,7 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
       valuation: valuation(s.metrics),
       expires: monthLabel(s.offer.expires),
       ddDone: s.offer.ddDone,
-      diligence: s.offer.ddDone ? def.diligence : [],
+      diligence: s.offer.ddDone && s.status === "offered" ? definitionIn(state, s.id).diligence : [],
       revenue: s.metrics.revenue,
       growth: s.metrics.growth,
       cashFlow: monthlyCashFlow(s.metrics),

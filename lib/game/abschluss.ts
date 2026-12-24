@@ -104,6 +104,34 @@ export const messen = (state: GameState): Messung => ({
 
 export { alleDepots };
 
+/** Wohin eine Firma gehört, die in einer anderen aufgegangen ist; sonst sie selbst. */
+export function heuteIn(state: Pick<GameState, "startups">, id: string): string {
+  let jetzt = id;
+  for (let i = 0; i < 10; i++) {
+    const s = state.startups.find((x) => x.id === jetzt);
+    if (s?.status !== "merged" || !s.mergedInto) break;
+    jetzt = s.mergedInto;
+  }
+  return jetzt;
+}
+
+/** Legt die Zeilen von Firmen zusammen, die inzwischen eine sind. */
+export function zusammengelegt(state: Pick<GameState, "startups">, liste: Grund[]): Grund[] {
+  const neu: Grund[] = [];
+  for (const g of liste) {
+    const id = g.id.startsWith("f:") ? `f:${heuteIn(state, g.id.slice(2))}` : g.id;
+    const da = neu.find((x) => x.id === id);
+    if (da) {
+      da.betrag += g.betrag;
+      if (id === g.id) Object.assign(da, { was: g.was, href: g.href });
+      continue;
+    }
+    const s = id === g.id ? undefined : state.startups.find((x) => `f:${x.id}` === id);
+    neu.push(s ? { ...g, id, text: s.name, was: undefined, href: `/firma/${s.id}` } : { ...g });
+  }
+  return neu;
+}
+
 const STILL = 500;
 
 /** Die Gründe für die Veränderung, größte zuerst; der letzte Posten sammelt den Rest. */
@@ -119,8 +147,17 @@ export function gruende(
     if (Math.abs(betrag) >= STILL) out.push({ ...g, betrag });
   };
   const verkauft = (name: string) => (state.fluesse ?? []).filter((f) => f.was === `Verkauf ${name}`).reduce((n, f) => n + f.betrag, 0);
+  // Zwei Firmen, die eine wurden, zählen auch im Vormonat als eine.
+  const vormonat: Stand["firmen"] = {};
+  const dazu = new Map<string, string[]>();
+  for (const [id, [wert, kosten]] of Object.entries(start.firmen)) {
+    const ziel = heuteIn(state, id);
+    if (ziel !== id) dazu.set(ziel, [...(dazu.get(ziel) ?? []), state.startups.find((s) => s.id === id)!.name]);
+    const da = vormonat[ziel] ?? [0, 0];
+    vormonat[ziel] = [da[0] + wert, da[1] + kosten];
+  }
   for (const s of state.startups) {
-    const alt = start.firmen[s.id];
+    const alt = vormonat[s.id];
     const lebt = s.status === "active" && !s.corporate && s.stake > 0;
     if (!alt && !lebt) continue;
     const jetzt = lebt ? creditedValue(s) : 0;
@@ -128,7 +165,10 @@ export function gruende(
     const erloes = verkauft(s.name);
     const dividende = ((x.payouts.get(s.id) ?? 0) * s.stake) / 100;
     const betrag = lebt ? jetzt - (alt?.[0] ?? 0) - Math.max(0, kosten) + dividende + erloes : erloes - (alt?.[0] ?? 0);
-    const was = !alt
+    const mit = dazu.get(s.id);
+    const was = lebt && mit
+      ? `Jetzt eine Firma mit ${mit.join(" und ")}. ${betrag > 0 ? "Zusammen ist sie mehr wert als beide einzeln." : "Der Umbau kostet erst einmal Geld."}`
+      : !alt
       ? "Neu im Portfolio: Wert heute gegen das, was du bezahlt hast."
       : s.status === "dead"
         ? "Insolvent. Dein Anteil ist verloren."
@@ -184,7 +224,7 @@ export function jahresblick(state: GameState, jetzt: { month: number; start: num
   const alte = state.reports.filter((r): r is MonthReport & { gruende: Grund[]; start: number } => r.month > jetzt.month - 12 && r.month < jetzt.month && r.gruende !== undefined && r.start !== undefined);
   if (alte.length === 0) return undefined;
   const summe = new Map<string, Grund>();
-  for (const g of [...alte.flatMap((r) => r.gruende), ...jetzt.gruende]) {
+  for (const g of zusammengelegt(state, [...alte.flatMap((r) => r.gruende), ...jetzt.gruende])) {
     const x = summe.get(g.id);
     if (x) x.betrag += g.betrag;
     else summe.set(g.id, { id: g.id, text: g.id === "rest" ? "Deine Geschäfte im Jahr und Übriges" : g.text, betrag: g.betrag, ...(g.href ? { href: g.href } : {}) });

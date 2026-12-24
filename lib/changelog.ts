@@ -58,6 +58,47 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-24-ordnung",
+    date: "2027-02-24",
+    title: "Garage, Plattformen und Frühprogramm",
+    items: [
+      {
+        title: "Mit jedem eigenen Wagen zum Termin",
+        text: "In der Garage liegen jetzt alle deine Wagen in einer Leiste, auch Audi, BMW und 911. Im Fuhrpark wählst du deinen Wagen mit „Zu Terminen nehmen“.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: false,
+      },
+      {
+        title: "Mehrere Plattformen",
+        text: "Jede Firma, die groß genug ist, kann Plattform werden und andere dazukaufen. Wer dort als Operating Partner sitzt, hilft beim Eingliedern, ist aber keine Bedingung mehr.",
+        where: "Menü › Meine Firmen › Portfolio",
+        href: "/portfolio",
+        isNew: false,
+      },
+      {
+        title: "Das Frühprogramm schreibt dir",
+        text: "Jedes Quartal bekommst du einen Bericht: was neu ist, was gescheitert ist und wer auffällt. Dazu gibt es zwei größere Budgets, bis 38 Mio. € im Jahr.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: false,
+      },
+      {
+        title: "Große Familienfirmen wachsen glaubwürdiger",
+        text: "Mehr Umsatz bringt mehr Leute. Sehr hohe Margen fließen Monat für Monat in neue Stellen und mehr Geschäft. Zusammengelegte Firmen stehen im Monatsabschluss als eine Zeile.",
+        where: "Auf der Seite deiner Firma",
+        isNew: false,
+      },
+      {
+        title: "Lebensstil aufgeräumt",
+        text: "Kunst, Fußballclub und Galas gibt es nicht mehr. Wer etwas davon besaß, hat den vollen Kaufpreis zurück.",
+        where: "Menü › Privat › Lebensstil",
+        href: "/lebensstil",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-16-boerse",
     date: "2027-02-16",
     title: "Die Börse ist neu",

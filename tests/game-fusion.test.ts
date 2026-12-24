@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fusionBlocker, fusionView, FUSION, vereint } from "../lib/game/fusion";
 import { rivalen, rivalView, RIVALE, stakeMitGeld } from "../lib/game/rivalen";
-import { netWorth, newGame } from "../lib/game/engine";
+import { netWorth, newGame, upgradeState } from "../lib/game/engine";
 import { investorDeals } from "../lib/game/grossdeals";
 import { annualEbitda } from "../lib/game/ebitda";
 import { holdingList } from "../lib/game/tax";
@@ -59,6 +59,26 @@ describe("Zwei eigene Firmen zusammenlegen", () => {
     for (let i = 0; i < FUSION.modus.dach.months; i++) next = close(next);
     expect(company(next, a).fusion).toBeUndefined();
     expect(next.mails.some((m) => /Zusammenschluss mit/.test(m.subject))).toBe(true);
+  });
+
+  it("shows up as one company in the month report, never as a loss and a gain", () => {
+    const z = zwei();
+    const start = close(z.state);
+    const [a, b] = start.stand!.firmen[z.a]![0] > start.stand!.firmen[z.b]![0] ? [z.a, z.b] : [z.b, z.a];
+    const alt = start.stand!.firmen[a]![0] + start.stand!.firmen[b]![0];
+    const next = close(act(start, { type: "fusion", startupId: a, mit: b, modus: "dach", leitung: "a" }));
+    const r = next.reports[0]!;
+    expect(r.gruende!.some((g) => g.id === `f:${b}`)).toBe(false);
+    const zeile = r.gruende!.find((g) => g.id === `f:${a}`);
+    if (zeile) {
+      expect(zeile.was).toContain(company(next, b).name);
+      expect(Math.abs(zeile.betrag)).toBeLessThan(alt * 0.4);
+    }
+    expect(Math.abs(r.gruende!.reduce((n, g) => n + g.betrag, 0) - (Math.round(r.worth!) - r.start!))).toBeLessThanOrEqual(1);
+    // Alte Berichte mit der doppelten Zeile werden beim Laden zusammengelegt.
+    const kaputt = structuredClone(next);
+    kaputt.reports[0]!.gruende = [{ id: `f:${a}`, text: "A", betrag: 30 }, { id: `f:${b}`, text: "B", betrag: -20 }, { id: "rest", text: "Rest", betrag: 1 }];
+    expect(upgradeState(kaputt).reports[0]!.gruende!.map((g) => [g.id, g.betrag])).toEqual([[`f:${a}`, 10], ["rest", 1]]);
   });
 
   it("needs three quarters of the votes, one owner and the same kind of company", () => {

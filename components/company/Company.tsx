@@ -68,6 +68,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const corporate = Boolean(s.corporate);
   const verkaufSperre = saleBlocker(state, s);
   const fusion = fusionView(state, s);
+  const vorJahr = s.history.find((h) => h.month === state.month - 12)?.revenue;
   const rivalen = rivalView(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
@@ -165,7 +166,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
           <div>
             <small>Umsatz/Monat</small>
             <b>{eur(m.revenue)}</b>
-            <span>{m.valuedOn === "ebitda" ? `${pct(annualGrowth(m.growth))} Wachstum im Jahr` : `${pct(m.growth)} Wachstum`}</span>
+            <span>{m.valuedOn !== "ebitda" ? `${pct(m.growth)} Wachstum` : vorJahr ? `${pct(m.revenue / vorJahr - 1)} zum Vorjahr` : `${pct(annualGrowth(m.growth))} Wachstum im Jahr`}</span>
           </div>
           <div>
             <small>Cashflow/Monat</small>

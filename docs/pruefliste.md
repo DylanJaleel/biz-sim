@@ -47,6 +47,10 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Text versprach 12 %, gerechnet wurden 15 %; Fondsgeld verschwand | Sonderfälle nie durchgerechnet | Jeden Ausgang einmal testen: Geld von allen Beteiligten vorher und nachher zählen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 | Knopf war aktiv, erst der Klick sagte, dass das Geld nicht reicht | Prüfung nur in der Regel, nicht auf der Seite | Fehlt Geld, steht der Betrag neben dem Knopf und der Weg, wie man daran kommt |
+| Gekaufter Audi war nirgends auswählbar | Garage hatte neun feste Plätze, der Katalog sechzehn Wagen | Was man kaufen kann, muss man auch benutzen können: jeden Eintrag des Katalogs einmal durchspielen |
+| Verschmolzene Firma stand als Verlust im Monatsabschluss | Neuer Zustand einer Firma nur an einer Stelle behandelt | Nach jedem Ende (verkauft, verschmolzen, pleite) alle Seiten nach dem Namen absuchen |
+| 68 % Marge, 187 Leute bei jedem Umsatz | Kosten und Leute hingen am Kredit statt an der Firma | Große Firmen nach 10 und 20 Jahren lesen: Umsatz je Kopf, Marge, Wachstum |
+| Neuer Kauf ohne erkennbaren Zweck (Kunst, Verein, Gala) | Feature gebaut, weil es ging | Vor dem Bau beantworten: Warum würde ich da von mir aus hingehen? |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

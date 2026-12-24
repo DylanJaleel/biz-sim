@@ -34,7 +34,7 @@ import { cleared } from "./grauzone";
 import { applyDelta, valuation } from "./sim";
 import { holdingList, holdingOf } from "./tax";
 import { addonFit, addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
-import { integrationBonus, integrationCapacity, leadOf, platformPrep } from "./team";
+import { integrationBonus, integrationCapacity, platformPrep } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundId, fundsOf, logFundDeal } from "./funds";
 import type { AddonArt, AddonSize, AddonTarget, ExitOffer, Finding, GameState, IntegrationKind, Integration, ProcessKind, Startup } from "./types";
 import { rang } from "./ruf";
@@ -56,7 +56,6 @@ export function platformsOf(state: GameState): Startup[] {
 /** Why this company cannot become a platform yet, or null. */
 export function platformBlocker(state: GameState, s: Startup): string | null {
   if (s.platform) return "Diese Firma ist schon deine Plattform.";
-  if (platformOf(state) && !leadOf(state, s)) return "Neben deiner ersten Plattform braucht jede weitere jemanden, der sie führt: Setz zuerst einen Operating Partner ein.";
   if (state.familyOffice === undefined) return "Buy-and-Build braucht ein Team: Gründe zuerst dein Family Office.";
   if (rang(state) < PLATFORM_REPUTATION) return `Banken und Verkäufer nehmen dich als Plattform-Investor ab ${PLATFORM_REPUTATION} Ruf ernst.`;
   if (s.status !== "active" || s.metrics.valuedOn !== "ebitda") return "Plattform kann nur eine Firma aus dem Nachfolge-Programm werden (bewertet nach EBITDA).";

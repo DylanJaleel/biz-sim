@@ -44,7 +44,7 @@ import {
   type DdModule,
 } from "./mna-config";
 import { DD_LABEL, ddCost, mio, mnaRead, openRisk, redFlags } from "./mna-core";
-import { platformBlocker, platformOf, searchTargetBlocker, SUCHE } from "./platform";
+import { platformBlocker, platformsOf, searchTargetBlocker, SUCHE } from "./platform";
 import { valuation } from "./sim";
 import type { AddonArt, AddonSize, GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
 import { rang } from "./ruf";
@@ -728,8 +728,7 @@ export function mnaTasks(state: GameState): MnaTask[] {
   for (const s of state.startups.filter((x) => x.status === "offered" && x.offer?.ev && x.offer.source === "search")) {
     out.push({ text: `Deine Suchende hat ${s.name} gefunden. Prüfen und strukturieren.`, href: `/uebernahme/${s.id}`, tone: "normal" });
   }
-  const p = platformOf(state);
-  if (p) {
+  for (const p of platformsOf(state)) {
     const open = mnaRead(state).addons.filter((a) => a.platformId === p.id && a.status === "open").length;
     if (open > 0) out.push({ text: `${p.name}: ${open === 1 ? "ein Zukauf" : `${open} Zukäufe`} möglich.`, href: `/plattform/${p.id}`, tone: "normal" });
   }
@@ -741,7 +740,7 @@ export interface HoldingMna {
   mandates: MandateLine[];
   search: boolean;
   owned: OwnedLine[];
-  platformId?: string;
+  platforms: { id: string; name: string }[];
 }
 
 export function holdingMna(state: GameState): HoldingMna {
@@ -750,6 +749,6 @@ export function holdingMna(state: GameState): HoldingMna {
     mandates: mandateLines(state),
     search: Boolean(activeSearch(state)),
     owned: state.startups.filter((s) => s.status === "active" && s.lbo).map(ownedLine),
-    platformId: platformOf(state)?.id,
+    platforms: platformsOf(state).map((s) => ({ id: s.id, name: s.name })),
   };
 }

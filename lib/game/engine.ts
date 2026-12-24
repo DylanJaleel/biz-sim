@@ -183,7 +183,7 @@ import { mitkommen, warDabei } from "./begleitung";
 import { unterwegsFuer } from "./unterwegs";
 import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "./assistenz";
 import { playRunde, rundeMonat } from "./runde";
-import { alleDepots, fluesseVon, gruende, jahresblick, kontoZeilen, messen, standJetzt, zielstand } from "./abschluss";
+import { alleDepots, fluesseVon, gruende, jahresblick, kontoZeilen, messen, standJetzt, zielstand, zusammengelegt } from "./abschluss";
 import { reisekosten } from "./fluss";
 import { merkeFahrt, reiseHin } from "./fahrt";
 import { clubRead } from "./consortium";
@@ -194,7 +194,7 @@ import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
 import { nachbarMonat } from "./nachbarn";
 import { playToern, toernMonat } from "./toern";
-import { lifestyleMonth, lifestyleValue, playLifestyle } from "./lifestyle";
+import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
 import { chiefSalary, playPress, pressMonth } from "./press";
@@ -314,13 +314,36 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state)))));
+  if (state.version >= 6) return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(state)))))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next)))));
+  return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(migrateTeam(upgradeCorporate(upgradeRounds(next)))))));
+}
+
+/** Berichte aus der Zeit, als eine verschmolzene Firma noch als Verlust geführt wurde. */
+function berichteOhneDoppelte(state: GameState): GameState {
+  const weg = new Set(state.startups.filter((s) => s.status === "merged").map((s) => `f:${s.id}`));
+  if (weg.size === 0 || !state.reports.some((r) => r.gruende?.some((g) => weg.has(g.id)))) return state;
+  return { ...state, reports: state.reports.map((r) => (r.gruende ? { ...r, gruende: zusammengelegt(state, r.gruende).sort((a, b) => (a.id === "rest" ? 1 : b.id === "rest" ? -1 : Math.abs(b.betrag) - Math.abs(a.betrag))) } : r)) };
+}
+
+/** Kunst, Fußballclub und Galas gibt es nicht mehr: Wer etwas davon besaß, bekommt sein Geld zurück. */
+function ohneKunst(input: GameState): GameState {
+  const l = input.lifestyle as Record<string, unknown> | undefined;
+  if (!l || !(l.art || l.club || l.gala)) return input;
+  const state = structuredClone(input);
+  const sum = raeumeLebensstil(state);
+  if (sum)
+    mail(state, {
+      kind: "system",
+      from: "Boardroom",
+      subject: `Kunst und Verein sind verkauft: ${sum.toLocaleString("de-DE")} € zurück`,
+      body: `Kunstsammlung und Fußballclub gibt es nicht mehr. Du bekommst den vollen Kaufpreis zurück, ${sum.toLocaleString("de-DE")} €, auf das Konto, das damals bezahlt hat.`,
+    });
+  return state;
 }
 
 /** Seit es den Rang gibt, geht Freigeschaltetes nicht mehr verloren. Ältere Stände bekommen ihn aus ihrem Verlauf. */

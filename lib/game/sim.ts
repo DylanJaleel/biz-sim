@@ -20,7 +20,7 @@ import {
 } from "./config";
 import { ebitdaEquityValue, familyGrowth, FAMILY_NOISE, FAMILY_OVERDRAFT_RATE } from "./ebitda";
 import { corporateCosts, corporateCredit, corporateGrowth, corporateInterest } from "./corporate-books";
-import { EBITDA_GROWTH_CAP, EBITDA_GROWTH_FLOOR } from "./mna-config";
+import { EBITDA_GROWTH_CAP, EBITDA_GROWTH_FLOOR, PER_HEAD } from "./mna-config";
 import type { Axes, Delta, Holder, HolderKind, Metrics, Startup, StartupPhase } from "./types";
 
 export const NEW_INVESTORS = { id: "investors", name: "Neue Investoren", kind: "investor" as HolderKind };
@@ -211,7 +211,10 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
     events.push(`Der größte Kunde kündigt. ${Math.round(topCustomer * 85)} % des Umsatzes fallen weg.`);
     topCustomer = 0.15;
   }
-  let next: Startup = { ...s, metrics: { ...m, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
+  // More business needs more people; their pay is already in the running costs.
+  const heads = (shockedRevenue * 12) / (family ? PER_HEAD.family : PER_HEAD.startup);
+  const team = !corporate && heads > m.team ? Math.ceil(m.team + (heads - m.team) * PER_HEAD.pace) : m.team;
+  let next: Startup = { ...s, metrics: { ...m, team, growth, revenue: shockedRevenue, cash, morale, topCustomer, debt: credit.debt, opex, grossMargin } };
   if (m.mood) next.metrics.mood = Math.abs(m.mood) < 0.005 ? 0 : m.mood * MOOD_FADE;
   if (s.bindung) next = { ...next, bindung: s.bindung - 1 };
   if (s.push?.some((p) => p.left > 0)) next = { ...next, push: s.push.map((p) => (p.left > 0 ? { ...p, left: p.left - 1 } : p)) };

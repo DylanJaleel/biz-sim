@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, netWorth, newGame } from "../lib/game/engine";
 import { SCOUT, scoutBlocker, scoutView, scoutWert } from "../lib/game/scout";
+import { parseAction } from "../lib/game/validate";
 import type { GameState } from "../lib/game/types";
 import { act, close } from "./helpers/owned";
 
@@ -63,6 +64,17 @@ describe("Frühprogramm", () => {
     s = close(s);
     expect(s.scout!.an).toBe(false);
     expect(applyAction(s, { type: "seenTrophies" } as never).state.scout!.stakes).toHaveLength(1);
+  });
+
+  it("writes to you every quarter and works in a much larger style", () => {
+    let s = act({ ...reich(), cash: 400_000_000 }, { type: "scout", move: "start", wer: "t1", budget: "riesig", zahlt: "p" });
+    for (let i = 0; i < 7; i++) s = close(s);
+    const post = s.mails.filter((m) => m.subject === "Frühprogramm: Bericht zum Quartal");
+    expect(post.length).toBeGreaterThanOrEqual(2);
+    expect(post[0]!.from).toContain("Jonas Reiter");
+    expect(scoutWert(s)).toBeGreaterThan(15_000_000);
+    expect(parseAction({ type: "scout", move: "start", wer: "t1", budget: "riesig", zahlt: "p" })).not.toBeNull();
+    expect(parseAction({ type: "scout", move: "start", wer: "t1", budget: "unendlich", zahlt: "p" })).toBeNull();
   });
 
   it("pays off about one and a half times over many years, with luck either way", () => {

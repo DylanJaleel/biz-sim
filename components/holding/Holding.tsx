@@ -255,11 +255,11 @@ export async function Holding() {
           <Link href="/nachfolge" className="btn btn--sm btn--primary">
             Zu M&A und Nachfolge
           </Link>
-          {mna.platformId && (
-            <Link href={`/plattform/${mna.platformId}`} className="btn btn--sm">
-              Zur Plattform
+          {mna.platforms.map((p) => (
+            <Link key={p.id} href={`/plattform/${p.id}`} className="btn btn--sm">
+              Plattform {p.name}
             </Link>
-          )}
+          ))}
         </div>
       </section>
 

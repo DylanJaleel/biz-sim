@@ -7,6 +7,9 @@ import { rang } from "./ruf";
 import { applyDelta } from "./sim";
 import type { Delta, ExitOffer, GameState, IpoPlan, IpoStep, Startup } from "./types";
 import { companyValue, ruleOf40 } from "./venture";
+import { IPO_CASH_SHARE, IPO_LOCKUP } from "./config";
+import { BOERSE } from "./boerse";
+import { holdingOf } from "./tax";
 import { IPO_PREP_REPUTATION } from "./venture-config";
 
 // Der Weg an die Börse in vier Etappen: Abschlüsse, Führung, Geschichte, Preis.
@@ -218,6 +221,8 @@ export interface IpoView {
   /** Month in which the next step opens, or the listing itself. */
   ab: number;
   wait: boolean;
+  /** What the listing would bring you at today's price, before tax. */
+  dir: { stake: number; sofort: number; aktien: number; sperre: number; an: string; notiert: boolean };
   steps: { id: IpoStep; title: string; done?: string }[];
   now?: { id: IpoStep; title: string; text: string; options: { id: string; label: string; text: string; cost: number; fit?: { ok: boolean; text: string } }[] };
 }
@@ -233,6 +238,14 @@ export function ipoView(state: GameState, s: Startup): IpoView {
     ...out,
     ab: plan?.ab ?? state.month,
     wait: Boolean(plan && plan.ab > state.month),
+    dir: {
+      stake: s.stake,
+      sofort: Math.round((out.price * s.stake * IPO_CASH_SHARE) / 100),
+      aktien: Math.round((out.price * s.stake * (1 - IPO_CASH_SHARE)) / 100),
+      sperre: IPO_LOCKUP,
+      an: holdingOf(state, s.id)?.name ?? "dein Privatkonto",
+      notiert: out.price >= BOERSE.eigeneAb,
+    },
     steps: IPO_STEPS.map((id) => ({ id, title: STEP_TITLE[id], done: IPO_OPTIONS[id].find((o) => o.id === plan?.wahl[id])?.label })),
     ...(step ? { now: { id: step, title: STEP_TITLE[step], text: STEP_TEXT[step], options: IPO_OPTIONS[step].map((o) => ({ id: o.id, label: o.label, text: o.text, cost: optionCost(s, o), fit: o.fit?.(s) })) } } : {}),
   };

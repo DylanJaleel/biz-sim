@@ -139,7 +139,7 @@ export function ScoutPanel({ view: v, revision, daysLeft, days }: { view: ScoutV
       )}
       {zeilen.length > 0 && (
         <>
-          <ul className="list">{zeilen.slice(0, SHOWN).map(zeile)}</ul>
+          <ul className="list scout__liste">{zeilen.slice(0, SHOWN).map(zeile)}</ul>
           {zeilen.length > SHOWN && (
             <details className="more-past">
               <summary>{zeilen.length - SHOWN} weitere</summary>

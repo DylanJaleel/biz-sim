@@ -9,12 +9,13 @@ import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import type { RundeAction } from "./runde";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
-import { BUDGETS, CLUBS, GALAS, type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
+import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { ROUTEN, type ToernAction } from "./toern";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
 import type { DepotAction } from "./depotbank";
+import type { ScoutBudget } from "./scout";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
 import type { GrayAction } from "./grauzone";
@@ -359,7 +360,7 @@ export function parseAction(input: unknown): GameAction | null {
       return id(a.startupId) && id(a.von) && (a.art === "kunde" || a.art === "leute") ? { type: "konzernhilfe", startupId: a.startupId, art: a.art, von: a.von } : null;
     case "scout":
       if (a.move === "stop") return { type: "scout", move: "stop" };
-      return a.move === "start" && id(a.wer) && id(a.zahlt) && (a.budget === "klein" || a.budget === "mittel" || a.budget === "gross") ? { type: "scout", move: "start", wer: a.wer, budget: a.budget, zahlt: a.zahlt } : null;
+      return a.move === "start" && id(a.wer) && id(a.zahlt) && oneOf(SCOUT_BUDGETS, a.budget) ? { type: "scout", move: "start", wer: a.wer, budget: a.budget, zahlt: a.zahlt } : null;
     case "fusion":
       return id(a.startupId) && id(a.mit) && (a.modus === "voll" || a.modus === "dach") && (a.leitung === "a" || a.leitung === "b")
         ? { type: "fusion", startupId: a.startupId, mit: a.mit, modus: a.modus, leitung: a.leitung }
@@ -676,9 +677,10 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
   }
 }
 
-const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk", ...CLUBS.map((c) => `club-${c.id}`)];
+const SCOUT_BUDGETS: readonly ScoutBudget[] = ["klein", "mittel", "gross", "sehrgross", "riesig"];
+const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk"];
 const HAUS_IDS: readonly HausId[] = HAEUSER.map((h) => h.id);
-const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing", "club"];
+const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing"];
 
 /** Die Quartalsrunde (runde.ts). */
 function parseRunde(a: Record<string, unknown>): RundeAction | null {
@@ -748,7 +750,7 @@ function parseHome(a: Record<string, unknown>): HomeAction | null {
   }
 }
 
-/** Yacht, art, club, winery, racing team and gala moves (see lifestyle.ts). */
+/** Yacht, winery, racing team and home moves (see lifestyle.ts). */
 function parseLifestyle(a: Record<string, unknown>): LifestyleAction | null {
   if (a.payer !== undefined && !id(a.payer)) return null;
   const payer = a.payer !== undefined ? { payer: a.payer as string } : {};
@@ -757,20 +759,8 @@ function parseLifestyle(a: Record<string, unknown>): LifestyleAction | null {
       return typeof a.item === "string" && BUY_ITEMS.includes(a.item) ? { type: "lifestyle", move: "buy", item: a.item as BuyItem, ...payer } : null;
     case "sell":
       return oneOf(SELL_ITEMS, a.item) ? { type: "lifestyle", move: "sell", item: a.item } : null;
-    case "art":
-      return id(a.workId) ? { type: "lifestyle", move: "art", workId: a.workId, ...payer } : null;
-    case "artSell":
-      return id(a.workId) ? { type: "lifestyle", move: "artSell", workId: a.workId } : null;
-    case "bid":
-      return { type: "lifestyle", move: "bid", ...payer };
-    case "leave":
-      return { type: "lifestyle", move: "leave" };
     case "host":
       return (a.place === "yacht" || a.place === "winery") && id(a.contactId) ? { type: "lifestyle", move: "host", place: a.place, contactId: a.contactId } : null;
-    case "budget":
-      return typeof a.level === "string" && a.level in BUDGETS ? { type: "lifestyle", move: "budget", level: a.level as keyof typeof BUDGETS } : null;
-    case "gala":
-      return typeof a.tier === "string" && a.tier in GALAS ? { type: "lifestyle", move: "gala", tier: a.tier as keyof typeof GALAS, ...payer } : null;
     case "haus":
       return oneOf(HAUS_IDS, a.id) ? { type: "lifestyle", move: "haus", id: a.id, ...payer } : null;
     case "hausWeg":

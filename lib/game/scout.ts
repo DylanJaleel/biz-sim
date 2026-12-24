@@ -21,6 +21,8 @@ export const SCOUT = {
     klein: { label: "Vorsichtig", tickets: 1, ticket: 60_000 },
     mittel: { label: "Breit", tickets: 2, ticket: 75_000 },
     gross: { label: "Im großen Stil", tickets: 3, ticket: 125_000 },
+    sehrgross: { label: "Sehr groß", tickets: 6, ticket: 400_000 },
+    riesig: { label: "Wie ein eigener Fonds", tickets: 8, ticket: 1_200_000 },
   },
   /** Anteil der Treffer: Grundwert plus Erfahrung mit Startups. */
   treffer: [0.08, 0.17] as [number, number],
@@ -32,7 +34,7 @@ export const SCOUT = {
   /** Vom frühen Anteil bleibt nach der nächsten Runde so viel übrig. */
   rest: 0.75,
   /** So viele neue Firmen höchstens gleichzeitig. */
-  offen: 40,
+  offen: 120,
   liste: 24,
 } as const;
 
@@ -220,8 +222,32 @@ export function scoutMonth(ctx: Ctx, month: number, notes: string[]): void {
     }
     if (neu.length > 0) notes.push(`Frühprogramm: ${wer.name} hat ${eur(b.ticket)} ${neu.length > 1 ? "je Firma " : ""}in ${neu.join(" und ")} gesteckt.`);
   }
+  if (wer && month % 3 === 0 && sc.stakes.length > 0) bericht(ctx, sc, wer.name, month);
   const fertig = sc.stakes.filter((x) => x.ende !== undefined).sort((p, q) => q.ende! - p.ende!).slice(0, SCOUT.liste);
   sc.stakes = sc.stakes.filter((x) => x.ende === undefined || fertig.includes(x));
+}
+
+/** Every quarter whoever runs the programme writes to you: what is new, what ended, what stands out. */
+function bericht(ctx: Ctx, sc: ScoutState, wer: string, month: number): void {
+  const imQuartal = (m?: number) => m !== undefined && m > month - 3 && m <= month;
+  const namen = (l: ScoutStake[]) => l.map((x) => x.name).join(", ");
+  const neu = sc.stakes.filter((x) => imQuartal(x.month));
+  const tot = sc.stakes.filter((x) => x.status === "tot" && imQuartal(x.ende));
+  const raus = sc.stakes.filter((x) => x.status === "verkauft" && imQuartal(x.ende));
+  const laufen = sc.stakes.filter((x) => x.status === "laeuft");
+  // Whoever is due soon and strong shows first signs; no promise.
+  const heiss = laufen.filter((x) => {
+    const e = schicksal(ctx.state, x);
+    return e.art === "stark" && e.due - month <= 6;
+  });
+  const teile = [
+    neu.length > 0 ? `Neu dabei: ${namen(neu)}, zusammen ${eur(neu.reduce((n, x) => n + x.ticket, 0))}.` : "In diesem Quartal habe ich nichts Neues gekauft.",
+    ...(tot.length > 0 ? [`Aufgegeben: ${namen(tot)}.`] : []),
+    ...(raus.length > 0 ? [`Verkauft: ${raus.map((x) => `${x.name} für ${eur(x.erloes ?? 0)} (eingesetzt ${eur(x.ticket)})`).join(", ")}.`] : []),
+    heiss.length > 0 ? `Im Auge behalten: ${namen(heiss)}. Dort wachsen die Umsätze schneller als geplant, ich rechne bald mit einer größeren Runde.` : "Noch sticht keine Firma heraus. Die ersten zeigen meist nach neun bis zwölf Monaten, was in ihnen steckt.",
+    `Insgesamt laufen ${laufen.length} Beteiligungen. Eingesetzt ${eur(sc.summe.einsatz)}, zurück ${eur(sc.summe.erloes)}.`,
+  ];
+  ctx.mail({ kind: "deal", from: `${wer}, Frühprogramm`, subject: "Frühprogramm: Bericht zum Quartal", body: teile.join(" ") });
 }
 
 /** The company behind a stake: the same draw gives the same founders now and at the next round. */
@@ -232,13 +258,18 @@ function finden(state: GameState, sc: ScoutState, id: string, month: number, tic
   let key = id;
   for (let i = 0; i < 12 && namen.has(firma(state, key, "preseed").name); i++) key = `${id}-${i}`;
   const def = firma(state, key, "preseed");
-  const post = between(mnaRandom(state, `scoutpreis|${key}`), 900_000, 1_900_000);
+  // Larger cheques go into companies that are a little further along.
+  const post = between(mnaRandom(state, `scoutpreis|${key}`), 900_000, 1_900_000) * Math.max(1, ticket / 125_000);
   return { id: key, name: def.name, tagline: def.tagline, sector: def.sector, month, ticket, pct: Math.round((1000 * ticket) / post) / 10, skill, status: "laeuft", von: sc.zahlt };
 }
 
 function anbieten(ctx: Ctx, x: ScoutStake, wer?: string): void {
   const { state } = ctx;
-  const def = firma(state, x.id, "growth");
+  const roh = firma(state, x.id, "growth");
+  // Whoever took a larger cheque early is a larger company today.
+  const mal = Math.max(1, x.ticket / 125_000);
+  const m = roh.metrics;
+  const def = { ...roh, metrics: { ...m, revenue: Math.round(m.revenue * mal), opex: Math.round(m.opex * mal), cash: Math.round(m.cash * mal), team: Math.round(m.team * Math.sqrt(mal)) } };
   const rest = Math.round(x.pct * SCOUT.rest * 10) / 10;
   state.deals.push(def);
   const s = offerStartup(def, state.month);

@@ -298,6 +298,84 @@
   min-height: 44px;
 }
 
+.heim__meine {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 16px;
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 8px;
+  overflow-x: auto;
+  border-radius: 18px;
+  background: var(--surface);
+  /* Wie bei der Tafel: sonst malt Chrome einen schwarzen Streifen über das WebGL-Bild. */
+  clip-path: inset(0 round 18px);
+  scrollbar-width: none;
+}
+
+.heim__meine button {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  width: 116px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.heim__meine button:hover,
+.heim__meine button[aria-current] {
+  background: var(--surface-2);
+}
+
+.heim__meine img {
+  width: 100%;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.heim__meine span {
+  display: grid;
+  place-items: center;
+  min-height: 2.5em;
+}
+
+@media (max-height: 500px) {
+  .heim__meine {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .heim__meine button {
+    width: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .heim__meine span {
+    min-height: 44px;
+  }
+
+  .heim__meine img {
+    display: none;
+  }
+}
+
 .wagen__flug {
   display: flex;
   align-items: center;

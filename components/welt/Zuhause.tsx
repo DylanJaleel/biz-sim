@@ -2,7 +2,7 @@ import { currentGame } from "@/lib/current-game";
 import { monthOutlook } from "@/lib/game/month-view";
 import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
-import { resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
+import { garageOf, resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
 import { hatMoebel, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
@@ -38,7 +38,9 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
     steht: stehtDa(wohnen, platz).id,
     wahl: MOEBEL.filter((m) => m.platz === platz).map((m) => ({ id: m.id, name: m.name, von: m.von, preis: hatMoebel(wohnen, m) ? 0 : m.preis, zuTeuer: !hatMoebel(wohnen, m) && state.cash < m.preis })),
   }));
-  const wagen = STELLPLAETZE.map((id) => {
+  // Erst die neun Stellplätze, dahinter was sonst noch dir gehört.
+  const weitere = garageOf(state).filter((v) => v.kind === "car" && !(STELLPLAETZE as readonly string[]).includes(v.id)).map((v) => v.id);
+  const wagen = [...STELLPLAETZE, ...weitere].map((id: string) => {
     const d = vehicleOf(id)!;
     const deins = state.garage.includes(id);
     return {
@@ -54,6 +56,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       eindruck: d.impress,
       fond: d.fond === true,
       deins,
+      stehtDa: (STELLPLAETZE as readonly string[]).includes(id),
       wahl: wahl?.car.id === id ? (wahl.driven ? ("fahrer" as const) : ("selbst" as const)) : null,
       sperre: deins ? null : vehicleBlocker(state, d),
       zahler: !deins && mitHolding && vehicleBlocker(state, d, Infinity) === null ? payerChoices(state, d.price, "car") : null,

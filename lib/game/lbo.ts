@@ -17,6 +17,7 @@ import {
   EBITDA_GROWTH_CAP,
   GROSS_MARGIN_REVERSION,
   MARGIN_CEILING,
+  REINVEST,
   MARGIN_REVERSION,
   DIVIDEND_MAX_LEVERAGE,
   EARNOUT_FLOOR,
@@ -52,7 +53,7 @@ import {
 } from "./mna-config";
 import { between, ddCost, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
 import { applyDelta, monthlyCashFlow, valuation } from "./sim";
-import { BUYOUT_REPUTATION } from "./config";
+import { BUYOUT_REPUTATION, OPEX_PER_HIRE } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
 import { settleSale } from "./tax";
@@ -677,7 +678,7 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     if (interimOn && s.metrics.axes.management < INTERIM_MANAGEMENT) s = applyDelta(s, { axes: { management: (INTERIM_MANAGEMENT - s.metrics.axes.management) * 0.15 } });
     // A family business is no startup: growth is capped, and most costs follow revenue.
     let opex = s.metrics.opex;
-    const ref = s.lbo?.refRevenue;
+    const ref = s.lbo?.refRevenue ?? s.refRevenue;
     if (ref && ref > 0) opex = Math.max(0, opex * (1 + COST_FLEX * (s.metrics.revenue / ref - 1)));
     // Margins far above what the business made at purchase do not last: wages and competitors catch up.
     const base = s.lbo?.margin;
@@ -689,6 +690,14 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
       else if (margin < base)
         opex -= (MARGIN_RECOVERY.base + (MARGIN_RECOVERY.management * s.metrics.axes.management) / 100) * (interimOn ? 2 : 1) * (base - margin) * s.metrics.revenue;
     }
+    // Very high margins turn into new people and more business.
+    const profit = s.metrics.revenue * s.metrics.grossMargin - opex;
+    const excess = s.metrics.revenue > 0 ? profit / s.metrics.revenue - REINVEST.above : 0;
+    if (excess > 0) {
+      const hire = Math.min(REINVEST.most, excess * REINVEST.rate) * s.metrics.revenue;
+      opex += hire;
+      s = { ...s, metrics: { ...s.metrics, revenue: s.metrics.revenue + hire * REINVEST.yield, team: Math.round(s.metrics.team + hire / OPEX_PER_HIRE) } };
+    }
     // Price wars and windfalls fade: the gross margin drifts back to what the business made at purchase.
     const gmBase = s.lbo?.grossMargin;
     const grossMargin = gmBase ? s.metrics.grossMargin + GROSS_MARGIN_REVERSION * (gmBase - s.metrics.grossMargin) : s.metrics.grossMargin;
@@ -698,6 +707,7 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     // Value and covenant look at about the last twelve months, not at one good or bad month.
     s = { ...s, metrics: { ...s.metrics, ebitdaLtm: Math.round(restated ? annualEbitda(s.metrics) : nextLtm(s.metrics)) } };
     if (!s.lbo) {
+      s = { ...s, refRevenue: s.metrics.revenue };
       ctx.replace(s);
       continue;
     }

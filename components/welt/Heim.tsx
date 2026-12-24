@@ -43,7 +43,7 @@ export interface HeimView {
   termine: { id: string; titel: string; wo: string; href: string }[];
   momente: { id: string; title: string; label: string; href: string }[];
   unterhalt?: string;
-  /** Die neun Stellplätze der Garage, in der Reihenfolge von STELLPLAETZE. */
+  /** Die neun Stellplätze der Garage in der Reihenfolge von STELLPLAETZE, dahinter deine übrigen Wagen. */
   wagen: WagenView[];
   hatFahrer: boolean;
   revision: number;
@@ -86,7 +86,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const ausLaptop = useRef(start === "arbeiten");
   const warte = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
-  const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins ? [i] : [])).join() : "";
+  const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins && i < STELLPLAETZE.length ? [i] : [])).join() : "";
   // Die Grundausstattung (jeweils das erste Stück) ist schon im Raumbild.
   const gestellt = view.moebel.flatMap((m) => (raum === (m.platz === "arbeit" ? "arbeiten" : "wohnen") && m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join();
   const arbeit = view.moebel.find((m) => m.platz === "arbeit")!.steht;
@@ -94,7 +94,9 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   // Hohe Aufbauten brauchen einen höheren Blick, sonst liegt die obere Reihe unter der Kopfleiste.
   const startIn = (r: RaumId) => ({ ...raumIn(haus, r).start, ...(r === "arbeiten" && schirme.length > 2 ? { lat: 1 } : {}) });
   const letzterPlatz = useRef<number | null>(null);
-  const ersterPlatz = Math.max(0, view.wagen.findIndex((w) => w.wahl) >= 0 ? view.wagen.findIndex((w) => w.wahl) : view.wagen.findIndex((w) => w.deins));
+  const plaetze = view.wagen.slice(0, STELLPLAETZE.length);
+  const ersterPlatz = Math.max(0, plaetze.findIndex((w) => w.wahl) >= 0 ? plaetze.findIndex((w) => w.wahl) : plaetze.findIndex((w) => w.deins));
+  const meine = view.wagen.filter((w) => w.deins);
 
   // Die Kopfleiste zeigt hier nur Monat und Zahlen. Next hält Seiten im Hintergrund, deshalb über das Dokument statt :has().
   useLayoutEffect(() => {
@@ -221,6 +223,13 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     if (d.griff.nimm === "bericht") return setZeigBericht(true);
     blick.current?.zu({ lon: d.lon, lat: d.lat, fov: 46 });
     setTafel(d.griff.nimm);
+  };
+
+  /** Aus der Leiste: Steht der Wagen im Raum, schwenkt die Kamera zu ihm. */
+  const zeigWagen = (id: string) => {
+    const d = raumIn(haus, "garage").dinge.find((x) => x.name === id);
+    if (d) return nimm(d);
+    setTafel({ wagen: id });
   };
 
   const heran = (i: number, ja: boolean) => {
@@ -382,12 +391,24 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
             <b>
               {fahrt.titel}, {fahrt.stadt}
             </b>
-            <span>{view.wagen.some((w) => w.deins) ? "Tipp den Wagen an, mit dem du fährst." : "Dir gehört noch kein Wagen aus dieser Garage."}</span>
+            <span>{meine.length > 0 ? "Wähl den Wagen, mit dem du fährst." : "Dir gehört noch kein Wagen."}</span>
           </p>
           <button type="button" className="btn btn--sm" onClick={() => setTafel("wege")}>
             Anders reisen
           </button>
         </section>
+      )}
+
+      {raum === "garage" && !tafel && meine.length > 0 && (
+        <nav className="heim__meine" aria-label="Deine Wagen">
+          {meine.map((w) => (
+            <button key={w.id} type="button" aria-current={w.wahl ? "true" : undefined} onClick={() => zeigWagen(w.id)}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+              <img src={`/boardroom/${w.bild}.webp`} alt="" loading="lazy" />
+              <span>{w.name}</span>
+            </button>
+          ))}
+        </nav>
       )}
 
       {offen && (

@@ -26,6 +26,27 @@ export function IpoPanel({ view: v, name, startupId, revision, daysLeft }: { vie
             <p className="gang__stand">
               {v.running ? "Stand heute" : "Heute wären das"} <b>{eur(v.price)}</b> für die ganze Firma, Chance <b>{pct(v.chance, 0)}</b>.
             </p>
+            <dl className="gang__dir">
+              <div>
+                <dt>Sofort in bar</dt>
+                <dd>{eur(v.dir.sofort)}</dd>
+                <small>Die Hälfte deines Anteils von {v.dir.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %, vor Steuern, an {v.dir.an}</small>
+              </div>
+              <div>
+                <dt>In Aktien</dt>
+                <dd>{eur(v.dir.aktien)}</dd>
+                <small>Die andere Hälfte. {v.dir.sperre} Monate gesperrt, danach entscheidest du: halten oder verkaufen</small>
+              </div>
+              <div>
+                <dt>Danach</dt>
+                <dd>{v.dir.notiert ? "An der Börse" : "Verkauft"}</dd>
+                <small>
+                  {v.dir.notiert
+                    ? "Die Firma verlässt dein Portfolio. Du findest sie unter Börse, mit Kurs, Nachrichten und Quartalszahlen. Beirat und Ausschüttungen fallen weg."
+                    : "Für eine eigene Aktie ist die Firma zu klein. Du bekommst dein Geld nach der Sperrfrist."}
+                </small>
+              </div>
+            </dl>
             {!v.running && (
               <>
                 <p className="muted small">

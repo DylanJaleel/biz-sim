@@ -9462,6 +9462,33 @@ summary.inbox__h:hover {
 }
 
 /* Frühprogramm: Bilanz über der Auswahl */
+.gang__dir {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 24px;
+  margin: 12px 0 16px;
+}
+
+.gang__dir dt {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.gang__dir dd {
+  margin: 2px 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.gang__dir small {
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+.list.scout__liste {
+  margin-top: 20px;
+}
+
 .scout__bilanz {
   margin-block: 16px 20px;
 }

@@ -7,10 +7,11 @@ import { mnaOf } from "../lib/game/mna-core";
 import { COVENANT } from "../lib/game/mna-config";
 import { acquisitionRedirect, companyRedirect, platformRedirect } from "../lib/game/mna-views";
 import { helpersForCompany } from "../lib/game/network-views";
-import { planAddons } from "../lib/game/platform";
+import { planAddons, platformBlocker } from "../lib/game/platform";
 import { stepMonth, valuation } from "../lib/game/sim";
 import { parseAction } from "../lib/game/validate";
 import type { GameAction, GameState } from "../lib/game/types";
+import { addDeal, close, company, ownedGame } from "./helpers/owned";
 
 const act = (state: GameState, action: GameAction) => applyAction(state, action).state;
 
@@ -349,5 +350,31 @@ describe("levers for the majority owner", () => {
     // A startup gets 600 € of savings; a family business about one percent of its costs.
     expect(next.effects.find((e) => e.startupId === id && e.itemId.startsWith("intro-steuer"))!.delta.opex).toBeLessThan(-opex * 0.005);
     expect(startupOf(after, id).metrics.axes.finance).toBeGreaterThan(45);
+  });
+});
+
+describe("Große Familienfirmen", () => {
+  it("Kosten folgen dem Umsatz auch ohne Kaufkredit, sehr hohe Margen werden zu Leuten und Umsatz", () => {
+    const { state, id } = ownedGame(20, 4, 9_000_000);
+    const x = company(state, id);
+    delete x.lbo;
+    x.metrics = { ...x.metrics, revenue: 1_600_000, grossMargin: 0.85, opex: 272_000, ebitdaLtm: undefined, cash: 5_000_000, team: 187 };
+    let s = state;
+    const marge = (g: GameState) => annualEbitda(company(g, id).metrics) / (company(g, id).metrics.revenue * 12);
+    const vorher = { marge: marge(s), ebitda: annualEbitda(company(s, id).metrics) };
+    for (let i = 0; i < 18; i++) s = close(s);
+    expect(vorher.marge).toBeCloseTo(0.68, 2);
+    expect(marge(s)).toBeLessThan(0.58);
+    expect(company(s, id).metrics.team).toBeGreaterThan(210);
+    // Wert geht dabei nicht verloren.
+    expect(annualEbitda(company(s, id).metrics)).toBeGreaterThan(vorher.ebitda * 0.85);
+  });
+
+  it("jede geeignete Firma kann Plattform werden, auch neben einer anderen", () => {
+    const { state, id } = ownedGame(20, 4, 9_000_000);
+    state.familyOffice = 1;
+    const d = addDeal(state, 9_000_000);
+    Object.assign(d, { status: "active", joined: 16, stake: 100, capTable: [], platform: { since: 17, addons: [], integrations: [] } });
+    expect(platformBlocker(state, company(state, id))).toBeNull();
   });
 });

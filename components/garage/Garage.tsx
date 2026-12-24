@@ -5,6 +5,7 @@ import {
   VEHICLES,
   vehicleBlocker,
   garageUpkeep,
+  rideOf,
   type VehicleDef,
 } from "@/lib/game/travel";
 import { holdingsOf } from "@/lib/game/tax";
@@ -55,6 +56,7 @@ export async function Garage() {
   const { state, revision } = await currentGame();
   const owned = new Set(state.garage);
   const upkeep = garageUpkeep(state);
+  const wahl = rideOf(state);
   const groups = (["car", "chauffeur", "heli", "jet"] as const).map((kind) => ({
     kind,
     items: VEHICLES.filter((v) => v.kind === kind),
@@ -109,6 +111,14 @@ export async function Garage() {
                       <div className="row">
                         {has ? (
                           <>
+                            {v.kind === "car" &&
+                              (wahl?.car.id === v.id ? (
+                                <span className="schip k-pos">Damit fährst du</span>
+                              ) : (
+                                <ActionButton action={{ type: "chooseRide", vehicleId: v.id, driven: Boolean(v.fond && owned.has("fahrer")) }} revision={revision} size="sm">
+                                  Zu Terminen nehmen
+                                </ActionButton>
+                              ))}
                             <ActionButton
                               action={{ type: "sellVehicle", vehicleId: v.id }}
                               revision={revision}
