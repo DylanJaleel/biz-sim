@@ -88,6 +88,12 @@ export const RELEASES: Release[] = [
         where: "Bei Übernahmen und Konsortien am Verhandlungstisch",
         isNew: false,
       },
+      {
+        title: "Deine Gäste sitzen mit am Tisch",
+        text: "Beim Abendessen sitzen dir jetzt echte Menschen gegenüber. An ihren Gesichtern siehst du, wie der Abend läuft.",
+        where: "Zuhause › Wohnzimmer › Abendessen",
+        isNew: false,
+      },
     ],
   },
   {

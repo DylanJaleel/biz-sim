@@ -2055,6 +2055,20 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   opacity: 0.82;
 }
 
+/* Handy quer: Die Schilder stehen am oberen Rand nebeneinander statt übereinander. */
+@media (max-height: 480px) {
+  .gast__namen li {
+    padding: 4px 9px 5px;
+    font-size: 12px;
+  }
+  .gast__namen:not(.gast__namen--reihe) .gast__name--links {
+    translate: -88% -100%;
+  }
+  .gast__namen:not(.gast__namen--reihe) .gast__name--hinten {
+    translate: -16% -100%;
+  }
+}
+
 /* Solange jemand aus der Runde noch nicht sitzend modelliert ist: Gesichter als Reihe oben. */
 .gast__namen--reihe {
   top: calc(env(safe-area-inset-top, 0px) + 12px);
@@ -2085,17 +2099,17 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 }
 
 .gast__name--links {
-  top: 14.5%;
+  top: max(14.5%, calc(50% - 50dvh + env(safe-area-inset-top, 0px) + 54px));
   left: 23.5%;
 }
 
 .gast__name--rechts {
-  top: 14.5%;
+  top: max(14.5%, calc(50% - 50dvh + env(safe-area-inset-top, 0px) + 54px));
   left: 74%;
 }
 
 .gast__name--hinten {
-  top: 16%;
+  top: max(16%, calc(50% - 50dvh + env(safe-area-inset-top, 0px) + 54px));
   left: 36%;
 }
 
@@ -2191,7 +2205,7 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 
   .gast__name--links,
   .gast__name--rechts {
-    top: 17%;
+    top: max(17%, calc(50% - 50dvh + env(safe-area-inset-top, 0px) + 54px));
   }
 }
 

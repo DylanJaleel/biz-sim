@@ -113,4 +113,4 @@ export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
 }
 
 /** Wer schon sitzend am Esstisch modelliert ist. Fehlt jemand aus der Runde, stehen die Gesichter in den Namensschildern. */
-export const AM_TISCH: readonly string[] = [];
+export const AM_TISCH: readonly string[] = ["m1", "m2", "m3", "m4", "m5", "m6", "f1", "f2", "f3", "f4", "f5"];
