@@ -1,5 +1,5 @@
 import { BUYOUT_REPUTATION, LIFESTYLE_REPUTATION, FAMILY_OFFICE_REPUTATION, FUND_REPUTATION } from "./game/config";
-import { STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
+import { SCOUT_REPUTATION, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
 import { MANDATE_REPUTATION, PLATFORM_REPUTATION } from "./game/mna-config";
 
 // Die Navigation des Spiels an einer Stelle. Kopfleiste und Menü lesen nur diese Datei.
@@ -124,8 +124,8 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Venture Studio",
     group: "firms",
     icon: "spark",
-    description: "Eigene Firmen gründen und aufbauen",
-    locked: (s) => (s.reputation >= STUDIO_REPUTATION && (s.exits ?? 0) >= STUDIO_EXITS ? null : `ab Ruf ${STUDIO_REPUTATION} und ${STUDIO_EXITS} Verkäufen`),
+    description: "Eigene Firmen gründen, früh investieren",
+    locked: (s) => ((s.familyOffice && s.reputation >= SCOUT_REPUTATION) || (s.reputation >= STUDIO_REPUTATION && (s.exits ?? 0) >= STUDIO_EXITS) ? null : `ab Ruf ${STUDIO_REPUTATION} und ${STUDIO_EXITS} Verkäufen`),
   },
   {
     href: "/holding",

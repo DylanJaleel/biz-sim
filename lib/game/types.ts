@@ -190,7 +190,7 @@ export interface CorporatesState {
   lastOffer?: number;
 }
 
-export type StartupStatus = "offered" | "declined" | "active" | "dead" | "exited" | "sold";
+export type StartupStatus = "offered" | "declined" | "active" | "dead" | "exited" | "sold" | "merged";
 
 export type HolderKind = "founder" | "cofounder" | "vc" | "angel" | "esop" | "investor" | "advisor" | "syndicate" | "fund";
 
@@ -294,6 +294,14 @@ export interface Startup {
   hilfe?: GroupHelp;
   /** Month the last help of each kind ended. */
   hilfeWar?: Partial<Record<HelpKind, number>>;
+  /** A merger with another own company still growing together (fusion.ts). */
+  fusion?: { id: string; name: string; modus: FusionModus; due: number; umsatz: number; spart: number; chance: number };
+  /** Own companies this one took in; `ev`: what they once cost. */
+  fusionen?: { id: string; name: string; month: number; ev: number }[];
+  /** Merged into this company (status "merged"). */
+  mergedInto?: string;
+  /** Competitors this startup bought (rivalen.ts). */
+  kaeufe?: { id: string; name: string; art: "kunden" | "technik" | "not"; month: number; ev: number }[];
   /** Venture growth path towards a unicorn: stage, paper value, rounds (see venture.ts). */
   venture?: VenturePath;
   /** Founded by the player's venture studio: tranches and milestones (see studio.ts). */
@@ -335,6 +343,12 @@ export interface IpoPlan {
   /** The listing was put off once already. */
   verschoben?: boolean;
 }
+
+export type FusionModus = "voll" | "dach";
+/** Whose boss leads the merged company: the larger one's (a) or the smaller one's (b). */
+export type FusionLeitung = "a" | "b";
+/** How a startup pays for a competitor: its own cash, new shares, or fresh money from you. */
+export type RivalPay = "kasse" | "anteile" | "du";
 
 export type HelpKind = "kunde" | "leute";
 export interface GroupHelp {
@@ -1168,6 +1182,8 @@ export interface GameState {
   funds?: FundFamily;
   /** The venture studio (missing in older games). */
   studio?: StudioState;
+  /** Early-stage programme run by an operating partner (scout.ts; missing until started). */
+  scout?: import("./scout").ScoutState;
   /** Intermediate holding for the bought companies (holdco.ts); missing = none. */
   holdco?: { since: number; name: string };
   /** Holdings (GmbH) of the player and the companies under them (tax.ts, holdco.ts); missing = none or only `holdco`. */
@@ -1416,6 +1432,9 @@ export type GameAction =
   | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }
   | { type: "boersengang"; startupId: string; move: "start" | "wahl" | "stop"; wahl?: string }
   | { type: "konzernhilfe"; startupId: string; art: HelpKind; von: string }
+  | import("./scout").ScoutAction
+  | { type: "fusion"; startupId: string; mit: string; modus: FusionModus; leitung: FusionLeitung }
+  | { type: "rivale"; startupId: string; rivalId: string; pay: RivalPay; payer?: string }
   | { type: "verkauf"; startupId: string; move: "start" | "stop"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }

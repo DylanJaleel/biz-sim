@@ -9,6 +9,7 @@ import { shouldAutoStartTour, UNLOCKS } from "./game/onboarding";
 import { RIVAL_REPUTATION } from "./game/rivals";
 import { GRAY, grayOpen } from "./game/grauzone";
 import { reporters, RESULTS } from "./game/results";
+import { scoutBlocker } from "./game/scout";
 import { STANDORT } from "./game/standort-regeln";
 import { rang } from "./game/ruf";
 import { holdingsOf } from "./game/tax";
@@ -56,6 +57,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-01-30-zusammen",
+    date: "2027-01-30",
+    title: "Firmen zusammenlegen, Konkurrenten kaufen, früh investieren",
+    items: [
+      {
+        title: "Zwei eigene Firmen werden eine",
+        text: "Eine kleinere Firma geht in einer größeren auf. Du entscheidest, wie eng und wer danach führt. Nach einigen Monaten siehst du, ob ihr spart oder Kunden verliert. Dafür brauchst du bei beiden drei Viertel der Stimmen.",
+        where: "Firma › Gesellschafter › Mit einer deiner Firmen zusammenlegen",
+        isNew: true,
+      },
+      {
+        title: "Dein Startup kauft Konkurrenten",
+        text: "Jedes Halbjahr stehen drei zur Wahl: einer mit Kunden, einer mit Technik, einer in Not. Bezahlt wird aus der Kasse, mit Anteilen oder mit deinem Geld, auch aus der Holding.",
+        where: "Startup › Wachstum › Einen Konkurrenten kaufen",
+        isNew: true,
+      },
+      {
+        title: "Frühprogramm: Pre-Seed über dein Team",
+        text: "Ein Operating Partner investiert für dich kleine Beträge in Gründungen. Die meisten scheitern. Wer es schafft, kommt zuerst zu dir, 20 % billiger, und der frühe Anteil zählt mit.",
+        href: "/studio",
+        where: "Menü › Meine Firmen › Venture Studio",
+        unlock: (state) => scoutBlocker(state) && "mit Family Office, Operating Partner und Ruf 45",
+        isNew: true,
+      },
+      {
+        title: "Vitrine in voller Schärfe",
+        text: "Alle 67 Erfolge sind jetzt fertig ausgearbeitet, vom Schlüssel bis zum Einhorn.",
+        href: "/vitrine",
+        where: "Menü › Privat › Vitrine",
+        isNew: false,
+      },
+    ],
+  },
   {
     id: "2027-01-29-boerse",
     date: "2027-01-29",

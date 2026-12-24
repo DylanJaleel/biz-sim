@@ -12,6 +12,9 @@ import { deskView, nextStepView } from "@/lib/game/views";
 import { estatePage } from "@/lib/game/wealth-views";
 import { creditedValue } from "@/lib/game/venture";
 import { calendarEvents } from "@/lib/game/network-views";
+import { consortiumValue } from "@/lib/game/consortium";
+import { kellerWert } from "@/lib/game/home-life";
+import { scoutWert } from "@/lib/game/scout";
 import { lifestyleValue } from "@/lib/game/lifestyle";
 import { garageOf, garageValue } from "@/lib/game/travel";
 import { depotValue } from "@/lib/game/holdco";
@@ -82,8 +85,9 @@ export async function GlassOffice() {
     { id: "anlagen", label: "Anlagen", note: alt.count === 1 ? "1 Beteiligung oder Darlehen" : `${alt.count} Beteiligungen und Darlehen`, value: alt.total, color: "color-mix(in srgb, var(--c3) 50%, var(--c5))" },
     { id: "konto", label: "Konto", note: "Privatkapital", value: state.cash, color: "var(--c4)" },
     { id: "holdings", label: "Geld in Holdings", note: heldDepot > 0 ? "Konten und Depots deiner Holdings" : "Konten deiner Holdings", value: heldCash + heldDepot, color: "color-mix(in srgb, var(--c2) 50%, var(--c4))" },
-    { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority), color: "var(--c5)" },
-    { id: "sonst", label: "Fuhrpark, Lebensstil, Sperrfristen", note: "Fahrzeuge, Kunst, Verein, Yacht zum Restwert; gesperrte Anteile", value: garageValue(state) + lifestyleValue(state) + locked, color: "var(--c6)" },
+    { id: "beteiligungen", label: "Beteiligungen", note: minority.length === 1 ? "1 Minderheitsanteil" : `${minority.length} Minderheitsanteile`, value: sum(minority) + scoutWert(state), color: "var(--c5)" },
+    { id: "konsortien", label: "Konsortien", note: "Dein Teil an gemeinsamen Käufen", value: consortiumValue(state), color: "color-mix(in srgb, var(--c5) 55%, var(--c1))" },
+    { id: "sonst", label: "Fuhrpark, Lebensstil, Sperrfristen", note: "Fahrzeuge, Kunst, Verein, Yacht zum Restwert; gesperrte Anteile", value: garageValue(state) + lifestyleValue(state) + kellerWert(state) + locked, color: "var(--c6)" },
   ].filter((p) => p.value > 0.5 || p.id === "konto");
   const gross = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
 

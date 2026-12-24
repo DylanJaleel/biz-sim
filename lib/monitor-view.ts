@@ -9,6 +9,7 @@ import { lifestyleValue } from "./game/lifestyle";
 import { kellerWert } from "./game/home-life";
 import { ASSETS, holdingsValue, LISTED, listedPrice, REGIME_LABEL, stakesValue } from "./game/market";
 import { monthDays } from "./game/office";
+import { scoutWert } from "./game/scout";
 import { holdingsOf } from "./game/tax";
 import { garageValue } from "./game/travel";
 import type { GameState } from "./game/types";
@@ -93,7 +94,7 @@ const POSTEN: Record<string, string> = {
 function teile(state: GameState, worth: number) {
   const holdings = holdingsOf(state);
   const roh = [
-    { name: "Firmen", v: portfolioValue(state) + consortiumValue(state) },
+    { name: "Firmen", v: portfolioValue(state) + consortiumValue(state) + scoutWert(state) },
     { name: "Immobilien", v: estatePage(state).totals.equity },
     { name: "Depot", v: holdingsValue(state.market) + stakesValue(state.market, "p") },
     { name: "Holdings", v: holdings.reduce((s, h) => s + h.cash + depotValue(state, h), 0) },

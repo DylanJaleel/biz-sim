@@ -34,9 +34,11 @@ export function investorDeals(state: GameState): InvestorDeal[] {
   const out: InvestorDeal[] = [];
   for (const s of state.startups) {
     if (s.corporate || s.status === "offered" || s.status === "declined") continue;
-    if (s.lbo) out.push({ month: s.lbo.acquired, name: s.name, kind: "kauf", volume: s.lbo.entryEv });
+    // A merged company keeps its own entry: its price is not counted a second time in the larger one.
+    if (s.lbo) out.push({ month: s.lbo.acquired, name: s.name, kind: "kauf", volume: s.lbo.entryEv - (s.fusionen ?? []).reduce((sum, f) => sum + f.ev, 0) });
     else if ((s.playerCost ?? 0) > 0) out.push({ month: s.joined, name: s.name, kind: "beteiligung", volume: s.playerCost! });
     for (const a of s.platform?.addons ?? []) out.push({ month: a.month, name: `${a.name} für ${s.name}`, kind: "zukauf", volume: a.ev });
+    for (const k of s.kaeufe ?? []) out.push({ month: k.month, name: `${k.name} für ${s.name}`, kind: "zukauf", volume: k.ev });
   }
   for (const d of clubRead(state).deals) {
     if (!d.since || !d.price) continue;

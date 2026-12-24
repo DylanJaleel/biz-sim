@@ -151,6 +151,9 @@ import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTar
 import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
 import { ipoMonth, playIpo } from "./boersengang";
 import { helpMonth, playHelp } from "./konzernhilfe";
+import { fusionMonth, playFusion } from "./fusion";
+import { playRival } from "./rivalen";
+import { playScout, scoutBlocker, scoutMonth, scoutWert } from "./scout";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
@@ -443,6 +446,7 @@ export function netWorth(state: GameState): number {
     debt +
     estateEquity(state) +
     altValue(state) +
+    scoutWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -502,7 +506,7 @@ function requireOpenItem(state: GameState, itemId: string): BoardItem {
 
 export function applyAction(current: GameState, action: GameAction): { state: GameState; result: ActionResult } {
   // Purchases for a company under a holding, or new ones while a holding buys: the holding's money pays first.
-  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout", "round", "buyShares"].includes(action.type) ? action.payer : undefined;
+  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout", "round", "buyShares", "rivale"].includes(action.type) ? action.payer : undefined;
   if (wanted !== undefined && wanted !== "p" && !holdingsOf(current).some((h) => h.id === wanted)) throw new GameRuleError("Diese Holding gibt es nicht.");
   if (wanted !== undefined && wanted !== "p") {
     const moved = bringIn(current, action, wanted);
@@ -665,6 +669,18 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "konzernhilfe": {
       playHelp(ctxOf(state), startupOf(state, action.startupId), action.art, action.von);
+      return { state, result: { kind: "none" } };
+    }
+    case "scout": {
+      playScout(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "fusion": {
+      playFusion(ctxOf(state), startupOf(state, action.startupId), action.mit, action.modus, action.leitung);
+      return { state, result: { kind: "none" } };
+    }
+    case "rivale": {
+      playRival(ctxOf(state), startupOf(state, action.startupId), action.rivalId, action.pay);
       return { state, result: { kind: "none" } };
     }
     case "verkauf": {
@@ -2102,6 +2118,8 @@ export function closeMonth(state: GameState): MonthReport {
   saleMonth(mna, notes);
   ipoMonth(mna, notes);
   helpMonth(mna, notes);
+  fusionMonth(mna, notes);
+  scoutMonth(mna, month, notes);
   // Fame fades a little at the very top: a big name needs to keep delivering.
   if (state.reputation > REPUTATION_FADE_FROM && !(state.reputationMonth?.month === month && state.reputationMonth.gained > 0)) state.reputation -= 1;
   corporatesMonth(mna, notes);
@@ -2612,6 +2630,13 @@ function announceNextStep(state: GameState): void {
         `Ruf, Vermögen und Büro reichen. Gründung, Notar und Anwälte kosten ${FAMILY_OFFICE_COST.toLocaleString("de-DE")} € und zwei Tage. Den Knopf findest du im Büro unter „Nächster Schritt“ und in der Holding.`,
       );
     }
+  }
+  if (!state.scout && netWorth(state) >= BIG_WORTH && scoutBlocker(state) === null) {
+    notice(
+      "scout",
+      "Pre-Seed macht ab jetzt dein Team",
+      "Bei deinem Vermögen landen ganz kleine erste Runden nicht mehr auf deinem Tisch. Im Venture Studio kannst du einen Operating Partner beauftragen, für dich früh zu investieren. Du hörst dann nur von den Firmen, die es geschafft haben.",
+    );
   }
   if (fundBlocker(state) === null) {
     notice("fund", "Investoren warten auf deinen Fonds", "Dein Ruf und dein erster Verkauf überzeugen Geldgeber. In der Holding kannst du jetzt einen eigenen Fonds auflegen.");

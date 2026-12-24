@@ -20,6 +20,8 @@ import {
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { FoundForm } from "./FoundForm";
+import { ScoutPanel } from "./ScoutPanel";
+import { SCOUT, scoutView } from "@/lib/game/scout";
 import { rang } from "@/lib/game/ruf";
 
 // Venture Studio: Ideen aus dem Pool, ein CEO, Geld in Tranchen an Meilensteinen.
@@ -223,6 +225,8 @@ export async function StudioPage() {
           </ul>
         </section>
       )}
+
+      <ScoutPanel view={scoutView(state)} revision={revision} daysLeft={free} days={SCOUT.days} />
     </div>
   );
 }

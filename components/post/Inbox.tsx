@@ -304,6 +304,7 @@ function Deal({ deal, revision, buyers }: { deal: DealView; revision: number; bu
       dead: "Die Firma ist inzwischen insolvent.",
       exited: "Die Firma wurde verkauft.",
       sold: "Du hast deinen Anteil verkauft.",
+      merged: "Die Firma ist in einer deiner anderen Firmen aufgegangen.",
     };
     return <p className="notice">{text[deal.status]}</p>;
   }

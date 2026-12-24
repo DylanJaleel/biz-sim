@@ -30,6 +30,10 @@ import { Sparkline } from "./Sparkline";
 import { VenturePane } from "./VenturePane";
 import { companyValue, ventureEligible } from "@/lib/game/venture";
 import { IPO_VALUE, ipoView } from "@/lib/game/boersengang";
+import { FUSION, fusionView } from "@/lib/game/fusion";
+import { RIVALE, rivalView } from "@/lib/game/rivalen";
+import { FusionPanel } from "./FusionPanel";
+import { RivalPanel } from "./RivalPanel";
 import { IpoPanel } from "./IpoPanel";
 import { corporatesView } from "@/lib/game/corporates";
 import { CorporateSeat } from "./CorporateSeat";
@@ -61,6 +65,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const item = view.item;
   const corporate = Boolean(s.corporate);
   const verkaufSperre = saleBlocker(state, s);
+  const fusion = fusionView(state, s);
+  const rivalen = rivalView(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
   // Family businesses valued on EBITDA: value drivers, trend and the owner's levers.
@@ -126,7 +132,12 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
         </div>
         {s.status === "dead" && <p className="notice notice--bad">Insolvent. Dein Anteil ist verloren. Was hätte man früher sehen können?</p>}
         {s.status === "sold" && <p className="notice notice--bad">Deinen Anteil musstest du mit Abschlag verkaufen, um flüssig zu bleiben.</p>}
-        {s.status === "exited" && <p className="notice notice--good">Verkauft für {eur(s.exitValue ?? 0)}. Dein Erlös ist in deinem Privatkapital.</p>}
+        {s.status === "exited" && <p className="notice notice--good">Verkauft für {eur(s.exitValue ?? 0)}. Dein Erlös ging an dich oder an die Holding, der die Firma gehörte.</p>}
+        {s.status === "merged" && (
+          <p className="notice">
+            Aufgegangen in <Link href={`/firma/${s.mergedInto}`}>{state.startups.find((x) => x.id === s.mergedInto)?.name ?? "einer anderen Firma"}</Link>. Hier siehst du nur noch die Zeit davor.
+          </p>
+        )}
         {view.associate && active && (
           <p className="notice">
             {view.associate} betreut diese Firma als Operating Partner. Vorlagen, die du bis Monatsende nicht selbst entscheidest, entscheidet {view.associate} für dich.
@@ -424,6 +435,10 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
 
             {ventureEligible(s) && (active || s.venture) && <VenturePane state={state} s={s} revision={revision} />}
 
+            {rivalen && (
+              <RivalPanel view={rivalen} startupId={s.id} name={s.name} stake={s.stake} buyers={shareBuyers(state, s.id)} revision={revision} daysLeft={view.daysLeft} days={RIVALE.days} zeigt={RIVALE.zeigt} />
+            )}
+
             {!corporate && (
               <section className="panel" id="anteile" aria-labelledby="shares-title" data-pane="anteile">
                 <div className="panel__row">
@@ -508,6 +523,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             )}
 
             {active && !corporate && (s.gang || companyValue(s) >= IPO_VALUE / 2) && <IpoPanel view={ipoView(state, s)} name={s.name} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+
+            {fusion && <FusionPanel view={fusion} startupId={s.id} name={s.name} stake={s.stake} revision={revision} daysLeft={view.daysLeft} days={FUSION.days} />}
 
             {active && !corporate && !s.platform && (
               <section className="panel" aria-labelledby="sell-title" data-pane="anteile">

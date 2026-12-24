@@ -351,6 +351,18 @@ export function parseAction(input: unknown): GameAction | null {
       return { type: "boersengang", startupId: a.startupId, move: a.move as "start" | "stop" };
     case "konzernhilfe":
       return id(a.startupId) && id(a.von) && (a.art === "kunde" || a.art === "leute") ? { type: "konzernhilfe", startupId: a.startupId, art: a.art, von: a.von } : null;
+    case "scout":
+      if (a.move === "stop") return { type: "scout", move: "stop" };
+      return a.move === "start" && id(a.wer) && id(a.zahlt) && (a.budget === "klein" || a.budget === "mittel" || a.budget === "gross") ? { type: "scout", move: "start", wer: a.wer, budget: a.budget, zahlt: a.zahlt } : null;
+    case "fusion":
+      return id(a.startupId) && id(a.mit) && (a.modus === "voll" || a.modus === "dach") && (a.leitung === "a" || a.leitung === "b")
+        ? { type: "fusion", startupId: a.startupId, mit: a.mit, modus: a.modus, leitung: a.leitung }
+        : null;
+    case "rivale":
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      return id(a.startupId) && id(a.rivalId) && (a.pay === "kasse" || a.pay === "anteile" || a.pay === "du")
+        ? { type: "rivale", startupId: a.startupId, rivalId: a.rivalId, pay: a.pay, ...(a.payer !== undefined ? { payer: a.payer as string } : {}) }
+        : null;
     case "verkauf":
       if (!id(a.startupId) || !["start", "stop"].includes(a.move as string)) return null;
       if (a.move === "stop") return { type: "verkauf", startupId: a.startupId, move: "stop" };

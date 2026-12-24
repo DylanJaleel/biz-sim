@@ -527,6 +527,15 @@ export const LESSONS: Lesson[] = [
       "Jeder Zukauf deiner Plattform wird integriert. Allein schaffst du eine Integration gleichzeitig, mit Team und einem Operating Partner auf der Plattform mehr. Zu viele auf einmal kosten Einsparungen und Kunden.",
   },
   {
+    id: "verschmelzung",
+    title: "Zwei Firmen verschmelzen",
+    summary:
+      "Bei einer Verschmelzung geht eine Firma mit allem, was sie hat und schuldet, in einer anderen auf. Die Gesellschafter bekommen Anteile an der gemeinsamen Firma, je nachdem, was ihre alte Firma wert war. Verkauft wird nichts, deshalb fällt in der Regel auch keine Steuer an.",
+    rule: "Beschluss mit drei Vierteln der Stimmen in beiden Firmen, Vertrag beim Notar",
+    example: "Firma A ist 6 Mio. € wert, Firma B 2 Mio. €. Wer 100 % von B hatte, hält danach 25 % der gemeinsamen Firma.",
+    inGame: "Auf der Firmenseite unter Gesellschafter nimmst du eine kleinere eigene Firma auf. Ob du sparst oder Kunden verlierst, zeigt sich nach vier bis sechs Monaten.",
+  },
+  {
     id: "bieterverfahren",
     title: "Bieterverfahren",
     summary:
@@ -609,6 +618,15 @@ export const LESSONS: Lesson[] = [
       "Eine Übernahme braucht 4 Mio. € Eigenkapital. Dein Fonds zahlt 2 Mio. €, du 2 Mio. €. Wird die Firma für das Doppelte verkauft, gehen 4 Mio. € an dich und 4 Mio. € in den Fonds, also an die Investoren. Liegt der Fonds insgesamt über Kapital und Hurdle, bekommst du davon 20 % Carry.",
     inGame:
       "Bei Übernahmen im Nachfolge-Programm, am Verhandlungstisch und bei Zukäufen deiner Plattform beteiligt sich der investierende Fonds automatisch. Auf dem Kaufbildschirm siehst du seinen Teil und kannst ihn für einen Deal abwählen. Ab 70 % investiert kannst du den nächsten, größeren Fonds auflegen.",
+  },
+  {
+    id: "fruehphase",
+    title: "Früh, klein und oft",
+    summary:
+      "Ganz junge Firmen scheitern meistens, und niemand weiß vorher, welche. Wer früh investiert, verteilt deshalb kleine Beträge auf viele Gründungen. Wenige Treffer bezahlen alle Ausfälle. Das wichtigste Recht ist, bei den Gewinnern in der nächsten Runde wieder dabei zu sein (Pro-rata-Recht).",
+    rule: "Viele kleine Einsätze, Geld für die nächste Runde der Gewinner zurückhalten",
+    example: "20 Beteiligungen zu je 75.000 €: 12 gehen leer aus, 5 bringen etwa den Einsatz zurück, 3 das Fünf- bis Zehnfache.",
+    inGame: "Im Venture Studio lässt du einen Operating Partner für dich früh investieren. Wer es schafft, landet mit Vorrecht und Preisnachlass in deiner Post.",
   },
   {
     id: "venture_studio",
@@ -1280,6 +1298,7 @@ export const CURRICULUM = [
   "search_fund",
   "multiple_arbitrage",
   "pmi",
+  "verschmelzung",
   "berater_mna",
   "netzwerk_events",
   "dpi_tvpi",
@@ -1287,6 +1306,7 @@ export const CURRICULUM = [
   "catch_up",
   "lpac",
   "co_invest",
+  "fruehphase",
   "venture_studio",
   "venture_path",
   "unicorn",

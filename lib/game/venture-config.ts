@@ -66,6 +66,8 @@ export const CONCESSION_LABEL: Record<"esg" | "fee" | "lpacSeat" | "keyPerson", 
 // ---------------------------------------------------------------------------
 
 export const STUDIO_REPUTATION = 75;
+/** The early-stage programme (scout.ts) opens before the studio itself. */
+export const SCOUT_REPUTATION = 45;
 export const STUDIO_EXITS = 2;
 /** Studio companies in the building phase at the same time. */
 export const STUDIO_MAX = 2;

@@ -1658,7 +1658,7 @@ a.desk__item:focus-visible {
 
 .decision {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) auto;
+  grid-template-columns: 140px minmax(180px, 1fr) fit-content(48%);
   gap: 4px 14px;
   align-items: center;
   padding: 10px 0;
@@ -9443,4 +9443,9 @@ summary.inbox__h:hover {
 /* Drei Möglichkeiten für den Fonds: untereinander, damit keine Lücke bleibt */
 .mna-options.mna-fund {
   grid-template-columns: 1fr;
+}
+
+/* Frühprogramm: Bilanz über der Auswahl */
+.scout__bilanz {
+  margin-block: 16px 20px;
 }

@@ -690,6 +690,9 @@ export function payingHolding(state: GameState, action: GameAction): { id: strin
     case "platform":
       target = action.startupId;
       break;
+    case "rivale":
+      if (action.pay === "du") target = action.startupId;
+      break;
     default:
       return null;
   }
@@ -732,7 +735,9 @@ export function bringIn(state: GameState, action: GameAction, holdingId: string)
       ? state.shareOffers.find((o) => o.id === action.offerId)?.startupId
       : action.type === "round" && action.take !== "none"
         ? state.rounds.find((r) => r.id === action.roundId)?.startupId
-        : undefined;
+        : action.type === "rivale" && action.pay === "du"
+          ? action.startupId
+          : undefined;
   if (!startupId || holdingOf(state, startupId)) return { state, blocker: null };
   const next = structuredClone(state);
   const s = next.startups.find((x) => x.id === startupId);
