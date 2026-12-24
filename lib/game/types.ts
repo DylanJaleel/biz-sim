@@ -286,6 +286,8 @@ export interface Startup {
   lbo?: LboState;
   /** The company is the platform of a buy-and-build. */
   platform?: PlatformState;
+  /** Your own sale process for a company that is no platform (grossdeals.ts). */
+  verkauf?: { process: ProcessKind; buyers: "strategic" | "financial"; started: number; due: number };
   /** Venture growth path towards a unicorn: stage, paper value, rounds (see venture.ts). */
   venture?: VenturePath;
   /** Founded by the player's venture studio: tranches and milestones (see studio.ts). */
@@ -661,6 +663,10 @@ export interface ExitOffer {
   ev?: number;
   /** Carry paid to operating partners out of your proceeds. */
   teamCarry?: { name: string; amount: number }[];
+  /** Why this buyer comes, in their words (grossdeals.ts). */
+  reason?: string;
+  /** All bids of your own sale process, best first. */
+  bids?: { name: string; price: number; reason: string }[];
   /** Price cut because co-owners could not be dragged along (no drag-along). */
   holdout?: number;
 }
@@ -1377,6 +1383,8 @@ export type GameAction =
       payer?: string;
     }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
+  | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }
+  | { type: "verkauf"; startupId: string; move: "start" | "stop"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "lever"; startupId: string; lever: LeverId }
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction
@@ -1538,6 +1546,8 @@ export interface Integration {
   revenue: number;
   /** Integration cost per month, paid by the platform. */
   cost: number;
+  /** From your own search: decides what the integration brings. */
+  art?: AddonArt;
   /** Fit of the add-on with the platform (holdco.ts); missing = average. */
   fit?: "good" | "ok" | "bad";
 }
@@ -1560,6 +1570,7 @@ export interface AddonTarget {
   topCustomer: number;
   /** Asked multiple of EBITDA. */
   multiple: number;
+  art?: AddonArt;
   findings: Finding[];
   dd: import("./mna-config").DdModule[];
   status: "open" | "review" | "bought" | "blocked" | "expired" | "lost";
@@ -1627,7 +1638,13 @@ export interface PlatformState {
   addons: { name: string; month: number; ev: number; ebitda: number; multiple: number }[];
   integrations: Integration[];
   sale?: { process: ProcessKind; buyers: "strategic" | "financial"; started: number; due: number };
+  /** Your own search for targets: advisers deliver when it is due. */
+  suche?: { art: AddonArt; groesse: AddonSize; due: number };
 }
+
+/** What kind of company you look for, and how large against the platform (platform.ts). */
+export type AddonArt = "wettbewerber" | "lieferant" | "region";
+export type AddonSize = "klein" | "mittel" | "gross";
 
 export interface PlatformExitRecord {
   name: string;

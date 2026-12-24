@@ -194,7 +194,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Rangliste",
     group: "people",
     icon: "podium",
-    description: "Du und deine Rivalen im Vergleich",
+    description: "Du unter Investoren und M&A-Beratern",
     locked: (s) => (s.reputation < MANDATE_REPUTATION ? `ab Ruf ${MANDATE_REPUTATION}` : null),
   },
   {

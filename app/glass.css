@@ -219,27 +219,6 @@ a.grow:hover {
 /* --- Vitrine ------------------------------------------------------------- */
 
 /* Nächste Ziele über den Regalen: drei Balken, die am weitesten sind. */
-.goals {
-  display: grid;
-  gap: 10px;
-}
-
-.goals__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.goals ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: 12px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.goals li,
 .goals__one {
   display: grid;
   gap: 3px;
@@ -264,156 +243,190 @@ a.grow:hover {
 
 .cabinet {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 27%, 340px);
   gap: 18px;
   align-items: start;
 }
 
-.shelves {
+.vitrine__kopf {
   display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
-
-.shelf__title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 8px 4px;
-}
-
-.shelf {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  padding: 14px 14px 0;
-  border-radius: 12px;
-  background: linear-gradient(var(--surface-2), var(--surface-3));
-  box-shadow: inset 0 3px 0 var(--surface), inset 0 18px 30px -22px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.shelf + .shelf {
-  margin-top: 22px;
-}
-
-.shelf::after {
-  content: "";
-  position: absolute;
-  left: -6px;
-  right: -6px;
-  bottom: -12px;
-  height: 12px;
-  border-radius: 2px;
-  background: linear-gradient(var(--c5), var(--c4));
-}
-
-.piece {
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 0 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  font: inherit;
-  border-radius: 14px;
+  justify-content: space-between;
+  gap: 14px 40px;
+}
+
+.vitrine__kopf h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.vitrine__kopf p {
+  margin: 0;
+}
+
+.vitrine__kopf ul {
+  display: flex;
+  flex: 1 1 320px;
+  gap: 28px;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vitrine__kopf li {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.cabinet__main {
   min-width: 0;
 }
 
-.piece:focus-visible {
-  outline: 2px solid var(--g-info);
+.cabinet__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.piece.is-on {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+.cabinet__tabs button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cabinet__tabs button span {
+  margin-left: 4px;
+  font-weight: 400;
+}
+
+.cabinet__tabs button[aria-pressed="true"] {
+  border-color: #06232b;
+  background: #06232b;
+  color: #fff;
+}
+
+/* Ein Schrank aus einem Stück: Jedes Bild bringt halbe Bretter mit, aneinander ergeben sie das Möbel. */
+.schrank {
+  --reihe: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--reihe), minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: 6px;
+  background: #67523f;
+  box-shadow: 0 24px 40px -22px rgb(8 30 36 / 0.55);
+}
+
+.piece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f4ebe1;
+  font: inherit;
+  cursor: pointer;
+}
+
+.piece:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--g-info);
+  outline-offset: -3px;
+}
+
+.piece--tuer {
+  cursor: default;
+}
+
+/* Reihen auffüllen, ohne eine ganze Reihe Türen anzuhängen. */
+.schrank .piece--tuer {
+  display: none;
+}
+
+.schrank:has(> button:nth-last-of-type(5n + 1):first-of-type) .piece--tuer:nth-of-type(-n + 4),
+.schrank:has(> button:nth-last-of-type(5n + 2):first-of-type) .piece--tuer:nth-of-type(-n + 3),
+.schrank:has(> button:nth-last-of-type(5n + 3):first-of-type) .piece--tuer:nth-of-type(-n + 2),
+.schrank:has(> button:nth-last-of-type(5n + 4):first-of-type) .piece--tuer:nth-of-type(-n + 1) {
+  display: flex;
 }
 
 .piece__cap {
-  font-size: 11.5px;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 38px;
+  padding: 0 8px 4px;
+  background: url(/boardroom/tomb/tuer.webp) 30% 72% / 190%;
+  text-shadow: 0 1px 2px #0009;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.2;
   text-align: center;
+  text-wrap: balance;
+}
+
+.piece[aria-pressed="true"] .piece__cap {
+  color: #ffd98f;
+}
+
+.piece[aria-pressed="true"] .tomb::after {
+  content: "";
+  position: absolute;
+  inset: 3.4% 4%;
+  border: 2px solid #ffd98f;
+}
+
+.piece__offen {
+  position: absolute;
+  inset: 0 14% auto;
+  padding-top: 22%;
+  text-align: center;
+  text-shadow: 0 1px 3px #000a;
+  display: grid;
+  gap: 6px;
+  color: #ffffffd9;
+  font-size: 12px;
   line-height: 1.25;
 }
 
-.piece__when {
-  font-size: 10.5px;
-  color: var(--g-faint);
+.piece__offen .goals__bar {
+  background: #ffffff33;
+}
+
+.piece__offen .goals__bar i {
+  background: #ffd98f;
 }
 
 .tomb {
   position: relative;
-  width: 100%;
-  max-width: 130px;
-  aspect-ratio: 3 / 4;
-  transition: transform 0.4s ease;
-}
-
-.piece:hover .tomb {
-  transform: translateY(-4px);
-}
-
-.tomb::before {
-  content: "";
-  position: absolute;
-  inset: 72% 8% 12%;
-  background: radial-gradient(closest-side, rgb(8 30 36 / 0.38), transparent);
+  display: block;
 }
 
 .tomb img {
-  position: relative;
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  height: auto;
 }
 
-.tomb__face {
+.tomb .tomb__umriss {
   position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  white-space: pre-line;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.15;
-  width: 34%;
-  container-type: inline-size;
-}
-
-.tomb__face span {
-  display: block;
-  font-size: clamp(5px, 14cqi, 22px);
-}
-
-.tomb__face--block {
-  top: 41%;
-  color: color-mix(in srgb, var(--ink) 85%, transparent);
-  text-shadow: 0 1px 1px color-mix(in srgb, var(--ink) 25%, transparent);
-}
-
-.tomb__face--kristall {
-  top: 45.5%;
-  color: var(--surface);
-  width: 26%;
-}
-
-.tomb__face--gold {
-  top: 47%;
-  width: 28%;
-  color: var(--c1);
-  font-family: var(--font-display);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--surface) 50%, transparent);
-}
-
-.tomb.is-locked {
-  opacity: 0.22;
-  filter: grayscale(1) blur(1px);
+  inset: 0;
+  opacity: 0.2;
 }
 
 .tomb.is-new {
@@ -444,18 +457,21 @@ a.grow:hover {
   gap: 14px;
 }
 
-.cabinet__stage {
-  height: 240px;
-  border-radius: var(--radius-sm);
-  background: radial-gradient(ellipse at 50% 15%, var(--surface), transparent 70%), linear-gradient(var(--surface-2), var(--surface-3));
-  display: grid;
-  place-items: center;
+.cabinet__detail .tomb img,
+.award__card .tomb img {
+  border-radius: 8px;
 }
 
-.cabinet__stage .tomb {
-  max-width: 170px;
-  height: 220px;
-  width: auto;
+.cabinet__detail h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.cabinet__detail p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 @media (max-width: 1000px) and (orientation: portrait) {
@@ -471,18 +487,6 @@ a.grow:hover {
   .cabinet {
     grid-template-columns: minmax(0, 1fr) 250px;
     gap: 14px;
-  }
-  .cabinet__stage {
-    height: 190px;
-  }
-  .cabinet__stage .tomb {
-    height: 170px;
-  }
-}
-
-@media (max-width: 640px) {
-  .shelf {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -517,7 +521,7 @@ a.grow:hover {
 }
 
 .award__card .tomb {
-  max-width: 180px;
+  width: min(300px, 40dvh);
 }
 
 .award__card h2 {

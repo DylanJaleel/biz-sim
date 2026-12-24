@@ -7858,6 +7858,136 @@ html:has(dialog.news__card[open]) {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
+.league__listen {
+  margin-top: 14px;
+}
+
+.investoren {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 360px);
+  gap: var(--gap, 18px);
+  align-items: start;
+}
+
+.investoren__seite {
+  display: grid;
+  gap: var(--gap, 18px);
+}
+
+.investor {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+
+.investor.is-me {
+  background: var(--accent-soft);
+}
+
+.investor__balken {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.investor__balken i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
+}
+
+.investor.is-me .investor__balken i {
+  background: var(--accent);
+}
+
+.investor-deals,
+.investor-wege {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.investor-deals li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+}
+
+.investor-deals small {
+  color: var(--muted);
+}
+
+.investor-wege span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .investoren {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gebote {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gebote li {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.gebote .is-best {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.gebote .is-best strong {
+  color: var(--accent);
+}
+
+.gebote strong {
+  font-size: 18px;
+}
+
+.gebote span {
+  color: var(--muted);
+}
+
+.kaufgrund {
+  max-width: 70ch;
+  margin: 14px 0 0;
+  font-size: 16px;
+}
+
+.kaufgrund cite {
+  margin-left: 8px;
+  font-size: 13px;
+  font-style: normal;
+  opacity: 0.75;
+}
+
 .league__table {
   margin: 12px 0 10px;
   padding: 0;

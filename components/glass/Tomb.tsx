@@ -1,20 +1,12 @@
-import type { TrophyDef } from "@/lib/game/trophies";
-
-/** One tombstone: the photo, and on blank pieces the engraving set on top. */
-export function Tomb({ def, detail, locked, fresh, eager }: { def: TrophyDef; detail?: string; locked?: boolean; fresh?: boolean; eager?: boolean }) {
-  const face = def.plate === "kristall" ? (detail ?? def.face) : def.face;
+/** One compartment of the cabinet: the piece in its light, or the niche waiting for it with a faint outline. */
+export function Tomb({ id, locked, fresh, eager }: { id: string; locked?: boolean; fresh?: boolean; eager?: boolean }) {
   return (
-    <div className={["tomb", locked ? "is-locked" : "", fresh ? "is-new" : ""].join(" ").trim()} aria-hidden="true">
+    <span className={["tomb", fresh ? "is-new" : ""].join(" ").trim()} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-      <img src={`/boardroom/${def.image}.webp`} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
-      {def.plate && face && !locked && (
-        <span className={`tomb__face tomb__face--${def.plate}`}>
-          {face.split("\n").map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </span>
-      )}
-    </div>
+      <img src={`/boardroom/tomb/${locked ? "leer" : id}.webp`} alt="" width={720} height={810} loading={eager ? "eager" : "lazy"} decoding="async" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+      {locked && <img className="tomb__umriss" src={`/boardroom/tomb/${id}.webp`} alt="" loading="lazy" decoding="async" />}
+    </span>
   );
 }
 

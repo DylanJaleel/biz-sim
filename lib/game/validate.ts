@@ -27,6 +27,8 @@ import type {
   LeverId,
   MandateLever,
   MandateMove,
+  AddonArt,
+  AddonSize,
   ProcessKind,
   RoundTake,
   SeatId,
@@ -338,6 +340,16 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.buyers !== undefined ? { buyers: a.buyers as "strategic" | "financial" } : {}),
       };
     }
+    case "zielsuche":
+      return id(a.startupId) && ["wettbewerber", "lieferant", "region"].includes(a.art as string) && ["klein", "mittel", "gross"].includes(a.groesse as string)
+        ? { type: "zielsuche", startupId: a.startupId, art: a.art as AddonArt, groesse: a.groesse as AddonSize }
+        : null;
+    case "verkauf":
+      if (!id(a.startupId) || !["start", "stop"].includes(a.move as string)) return null;
+      if (a.move === "stop") return { type: "verkauf", startupId: a.startupId, move: "stop" };
+      return PROCESSES.includes(a.process as ProcessKind) && (a.buyers === "strategic" || a.buyers === "financial")
+        ? { type: "verkauf", startupId: a.startupId, move: "start", process: a.process as ProcessKind, buyers: a.buyers }
+        : null;
     case "fund":
       if (!["launch", "pitch", "concede", "refuse", "close"].includes(a.move as string)) return null;
       if (a.lpId !== undefined && !id(a.lpId)) return null;

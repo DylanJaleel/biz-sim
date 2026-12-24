@@ -4,9 +4,22 @@ import { useState } from "react";
 import type { ProcessKind } from "@/lib/game/types";
 import { ActionButton } from "@/components/game/ActionButton";
 
-// Verkauf der Plattform: an wen und wie. Angebote kommen nach ein bis zwei Monaten.
+// Verkauf einer Firma: an wen und wie. Angebote kommen nach ein bis zwei Monaten.
 
-export function SaleForm({ id, revision, days, months }: { id: string; revision: number; days: Record<ProcessKind, number>; months: Record<ProcessKind, number> }) {
+export function SaleForm({
+  id,
+  revision,
+  days,
+  months,
+  fee,
+}: {
+  id: string;
+  revision: number;
+  days: Record<ProcessKind, number>;
+  months: Record<ProcessKind, number>;
+  /** Set for a single company (no platform): what the advisers cost. */
+  fee?: string;
+}) {
   const [process, setProcess] = useState<ProcessKind>("auction");
   const [buyers, setBuyers] = useState<"strategic" | "financial">("strategic");
   return (
@@ -42,8 +55,13 @@ export function SaleForm({ id, revision, days, months }: { id: string; revision:
         </div>
       </fieldset>
       <div className="mna-bar">
-        <ActionButton action={{ type: "platform", startupId: id, move: "sell", process, buyers }} revision={revision} days={days[process]} variant="primary">
-          Verkaufsprozess starten
+        <ActionButton
+          action={fee ? { type: "verkauf", startupId: id, move: "start", process, buyers } : { type: "platform", startupId: id, move: "sell", process, buyers }}
+          revision={revision}
+          days={days[process]}
+          variant="primary"
+        >
+          {fee ? `Verkaufsprozess starten (${fee})` : "Verkaufsprozess starten"}
         </ActionButton>
       </div>
     </div>

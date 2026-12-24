@@ -145,9 +145,10 @@ import { voteFromStance } from "./votes";
 import type { Ctx } from "./mna-core";
 import { mandatesMonth, planMandates, playMandate } from "./mna";
 import { afterDuelPurchase, duelBlocker, duelsMonth, planRivalHouses, playDuel } from "./rivals";
+import { directOfferChance, investorMonth, playSale, saleMonth, withReason } from "./grossdeals";
 import { leagueMonth } from "./league";
 import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
-import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, stopSale } from "./platform";
+import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
@@ -650,6 +651,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       else if (action.move === "sell") startSale(ctx, s, action.process ?? "auction", action.buyers ?? "strategic");
       else if (action.move === "cure") cure(ctx, s);
       else stopSale(ctx, s);
+      return { state, result: { kind: "none" } };
+    }
+    case "zielsuche": {
+      startTargetSearch(ctxOf(state), startupOf(state, action.startupId), action.art, action.groesse);
+      return { state, result: { kind: "none" } };
+    }
+    case "verkauf": {
+      playSale(ctxOf(state), startupOf(state, action.startupId), action.move, action.process, action.buyers);
       return { state, result: { kind: "none" } };
     }
     case "fund": {
@@ -2080,6 +2089,7 @@ export function closeMonth(state: GameState): MonthReport {
   studioMonth(mna, notes);
   planRounds(state);
   planExits(state);
+  saleMonth(mna, notes);
   // Fame fades a little at the very top: a big name needs to keep delivering.
   if (state.reputation > REPUTATION_FADE_FROM && !(state.reputationMonth?.month === month && state.reputationMonth.gained > 0)) state.reputation -= 1;
   corporatesMonth(mna, notes);
@@ -2108,6 +2118,7 @@ export function closeMonth(state: GameState): MonthReport {
   fixedDays(state);
   planRivalHouses(mna);
   leagueMonth(mna);
+  investorMonth(mna);
   planAgenda(state);
   planMoments(mna);
   // The grey zone last: verdicts, traces, detection and new offers on this month's agenda and sales.
@@ -2283,7 +2294,7 @@ const BUYERS = ["Alpenblick Private Equity", "Hanse Capital Partners", "Brückne
 function planExits(state: GameState): void {
   const mood = sentimentOf(state.market.regime);
   for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate)) {
-    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale) continue;
+    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf) continue;
     // Companies on the venture path: buyers pay part of the last round's premium, a listing all of it.
     const value = saleValue(s);
     if (value < EXIT_MIN_VALUE) continue;
@@ -2297,14 +2308,14 @@ function planExits(state: GameState): void {
     // Buyers pay a premium for growth; for a company that barely grows the offers stay close to its value.
     const spread = 0.45 + Math.min(0.05, Math.max(0, s.metrics.growth)) * 5;
     const price = Math.round((value * (0.8 + random() * spread + mood * 0.1)) / 10_000) * 10_000;
-    const offer: ExitOffer = { id: nextId(state, "x"), startupId: s.id, month: state.month, buyer, price, status: "open" };
+    const offer = withReason(state, s, { id: nextId(state, "x"), startupId: s.id, month: state.month, buyer: buyer.charAt(0).toUpperCase() + buyer.slice(1), price, status: "open" });
     state.exits.push(offer);
-    const mine = waterfall(s, price).payouts.find((p) => p.id === "you")?.amount ?? 0;
+    const mine = waterfall(s, offer.price).payouts.find((p) => p.id === "you")?.amount ?? 0;
     mail(state, {
       kind: "exit",
-      from: buyer,
-      subject: `Kaufangebot für ${s.name}: ${price.toLocaleString("de-DE")} €`,
-      body: `${buyer} will ${s.name} vollständig kaufen. Heute ist die Firma etwa ${(Math.round(value / 10_000) * 10_000).toLocaleString("de-DE")} € wert. Nach der Liquidationspräferenz bekämst du rund ${(Math.round(mine / 1000) * 1000).toLocaleString("de-DE")} €. Die Gesellschafterversammlung entscheidet bis Monatsende.`,
+      from: offer.buyer,
+      subject: `Kaufangebot für ${s.name}: ${offer.price.toLocaleString("de-DE")} €`,
+      body: `${offer.buyer} will ${s.name} vollständig kaufen: „${offer.reason}“ Heute ist die Firma etwa ${(Math.round(value / 10_000) * 10_000).toLocaleString("de-DE")} € wert. Nach der Liquidationspräferenz bekämst du rund ${(Math.round(mine / 1000) * 1000).toLocaleString("de-DE")} €. Die Gesellschafterversammlung entscheidet bis Monatsende.`,
       startupId: s.id,
       exitId: offer.id,
     });
@@ -2484,14 +2495,18 @@ function pruneDeals(state: GameState): void {
   state.deals = state.deals.filter((d) => !gone.has(d.id));
 }
 
+/** From this net worth on, first rounds no longer land on your desk. */
+const BIG_WORTH = 25_000_000;
+
 /** Which kind of company knocks: early on small rounds, later growth rounds and family businesses. */
 function dealStage(state: GameState, random: () => number): DealStage {
   const worth = netWorth(state);
   const weights: [DealStage, number][] = [
-    ["preseed", worth < 300_000 ? 6 : 3],
-    ["seed", worth < 150_000 ? 1 : 4],
+    // Whoever is worth tens of millions no longer sits in on first rounds: too much work for too little money.
+    ["preseed", worth < 300_000 ? 6 : worth < BIG_WORTH ? 3 : 0],
+    ["seed", worth < 150_000 ? 1 : worth < BIG_WORTH ? 4 : 2],
     ["growth", worth > 500_000 ? 3 : 0],
-    ["buyout", rang(state) >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH ? 2 : 0],
+    ["buyout", rang(state) >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH ? (worth < BIG_WORTH ? 2 : 4) : 0],
   ];
   const total = weights.reduce((sum, [, w]) => sum + w, 0);
   let roll = random() * total;
@@ -2518,6 +2533,11 @@ function planDeals(state: GameState): void {
   for (let i = 0; i < count && open + i < DEALS_MAX_OPEN; i++) {
     const name = newDeal(state, random, dealStage(state, random), taken);
     taken.add(name);
+  }
+  // A place in the investors' ranking: sellers of large companies call directly.
+  const direct = randomFor(state.seed, `direkt|${state.month}`);
+  if (open + count < DEALS_MAX_OPEN && direct() < directOfferChance(state)) {
+    targetDeal(ctxOf(state), direct, { ev: targetEv(netWorth(state) * 1.1, direct), source: "referral", from: "Die Rangliste der Investoren" });
   }
 }
 

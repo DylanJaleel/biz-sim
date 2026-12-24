@@ -61,6 +61,23 @@ export function ExitMeeting({ view, revision }: { view: ExitView; revision: numb
             : `Für die ganze Firma bietet ${offer.buyer} ${eur(offer.price)}. Das ist ${ratio >= 1 ? `${fmtPct((ratio - 1) * 100)} mehr` : `${fmtPct((1 - ratio) * 100)} weniger`} als der heutige Wert.`}{" "}
           Jedes Prozent der Firma hat eine Stimme.
         </p>
+        {offer.bids ? (
+          <ol className="gebote" aria-label="Alle Gebote">
+            {offer.bids.map((b, i) => (
+              <li key={b.name} className={i === 0 ? "is-best" : undefined}>
+                <b>{b.name}</b>
+                <strong>{eur(b.price)}</strong>
+                <span>„{b.reason}“</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          offer.reason && (
+            <blockquote className="kaufgrund">
+              „{offer.reason}“<cite>{offer.buyer}</cite>
+            </blockquote>
+          )
+        )}
         <div className="gv__terms">
           <span>
             <small>{offer.ipo ? "Bewertung" : "Kaufpreis"}</small>

@@ -37,6 +37,8 @@ import {
   SEARCH_TARGET_CHANCE,
   SEARCH_TARGET_EV,
   SEARCH_TARGET_EV_BOUNDS,
+  TARGET_EV_GROWTH,
+  GROUP_EV,
   SEARCH_WORTH,
   SEARCHER_EARN_IN,
   TRANSACTION_COST,
@@ -85,6 +87,20 @@ export function solveEbitda(ev: number): number {
 // Zielfirmen
 // ---------------------------------------------------------------------------
 
+/** What the large family groups of a sector do. */
+const GROUP_TAGLINE: Record<string, string> = {
+  Mobilität: "Automobilzulieferer",
+  "Software für Firmen": "Softwarehaus",
+  Lebensmittel: "Lebensmittelhersteller",
+  Bildung: "Bildungsträger",
+  Logistik: "Logistikgruppe",
+  Gesundheit: "Medizintechnik-Hersteller",
+  Energie: "Anlagenbauer für Stadtwerke",
+  Finanzen: "Versicherungsmakler-Gruppe",
+  "Bau und Handwerk": "Bauunternehmen",
+  Tourismus: "Hotelgruppe",
+};
+
 export type TargetSource = "market" | "search" | "referral";
 
 /**
@@ -103,6 +119,14 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   const revenue = roundTo(ebitda / 12 / margin, 100);
   const opex = roundTo(revenue * gm - ebitda / 12, 100);
   const cash = roundTo(opex * between(r, 2, 4), 1000);
+  // Around 190,000 € revenue a head: a company of this size has more people than a workshop.
+  def.metrics.team = Math.max(def.metrics.team, Math.round((revenue * 12) / 190_000));
+  if (opts.ev >= GROUP_EV) {
+    const family = def.board.find((b) => b.seat === "ceo")!.name.split(" ").at(-1)!;
+    const name = `${family} Gruppe`;
+    def.name = taken.has(name) ? `${name} ${def.names.city}` : name;
+    def.tagline = `${GROUP_TAGLINE[def.sector] ?? "Unternehmensgruppe"} mit ${def.metrics.team.toLocaleString("de-DE")} Leuten`;
+  }
   const roll = r();
   const rollover = roll < 0.45 ? 0 : roll < 0.8 ? 10 : 20;
   const owner = def.board.find((b) => b.seat === "ceo")!;
@@ -161,7 +185,8 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
 
 /** Size of a target an investor of this net worth can carry. */
 export function targetEv(worth: number, r: () => number): number {
-  return roundTo(clamp(worth * between(r, SEARCH_TARGET_EV[0], SEARCH_TARGET_EV[1]), SEARCH_TARGET_EV_BOUNDS[0], SEARCH_TARGET_EV_BOUNDS[1]), 100_000);
+  const max = Math.max(SEARCH_TARGET_EV_BOUNDS[1], Math.min(worth * TARGET_EV_GROWTH.share, TARGET_EV_GROWTH.max));
+  return roundTo(clamp(worth * between(r, SEARCH_TARGET_EV[0], SEARCH_TARGET_EV[1]), SEARCH_TARGET_EV_BOUNDS[0], max), 100_000);
 }
 
 // ---------------------------------------------------------------------------

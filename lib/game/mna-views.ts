@@ -9,6 +9,8 @@ import { coInvestOfferRead, type CoInvestOffer } from "./funds";
 import { activeMandates, mandateCapacity, mandateFee, MULTIPLE_CHOICES } from "./mna";
 import {
   ACQUIRE_DAYS,
+  ADDON_MIN_EBITDA,
+  PLATFORM_MIN_EBITDA,
   ADDON_MAX_LEVERAGE,
   BANK_MAX_LEVERAGE,
   BANK_MAX_SHARE,
@@ -41,10 +43,10 @@ import {
   FRAUD,
   type DdModule,
 } from "./mna-config";
-import { DD_LABEL, ddCost, mnaRead, openRisk, redFlags } from "./mna-core";
-import { platformBlocker, platformOf } from "./platform";
+import { DD_LABEL, ddCost, mio, mnaRead, openRisk, redFlags } from "./mna-core";
+import { platformBlocker, platformOf, searchTargetBlocker, SUCHE } from "./platform";
 import { valuation } from "./sim";
-import type { GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
+import type { AddonArt, AddonSize, GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
 import { rang } from "./ruf";
 
 // Was die Seiten für Mandate, Nachfolge-Programm und Plattform brauchen. Was
@@ -604,7 +606,9 @@ export interface PlatformView {
   investorGoal: { addons: number; multiple: number; done: boolean };
   integrations: (Integration & { left: number })[];
   capacity: number;
-  targets: { id: string; name: string; ebitda: number; ev: number; multiple: number; expires: number; dd: number; status: string; fit?: AddonFitLevel }[];
+  targets: { id: string; name: string; ebitda: number; ev: number; multiple: number; expires: number; dd: number; status: string; fit?: AddonFitLevel; art?: AddonArt }[];
+  /** Your own search for targets. */
+  search: { blocker: string | null; arten: { id: AddonArt; label: string; text: string }[]; groessen: { id: AddonSize; label: string; text: string; cost: number; price: string }[] };
   /** Operating partner looking after the company. */
   lead?: string;
   holdco?: string;
@@ -666,7 +670,17 @@ export function platformView(state: GameState, id: string): PlatformView | null 
         dd: a.dd.length,
         status: a.status,
         fit: fitKnown(state, a) ? addonFit(state, a).level : undefined,
+        art: a.art,
       })),
+    search: {
+      blocker: searchTargetBlocker(state, s),
+      arten: (Object.keys(SUCHE.art) as AddonArt[]).map((id) => ({ id, label: SUCHE.art[id].label, text: SUCHE.art[id].kurz })),
+      groessen: (Object.keys(SUCHE.groesse) as AddonSize[]).map((id) => {
+        const g = SUCHE.groesse[id];
+        const [low, high] = g.size.map((x) => Math.max(ADDON_MIN_EBITDA, Math.max(PLATFORM_MIN_EBITDA, e) * x));
+        return { id, label: g.label, text: g.text, cost: g.cost, price: `${mio(low! * sizeMultiple(low!))} bis ${mio(high! * sizeMultiple(high!) * 1.1)}` };
+      }),
+    },
     lead: leadOf(state, s)?.member.name,
     holdco: state.holdco?.name,
     holdout: holdoutDiscount(state, s),

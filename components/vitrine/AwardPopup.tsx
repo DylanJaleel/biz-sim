@@ -35,8 +35,9 @@ export function AwardPopup({ ids, details, revision }: { ids: string[]; details:
       <div className="gwin award__card">
         {unicorn && <div className="award__burst" aria-hidden="true" />}
         <div className="glbl">{unicorn ? "Titelseite · Unicorn" : "Neuer Tombstone"}</div>
-        <Tomb def={first} detail={details[first.id]} fresh eager />
+        <Tomb id={first.id} fresh eager />
         <h2 id="award-title">{first.title}</h2>
+        {details[first.id] && <b>{details[first.id]}</b>}
         <p>{first.story}</p>
         <p>
           Ab jetzt steht er in deiner Vitrine

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { leagueView } from "@/lib/game/rivals-views";
+import { Investors, Listen } from "./Investors";
 
 // Die League Table: wer im Mittelstand die meisten und größten Deals berät.
 // Darunter die drei Rivalen dieses Spiels, sobald sie dich bemerkt haben.
@@ -11,19 +12,21 @@ const mio = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits:
 export async function League({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const { state } = await currentGame();
+  if (params.liste !== "berater") return <Investors state={state} year={typeof params.jahr === "string" ? Number(params.jahr) : undefined} />;
   const by = params.nach === "anzahl" ? "count" : "volume";
   const year = typeof params.jahr === "string" ? Number(params.jahr) : undefined;
   const v = leagueView(state, Number.isFinite(year) ? year : undefined, by);
-  const href = (y: number, b: "volume" | "count") => `/rangliste?jahr=${y}${b === "count" ? "&nach=anzahl" : ""}`;
+  const href = (y: number, b: "volume" | "count") => `/rangliste?liste=berater&jahr=${y}${b === "count" ? "&nach=anzahl" : ""}`;
   const running = v.year === v.current && v.played < 12;
   return (
     <div className="page league">
       <header className="page__head">
         <p className="eyebrow">Wirtschaftsblatt · League Table</p>
         <h1 className="page__title">Rangliste der M&A-Berater</h1>
+        <Listen aktiv="berater" />
         <p className="page__lead">
-          Wer hat im Mittelstand die meisten Verkäufe begleitet? Gezählt wird das Volumen, also die Summe der Unternehmenswerte, oder die Anzahl der Deals. Deine abgeschlossenen
-          Mandate zählen mit.
+          Wer hat im Mittelstand die meisten Verkäufe begleitet? Gezählt wird das Volumen, also die Summe der Unternehmenswerte, oder die Anzahl der Deals. Hier zählen nur
+          Mandate, bei denen du andere berätst. Deine eigenen Käufe stehen bei den Investoren.
         </p>
       </header>
 

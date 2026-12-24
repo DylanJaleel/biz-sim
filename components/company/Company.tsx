@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { saleBlocker, saleFee } from "@/lib/game/grossdeals";
+import { PLATFORM_SALE, PLATFORM_SALE_DAYS } from "@/lib/game/mna-config";
+import { SaleForm } from "@/components/mna/SaleForm";
 import { notFound, redirect } from "next/navigation";
 import { currentGame } from "@/lib/current-game";
 import { ACTION_DAYS, monthLabel } from "@/lib/game/config";
@@ -55,6 +58,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const active = s.status === "active";
   const item = view.item;
   const corporate = Boolean(s.corporate);
+  const verkaufSperre = saleBlocker(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
   // Family businesses valued on EBITDA: value drivers, trend and the owner's levers.
@@ -498,6 +502,31 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                       ))}
                   </ul>
                 )}
+              </section>
+            )}
+
+            {active && !corporate && !s.platform && (
+              <section className="panel" aria-labelledby="sell-title" data-pane="anteile">
+                <Disclosure as="h2" headingId="sell-title" headingClass="panel__title" title={`${s.name} verkaufen`} hint={s.verkauf ? "läuft" : undefined} defaultOpen={Boolean(s.verkauf)}>
+                  {s.verkauf ? (
+                    <>
+                      <p>
+                        {s.verkauf.process === "auction" ? "Das Bieterverfahren" : "Das exklusive Gespräch"} mit {s.verkauf.buyers === "strategic" ? "Konzernen" : "Finanzinvestoren"} läuft seit{" "}
+                        {monthLabel(s.verkauf.started)}. Die Gebote kommen Ende {monthLabel(s.verkauf.due)}.
+                      </p>
+                      <ActionButton action={{ type: "verkauf", startupId: s.id, move: "stop" }} revision={revision} variant="ghost" size="sm">
+                        Verkauf abbrechen
+                      </ActionButton>
+                    </>
+                  ) : verkaufSperre ? (
+                    <p className="muted">{verkaufSperre}</p>
+                  ) : (
+                    <>
+                      <p className="muted small">Du musst nicht warten, bis jemand anklopft. Berater sprechen Käufer an, jeder nennt Preis und Grund, danach stimmen die Gesellschafter ab.</p>
+                      <SaleForm id={s.id} revision={revision} days={PLATFORM_SALE_DAYS} months={{ exclusive: PLATFORM_SALE.exclusive.months, auction: PLATFORM_SALE.auction.months }} fee={eur(saleFee(s))} />
+                    </>
+                  )}
+                </Disclosure>
               </section>
             )}
 

@@ -137,6 +137,10 @@ export const SEARCHER_EARN_IN = { closing: 8, step: 2, max: 25 } as const;
 /** Size of a search target relative to the investor's net worth, with bounds. */
 export const SEARCH_TARGET_EV: [number, number] = [0.5, 1.2];
 export const SEARCH_TARGET_EV_BOUNDS: [number, number] = [1_500_000, 30_000_000];
+/** Beyond 30 million the ceiling grows with you: up to this share of your net worth, at most 1.5 billion. */
+export const TARGET_EV_GROWTH = { share: 0.9, max: 1_500_000_000 } as const;
+/** From this price on it is a group of companies, not a workshop. */
+export const GROUP_EV = 40_000_000;
 
 /** The bank lends at most this multiple of EBITDA and this share of the price. */
 export const BANK_MAX_LEVERAGE = 3;

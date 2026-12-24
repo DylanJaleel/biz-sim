@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FAMILY_OFFICE_REPUTATION, FAMILY_OFFICE_WORTH } from "../lib/game/config";
 import { applyAction, closeMonth, netWorth, newGame, randomFor, upgradeState } from "../lib/game/engine";
@@ -42,7 +43,7 @@ describe("display cabinet", () => {
     const ids = new Set(TROPHIES.map((t) => t.id));
     expect(ids.size).toBe(TROPHIES.length);
     for (const t of TROPHIES) {
-      expect(t.image).toMatch(/^tombstone-/);
+      expect(existsSync(`public/boardroom/tomb/${t.id}.webp`), t.id).toBe(true);
       expect(t.requirement.length).toBeGreaterThan(5);
     }
   });

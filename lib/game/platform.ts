@@ -33,10 +33,10 @@ import { INTERIM, KARTELL } from "./network-config";
 import { cleared } from "./grauzone";
 import { applyDelta, valuation } from "./sim";
 import { holdingList, holdingOf } from "./tax";
-import { addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
-import { integrationBonus, integrationCapacity, platformPrep } from "./team";
+import { addonFit, addonVeto, FIT_EFFECT, fitAtClose, fitSynergy, holdoutDiscount } from "./holdco";
+import { integrationBonus, integrationCapacity, leadOf, platformPrep } from "./team";
 import { coInvestAmount, coInvestOfferLive, fundId, fundsOf, logFundDeal } from "./funds";
-import type { AddonTarget, ExitOffer, Finding, GameState, IntegrationKind, Integration, ProcessKind, Startup } from "./types";
+import type { AddonArt, AddonSize, AddonTarget, ExitOffer, Finding, GameState, IntegrationKind, Integration, ProcessKind, Startup } from "./types";
 import { rang } from "./ruf";
 
 // Buy-and-Build: Eine Firma wird Plattform, kleinere Firmen derselben Branche
@@ -48,10 +48,14 @@ export function platformOf(state: GameState): Startup | undefined {
   return state.startups.find((s) => s.status === "active" && s.platform);
 }
 
+export function platformsOf(state: GameState): Startup[] {
+  return state.startups.filter((s) => s.status === "active" && s.platform);
+}
+
 /** Why this company cannot become a platform yet, or null. */
 export function platformBlocker(state: GameState, s: Startup): string | null {
   if (s.platform) return "Diese Firma ist schon deine Plattform.";
-  if (platformOf(state)) return "Du baust schon eine Plattform auf. Eine reicht, die Integration braucht dein Team.";
+  if (platformOf(state) && !leadOf(state, s)) return "Neben deiner ersten Plattform braucht jede weitere jemanden, der sie führt: Setz zuerst einen Operating Partner ein.";
   if (state.familyOffice === undefined) return "Buy-and-Build braucht ein Team: Gründe zuerst dein Family Office.";
   if (rang(state) < PLATFORM_REPUTATION) return `Banken und Verkäufer nehmen dich als Plattform-Investor ab ${PLATFORM_REPUTATION} Ruf ernst.`;
   if (s.status !== "active" || s.metrics.valuedOn !== "ebitda") return "Plattform kann nur eine Firma aus dem Nachfolge-Programm werden (bewertet nach EBITDA).";
@@ -83,6 +87,64 @@ export function makePlatform(ctx: Ctx, s: Startup): void {
 // Zukaufziele
 // ---------------------------------------------------------------------------
 
+/** Your own search: what it costs, how large the targets are and what each kind changes later. */
+export const SUCHE = {
+  months: 2,
+  treffer: 2,
+  regionGrowth: 0.002,
+  groesse: {
+    klein: { label: "Klein", text: "10 bis 30 % eures Gewinns", size: [0.1, 0.3] as [number, number], cost: 25_000 },
+    mittel: { label: "Mittel", text: "35 bis 60 % eures Gewinns", size: [0.35, 0.6] as [number, number], cost: 60_000 },
+    gross: { label: "Groß", text: "fast so groß wie ihr selbst", size: [0.7, 1.05] as [number, number], cost: 150_000 },
+  },
+  art: {
+    wettbewerber: {
+      label: "Wettbewerber",
+      kurz: "Teuer, spart am meisten, Kunden können gehen",
+      multiple: 1.12,
+      synergy: 0.35,
+      churn: 0.12,
+      text: "Direkter Wettbewerber aus {city}: gleiche Kunden, gleiche Maschinen.",
+      wirkung: "Zusammen spart ihr am meisten, aber einige Kunden wollen nicht alles bei einem Anbieter kaufen.",
+    },
+    lieferant: {
+      label: "Lieferant",
+      kurz: "Spart ordentlich, kaum Risiko bei Kunden",
+      multiple: 1.02,
+      synergy: 0.26,
+      churn: -0.05,
+      text: "Zulieferer aus {city}, bei dem ihr heute schon einkauft.",
+      wirkung: "Die Marge des Lieferanten bleibt künftig in der Gruppe.",
+    },
+    region: {
+      label: "Neue Region",
+      kurz: "Günstig, spart wenig, bringt Wachstum",
+      multiple: 0.95,
+      synergy: 0.12,
+      churn: 0,
+      text: "Gleiches Geschäft in {city}, wo ihr noch nicht vertreten seid.",
+      wirkung: "Gespart wird wenig, dafür wächst die Gruppe danach schneller.",
+    },
+  },
+} as const;
+
+export function searchTargetBlocker(state: GameState, s: Startup): string | null {
+  if (s.status !== "active" || !s.platform) return "Ruf die Firma zuerst als Plattform aus.";
+  if (s.platform.suche) return "Dein Berater sucht schon.";
+  if (s.platform.sale) return "Während des Verkaufs kaufst du nichts dazu.";
+  if (s.lbo && s.lbo.status !== "ok") return "Solange die Bank die Firma beobachtet, gibt es keine Zukäufe.";
+  return null;
+}
+
+export function startTargetSearch(ctx: Ctx, s: Startup, art: AddonArt, groesse: AddonSize): void {
+  const why = searchTargetBlocker(ctx.state, s);
+  if (why) ctx.fail(why);
+  const cost = SUCHE.groesse[groesse].cost;
+  if (s.metrics.cash < cost) ctx.fail(`Die Suche kostet ${eur(cost)} aus der Kasse von ${s.name}, dort liegt weniger.`);
+  ctx.spend("platform", `Zielsuche ${s.name}`, 1);
+  ctx.replace({ ...s, metrics: { ...s.metrics, cash: s.metrics.cash - cost }, platform: { ...s.platform!, suche: { art, groesse, due: ctx.state.month + SUCHE.months - 1 } } });
+}
+
 /** Month start: the platform hears of smaller companies for sale. */
 export function planAddons(ctx: Ctx): void {
   const state = ctx.state;
@@ -90,43 +152,70 @@ export function planAddons(ctx: Ctx): void {
   for (const a of m.addons.filter((x) => x.status === "open" && x.expires < state.month)) a.status = "expired";
   // Old targets are dropped so the save stays small.
   m.addons = m.addons.filter((a) => a.status === "open" || a.status === "review" || a.month > state.month - 12);
-  const s = platformOf(state);
-  if (!s || s.platform!.sale || (s.lbo && s.lbo.status !== "ok")) return;
+  for (const s of platformsOf(state)) planAddonFor(ctx, s);
+}
+
+function planAddonFor(ctx: Ctx, s0: Startup): void {
+  const state = ctx.state;
+  const m = mnaOf(state);
+  let s = s0;
+  if (s.platform!.sale || (s.lbo && s.lbo.status !== "ok")) return;
+  const suche = s.platform!.suche;
+  if (suche && suche.due < state.month) {
+    s = { ...s, platform: { ...s.platform!, suche: undefined } };
+    ctx.replace(s);
+    for (let i = 0; i < SUCHE.treffer; i++) {
+      // Whoever is paid to search sorts out what plainly does not fit.
+      let versuch = 0;
+      while (versuch < 5 && addonFit(state, makeTarget("probe", state, s, mnaRandom(state, `zielsuche|${s.id}|${state.month}|${i}|${versuch}`), suche)).level === "bad") versuch++;
+      addTarget(ctx, s, mnaRandom(state, `zielsuche|${s.id}|${state.month}|${i}|${versuch}`), suche);
+    }
+    return;
+  }
   if (m.addons.filter((a) => a.platformId === s.id && a.status === "open").length >= ADDON_MAX_OPEN) return;
   const r = mnaRandom(state, `addon|${s.id}|${state.month}`);
   const warm = state.contacts.some((c) => c.id === "dealflow" && c.met && c.warmth >= 40);
   // An operating partner on the platform prepares add-ons and finds more candidates.
   const chance = ADDON_CHANCE + platformPrep(state, s).chance + (warm ? 0.1 : 0);
   if (r() > chance) return;
+  addTarget(ctx, s, r);
+}
+
+/** One company for sale. From your own search it has the size and kind you asked for. */
+function makeTarget(id: string, state: GameState, s: Startup, r: () => number, wunsch?: { art: AddonArt; groesse: AddonSize }): AddonTarget {
+  const size = wunsch ? SUCHE.groesse[wunsch.groesse].size : ADDON_SIZE;
+  const art = wunsch ? SUCHE.art[wunsch.art] : undefined;
   const ep = Math.max(PLATFORM_MIN_EBITDA, annualEbitda(s.metrics));
-  const ea = roundTo(Math.max(ADDON_MIN_EBITDA, ep * between(r, ADDON_SIZE[0], ADDON_SIZE[1])), 10_000);
+  const ea = roundTo(Math.max(ADDON_MIN_EBITDA, ep * between(r, size[0], size[1])), 10_000);
   const marginP = Math.max(0.05, annualEbitda(s.metrics) / Math.max(1, s.metrics.revenue * 12));
   const margin = Math.max(0.04, marginP * between(r, 0.7, 1.05));
   const gm = Math.min(0.9, Math.max(0.12, s.metrics.grossMargin + between(r, -0.04, 0.03)));
   const revenue = roundTo(ea / 12 / margin, 100);
   const opex = roundTo(revenue * gm - ea / 12, 100);
   // Owners know that platforms are buying: add-ons are not cheap.
-  const multiple = Math.round(sizeMultiple(ea) * between(r, 1.0, 1.2) * 10) / 10;
+  const multiple = Math.round(sizeMultiple(ea) * between(r, 1.0, 1.2) * (art?.multiple ?? 1) * 10) / 10;
   const sec = SECTORS.find((x) => x.sector === s.sector) ?? pickOf(r, SECTORS);
   const idea = pickOf(r, sec.mittelstand);
   const owner = `${pickOf(r, ["Werner", "Heike", "Rainer", "Sabine", "Uwe", "Petra", "Bernd", "Monika"])} ${pickOf(r, LAST)}`;
   const name = `${idea.name[0]}${pickOf(r, LAST)}`;
+  const team = Math.max(Math.round(between(r, 8, 45)), Math.round((revenue * 12) / 190_000));
   const city = pickOf(r, ["Leipzig", "Hamburg", "Köln", "Freiburg", "Nürnberg", "Bremen", "Dresden", "Münster", "Kassel", "Ulm", "Trier", "Rostock"]);
   const topCustomer = Math.round(between(r, 0.1, 0.45) * 100) / 100;
   const ev = roundTo(ea * multiple, 10_000);
-  const target: AddonTarget = {
-    id: ctx.id("z"),
+  return {
+    id,
     platformId: s.id,
     month: state.month,
-    expires: state.month + 1,
+    expires: state.month + (wunsch ? 2 : 1),
     name,
     city,
     owner,
-    text: `${idea.tagline} in ${city}. ${owner} will verkaufen, am liebsten an jemanden aus der Branche.`,
+    text: art ? `${art.text.replace("{city}", city)} ${owner} führt die Firma mit ${team.toLocaleString("de-DE")} Leuten und spricht mit euch, weil dein Berater angerufen hat.` : `${idea.tagline} in ${city}. ${owner} will verkaufen, am liebsten an jemanden aus der Branche.`,
     revenue,
     grossMargin: Math.round(gm * 100) / 100,
     opex,
-    team: Math.round(between(r, 8, 45)),
+    team,
+    ...(wunsch ? { art: wunsch.art } : {}),
     growth: Math.round(between(r, -0.004, 0.008) * 1000) / 1000,
     topCustomer,
     multiple,
@@ -134,12 +223,20 @@ export function planAddons(ctx: Ctx): void {
     dd: [],
     status: "open",
   };
-  m.addons.push(target);
+}
+
+function addTarget(ctx: Ctx, s: Startup, r: () => number, wunsch?: { art: AddonArt; groesse: AddonSize }): void {
+  const target = makeTarget(ctx.id("z"), ctx.state, s, r, wunsch);
+  const { name, owner, multiple } = target;
+  const ev = addonEv(target);
+  const ea = (target.revenue * target.grossMargin - target.opex) * 12;
+  const art = wunsch ? SUCHE.art[wunsch.art] : undefined;
+  mnaOf(ctx.state).addons.push(target);
   ctx.mail({
     kind: "deal",
     from: `${owner}, ${name}`,
     subject: `Zukauf für ${s.name}: ${name}`,
-    body: `${target.text} EBITDA ${eur(ea)} im Jahr, Kaufpreis ${mio(ev)} (${times(multiple)}). Deine Plattform wird gerade mit etwa ${times(enterpriseValue(s.metrics) / Math.max(1, annualEbitda(s.metrics)))} bewertet. Das Angebot gilt zwei Monate.`,
+    body: `${target.text} EBITDA ${eur(ea)} im Jahr, Kaufpreis ${mio(ev)} (${times(multiple)}). Deine Plattform wird gerade mit etwa ${times(enterpriseValue(s.metrics) / Math.max(1, annualEbitda(s.metrics)))} bewertet. Das Angebot gilt ${wunsch ? "drei" : "zwei"} Monate.${art ? ` ${art.wirkung}` : ""}`,
     startupId: s.id,
   });
 }
@@ -344,6 +441,7 @@ function closeAddon(ctx: Ctx, platform: Startup, a: AddonTarget, p: NonNullable<
     revenue: Math.round(adj.revenue),
     cost: roundTo((def.cost * FIT_EFFECT[fit.level].cost * Math.max(0, adj.ebitda)) / def.months, 100),
     fit: fit.level,
+    ...(a.art ? { art: a.art } : {}),
   };
   const platformState = {
     ...s.platform!,
@@ -421,8 +519,12 @@ export function platformMonth(ctx: Ctx, month: number, notes: string[], lines: M
       notes.push(`Das Kartellamt gibt den Zukauf von ${a.name} frei.`);
     }
   }
-  const s0 = platformOf(state);
-  if (!s0) return;
+  for (const s of platformsOf(state)) platformTurn(ctx, s, month, notes, lines);
+}
+
+function platformTurn(ctx: Ctx, s0: Startup, month: number, notes: string[], lines: Map<string, string[]>): void {
+  const state = ctx.state;
+  const m = mnaOf(state);
   let s = s0;
   const texts = lines.get(s.id) ?? [];
   const p = s.platform!;
@@ -444,16 +546,20 @@ export function platformMonth(ctx: Ctx, month: number, notes: string[], lines: M
     // Fit of the add-on and an operating partner on site (holdco.ts, team.ts): terms of their own.
     const fe = FIT_EFFECT[i.fit ?? "ok"];
     const synergy = r() < def.synergy + (strong ? 0.1 : 0) - (overload ? 0.25 : 0) + (interim ? INTERIM.synergy : 0) + fe.synergy + op.synergy;
-    const churn = r() < def.churn + (overload ? 0.2 : 0) - (strong ? 0.05 : 0) + (interim ? INTERIM.churn : 0) + fe.churn + op.churn;
+    const churn = r() < def.churn + (overload ? 0.2 : 0) - (strong ? 0.05 : 0) + (interim ? INTERIM.churn : 0) + fe.churn + op.churn + (i.art ? SUCHE.art[i.art].churn : 0);
     const rec = m.record;
     const parts: string[] = [];
     if (synergy) {
-      const saving = roundTo((SYNERGY_SHARE * Math.max(0, i.ebitda)) / 12, 100);
+      const saving = roundTo(((i.art ? SUCHE.art[i.art].synergy : SYNERGY_SHARE) * Math.max(0, i.ebitda)) / 12, 100);
       s = applyDelta(s, { opex: -saving, trust: 3 });
       if (s.lbo) s = { ...s, lbo: { ...s.lbo, margin: (s.lbo.margin ?? 0.1) + saving / Math.max(1, s.metrics.revenue) } };
       rec.synergies += 1;
       parts.push(`Die Einsparungen sind da: ${eur(saving * 12)} im Jahr (Einkauf, Verwaltung, Standorte).`);
     } else parts.push("Die erhofften Einsparungen bleiben aus: zwei Systeme, zwei Kulturen, doppelte Verwaltung.");
+    if (i.art === "region") {
+      s = applyDelta(s, { growth: SUCHE.regionGrowth });
+      parts.push("Der neue Standort bringt Kunden, an die ihr vorher nicht herangekommen seid.");
+    }
     if (churn) {
       const loss = i.revenue * between(r, CHURN_LOSS[0], CHURN_LOSS[1]);
       s = applyDelta(s, { revenuePct: -loss / Math.max(1, s.metrics.revenue), morale: -5 });

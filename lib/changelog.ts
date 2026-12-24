@@ -57,6 +57,45 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-28-deals",
+    date: "2027-01-28",
+    title: "Große Deals und eine neue Vitrine",
+    items: [
+      {
+        title: "Rangliste der Investoren",
+        text: "Hier zählt endlich, was du selbst kaufst und verkaufst: Übernahmen, Zukäufe, Konsortien und Verkäufe, auch rückwirkend. Ab Platz 9 am Jahresende rufen Verkäufer großer Firmen direkt bei dir an.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Rangliste",
+        href: "/rangliste",
+        isNew: true,
+      },
+      {
+        title: "Übernahmen ohne Deckel bei 30 Mio. €",
+        text: "Die Angebote wachsen jetzt mit deinem Vermögen, bis zu Firmengruppen für mehrere hundert Millionen. Ab 25 Mio. € Vermögen landen keine Pre-Seed-Anfragen mehr bei dir.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        isNew: false,
+      },
+      {
+        title: "Zukäufe selbst suchen",
+        text: "Du bestimmst, ob dein Berater Wettbewerber, Lieferanten oder Firmen in neuen Regionen anspricht und wie groß sie sind. Jede Art bringt später etwas anderes. Weitere Plattformen gehen, sobald ein Operating Partner sie führt.",
+        where: "Seite deiner Plattform › Selbst suchen lassen",
+        isNew: true,
+      },
+      {
+        title: "Firmen selbst verkaufen",
+        text: "Du startest ein Bieterverfahren, wann du willst. Jeder Käufer nennt Preis und Grund, und wen du einmal abgelehnt hast, der kommt manchmal mit mehr Geld zurück.",
+        where: "Firma › Gesellschafter › Verkaufen",
+        isNew: true,
+      },
+      {
+        title: "Eine Vitrine zum Anschauen",
+        text: "Alle 67 Auszeichnungen sind eigene Stücke in einem beleuchteten Schrank: Glocke, Schachfiguren, Goldbarren, Globus, Einhorn. Was noch fehlt, siehst du als Umriss.",
+        where: "Menü › Privat › Vitrine",
+        href: "/vitrine",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-01-27-tisch",
     date: "2027-01-27",
     title: "Verhandlungsraum und Aston Martin auf dem Vorfeld",

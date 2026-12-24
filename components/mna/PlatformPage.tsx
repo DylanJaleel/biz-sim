@@ -8,7 +8,9 @@ import { platformRedirect, platformView } from "@/lib/game/mna-views";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { SUCHE } from "@/lib/game/platform";
 import { SaleForm } from "./SaleForm";
+import { TargetSearch } from "./TargetSearch";
 
 // Eine gekaufte Firma mit Bankkredit: Schulden, Covenant, Zukäufe,
 // Integration und am Ende der Verkauf der Gruppe.
@@ -197,7 +199,7 @@ export async function PlatformPage({ params }: { params: Promise<{ id: string }>
                     <li key={t.id} className="list__row">
                       {t.status === "review" ? <b>{t.name}</b> : <Link href={`/uebernahme/${t.id}`}>{t.name}</Link>}
                       <span className="muted small">
-                        EBITDA {eur(t.ebitda)} · {eur(t.ev)} ({x(t.multiple)}) {t.status === "review" ? "· beim Kartellamt" : `· bis ${monthLabel(t.expires)}`}
+                        {t.art ? `${SUCHE.art[t.art].label} · ` : ""}EBITDA {eur(t.ebitda)} · {eur(t.ev)} ({x(t.multiple)}) {t.status === "review" ? "· beim Kartellamt" : `· bis ${monthLabel(t.expires)}`}
                       </span>
                       <span className={`op-fit op-fit--${t.fit === "good" ? "good" : t.fit === "bad" ? "weak" : t.fit === "ok" ? "mid" : "unknown"}`}>
                         {t.fit === "good" ? "passt gut" : t.fit === "bad" ? "passt schlecht" : t.fit === "ok" ? "passt ordentlich" : "Passung ungeprüft"}
@@ -213,6 +215,20 @@ export async function PlatformPage({ params }: { params: Promise<{ id: string }>
               )}
             </Disclosure>
           </section>
+
+          {v.active && (
+            <section className="panel" aria-labelledby="suche-title">
+              <Disclosure as="h2" headingId="suche-title" headingClass="panel__title" title="Selbst suchen lassen" hint={p.suche ? "läuft" : undefined} defaultOpen={v.targets.length === 0}>
+                {p.suche ? (
+                  <p>
+                    Dein Berater sucht: {SUCHE.art[p.suche.art].label}, {SUCHE.groesse[p.suche.groesse].label.toLowerCase()}. Die Kandidaten kommen Ende {monthLabel(p.suche.due)}.
+                  </p>
+                ) : (
+                  <TargetSearch id={v.id} revision={revision} blocker={v.search.blocker} arten={v.search.arten} groessen={v.search.groessen} cash={v.cash} company={v.name} />
+                )}
+              </Disclosure>
+            </section>
+          )}
 
           <section className="panel" aria-labelledby="int-title">
             <p className="eyebrow">Integration</p>
