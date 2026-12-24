@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { eur } from "@/components/game/format";
+import { figurFuer } from "@/lib/game/fall-regeln";
 import { MOOD_LABEL, moodKey, moodValue, type MoodKey } from "@/lib/game/negotiation";
 
 // Der Verhandlungstisch: Blick über den eigenen Schreibtisch, ohne Monitor. Gegenüber sitzt die
@@ -121,6 +122,14 @@ function Face({ name, look, mood }: { name: string; look: "senior" | "exec"; moo
   );
 }
 
+/** Die modellierte Person zum Namen: am großen Tisch sitzt niemand Gezeichnetes. */
+function Portrait({ name, role, mood }: { name: string; role?: string; mood: MoodKey }) {
+  const frau = /(in|frau)$/i.test((role ?? "").split(/[ ,]/)[0] ?? "");
+  const miene = mood === "pleased" || mood === "relieved" ? "froh" : mood === "neutral" ? "neutral" : "kuehl";
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="nd__face" src={`/welt/leute/${figurFuer(name, frau)}-${miene}.webp`} alt={`${name}, ${MOOD_LABEL[mood]}`} />;
+}
+
 function Paper({ paper, side }: { paper: DeskPaper; side: "his" | "mine" }) {
   return (
     <div className={`nd__paper nd__paper--${side}`}>
@@ -147,7 +156,7 @@ export function NegotiationDesk(props: NegotiationDeskProps) {
       <div className="nd__bg" aria-hidden="true" />
       <div className="nd__top">
         <div className="nd__who">
-          <Face name={name} look={look} mood={key} />
+          {props.scene ? <Portrait name={name} role={role} mood={key} /> : <Face name={name} look={look} mood={key} />}
           <div className="nd__id">
             <b>{name}</b>
             {role && <span>{role}</span>}
@@ -195,7 +204,7 @@ export function NegotiationDesk(props: NegotiationDeskProps) {
             </>
           )}
         </div>
-        <span className="nd__pen" aria-hidden="true" />
+        {!props.scene && <span className="nd__pen" aria-hidden="true" />}
         {props.children}
       </div>
     </section>

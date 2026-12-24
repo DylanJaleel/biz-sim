@@ -58,6 +58,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-13-konsortium",
+    date: "2027-02-13",
+    title: "Konsortien mit Substanz",
+    items: [
+      {
+        title: "Nachlegen und die Führung übernehmen",
+        text: "Du kaufst den Partnern Anteile ab. Ab 20 % sitzt du im Beirat, ab 25 % geht nichts gegen dich, ab 50 % führst du. In einer Krise verkaufen sie billiger, verärgert teurer.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen › Konsortien",
+        href: "/nachfolge",
+        isNew: true,
+      },
+      {
+        title: "Der Lead bestimmt den Kurs",
+        text: "Als Lead steuerst du die Firma auf Wachstum oder auf weniger Schulden. Die Partner merken sich, wenn du über sie hinweg entscheidest.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen › Konsortien",
+        href: "/nachfolge",
+        isNew: true,
+      },
+      {
+        title: "Zahlen geprüft und Seite neu geordnet",
+        text: "Du siehst, woher der Wert kommt und was ein Verkauf heute brächte. Behoben: Dein Fonds bekommt sein Geld beim Ausstieg zurück, und Gebühren fließen dorthin, wo der Anteil liegt.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen › Konsortien",
+        href: "/nachfolge",
+        isNew: false,
+      },
+      {
+        title: "Aufgeräumter Verhandlungstisch",
+        text: "Angebot, Gegenangebot und Schmerzgrenze liegen lesbar nebeneinander, und dir sitzt ein echter Mensch gegenüber. Das gilt auch für Übernahmen und Bietgefechte.",
+        where: "Bei jeder Verhandlung",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-12-wachstum",
     date: "2027-02-12",
     title: "Firmen wachsen weiter",

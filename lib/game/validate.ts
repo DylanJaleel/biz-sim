@@ -622,6 +622,12 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
       return { type: "consortium", dealId, move: "sign", ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
     case "decide":
       return oneOf(CLUB_CHOICES, a.choice) ? { type: "consortium", dealId, move: "decide", choice: a.choice } : null;
+    case "raise": {
+      const pct = Number(a.pct);
+      return Number.isFinite(pct) && pct > 0 && pct <= 100 ? { type: "consortium", dealId, move: "raise", pct } : null;
+    }
+    case "fokus":
+      return a.fokus === "wachstum" || a.fokus === "ausgewogen" || a.fokus === "schulden" ? { type: "consortium", dealId, move: "fokus", fokus: a.fokus } : null;
     case "conflict":
       return a.choice === "tag" || a.choice === "buy" || a.choice === "block" ? { type: "consortium", dealId, move: "conflict", choice: a.choice } : null;
     case "exit":

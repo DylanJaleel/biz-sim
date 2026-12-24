@@ -2074,7 +2074,7 @@ export function closeMonth(state: GameState): MonthReport {
   // Succession programme and buy-and-build: business cycle, debt, covenants, integrations, mandates.
   const mna = ctxOf(state);
   lboMonth(mna, month, notes, lines);
-  consortiumMonth(mna, month, notes);
+  consortiumMonth(mna, month, notes, income);
   platformMonth(mna, month, notes, lines);
   mandatesMonth(mna, month, notes, income);
   duelsMonth(mna, month, notes);

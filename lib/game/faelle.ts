@@ -1,12 +1,14 @@
 import { gendered, personOf } from "./network";
 import { FAELLE } from "./faelle-texte";
-import { bilanz, FallFehler, gibtZuSehen, spiele, zuZweit, type Fall, type Figur, type Wirkung } from "./fall-regeln";
+import { bilanz, FallFehler, figurFuer, gibtZuSehen, spiele, zuZweit, type Fall, type Wirkung } from "./fall-regeln";
 import { applyDelta } from "./sim";
 import { luxFall } from "./luxemburg";
 import { standortFall } from "./standorte";
 import type { Ctx } from "./mna-core";
 import type { TravelOption, TripResult } from "./travel";
 import type { GameState, Gig, IncomeLines, Nachspiel, Startup } from "./types";
+
+export { figurFuer };
 
 // Termine vor Ort: Jeder Auftrag ist ein eigener Fall mit einer Person, die etwas von dir will.
 // Ein Fall besteht aus Knoten: reden, sich umsehen, eine Zahl nennen, ein Papier prüfen.
@@ -31,15 +33,6 @@ export function fallFuer(state: GameState, gig: Gig): Fall | null {
   const p = personOf(state, c);
   const fuer = JSON.parse(gendered(JSON.stringify(fall).replaceAll("{person}", p.name), p.female)) as Fall;
   return { ...fuer, person: { name: p.name, rolle: `${p.role}, ${gig.client}`, figur: figurFuer(p.name, p.female) } };
-}
-
-/** Jeder Name behält sein Gesicht. Stehen mehrere im Raum, bekommt niemand ein schon vergebenes. */
-export function figurFuer(name: string, female: boolean, vergeben: readonly Figur[] = []): Figur {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const wahl = (n: number) => `${female ? "f" : "m"}${1 + ((h + n) % 6)}` as Figur;
-  for (let n = 0; n < 6; n++) if (!vergeben.includes(wahl(n))) return wahl(n);
-  return wahl(0);
 }
 
 /** Rechnet einen gespielten Termin ab. Er muss zu Ende gespielt sein. */

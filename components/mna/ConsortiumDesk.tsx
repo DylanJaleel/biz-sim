@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { clubStructure, type ClubDeal, type ClubTone, type DecisionOption } from "@/lib/game/consortium";
+import { clubStructure, planRechnung, type ClubDeal, type ClubView, type ClubTone, type DecisionOption } from "@/lib/game/consortium";
 import type { DdModule } from "@/lib/game/mna-config";
 import type { Regime } from "@/lib/game/types";
 import { HoldingTopUp } from "@/components/holding/HoldingControls";
 import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
+import { ConsortiumHeld, Rechte, rechte } from "./ConsortiumHeld";
 import { SignButton } from "@/components/welt/SignButton";
 import type { Anreise } from "@/lib/reise";
 
@@ -26,6 +27,12 @@ export interface ClubDeskData {
   status: ClubDeal["status"];
   role?: ClubDeal["role"];
   share?: number;
+  fundShare?: number;
+  /** Was sie im Jahr an EBITDA-Wachstum planen. */
+  growth: number;
+  held?: ClubView["held"];
+  /** Verlauf des Werts, fertig gezeichnet. */
+  verlauf?: React.ReactNode;
   sponsor: string;
   sellerPerson: string;
   sellerTitle: string;
@@ -47,7 +54,7 @@ export interface ClubDeskData {
   payer: string;
   canLead: boolean;
   rivalName?: string;
-  limits: { coShare: [number, number]; leadShare: [number, number]; leadReputation: number; block: number; seatPct: number; days: { join: number; dd: number; offer: number; sign: number; exit: number; sell: number } };
+  limits: { coShare: [number, number]; leadShare: [number, number]; leadReputation: number; block: number; seatPct: number; control: number; days: { join: number; dd: number; offer: number; sign: number; exit: number; sell: number; raise: number; fokus: number } };
   decision?: { title: string; text: string; options: DecisionOption[]; decisive: Record<string, boolean>; partner: string; due: string };
   conflict?: { offer: number; due: string };
   canBlock: boolean;
@@ -69,7 +76,7 @@ export function ConsortiumDesk(d: ClubDeskData) {
   if (d.status === "teaser") return <JoinForm d={d} play={play} pending={pending} err={err} />;
   if (d.status === "dd") return <DdForm d={d} play={play} pending={pending} err={err} />;
   if (d.status === "table" || d.status === "signing") return <Table d={d} play={play} pending={pending} err={err} />;
-  if (d.status === "held") return <Held d={d} play={play} pending={pending} err={err} />;
+  if (d.status === "held") return <ConsortiumHeld d={d} verlauf={d.verlauf} />;
   return null;
 }
 
@@ -122,6 +129,8 @@ function JoinForm({ d, play, pending, err }: Part) {
   const mine = Math.round((st.equity * s) / 100);
   const fundAmount = fund && d.fundOffer ? Math.min(mine, Math.max(d.fundOffer.amount, 0)) : 0;
   const short = mine > cashOf(d, payer);
+  const plan = planRechnung({ price: d.ask, ebitda: d.ebitda, growth: d.growth, regime: d.regime, role });
+  const haus = s + (st.equity > 0 ? (fundAmount / st.equity) * 100 : 0);
   return (
     <section className="tko" aria-label="Zusage zum Konsortium">
       <div className="tko__grid">
@@ -189,7 +198,18 @@ function JoinForm({ d, play, pending, err }: Part) {
             </button>
           </div>
         </div>
-        <Sources price={d.ask} d={d} role={role} share={s} fundAmount={fundAmount} title="Finanzierung beim geforderten Preis" />
+        <Sources price={d.ask} d={d} role={role} share={s} fundAmount={fundAmount} title="Finanzierung beim geforderten Preis">
+          <h3 className="venture__sub">Was dein Anteil dir gibt</h3>
+          <Rechte list={rechte(d.limits, d.sponsor, role === "lead", haus)} />
+          <h3 className="venture__sub">Was in fünf Jahren daraus wird</h3>
+          <p className="club__preis">
+            <b>{mio(mine * plan.gut)}</b>
+            <span className="muted small">
+              wenn der Plan aufgeht ({x(plan.gut)} Einsatz). Schrumpft das Geschäft um 4 % im Jahr: {mio(mine * plan.schlecht)}.
+            </span>
+          </p>
+          <p className="muted small">Nach sechs Monaten kannst du von den Partnern Anteile nachkaufen, ab {d.limits.control} % führst du.</p>
+        </Sources>
       </div>
     </section>
   );
@@ -392,7 +412,7 @@ function Table({ d, play, pending, err }: Part) {
   );
 }
 
-function Sources({ price, d, role, share, fundAmount, title }: { price: number; d: ClubDeskData; role: "co" | "lead"; share: number; fundAmount: number; title: string }) {
+function Sources({ price, d, role, share, fundAmount, title, children }: { price: number; d: ClubDeskData; role: "co" | "lead"; share: number; fundAmount: number; title: string; children?: React.ReactNode }) {
   const st = clubStructure(price, d.ebitda, d.regime, role);
   const mine = Math.round((st.equity * share) / 100);
   const fund = Math.min(fundAmount, Math.max(0, st.equity - mine));
@@ -448,7 +468,6 @@ function Sources({ price, d, role, share, fundAmount, title }: { price: number; 
           </dt>
           <dd>{mio(partners)}</dd>
         </div>
-        <div />
         <div>
           <dt>
             <i className="tko-c--equity" /> Dein Anteil ({share} %)
@@ -456,109 +475,19 @@ function Sources({ price, d, role, share, fundAmount, title }: { price: number; 
           <dd>{mio(mine)}</dd>
         </div>
         {fund > 0 && (
-          <>
-            <div />
-            <div>
-              <dt>
-                <i className="tko-c--fund" /> {d.fundOffer?.name ?? "Fonds"}
-              </dt>
-              <dd>{mio(fund)}</dd>
-            </div>
-          </>
+          <div>
+            <dt>
+              <i className="tko-c--fund" /> {d.fundOffer?.name ?? "Fonds"}
+            </dt>
+            <dd>{mio(fund)}</dd>
+          </div>
         )}
       </dl>
       <p className="muted small">
         Kredit {x(st.leverage)} EBITDA zu {pct(st.rate)}, er liegt in der Firma und wird aus ihrem Cashflow getilgt.
         {role === "lead" ? ` Als Lead bekommst du beim Abschluss ${mio(st.leadFee)} und danach eine monatliche Betreuungsgebühr.` : ""}
       </p>
-    </div>
-  );
-}
-
-function Held({ d, play, pending, err }: Part) {
-  const lead = d.role === "lead";
-  return (
-    <div className="g g-boerse">
-      {d.decision && (
-        <section className="card feature" aria-labelledby="club-dec">
-          <div className="ch">
-            <div>
-              <h2 id="club-dec">Im Beirat: {d.decision.title}</h2>
-              <small>Antwort bis Ende {d.decision.due}. Ohne Antwort entscheiden die Partner.</small>
-            </div>
-          </div>
-          <p>{d.decision.text}</p>
-          <p className="small">Die Partner wollen: {d.decision.options.find((o) => o.id === d.decision!.partner)?.label ?? d.decision.partner}.</p>
-          <div className="tko__actions">
-            {d.decision.options.map((o) => (
-              <button key={o.id} type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "consortium", dealId: d.id, move: "decide", choice: o.id })}>
-                {o.label}
-                {d.decision!.decisive[o.id] ? " · entscheidet" : ""}
-              </button>
-            ))}
-          </div>
-          <ul className="small">
-            {d.decision.options.map((o) => (
-              <li key={o.id}>
-                <b>{o.label}:</b> {o.text}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {d.conflict && (
-        <section className="card feature" aria-labelledby="club-conf">
-          <div className="ch">
-            <div>
-              <h2 id="club-conf">Der Partner will verkaufen</h2>
-              <small>Antwort bis Ende {d.conflict.due}</small>
-            </div>
-          </div>
-          <p>
-            Ein Käufer bietet {mio(d.conflict.offer)} für die ganze Firma. {d.canBlock ? "Du kannst blockieren." : `Blockieren kannst du erst ab ${d.limits.block} % oder als Lead; sonst zieht dich der Partner mit (Drag-along).`}
-          </p>
-          <div className="tko__actions">
-            <button type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "consortium", dealId: d.id, move: "conflict", choice: "tag" })}>
-              Mitverkaufen
-            </button>
-            <button type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "consortium", dealId: d.id, move: "conflict", choice: "buy" })}>
-              Partner auskaufen
-            </button>
-            <button type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "consortium", dealId: d.id, move: "conflict", choice: "block" })}>
-              {d.canBlock ? "Blockieren" : "Ablehnen (wird überstimmt)"}
-            </button>
-          </div>
-        </section>
-      )}
-      <section className="card" aria-labelledby="club-exit">
-        <div className="ch">
-          <div>
-            <h2 id="club-exit">{lead ? "Exit" : "Ausstieg"}</h2>
-            <small>{lead ? "Du entscheidest als Lead über Zeitpunkt und Weg." : `${d.sponsor} entscheidet über den Verkauf der Firma.`}</small>
-          </div>
-        </div>
-        {lead ? (
-          d.exitIn > 0 ? (
-            <p className="muted">Verkaufen könnt ihr frühestens in {d.exitIn} Monaten; so ist es im Konsortialvertrag vereinbart.</p>
-          ) : (
-            <div className="tko__actions">
-              <button type="button" className="btn btn--primary btn--sm" disabled={pending || d.daysLeft < d.limits.days.exit} onClick={() => play({ type: "consortium", dealId: d.id, move: "exit", kind: "sale" })}>
-                An einen Strategen verkaufen ({d.limits.days.exit} Tage)
-              </button>
-              <button type="button" className="btn btn--sm" disabled={pending || !d.ipo || d.daysLeft < d.limits.days.exit} onClick={() => play({ type: "consortium", dealId: d.id, move: "exit", kind: "ipo" })}>
-                Börsengang{d.ipo ? "" : " (Markt oder Größe passen nicht)"}
-              </button>
-            </div>
-          )
-        ) : d.secondaryIn > 0 ? (
-          <p className="muted">Der Lead kauft deinen Anteil frühestens in {d.secondaryIn} Monaten zurück, mit Abschlag.</p>
-        ) : (
-          <button type="button" className="btn btn--sm" disabled={pending || d.daysLeft < d.limits.days.sell} onClick={() => play({ type: "consortium", dealId: d.id, move: "sell" })}>
-            Anteil an den Lead verkaufen (15 % Abschlag)
-          </button>
-        )}
-        {err}
-      </section>
+      {children}
     </div>
   );
 }

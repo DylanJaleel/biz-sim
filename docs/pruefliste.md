@@ -43,6 +43,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Drei Mienen waren dasselbe Bild | Platzhalter kopiert und nie ersetzt | Bilder, die sich unterscheiden sollen, auf gleiche Dateien prüfen |
 | Firmen stockten irgendwann, niemand sagte warum | Feste Obergrenze in der Formel, ohne Anzeige und ohne Ausweg | Jede Grenze ist sichtbar, hat einen Grund und einen Weg, sie zu verschieben. Mit 20 Spieljahren rechnen |
 | Einnahmen fehlten in der Monatssumme | Neue Geldart gebucht, aber nicht in die Anzeige aufgenommen | Summe der Anzeige gegen die Kontobewegung prüfen |
+| Gekaufte Rolle ohne Aufgabe („Passiert da wirklich was?“) | Rolle als Etikett gebaut, Rechte nirgends gezeigt | Jede Rolle zeigt, was sie darf, und hat mindestens eine eigene Entscheidung mit Preis |
+| Text versprach 12 %, gerechnet wurden 15 %; Fondsgeld verschwand | Sonderfälle nie durchgerechnet | Jeden Ausgang einmal testen: Geld von allen Beteiligten vorher und nachher zählen |
 | Bei einer Zahlart vergessen, dass die Holding zahlen kann | Jeder Kaufweg einzeln gebaut | Alle Käufe: privat, Holding, Holding mit Einlage |
 
 ## Aussehen
@@ -51,4 +53,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Nichts verdeckt Gesichter, Zahlen oder Knöpfe: iPad quer, Handy quer und Desktop ansehen.
 - Große Karten lassen genug vom Raum frei.
 - Listen wachsen über 20 Jahre: zuerst die Summe, dann wenige Zeilen, der Rest auf Knopfdruck.
+- Karten haben überall Abstand zueinander, auch Knöpfe zu Text. Nichts liegt schräg oder abgeschnitten auf einem Bild.
 - Neben einer großen Karte oder Grafik bleibt keine leere Fläche: Dort steht, was man als Nächstes braucht.

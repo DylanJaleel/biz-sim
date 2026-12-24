@@ -57,8 +57,20 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
         : d.status === "exited" && d.exit
           ? `${EXIT[d.exit.kind]} in ${monthLabel(d.exit.month)}.`
           : `${d.role === "lead" ? "Du führst das Konsortium" : `${d.sponsor} führt das Konsortium`}. Verkäufer: ${d.seller}.`;
+  const verlauf =
+    history.length >= 2 ? (
+      <section className="panel club__chart" aria-labelledby="club-chart">
+        <div className="ch">
+          <div>
+            <h2 id="club-chart">Wert deines Anteils</h2>
+            <small>Eigenkapital nach Schulden, Monatsabschlüsse</small>
+          </div>
+        </div>
+        <LineChart x={history.map((h) => h.label)} y={history.map((h) => h.value)} fmt={mio} tipFmt={eur} label={`Wert deines Anteils an ${d.name}`} />
+      </section>
+    ) : null;
   return (
-    <div className="page mna mna--acq">
+    <div className="page mna mna--acq mna--club">
       <header className="page__head">
         <nav className="crumbs" aria-label="Pfad">
           <Link href="/nachfolge#konsortien">Konsortien</Link>
@@ -125,6 +137,9 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
         status={d.status}
         {...(d.role ? { role: d.role } : {})}
         {...(d.share !== undefined ? { share: d.share } : {})}
+        growth={d.growth}
+        {...(d.fundShare ? { fundShare: d.fundShare } : {})}
+        {...(v.held ? { held: v.held } : {})}
         sponsor={d.sponsor}
         sellerPerson={d.sellerPerson}
         sellerTitle={d.sellerTitle}
@@ -152,6 +167,7 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
           leadReputation: CONSORTIUM.leadReputation,
           block: CONSORTIUM.block,
           seatPct: CONSORTIUM.seatPct,
+          control: CONSORTIUM.control,
           days: CONSORTIUM.days,
         }}
         {...(v.decision
@@ -165,19 +181,10 @@ export async function Consortium({ params }: { params: Promise<{ id: string }> }
         daysLeft={daysLeft(state)}
         revision={revision}
         weg={weg}
+        {...(d.status === "held" ? { verlauf } : {})}
       />
 
-      {history.length >= 2 && (
-        <section className="card" aria-labelledby="club-chart">
-          <div className="ch">
-            <div>
-              <h2 id="club-chart">Wert deines Anteils</h2>
-              <small>Eigenkapital nach Schulden, Monatsabschlüsse</small>
-            </div>
-          </div>
-          <LineChart x={history.map((h) => h.label)} y={history.map((h) => h.value)} fmt={mio} tipFmt={eur} label={`Wert deines Anteils an ${d.name}`} />
-        </section>
-      )}
+      {d.status !== "held" && verlauf}
 
       {d.log.length > 0 && (
         <section className="panel" aria-labelledby="club-log">

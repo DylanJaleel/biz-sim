@@ -8,7 +8,7 @@ import { roundsFor } from "./negotiation";
 import { rivalDef, rivalRecord, rivalsIn, rivalsOf } from "./rivals";
 import { book, holdingsOf, TAX, withhold } from "./tax";
 import { FUND_MAX_DEAL } from "./config";
-import type { Finding, GameState, Regime, TakeoverTerms } from "./types";
+import type { Finding, GameState, IncomeLines, Regime, TakeoverTerms } from "./types";
 import { rang } from "./ruf";
 
 // Konsortial-Buyouts (Club Deals): Ab hohem Ruf und Vermögen bietet eine Bank
@@ -64,7 +64,15 @@ export const CONSORTIUM = {
   ddScale: 0.15,
   /** Unfound problems surface this many months after closing. */
   surfaceAfter: 3,
-  days: { join: 1, dd: 2, offer: 1, sign: 2, exit: 2, sell: 1 },
+  days: { join: 1, dd: 2, offer: 1, sign: 2, exit: 2, sell: 1, raise: 2, fokus: 1 },
+  /** Buying more from the partners: first after `raiseFrom` months, then every `raiseEvery`, at most `raiseMax` points at once. */
+  raiseFrom: 6,
+  raiseEvery: 6,
+  raiseMax: 25,
+  /** From this house share you lead, whoever led before. */
+  control: 50,
+  /** Partners' goodwill at the start, 0..100. */
+  laune: 60,
 } as const;
 
 /** Exit and valuation multiple relative to the entry multiple, by market climate. */
@@ -74,6 +82,16 @@ export const CLUB_REGIME: Record<Regime, { multiple: number; growth: number }> =
   weak: { multiple: 0.92, growth: -0.03 },
   crash: { multiple: 0.82, growth: -0.08 },
 };
+
+/** Where the lead steers the company: money into growth, or into the debt. */
+export type ClubFokus = "wachstum" | "ausgewogen" | "schulden";
+export const FOKUS: Record<ClubFokus, { title: string; text: string; growth: number; cash: number }> = {
+  wachstum: { title: "Wachstum", text: "Rund 2,5 % mehr EBITDA im Jahr, dafür geht ein Drittel des Cashflows in Leute und Technik statt in den Kredit. Lohnt sich in guten Jahren, in schwachen verpufft es.", growth: 0.025, cash: 0.65 },
+  ausgewogen: { title: "Ausgewogen", text: "Die Firma läuft nach Plan, der Cashflow tilgt den Kredit.", growth: 0, cash: 1 },
+  schulden: { title: "Schulden runter", text: "Ein Drittel mehr Geld in die Tilgung, dafür 1,5 % weniger EBITDA im Jahr. Schützt, wenn der Markt kippt.", growth: -0.015, cash: 1.3 },
+};
+/** How much a push for growth brings, by market climate. */
+const FOKUS_KLIMA: Record<Regime, number> = { boom: 1.5, normal: 1, weak: 0, crash: -0.5 };
 
 export type ClubRole = "lead" | "co";
 export type ClubStatus = "teaser" | "dd" | "table" | "signing" | "held" | "exited" | "declined" | "lost" | "expired";
@@ -142,6 +160,16 @@ export interface ClubDeal {
   decision?: ClubDecision;
   conflict?: { month: number; due: number; offer: number };
   conflictDone?: boolean;
+  /** After a blocked sale the partner comes back in this month. */
+  conflictBack?: number;
+  /** Goodwill of the partners, 0..100 (missing: CONSORTIUM.laune). */
+  laune?: number;
+  fokus?: ClubFokus;
+  fokusSeit?: number;
+  /** Month of the last purchase from the partners. */
+  raised?: number;
+  /** The company at closing, to show where the value came from. */
+  start?: { ebitda: number; debt: number; klima: number; value: number };
   history?: { month: number; value: number }[];
   /** Fees you earned as lead. */
   fees?: number;
@@ -162,6 +190,8 @@ export type ConsortiumAction =
   | { type: "consortium"; dealId: string; move: "accept" | "leave" | "decline" | "sell" }
   /** `payer`: who pays after all ("p" or a holding), instead of the one named at the pledge. */
   | { type: "consortium"; dealId: string; move: "sign"; payer?: string }
+  | { type: "consortium"; dealId: string; move: "raise"; pct: number }
+  | { type: "consortium"; dealId: string; move: "fokus"; fokus: ClubFokus }
   | { type: "consortium"; dealId: string; move: "decide"; choice: string }
   | { type: "consortium"; dealId: string; move: "conflict"; choice: "tag" | "buy" | "block" }
   | { type: "consortium"; dealId: string; move: "exit"; kind: "sale" | "ipo" };
@@ -206,6 +236,57 @@ export function diluted(share: number, equityBefore: number, call: number): numb
 /** House share: you and your fund together (counts for the veto and the board seat). */
 export function houseShare(d: Pick<ClubDeal, "share" | "fundShare">): number {
   return (d.share ?? 0) + (d.fundShare ?? 0);
+}
+
+/** Share the partners still hold. */
+export function partnerPct(d: Pick<ClubDeal, "share" | "fundShare">): number {
+  return Math.max(0, Math.round((100 - houseShare(d)) * 100) / 100);
+}
+
+/** Nobody left to ask. */
+export const allein = (d: Pick<ClubDeal, "share" | "fundShare">) => partnerPct(d) < 0.5;
+
+const launeVon = (d: ClubDeal) => d.laune ?? CONSORTIUM.laune;
+
+/** What the lead steers for: your choice as lead, otherwise the sponsor's style. */
+export function fokusVon(d: ClubDeal, regime: Regime): ClubFokus {
+  if (d.role === "lead") return d.fokus ?? "ausgewogen";
+  if (regime === "weak" || regime === "crash") return "schulden";
+  return d.sponsorKind === "pe" ? "wachstum" : "ausgewogen";
+}
+
+/**
+ * Premium on the value per percent when you buy from the partners: control costs extra,
+ * a rising company costs extra, offended partners too; in a weak market they need the money.
+ */
+export function raisePremium(d: ClubDeal, pct: number, regime: Regime): { total: number; gruende: { text: string; pct: number }[] } {
+  const g: { text: string; pct: number }[] = [{ text: "Üblicher Aufschlag", pct: 0.08 }];
+  const vorher = houseShare(d);
+  if (vorher < CONSORTIUM.control && vorher + pct >= CONSORTIUM.control) g.push({ text: "Kontrolle wechselt zu dir", pct: 0.15 });
+  const h = d.history ?? [];
+  const alt = h[Math.max(0, h.length - 13)]?.value ?? 0;
+  const trend = alt > 0 ? clamp(((d.value ?? 0) / alt - 1) * 0.3, 0, 0.15) : 0;
+  if (trend >= 0.01) g.push({ text: "Der Wert ist zuletzt gestiegen", pct: Math.round(trend * 100) / 100 });
+  const laune = clamp((CONSORTIUM.laune - launeVon(d)) / 250, -0.08, 0.2);
+  if (Math.abs(laune) >= 0.01) g.push({ text: laune > 0 ? "Die Partner sind verärgert" : "Die Partner vertrauen dir", pct: Math.round(laune * 100) / 100 });
+  if (regime === "weak") g.push({ text: "Schwacher Markt: Partner brauchen Geld", pct: -0.08 });
+  if (regime === "crash") g.push({ text: "Krise: Partner müssen verkaufen", pct: -0.15 });
+  return { total: Math.round(g.reduce((s, x) => s + x.pct, 0) * 100) / 100, gruende: g };
+}
+
+export function raisePrice(d: ClubDeal, pct: number, regime: Regime): number {
+  return Math.round((((d.value ?? 0) * pct) / 100) * (1 + raisePremium(d, pct, regime).total));
+}
+
+/** Why you cannot buy more right now, or null. */
+export function raiseBlocker(state: GameState, d: ClubDeal): string | null {
+  if (d.status !== "held") return "Diese Firma hältst du nicht.";
+  if (allein(d)) return "Dir gehört schon alles.";
+  if (d.conflict) return "Erst den Verkaufswunsch des Partners klären.";
+  const ab = d.raised !== undefined ? d.raised + CONSORTIUM.raiseEvery : (d.since ?? state.month) + CONSORTIUM.raiseFrom;
+  const noch = ab - state.month;
+  if (noch > 0) return d.raised !== undefined ? `Die Partner verkaufen erst in ${noch} ${noch === 1 ? "Monat" : "Monaten"} wieder.` : `In den ersten ${CONSORTIUM.raiseFrom} Monaten verkauft kein Partner. Noch ${noch} ${noch === 1 ? "Monat" : "Monate"}.`;
+  return null;
 }
 
 /** Asking price after the problems the review found. */
@@ -341,6 +422,20 @@ function pay(state: GameState, payer: string, amount: number): void {
   else state.cash -= amount;
 }
 
+/** The lead's fees go to whoever holds the stake: a holding taxes them as ordinary income. Returns what went to you privately. */
+function feeIn(state: GameState, d: ClubDeal, amount: number): number {
+  d.fees = (d.fees ?? 0) + amount;
+  const h = d.payer && d.payer !== "p" ? holdingsOf(state).find((x) => x.id === d.payer) : undefined;
+  if (h) {
+    const tax = book(state, h.id, "hcost", amount);
+    h.cash += amount;
+    h.profit = Math.round(h.profit + amount - tax);
+    return 0;
+  }
+  state.cash += amount;
+  return amount;
+}
+
 /** Proceeds of a sale land with whoever paid: privately with § 17 EStG (assessed later), in a holding under § 8b KStG. */
 function receive(state: GameState, d: ClubDeal, amount: number): void {
   const gain = amount - (d.cost ?? 0);
@@ -413,12 +508,26 @@ export function playConsortium(ctx: Ctx, a: ConsortiumAction): void {
       return sign(ctx, d, a.payer);
     case "decide":
       return decide(ctx, d, a.choice);
+    case "raise":
+      return raise(ctx, d, a.pct);
+    case "fokus": {
+      if (d.status !== "held") ctx.fail("Diese Firma hältst du nicht.");
+      if (d.role !== "lead") ctx.fail("Den Kurs bestimmt der Lead.");
+      if (fokusVon(d, state.market.regime) === a.fokus) ctx.fail("Diesen Kurs fahrt ihr schon.");
+      const noch = (d.fokusSeit ?? -99) + 12 - state.month;
+      if (noch > 0) ctx.fail(`Ein Kurswechsel braucht Ruhe. Der nächste geht in ${noch} Monaten.`);
+      ctx.spend("consortium", `Kurs von ${d.name}`, CONSORTIUM.days.fokus);
+      d.fokus = a.fokus;
+      d.fokusSeit = state.month;
+      d.log.push(`${state.month}: Neuer Kurs: ${FOKUS[a.fokus].title}.`);
+      return;
+    }
     case "conflict":
       return conflict(ctx, d, a.choice);
     case "exit": {
       if (d.status !== "held") ctx.fail("Diese Firma hältst du nicht.");
       if (d.role !== "lead") ctx.fail("Über den Verkauf entscheidet der Lead. Als Co-Investor kannst du deinen Anteil an den Partner verkaufen.");
-      if (state.month - (d.since ?? 0) < CONSORTIUM.holdMin) ctx.fail(`Vor ${CONSORTIUM.holdMin} Monaten Haltedauer verkauft das Konsortium nicht; das haben die Partner so vereinbart.`);
+      if (!allein(d) && state.month - (d.since ?? 0) < CONSORTIUM.holdMin) ctx.fail(`Vor ${CONSORTIUM.holdMin} Monaten Haltedauer verkauft das Konsortium nicht; das haben die Partner so vereinbart.`);
       if (a.kind === "ipo" && !ipoOpen(state, d)) ctx.fail(`Ein Börsengang geht erst ab ${mio(CONSORTIUM.ipoMin)} Unternehmenswert und nicht in einem schwachen Markt.`);
       ctx.spend("consortium", `${a.kind === "ipo" ? "Börsengang" : "Verkauf"} ${d.name}`, CONSORTIUM.days.exit);
       const r = mnaRandom(state, `club|exit|${d.id}|${state.month}`);
@@ -606,18 +715,18 @@ function sign(ctx: Ctx, d: ClubDeal, payerIn?: string): void {
   d.price = price;
   d.debt = st.bank;
   d.rate = st.rate;
-  d.multiple = Math.round((price / Math.max(1, ebitda)) * 100) / 100;
+  // The price already contains today's market climate: without this a deal signed in a boom would gain value over night.
+  const klima = CLUB_REGIME[state.market.regime].multiple;
+  d.multiple = Math.round((price / Math.max(1, ebitda) / klima) * 1000) / 1000;
   d.ebitdaNow = ebitda;
   d.since = state.month;
   d.cost = mine;
   d.status = "held";
   d.seat = d.role === "lead" || houseShare(d) >= CONSORTIUM.seatPct;
   d.value = clubEquity(ebitda, d.multiple, st.bank, state.market.regime);
+  d.start = { ebitda, debt: st.bank, klima, value: Math.round(d.value) };
   d.history = [{ month: state.month, value: Math.round(d.value) }];
-  if (d.role === "lead") {
-    d.fees = st.leadFee;
-    state.cash += st.leadFee;
-  }
+  if (d.role === "lead") feeIn(state, d, st.leadFee);
   ctx.reputation(d.role === "lead" ? 2 : 1);
   ctx.lesson("lbo");
   d.log.push(`${state.month}: Unterschrieben. Kredit ${mio(st.bank)} (${times(st.leverage)} EBITDA), Eigenkapital ${mio(st.equity)}, dein Anteil ${mio(mine)}${fundShare > 0 ? `, Fonds ${p0(fundShare)}` : ""}.`);
@@ -640,7 +749,7 @@ function ipoOpen(state: GameState, d: ClubDeal): boolean {
 
 function settleExit(ctx: Ctx, d: ClubDeal, kind: ClubExitKind, ev: number, costShare: number): void {
   const state = ctx.state;
-  const split = exitSplit({ ev, debt: d.debt ?? 0, costShare, share: d.share ?? 0, fundShare: kind === "secondary" ? 0 : (d.fundShare ?? 0) });
+  const split = exitSplit({ ev, debt: d.debt ?? 0, costShare, share: d.share ?? 0, fundShare: d.fundShare ?? 0 });
   receive(state, d, split.mine);
   const f = fundOfDeal(state, d);
   let carry = 0;
@@ -756,8 +865,18 @@ function applyDecision(ctx: Ctx, d: ClubDeal, dec: ClubDecision, choice: string,
       const payer = d.payer ?? "p";
       const wantsToPay = choice === "pay" && payerCashOf(state, payer) >= mine;
       const before = d.value ?? 0;
-      d.ebitdaNow = (d.ebitdaNow ?? d.ebitda) * 1.15;
+      d.ebitdaNow = (d.ebitdaNow ?? d.ebitda) * 1.12;
       d.debt = (d.debt ?? 0) + call;
+      // The fund pays its own part; when it cannot, its share shrinks like anyone's.
+      const fund = fundOfDeal(state, d);
+      const fundPart = Math.round((call * (d.fundShare ?? 0)) / 100);
+      if (fund && fundPart > 0) {
+        if (fund.cash >= fundPart) {
+          fund.cash -= fundPart;
+          fund.invested += fundPart;
+          d.fundCost = (d.fundCost ?? 0) + fundPart;
+        } else d.fundShare = diluted(d.fundShare ?? 0, before, call);
+      }
       if (wantsToPay) {
         pay(state, payer, mine);
         d.cost = (d.cost ?? 0) + mine;
@@ -765,7 +884,6 @@ function applyDecision(ctx: Ctx, d: ClubDeal, dec: ClubDecision, choice: string,
       } else {
         // The others pay your part too: your stake shrinks by the new money you did not put in.
         d.share = diluted(d.share ?? 0, before, call);
-        if (d.fundShare) d.fundShare = diluted(d.fundShare, before, call);
         text = `Zukauf beschlossen${choice === "block" ? " gegen deine Stimme" : ""}. Ohne deine Nachzahlung sinkt dein Anteil auf ${p0(d.share)}.${choice === "pay" ? " Für die Nachzahlung fehlte das Geld." : ""}`;
         ctx.lesson("verwaesserung");
       }
@@ -808,6 +926,7 @@ function applyDecision(ctx: Ctx, d: ClubDeal, dec: ClubDecision, choice: string,
       break;
     }
   }
+  if (decisive && !allein(d)) d.laune = clamp(launeVon(d) + (pick === dec.partner ? 4 : pick === "skip" ? -6 : -12), 0, 100);
   const who = decisive ? "" : ` Entschieden hat ${d.sponsor}${lapsed ? " ohne deine Antwort" : ""}.`;
   d.log.push(`${state.month}: ${decisionText(d, dec).title}: ${text}${who}`);
   ctx.mail({ kind: "deal", from: d.role === "lead" ? "Assistenz" : d.sponsor, subject: `${d.name}: Beiratsbeschluss`, body: `${text}${who}`, consortiumId: d.id });
@@ -830,28 +949,71 @@ function conflict(ctx: Ctx, d: ClubDeal, choice: "tag" | "buy" | "block"): void 
       return;
     }
     ctx.reputation(-1);
+    d.laune = clamp(launeVon(d) - 25, 0, 100);
+    d.conflictDone = false;
+    d.conflictBack = state.month + 24;
     d.log.push(`${state.month}: Verkaufswunsch von ${d.sponsor} blockiert.`);
-    ctx.mail({ kind: "deal", from: d.sponsor, subject: `${d.name}: Verkauf blockiert`, body: "Wir sind enttäuscht, respektieren aber den Vertrag. Wir halten weiter, erwarten aber einen Exit in den nächsten zwei Jahren.", consortiumId: d.id });
+    ctx.mail({ kind: "deal", from: d.sponsor, subject: `${d.name}: Verkauf blockiert`, body: "Wir sind enttäuscht, respektieren aber den Vertrag. In zwei Jahren sprechen wir wieder darüber, und bis dahin wird es teurer, uns Anteile abzukaufen.", consortiumId: d.id });
     return;
   }
-  const partnerPct = Math.max(0, 100 - houseShare(d));
+  const rest = partnerPct(d);
   const equity = Math.max(0, c!.offer * (1 - CONSORTIUM.exitCost) - (d.debt ?? 0));
-  const price = Math.round((equity * partnerPct) / 100);
+  const price = Math.round((equity * rest) / 100);
   const payer = d.payer ?? "p";
-  if (payerCashOf(state, payer) < price) ctx.fail(`Die Anteile des Partners (${p0(partnerPct)}) kosten ${mio(price)}. So viel ist nicht da.`);
+  if (payerCashOf(state, payer) < price) ctx.fail(`Die Anteile des Partners (${p0(rest)}) kosten ${mio(price)}. So viel ist nicht da.`);
   ctx.spend("consortium", `Partner bei ${d.name} auskaufen`, CONSORTIUM.days.exit);
   pay(state, payer, price);
   d.cost = (d.cost ?? 0) + price;
-  d.share = Math.round(((d.share ?? 0) + partnerPct) * 100) / 100;
+  d.share = Math.round(((d.share ?? 0) + rest) * 100) / 100;
   d.role = "lead";
   d.seat = true;
   d.log.push(`${state.month}: Partner ausgekauft für ${mio(price)}. Du hältst jetzt ${p0(d.share)}.`);
-  ctx.mail({ kind: "deal", from: d.sponsor, subject: `${d.name}: Wir steigen aus`, body: `Wir verkaufen Ihnen unsere ${p0(partnerPct)} für ${mio(price)}. Ab jetzt führen Sie allein.`, consortiumId: d.id });
+  ctx.mail({ kind: "deal", from: d.sponsor, subject: `${d.name}: Wir steigen aus`, body: `Wir verkaufen Ihnen unsere ${p0(rest)} für ${mio(price)}. Ab jetzt führen Sie allein.`, consortiumId: d.id });
+}
+
+/** Buys shares from the partners. What it opens: a board seat, a veto, the lead. */
+function raise(ctx: Ctx, d: ClubDeal, pctIn: number): void {
+  const state = ctx.state;
+  const no = raiseBlocker(state, d);
+  if (no) ctx.fail(no);
+  const rest = partnerPct(d);
+  const pct = Math.min(Number(pctIn), rest);
+  if (!Number.isFinite(pct) || pct <= 0 || pct > CONSORTIUM.raiseMax) ctx.fail(`Auf einmal gehen höchstens ${CONSORTIUM.raiseMax} Prozentpunkte.`);
+  const before = houseShare(d);
+  const fuehrt = d.role !== "lead" && before + pct >= CONSORTIUM.control;
+  if (fuehrt && rang(state) < CONSORTIUM.leadReputation) ctx.fail(`Die Mehrheit geben dir die Partner erst ab Ruf ${CONSORTIUM.leadReputation}.`);
+  const price = raisePrice(d, pct, state.market.regime);
+  const payer = d.payer ?? "p";
+  if (payerCashOf(state, payer) < price) ctx.fail(`${p0(pct)} kosten ${mio(price)}. ${payer === "p" ? "Auf deinem Konto" : "Bei der Holding"} liegen ${mio(payerCashOf(state, payer))}.`);
+  ctx.spend("consortium", `Nachlegen bei ${d.name}`, CONSORTIUM.days.raise);
+  pay(state, payer, price);
+  d.cost = (d.cost ?? 0) + price;
+  d.share = Math.round(((d.share ?? 0) + pct) * 100) / 100;
+  d.raised = state.month;
+  const neu: string[] = [];
+  if (fuehrt) {
+    d.role = "lead";
+    neu.push("Du führst ab jetzt: Kurs, Beirat, Zeitpunkt des Verkaufs und die Betreuungsgebühr liegen bei dir");
+  }
+  if (!d.seat && (d.role === "lead" || houseShare(d) >= CONSORTIUM.seatPct)) {
+    d.seat = true;
+    neu.push("Du sitzt jetzt im Beirat");
+  }
+  if (before < CONSORTIUM.block && houseShare(d) >= CONSORTIUM.block && !fuehrt) neu.push("Gegen dich geht kein großer Beschluss mehr durch");
+  const text = `${p0(pct)} von den Partnern gekauft für ${mio(price)}. Du hältst jetzt ${p0(d.share)}.${neu.length ? ` ${neu.join(". ")}.` : ""}`;
+  d.log.push(`${state.month}: ${text}`);
+  ctx.mail({ kind: "deal", from: d.sponsor, subject: `${d.name}: Anteile übertragen`, body: text, consortiumId: d.id });
 }
 
 // ---------------------------------------------------------------------------
 // Der Monat
 // ---------------------------------------------------------------------------
+
+/** Extra EBITDA growth per year from the course; a push for growth depends on the market. */
+function fokusWachstum(d: ClubDeal, regime: Regime): number {
+  const f = fokusVon(d, regime);
+  return FOKUS[f].growth * (f === "wachstum" ? FOKUS_KLIMA[regime] : 1);
+}
 
 function gauss(r: () => number): number {
   const u = Math.max(1e-9, r());
@@ -860,7 +1022,7 @@ function gauss(r: () => number): number {
 
 const DECISIONS: ClubDecisionKind[] = ["zukauf", "recap", "kosten", "ceo"];
 
-function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[]): void {
+function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[], income?: IncomeLines): void {
   const state = ctx.state;
   const r = mnaRandom(state, `club|month|${d.id}|${month}`);
   const regime = state.market.regime;
@@ -878,14 +1040,14 @@ function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[]): void 
       notes.push(line);
     }
   }
-  const ebitda = (d.ebitdaNow ?? d.ebitda) * (1 + (d.growth + CLUB_REGIME[regime].growth) / 12 + gauss(r) * 0.012);
+  const ebitda = (d.ebitdaNow ?? d.ebitda) * (1 + (d.growth + CLUB_REGIME[regime].growth + fokusWachstum(d, regime)) / 12 + gauss(r) * 0.012);
   d.ebitdaNow = Math.round(ebitda);
   const fees = leadFees(d.price ?? 0, 0).monthly;
   const interest = ((d.debt ?? 0) * (d.rate ?? 0.06)) / 12;
-  d.debt = Math.round((d.debt ?? 0) - (ebitda / 12) * CONSORTIUM.cashConversion + interest + fees);
+  d.debt = Math.round((d.debt ?? 0) - (ebitda / 12) * CONSORTIUM.cashConversion * FOKUS[fokusVon(d, regime)].cash + interest + fees);
   if (d.role === "lead") {
-    state.cash += fees;
-    d.fees = (d.fees ?? 0) + fees;
+    const privat = feeIn(state, d, fees);
+    if (income) income.boardFees += privat;
   }
   d.value = Math.round(clubEquity(d.ebitdaNow, d.multiple ?? 9, d.debt, regime));
   d.history = [...(d.history ?? []), { month: month + 1, value: d.value }].slice(-60);
@@ -917,7 +1079,10 @@ function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[]): void 
     d.decision = { id: ctx.id("bd"), kind, month: month + 1, due: month + 1, amount, partner };
     ctx.mail({ kind: "deal", from: d.role === "lead" ? "Assistenz" : d.sponsor, subject: `${d.name}: Beirat entscheidet`, body: `${decisionText(d, d.decision).title}. Antwort bis Monatsende auf der Seite des Konsortiums.`, consortiumId: d.id });
   }
-  if (!d.conflict && !d.conflictDone && age >= CONSORTIUM.conflictFrom && r() < CONSORTIUM.conflictChance) {
+  // Offended partners look for the exit sooner; a blocked one comes back for sure.
+  const drang = d.conflictBack !== undefined ? month >= d.conflictBack : r() < CONSORTIUM.conflictChance * (launeVon(d) < 40 ? 2.5 : 1);
+  if (!d.conflict && !d.conflictDone && !allein(d) && age >= CONSORTIUM.conflictFrom && drang) {
+    delete d.conflictBack;
     const offer = Math.round(currentEv(state, d) * 1.08);
     d.conflict = { month: month + 1, due: month + 1, offer };
     ctx.mail({
@@ -931,13 +1096,13 @@ function heldMonth(ctx: Ctx, d: ClubDeal, month: number, notes: string[]): void 
 }
 
 /** Month end: teasers lapse, held companies earn, pay debt, decide; a new teaser may come. */
-export function consortiumMonth(ctx: Ctx, month: number, notes: string[]): void {
+export function consortiumMonth(ctx: Ctx, month: number, notes: string[], income?: IncomeLines): void {
   const state = ctx.state;
   const worth = ctx.worth();
   if (!state.consortium && !clubUnlocked(state, worth)) return;
   const club = clubOf(state);
   for (const d of club.deals) {
-    if (d.status === "held") heldMonth(ctx, d, month, notes);
+    if (d.status === "held") heldMonth(ctx, d, month, notes, income);
     else if (OPEN.includes(d.status) && d.due <= month) {
       const was = d.status;
       d.status = was === "teaser" ? "expired" : was === "signing" ? "declined" : "lost";
@@ -991,6 +1156,52 @@ export interface ClubView {
   fundOffer: { amount: number; name: string } | null;
   payers: { id: string; name: string; cash: number }[];
   rivalName?: string;
+  /** Held: what a sale today would bring, where the value came from, and buying more. */
+  held?: {
+    exitNow: { mine: number; moic: number };
+    bridge: { start: number; betrieb: number; schulden: number; markt: number; now: number } | null;
+    laune: number;
+    allein: boolean;
+    fokus: ClubFokus;
+    fokusIn: number;
+    raise: { blocker: string | null; max: number; quotes: { pct: number; price: number; premium: number; gruende: { text: string; pct: number }[] }[] };
+  };
+}
+
+function heldView(state: GameState, d: ClubDeal): NonNullable<ClubView["held"]> {
+  const regime = state.market.regime;
+  const ev = currentEv(state, d);
+  const abzug = CONSORTIUM.exitCost + (d.role === "lead" ? 0 : CONSORTIUM.secondaryDiscount);
+  const mine = exitSplit({ ev, debt: d.debt ?? 0, costShare: abzug, share: d.share ?? 0, fundShare: d.fundShare ?? 0 }).mine;
+  const s = d.start;
+  const m = d.multiple ?? 0;
+  const e = d.ebitdaNow ?? d.ebitda;
+  const max = Math.min(CONSORTIUM.raiseMax, partnerPct(d));
+  const stufen = [...new Set([5, 10, 25, ...[CONSORTIUM.seatPct, CONSORTIUM.block, CONSORTIUM.control].map((x) => Math.ceil(x - houseShare(d))), max])].filter((x) => x > 0 && x <= max).sort((a, b) => a - b);
+  return {
+    exitNow: { mine, moic: (d.cost ?? 0) > 0 ? mine / d.cost! : 0 },
+    bridge: s ? { start: s.value, betrieb: Math.round((e - s.ebitda) * m * s.klima), schulden: Math.round(s.debt - (d.debt ?? 0)), markt: Math.round(e * m * (CLUB_REGIME[regime].multiple - s.klima)), now: Math.round(d.value ?? 0) } : null,
+    laune: launeVon(d),
+    allein: allein(d),
+    fokus: fokusVon(d, regime),
+    fokusIn: Math.max(0, (d.fokusSeit ?? -99) + 12 - state.month),
+    raise: { blocker: raiseBlocker(state, d), max, quotes: stufen.map((pct) => ({ pct, price: raisePrice(d, pct, regime), premium: raisePremium(d, pct, regime).total, gruende: raisePremium(d, pct, regime).gruende })) },
+  };
+}
+
+/** The sober five-year plan behind the invitation: what your stake could be worth, and what if business shrinks. */
+export function planRechnung(input: { price: number; ebitda: number; growth: number; regime: Regime; role: ClubRole }, years = 5): { gut: number; schlecht: number } {
+  const st = clubStructure(input.price, input.ebitda, input.regime, input.role);
+  const lauf = (growth: number) => {
+    let e = input.ebitda;
+    let debt = st.bank;
+    for (let i = 0; i < years; i++) {
+      e *= 1 + growth;
+      debt = debt * (1 + st.rate) + input.price * CONSORTIUM.monitoring - e * CONSORTIUM.cashConversion;
+    }
+    return Math.max(0, e * (input.price / input.ebitda) * (1 - CONSORTIUM.exitCost) - debt) / st.equity;
+  };
+  return { gut: lauf(input.growth), schlecht: lauf(-0.04) };
 }
 
 export function clubView(state: GameState, id: string): ClubView | null {
@@ -1028,7 +1239,8 @@ export function clubView(state: GameState, id: string): ClubView | null {
     ...(dec ? { decision: { ...decisionText(deal, dec), decisive: Object.fromEntries(decisionText(deal, dec).options.map((o) => [o.id, yourCall(deal, dec.kind, o.id)])), partner: dec.partner, due: dec.due } } : {}),
     canBlock: deal.role === "lead" || houseShare(deal) >= CONSORTIUM.block,
     canLead: rang(state) >= CONSORTIUM.leadReputation,
-    exitIn: Math.max(0, CONSORTIUM.holdMin - (state.month - since)),
+    exitIn: allein(deal) ? 0 : Math.max(0, CONSORTIUM.holdMin - (state.month - since)),
+    ...(deal.status === "held" ? { held: heldView(state, deal) } : {}),
     secondaryIn: Math.max(0, CONSORTIUM.secondaryFrom - (state.month - since)),
     ipo: deal.status === "held" && ipoOpen(state, deal),
     ddCosts: DD_MODULES.map((m) => ({ module: m, title: DD_LABEL[m].title, text: DD_LABEL[m].text, cost: ddModuleCost(m, deal.ask), mine: roundTo((ddModuleCost(m, deal.ask) * (deal.share ?? 0)) / 100, 1000) })),

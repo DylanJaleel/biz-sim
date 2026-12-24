@@ -150,3 +150,12 @@ export function zuZweit(fall: Fall): Fall {
 
 /** Gibt es dort etwas zu entdecken? Sonst hilft Begleitung beim Ruf. */
 export const gibtZuSehen = (fall: Fall) => Object.values(fall.knoten).some((n) => n.art === "umsehen");
+
+/** Jeder Name behält sein Gesicht. Stehen mehrere im Raum, bekommt niemand ein schon vergebenes. */
+export function figurFuer(name: string, female: boolean, vergeben: readonly Figur[] = []): Figur {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const wahl = (n: number) => `${female ? "f" : "m"}${1 + ((h + n) % 6)}` as Figur;
+  for (let n = 0; n < 6; n++) if (!vergeben.includes(wahl(n))) return wahl(n);
+  return wahl(0);
+}
