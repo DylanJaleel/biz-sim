@@ -58,6 +58,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-11-saal",
+    date: "2027-02-11",
+    title: "Voller Saal",
+    items: [
+      {
+        title: "Kein leerer Platz im Saal",
+        text: "Am Zahlentag ist der Saal jetzt bis in die Mitte voll besetzt.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        href: "/presse",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-10-entfernungen",
     date: "2027-02-10",
     title: "Wege, die stimmen",
