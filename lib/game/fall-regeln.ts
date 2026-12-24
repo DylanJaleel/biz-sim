@@ -151,6 +151,10 @@ export function zuZweit(fall: Fall): Fall {
 /** Gibt es dort etwas zu entdecken? Sonst hilft Begleitung beim Ruf. */
 export const gibtZuSehen = (fall: Fall) => Object.values(fall.knoten).some((n) => n.art === "umsehen");
 
+const FRAUEN = new Set("Anna Clara Elif Greta Ida Katja Mira Olga Rosa Tilda Vera Zoe Leonie Sophie Nora Hanna Jasmin Pia Lena Selma Yasemin Miriam Svenja Marlene Ines Viktoria Cornelia".split(" "));
+/** Am Vornamen aus den Namenslisten des Spiels erkennen, ob eine Frau am Tisch sitzt. */
+export const istFrauenname = (name: string) => FRAUEN.has(name.replace(/^(Dr\.|Prof\.)\s+/g, "").split(" ")[0] ?? "");
+
 /** Jeder Name behält sein Gesicht. Stehen mehrere im Raum, bekommt niemand ein schon vergebenes. */
 export function figurFuer(name: string, female: boolean, vergeben: readonly Figur[] = []): Figur {
   let h = 0;

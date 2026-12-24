@@ -660,6 +660,8 @@ export interface IncomeLines {
   interest: number;
   /** Office rent (from Phase 3). */
   rent?: number;
+  /** Dein Gehalt aus einer Holding, nach Lohnsteuer. */
+  gehalt?: number;
   /** Phase 4: team salaries, fund fee, dividends, loan payments. */
   salaries?: number;
   fundFee?: number;
@@ -1123,6 +1125,18 @@ export interface MonthReport {
   worth?: number;
   /** Net worth before the month closed (for the change in the overview). */
   worthBefore?: number;
+  /** Vermögen nach dem letzten Abschluss: Auch deine Züge im Monat zählen (abschluss.ts). */
+  start?: number;
+  /** Was das Vermögen bewegt hat; zusammen genau `worth` minus `start`. */
+  gruende?: import("./abschluss").Grund[];
+  /** Privat, Holdings und Fonds nebeneinander. */
+  konten?: import("./abschluss").KontoZeile[];
+  /** Was zwischen den Konten geflossen ist. */
+  fluesse?: import("./fluss").Fluss[];
+  /** Am Quartalsende: die Ziele der letzten Runde. */
+  ziele?: import("./abschluss").Zielstand[];
+  /** Im Dezember: der Jahresrückblick. */
+  jahr?: import("./abschluss").Jahresblick;
   notes: string[];
   income?: IncomeLines;
   /** What came of the month's moments: calls, crisis, pitch day, talks, market (moments.ts). */
@@ -1213,6 +1227,14 @@ export interface GameState {
   runde?: import("./runde").RundeState;
   /** Deine persönliche Assistenz (assistenz.ts). */
   assistenz?: import("./assistenz").Assistenz;
+  /** Lebensstil und Gehalt aus einer Holding (privat.ts). */
+  privat?: import("./privat").PrivatState;
+  /** Der Stand nach dem letzten Abschluss (abschluss.ts). */
+  stand?: import("./abschluss").Stand;
+  /** Geld zwischen deinen Konten in diesem Monat (fluss.ts). */
+  fluesse?: import("./fluss").Fluss[];
+  /** Reisekosten vom Privatkonto je Monat, zwölf Monate zurück. */
+  reisen?: { m: number; a: number }[];
   /** Standorte der Firmen im Ausland (standorte.ts). */
   standorte?: import("./standorte").StandortState;
   /** Termine vor Ort: gespielte Fälle und was davon noch zurückkommt. */
@@ -1456,6 +1478,7 @@ export type GameAction =
   | { type: "growthLever"; startupId: string; lever: GrowthLeverId }
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
+  | import("./privat").PrivatAction
   | import("./home-life").HomeAction
   | import("./toern").ToernAction
   | import("./stakes").StakeAction

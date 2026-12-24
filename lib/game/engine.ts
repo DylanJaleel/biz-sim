@@ -3,7 +3,6 @@ import {
   REPUTATION_FADE_FROM,
   REPUTATION_GAIN_STEPS,
   FIRE_SALE,
-  LIVING_COSTS,
   OVERDRAFT_LIMIT,
   OVERDRAFT_RATE,
   TRADE_FEE,
@@ -180,6 +179,9 @@ import { mitkommen, warDabei } from "./begleitung";
 import { unterwegsFuer } from "./unterwegs";
 import { assistenzAnteil, assistenzGehalt, assistenzName, playAssistenz } from "./assistenz";
 import { playRunde, rundeMonat } from "./runde";
+import { alleDepots, fluesseVon, gruende, jahresblick, kontoZeilen, messen, standJetzt, zielstand } from "./abschluss";
+import { reisekosten } from "./fluss";
+import { playPrivat, privatMonat } from "./privat";
 import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
 import { nachbarMonat } from "./nachbarn";
@@ -502,6 +504,7 @@ function notarReise(state: GameState, termin: number): (() => void) | null {
   return () => {
     if (state.cash < weg.cost) throw new GameRuleError(`Für die Anreise zum Notar nach ${weg.ziel} brauchst du privat noch ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
     state.cash -= weg.cost;
+    reisekosten(state, weg.cost);
     if (weg.days > 0) spendDays(state, "acquire", `Anreise zum Notar nach ${weg.ziel}`, weg.days);
   };
 }
@@ -728,6 +731,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "assistenz":
       playAssistenz(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "privat":
+      playPrivat(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "luxemburg":
       playLux(ctxOf(state), action);
@@ -1024,6 +1030,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       const anruf = action.unterwegs ? unterwegs(state, gig, option.id) : null;
       if (anruf) gespielt(() => wirkeUnterwegs(ctxOf(state), gig, anruf, action.unterwegs!));
       state.cash -= option.cost;
+      reisekosten(state, option.cost);
       gig.trip = {
         travel: option.id,
         travelName: option.name,
@@ -2001,6 +2008,8 @@ export function closeMonth(state: GameState): MonthReport {
   const cashBefore = state.cash;
   const reputationBefore = state.reputation;
   const worthBefore = netWorth(state);
+  const start = state.stand?.month === month ? state.stand : standJetzt(state, worthBefore);
+  const gemessen = messen(state);
   const valueBefore = portfolioValue(state);
   const before = new Map(state.startups.map((s) => [s.id, { revenue: s.metrics.revenue, cash: s.metrics.cash, valuation: valuation(s.metrics), metrics: s.metrics }]));
   const payouts = new Map<string, number>();
@@ -2083,8 +2092,7 @@ export function closeMonth(state: GameState): MonthReport {
   if (month >= NEWS_FROM_MONTH) publishNews(state, month, lines, notes);
 
   // Private side: living costs, rent, the stock market, the overdraft.
-  state.cash -= LIVING_COSTS;
-  income.living = -LIVING_COSTS;
+  privatMonat(state, month, income, notes);
   const rent = officeRent(state);
   state.cash -= rent;
   income.rent = -rent;
@@ -2101,8 +2109,10 @@ export function closeMonth(state: GameState): MonthReport {
   holdingDepotPayouts(state, month);
   // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.
   stakesMonth(mna, month, income, notes);
+  const depotsVorher = alleDepots(state);
   const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), stakePush(state));
   state.market = market.market;
+  const kurse = alleDepots(state) - depotsVorher;
   // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.
   const payoutTax = withhold(state, "yield", market.payout);
   state.cash += market.payout - payoutTax;
@@ -2196,6 +2206,8 @@ export function closeMonth(state: GameState): MonthReport {
   // Results days settle first: a missed forecast is what the press writes about.
   resultsMonth(mna, month, notes);
   pressMonth(mna, month, notes);
+  // Die Ziele der letzten Runde, bevor die neue sie abhakt.
+  const ziele = month % 3 === 0 ? zielstand(state) : [];
   // Last: the Quartalsrunde looks at the books as they stand now.
   rundeMonat(mna, notes);
 
@@ -2210,10 +2222,23 @@ export function closeMonth(state: GameState): MonthReport {
     unlockLesson(state, "werttreiber");
     unlockLesson(state, "ltm_ebitda");
   }
+  const worth = netWorth(state);
+  const wege = gruende(state, { start, vorher: gemessen, kurse, income, payouts, worth, warum: (id) => {
+    const zeile = lines.get(id)?.[0];
+    // Ein Ereignis erklärt den Wert nicht immer, deshalb steht es als Ereignis da.
+    return whyOf.get(id) ?? (zeile ? `Im Monat: ${zeile[0]!.toUpperCase()}${zeile.slice(1)}` : null);
+  } });
+  const jahr = jahresblick(state, { month, start: start.worth, worth, gruende: wege });
   const report: MonthReport = {
     month,
-    worth: netWorth(state),
+    worth,
     worthBefore,
+    start: start.worth,
+    gruende: wege,
+    konten: kontoZeilen(state, start),
+    fluesse: fluesseVon(state),
+    ...(ziele.length > 0 ? { ziele } : {}),
+    ...(jahr ? { jahr } : {}),
     lines: state.startups
       .filter((s) => s.joined > 0 && (s.status === "active" || lines.has(s.id)))
       .map((s) => {
@@ -2245,6 +2270,8 @@ export function closeMonth(state: GameState): MonthReport {
     ...(momentLines.length > 0 ? { moments: momentLines } : {}),
   };
   state.reports.unshift(report);
+  state.stand = standJetzt(state, worth);
+  delete state.fluesse;
   if (state.reports.length > 24) state.reports.length = 24;
   return report;
 }

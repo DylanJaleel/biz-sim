@@ -560,13 +560,13 @@ button.ddc-who:hover {
 }
 .nd--scene .nd__bg {
   inset: -8px;
-  background: url(/welt/verhandlung.webp) center 62% / cover no-repeat;
-  filter: blur(1.5px) saturate(1.08) brightness(calc(var(--nd-bright) * 0.95));
+  background: url(/welt/verhandlung.webp) center 70% / cover no-repeat;
+  filter: blur(0.4px) saturate(1.08) brightness(calc(var(--nd-bright) * 0.95));
 }
 .nd--scene::after {
   background:
     linear-gradient(180deg, rgba(10, 8, 6, calc(var(--nd-shade) * 0.8)) 0%, rgba(10, 8, 6, 0.1) 40%, rgba(10, 8, 6, 0) 58%),
-    linear-gradient(180deg, transparent 62%, rgba(58, 38, 24, 0.55) 74%, rgba(34, 22, 14, 0.85) 100%);
+    linear-gradient(180deg, transparent 70%, rgba(40, 26, 16, 0.22) 100%);
 }
 .nd--scene .nd__top {
   padding: 34px 40px 10px;
@@ -627,41 +627,138 @@ button.ddc-who:hover {
   height: 28px;
   font-size: 12px;
 }
-/* Die Papiere liegen lesbar nebeneinander, nichts verdeckt etwas anderes. */
+/* Echte Blätter auf dem Tisch: alle teilen eine Perspektive, liegen ganz im Bild und verdecken nichts. */
 .nd--scene .nd__desk {
   align-self: end;
   background: none;
   border-top: 0;
   box-shadow: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
-  align-items: stretch;
-  gap: 16px;
-  padding: 24px 32px 30px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 38px;
+  padding: 0 36px 26px;
   min-height: 0;
+  perspective: 900px;
+  perspective-origin: 50% -160px;
+}
+.nd--scene .nd__paper,
+.nd--scene .nd__pain {
+  transform: rotateX(38deg) rotateZ(var(--rz));
+  transform-origin: 50% 100%;
 }
 .nd--scene .nd__paper {
+  flex: 0 1 380px;
   width: auto;
   margin: 0;
-  padding: 18px 22px;
-  font-size: 14px;
-  gap: 5px;
-  transform: none;
-  border-radius: 6px;
-  box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.55);
+  padding: 26px 30px 20px;
+  gap: 8px;
+  font-size: 18px;
+  border-radius: 2px;
+  background: linear-gradient(172deg, #fffefb 0%, #f7f4ec 62%, #ebe6da 100%);
+  box-shadow:
+    0 1px 0 #d8d2c4,
+    0 2px 3px rgba(40, 24, 12, 0.35),
+    0 26px 30px -14px rgba(30, 16, 6, 0.55);
+}
+/* Das zweite Blatt darunter schaut an den Rändern hervor. */
+.nd--scene .nd__paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 2px;
+  background: #efeade;
+  box-shadow: 0 2px 4px rgba(40, 24, 12, 0.35);
+  transform: rotate(1.3deg) translate(3px, 2px);
+}
+.nd--scene .nd__paper--mine::before {
+  transform: rotate(-1.1deg) translate(-3px, 2px);
+}
+.nd--scene .nd__paper {
+  transform-style: preserve-3d;
 }
 .nd--scene .nd__paper h4 {
-  font-size: 18px;
+  margin: 0 0 6px;
+  padding-bottom: 9px;
+  border-bottom: 2px solid #1b2a2e;
+  font-size: 23px;
+  color: #14211f;
+}
+.nd--scene .nd__paper--mine h4 {
+  border-color: var(--accent);
+}
+.nd--scene .nd__paper p {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #ddd6c6;
+  color: #4c5450;
+}
+.nd--scene .nd__paper p b {
+  color: #14211f;
+}
+.nd--scene .nd__paper small {
+  font-size: 15px;
+  color: #5c635e;
+}
+.nd__sign {
+  min-height: 34px;
+  margin-top: 6px;
+  width: 58%;
+  border-bottom: 1.5px solid #6d736d;
+  font:
+    italic 400 24px/34px "Snell Roundhand",
+    "Segoe Script",
+    "Brush Script MT",
+    Georgia,
+    serif;
+  color: #1c3a78;
+  white-space: nowrap;
+}
+.nd--scene .nd__paper--his {
+  --rz: -2.2deg;
 }
 .nd--scene .nd__paper--mine {
-  box-shadow:
-    0 18px 30px -12px rgba(0, 0, 0, 0.55),
-    0 3px 0 var(--accent) inset;
+  --rz: 1.6deg;
 }
+/* Die Schmerzgrenze ist deine eigene Notiz: ein Karteikärtchen daneben. */
 .nd--scene .nd__pain {
-  position: static;
+  --rz: 4deg;
+  position: relative;
+  flex: 0 0 200px;
   width: auto;
-  align-self: stretch;
+  min-height: 150px;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(175deg, #fbf0c4, #f1e09c);
+  color: #3a2f10;
+  box-shadow:
+    0 2px 3px rgba(40, 24, 12, 0.35),
+    0 20px 22px -12px rgba(30, 16, 6, 0.5);
+}
+.nd--scene .nd__pain small {
+  font-size: 15px;
+  color: #6b5a24;
+}
+.nd--scene .nd__pain b {
+  font-size: 20px;
+}
+.nd--scene .nd__pain span {
+  font-size: 14px;
+  color: #6b5a24;
+}
+.nd__fueller {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + 66px);
+  bottom: 40px;
+  width: 165px;
+  transform: rotate(-13deg);
+  filter: drop-shadow(0 9px 5px rgba(30, 16, 6, 0.55));
+  pointer-events: none;
 }
 @container (max-width: 640px) {
   .nd--scene .nd__face {
@@ -673,19 +770,28 @@ button.ddc-who:hover {
     padding: 12px 16px;
   }
   .nd--scene .nd__paper {
-    font-size: 12.5px;
-    padding: 12px 14px;
+    flex-basis: 50%;
+    font-size: 14px;
+    padding: 14px 16px 10px;
   }
   .nd--scene .nd__top {
     padding: 18px 18px 6px;
   }
   .nd--scene .nd__desk {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 16px 12px 14px;
-    gap: 10px;
+    padding: 8px 14px 16px;
+    gap: 14px;
+  }
+  .nd--scene .nd__paper h4 {
+    font-size: 17px;
   }
   .nd--scene .nd__pain {
-    grid-column: 1 / -1;
+    flex-basis: 130px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .nd--scene .nd__pain span,
+  .nd__fueller {
+    display: none;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -700,17 +806,29 @@ button.ddc-who:hover {
     font-size: 16px;
   }
   .nd--scene .nd__bubble {
+    /* Die Gegenseite nennt hier ihre Bedingungen: immer ganz zeigen. */
+    display: block;
     font-size: 13px;
     padding: 8px 12px;
   }
   .nd--scene .nd__desk {
-    padding: 10px 14px 12px;
-    gap: 10px;
+    padding: 4px 20px 14px;
+    gap: 22px;
+  }
+  .nd--scene .nd__pain {
+    flex-basis: 150px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .nd--scene .nd__pain span,
+  .nd--scene .nd__sign,
+  .nd__fueller {
+    display: none;
   }
   .nd--scene .nd__paper {
     font-size: 11.5px;
-    padding: 8px 12px;
-    gap: 2px;
+    padding: 12px 16px;
+    gap: 3px;
   }
   .nd--scene .nd__paper h4 {
     font-size: 14px;

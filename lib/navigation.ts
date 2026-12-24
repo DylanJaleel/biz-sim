@@ -206,6 +206,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.grayTasks ?? null,
     badgeTone: "alert",
   },
+  { href: "/finanzen", label: "Privatfinanzen", group: "life", icon: "coins", description: "Was dein Leben kostet, dein Gehalt und wie lange das Geld reicht" },
   { href: "/wohnen", label: "Wohnen", group: "life", icon: "house", description: "Häuser kaufen, umziehen und einrichten" },
   { href: "/fuhrpark", label: "Fuhrpark", group: "life", icon: "car", description: "Fahrzeuge kaufen und fahren" },
   {

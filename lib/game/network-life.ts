@@ -1,3 +1,5 @@
+import { reisekosten } from "./fluss";
+import { stilOf } from "./privat";
 import { BUYOUT_REPUTATION, BUYOUT_WORTH, INTRO_COOLDOWN } from "./config";
 import { generateDeal } from "./dealgen";
 import { annualEbitda } from "./ebitda";
@@ -355,11 +357,14 @@ function earlyDeal(ctx: Ctx, r: () => number, stage: "preseed" | "seed"): string
 // ---------------------------------------------------------------------------
 
 /** Month end (before the month counter moves on). */
+/** Um so viel kühlt ein Kontakt im Monat ab; ein geselliger Lebensstil bremst das. */
+export const abkuehlung = (state: Pick<GameState, "privat">, ring: 1 | 2 | 3) => Math.max(0, WARMTH_DECAY_RING[ring] - stilOf(state).naehe);
+
 export function networkMonth(ctx: Ctx, month: number, notes: string[]): void {
   const state = ctx.state;
   for (const c of state.contacts.filter((x) => x.met)) {
     const def = contactDef(c.id);
-    warm(c, -WARMTH_DECAY_RING[def.ring]);
+    warm(c, -abkuehlung(state, def.ring));
     if (month % BAL_FORGIVE_MONTHS === 0 && balOf(c) < 0) addBal(c, 1);
   }
   const net = state.network;
@@ -803,7 +808,8 @@ export function guestsOf(state: GameState, def: EventDef): string[] {
 function invite(ctx: Ctx, month: number): void {
   const state = ctx.state;
   const def = eventIn(month);
-  if (!def || rang(state) < def.minReputation) return;
+  // Wer gehoben lebt, steht früher auf den Listen.
+  if (!def || rang(state) + stilOf(state).einladung < def.minReputation) return;
   const net = networkOf(state);
   if (net.events.some((e) => e.month === month)) return;
   const e: NetEvent = { id: `ev${month}`, def: def.id, month, status: "invited" };
@@ -861,6 +867,7 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
   if (state.cash < cost.money) ctx.fail(`Ticket und Reise kosten ${eur(cost.money)}.`);
   ctx.spend("event", def.name, cost.days);
   state.cash -= cost.money;
+  reisekosten(state, cost.money);
   e.status = "attended";
   e.talk = talk;
   const net = networkOf(state);

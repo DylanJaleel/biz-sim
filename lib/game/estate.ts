@@ -1,3 +1,4 @@
+import { fluss } from "./fluss";
 import { monthLabel } from "./config";
 import { addEinlage, book, bookEstateSale, bookRent, holdingList, holdingsOf, TAX } from "./tax";
 import { addPerk } from "./consumption";
@@ -742,6 +743,7 @@ function payFor(state: GameState, p: Pick<Property, "owner">, amount: number): v
   if (amount > own) {
     state.cash -= amount - own;
     addEinlage(state, h, amount - own);
+    fluss(state, "p", h.id, amount - own, "Zuschuss für Immobilien");
   }
 }
 

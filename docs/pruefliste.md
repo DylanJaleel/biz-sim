@@ -53,5 +53,6 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Nichts verdeckt Gesichter, Zahlen oder Knöpfe: iPad quer, Handy quer und Desktop ansehen.
 - Große Karten lassen genug vom Raum frei.
 - Listen wachsen über 20 Jahre: zuerst die Summe, dann wenige Zeilen, der Rest auf Knopfdruck.
-- Karten haben überall Abstand zueinander, auch Knöpfe zu Text. Nichts liegt schräg oder abgeschnitten auf einem Bild.
+- Karten haben überall Abstand zueinander, auch Knöpfe zu Text. Nichts ist abgeschnitten oder verdeckt.
+- Was im Raum liegt, liegt echt im Raum: Papiere in der Perspektive des Tisches, mit Schatten und leichter Drehung, nicht als flache Karten. Kritik an Überlappung heißt Platz schaffen, nicht den Realismus wegnehmen.
 - Neben einer großen Karte oder Grafik bleibt keine leere Fläche: Dort steht, was man als Nächstes braucht.

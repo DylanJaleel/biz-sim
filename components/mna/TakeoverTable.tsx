@@ -1,5 +1,6 @@
 "use client";
 
+import { istFrauenname } from "@/lib/game/fall-regeln";
 import { useState } from "react";
 import { structureDeal, type PreviewInput } from "@/lib/game/lbo";
 import type { TakeoverTerms } from "@/lib/game/types";
@@ -97,7 +98,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
       <NegotiationDesk
         scene
         name={t.owner}
-        role={t.ownerTitle}
+        role={istFrauenname(t.owner) ? t.ownerTitle.replace("Inhaber & Geschäftsführer", "Inhaberin & Geschäftsführerin") : t.ownerTitle}
         look="senior"
         mood={t.mood}
         relieved={Boolean(agreed)}

@@ -1,3 +1,4 @@
+import { fluss } from "./fluss";
 import { CARRY, FUND_FEE, FUND_MAX_DEAL } from "./config";
 import { bookCarry } from "./tax";
 import { mnaRandom } from "./lbo";
@@ -431,6 +432,7 @@ export function fundsFees(state: GameState, income: IncomeLines): void {
     if (f.closed === undefined) f.pref = (f.pref ?? 0) + (Math.max(0, paidIn(f) - back) * termsOf(f).hurdle) / 12;
   }
   state.cash += net;
+  fluss(state, "fonds", "p", net, "Gebühren deiner Fonds");
   income.fundFee = (income.fundFee ?? 0) + net;
 }
 

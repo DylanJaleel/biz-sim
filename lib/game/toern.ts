@@ -1,3 +1,4 @@
+import { reisekosten } from "./fluss";
 import { withReason } from "./grossdeals";
 import { GEGENTEIL, THEMEN } from "./home-life";
 import { mnaRandom, targetDeal, targetEv } from "./lbo";
@@ -347,6 +348,7 @@ function ablegen(ctx: Ctx, a: Extract<ToernAction, { move: "los" }>): void {
   if (state.cash < kosten) ctx.fail(`Dafür brauchst du ${eur(kosten)}.`);
   ctx.spend("lifestyle", `Wochenende an Bord: ${route.name}`, TOERN.tage);
   state.cash -= kosten;
+  reisekosten(state, kosten);
   const r = mnaRandom(state, `toern|${state.month}|${ids.join()}`);
   // Zwei Gäste passen zueinander, ohne es zu wissen; die übrigen bringen je ein eigenes Anliegen mit.
   const rest = (["firma", "kaeufer", "sorge"] as const).map((x) => ({ x, r: r() })).sort((p, q) => p.r - q.r).map((p) => p.x);

@@ -1,3 +1,4 @@
+import { fluss } from "./fluss";
 import { MONTH_NAMES, START_MONTH_INDEX } from "./config";
 import type { Ctx } from "./mna-core";
 import type { AbroadCountry, HoldingCo, TaxDebt, TaxDebtKind, TaxKind, TaxLine, TaxState, TaxSubject, TaxYear } from "./tax-types";
@@ -70,7 +71,7 @@ export const ADVISOR = {
   files: 4,
 } as const;
 
-const WITHHELD: readonly TaxKind[] = ["depot", "yield", "dividend", "payout"];
+const WITHHELD: readonly TaxKind[] = ["depot", "yield", "dividend", "payout", "salary"];
 export const isWithheld = (k: TaxKind) => WITHHELD.includes(k);
 
 export const KIND_LABEL: Record<TaxKind, string> = {
@@ -78,6 +79,7 @@ export const KIND_LABEL: Record<TaxKind, string> = {
   yield: "Zinsen und Dividenden im Depot",
   dividend: "Ausschüttungen deiner Firmen",
   payout: "Ausschüttungen deiner Holdings",
+  salary: "Dein Gehalt als Geschäftsführung",
   stake: "Verkauf von Beteiligungen ab 1 %",
   small: "Verkauf kleiner Beteiligungen",
   carry: "Carried Interest",
@@ -131,6 +133,8 @@ const CORP_KINDS: readonly TaxKind[] = ["h8b", "hdiv", "hdepot", "hcost", "hrent
 const PASSIVE: readonly TaxKind[] = ["hdepot", "hrent", "hrentk", "hestate", "hloan"];
 
 export function rateOf(kind: TaxKind): number {
+  // Die Lohnsteuer folgt dem Tarif (privat-regeln.ts); gebucht wird sie als Anteil am Gehalt.
+  if (kind === "salary") return 1;
   if (CORP_KINDS.includes(kind)) return TAX.corp;
   if (kind === "hrentk") return TAX.kst;
   if (kind === "cfc") return TAX.top - TAX.lux;
@@ -342,6 +346,7 @@ export function saleTax(state: GameState, s: Startup, proceeds: number): SaleTax
 export function settleSale(state: GameState, s: Startup, proceeds: number, paidNow = proceeds): number {
   const st = saleTax(state, s, proceeds);
   const h = writableHolding(state, s.id);
+  fluss(state, "firmen", h?.id ?? "p", paidNow, `Verkauf ${s.name}`);
   if (!h) {
     book(state, "p", st.kind, st.gain, st.kind === "stake" ? TAX.partial : 1);
     return paidNow;
@@ -358,7 +363,12 @@ export function settleSale(state: GameState, s: Startup, proceeds: number, paidN
 /** A company pays a dividend on your stake: privately with withholding tax, in a holding under § 8b. Returns what reaches your account. */
 export function settleDividend(state: GameState, s: Startup, amount: number): number {
   const h = writableHolding(state, s.id);
-  if (!h) return amount - withhold(state, "dividend", amount);
+  if (!h) {
+    const einbehalten = withhold(state, "dividend", amount);
+    fluss(state, "firmen", "p", amount, "Ausschüttungen deiner Firmen", einbehalten);
+    return amount - einbehalten;
+  }
+  fluss(state, "firmen", h.id, amount, "Ausschüttungen deiner Firmen");
   const tax = book(state, h.id, "hdiv", amount, s.stake >= TAX.minDividendStake ? TAX.taxable8b : 1);
   h.cash += amount;
   h.profit = Math.round(h.profit + amount - tax);
@@ -401,12 +411,14 @@ export function distribute(state: GameState, holdingId: string, amount: number):
     // Its contributions are already in the parent's account (they came from you through it).
     const tax = book(state, parent.id, "hdiv", taxable, TAX.taxable8b);
     parent.cash += pay;
+    fluss(state, h.id, parent.id, pay, "Ausschüttung");
     parent.profit = Math.round(parent.profit + taxable - tax);
     return { tax, net: pay, taxable, to: parent.name };
   }
   // Living in Dubai: a Luxembourg holding with substance pays out without withholding tax (DBA Luxemburg–VAE).
   const tax = abroadOf(state) === "ae" && h.lux?.substance ? (book(state, "p", "payout", taxable, 0), 0) : withhold(state, "payout", taxable);
   state.cash += pay - tax;
+  fluss(state, h.id, "p", pay, "Ausschüttung", tax);
   return { tax, net: pay - tax, taxable };
 }
 

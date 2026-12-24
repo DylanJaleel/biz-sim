@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { eur } from "@/components/game/format";
-import { figurFuer } from "@/lib/game/fall-regeln";
+import { figurFuer, istFrauenname } from "@/lib/game/fall-regeln";
 import { MOOD_LABEL, moodKey, moodValue, type MoodKey } from "@/lib/game/negotiation";
 
 // Der Verhandlungstisch: Blick über den eigenen Schreibtisch, ohne Monitor. Gegenüber sitzt die
@@ -124,13 +124,13 @@ function Face({ name, look, mood }: { name: string; look: "senior" | "exec"; moo
 
 /** Die modellierte Person zum Namen: am großen Tisch sitzt niemand Gezeichnetes. */
 function Portrait({ name, role, mood }: { name: string; role?: string; mood: MoodKey }) {
-  const frau = /(in|frau)$/i.test((role ?? "").split(/[ ,]/)[0] ?? "");
+  const frau = /(in|frau)$/i.test((role ?? "").split(/[ ,]/)[0] ?? "") || istFrauenname(name);
   const miene = mood === "pleased" || mood === "relieved" ? "froh" : mood === "neutral" ? "neutral" : "kuehl";
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="nd__face" src={`/welt/leute/${figurFuer(name, frau)}-${miene}.webp`} alt={`${name}, ${MOOD_LABEL[mood]}`} />;
 }
 
-function Paper({ paper, side }: { paper: DeskPaper; side: "his" | "mine" }) {
+function Paper({ paper, side, von }: { paper: DeskPaper; side: "his" | "mine"; /** Am großen Tisch: wer unterschreibt. */ von?: string }) {
   return (
     <div className={`nd__paper nd__paper--${side}`}>
       <h4>{paper.title}</h4>
@@ -141,7 +141,41 @@ function Paper({ paper, side }: { paper: DeskPaper; side: "his" | "mine" }) {
         </p>
       ))}
       {paper.note && <small>{paper.note}</small>}
+      {von !== undefined && (
+        <span className="nd__sign" aria-hidden="true">
+          {von}
+        </span>
+      )}
     </div>
+  );
+}
+
+/** Ein Füller neben deinem Blatt: Kappe, Clip, Ringe, Feder. */
+function Fueller() {
+  return (
+    <svg className="nd__fueller" viewBox="0 0 260 30" aria-hidden="true">
+      <defs>
+        <linearGradient id="nd-lack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4a5560" />
+          <stop offset="0.22" stopColor="#151b21" />
+          <stop offset="0.7" stopColor="#06080a" />
+          <stop offset="1" stopColor="#2a323a" />
+        </linearGradient>
+        <linearGradient id="nd-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6e3ae" />
+          <stop offset="0.45" stopColor="#b98f3e" />
+          <stop offset="1" stopColor="#6f5019" />
+        </linearGradient>
+      </defs>
+      <path d="M2 15 L34 9.5 V20.5 Z" fill="url(#nd-gold)" />
+      <path d="M6 15 H28" stroke="#5a4014" strokeWidth="0.8" />
+      <path d="M34 9 Q60 6 78 6 V24 Q60 24 34 21 Z" fill="url(#nd-lack)" />
+      <rect x="78" y="5" width="4" height="20" fill="url(#nd-gold)" />
+      <rect x="82" y="5" width="150" height="20" rx="3" fill="url(#nd-lack)" />
+      <path d="M232 6 Q250 7 256 15 Q250 23 232 24 Z" fill="url(#nd-lack)" />
+      <rect x="196" y="5" width="5" height="20" fill="url(#nd-gold)" />
+      <path d="M100 11 H226" stroke="#fff" strokeOpacity="0.28" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -189,8 +223,8 @@ export function NegotiationDesk(props: NegotiationDeskProps) {
         </p>
       </div>
       <div className="nd__desk">
-        {offer && <Paper paper={offer} side="his" />}
-        {counter && <Paper paper={counter} side="mine" />}
+        {offer && <Paper paper={offer} side="his" {...(props.scene ? { von: name } : {})} />}
+        {counter && <Paper paper={counter} side="mine" {...(props.scene ? { von: "" } : {})} />}
         <div className={`nd__pain${known ? " is-known" : ""}`}>
           <small>{props.painLabel ?? "Schmerzgrenze"}</small>
           {known ? (
@@ -204,7 +238,7 @@ export function NegotiationDesk(props: NegotiationDeskProps) {
             </>
           )}
         </div>
-        {!props.scene && <span className="nd__pen" aria-hidden="true" />}
+        {props.scene ? <Fueller /> : <span className="nd__pen" aria-hidden="true" />}
         {props.children}
       </div>
     </section>

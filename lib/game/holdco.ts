@@ -1,3 +1,4 @@
+import { fluss } from "./fluss";
 import { playLux } from "./luxemburg";
 import { annualEbitda, enterpriseValue } from "./ebitda";
 import { COVENANT } from "./mna-config";
@@ -465,6 +466,7 @@ export const lentBy = (state: GameState, id: string) => holdingsOf(state).reduce
 export function transferBetween(state: GameState, from: HoldingCo, to: HoldingCo, amount: number): void {
   from.cash -= amount;
   to.cash += amount;
+  fluss(state, from.id, to.id, amount, "Darlehen");
   const repaid = Math.min(amount, from.owes?.[to.id] ?? 0);
   if (repaid > 0) {
     const left = { ...from.owes, [to.id]: from.owes![to.id]! - repaid };
@@ -615,6 +617,7 @@ export function playHolding(ctx: Ctx, action: HoldingAction): void {
       state.cash -= amount;
       h.cash += amount;
       addEinlage(state, h, amount);
+      fluss(state, "p", h.id, amount, "Einlage");
       return;
     }
     case "transfer": {
@@ -771,6 +774,7 @@ export function playWithHolding<R>(state: GameState, payer: { id: string; startu
   h.cash += held - fromHolding;
   next.cash -= held - fromHolding;
   const own = Math.max(0, spent - fromHolding);
+  if (own > 0) fluss(next, "p", h.id, own, "Zuschuss zu einem Kauf");
   const s = next.startups.find((x) => x.id === payer.startupId);
   if (payer.fresh) {
     if (s && s.status === "active" && s.stake > 0 && !holdingOf(next, s.id)) {
@@ -800,6 +804,7 @@ export function holdingsMonth(state: GameState, calMonth: number, notes: string[
     if (h.cash < cost) {
       state.cash -= cost;
       addEinlage(state, h, cost);
+      fluss(state, "p", h.id, cost, "Jahresabschluss");
     } else h.cash -= cost;
     h.profit -= cost;
     book(state, h.id, "hcost", -cost);

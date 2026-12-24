@@ -1,3 +1,4 @@
+import { inhaberLaune } from "./privat";
 import { SPECIALIST_WARMTH_MIN } from "./network-config";
 import { COVER } from "./mna-config";
 import { between, mio, priceAfterFindings, roundTo, type Ctx } from "./mna-core";
@@ -57,8 +58,9 @@ export function openingCounter(s: Startup): TakeoverTerms {
   return { price: askNow(s), vendor: TAKEOVER.openVendor, earnout: TAKEOVER.openEarnout, pledge: false };
 }
 
-export function takeoverOf(s: Startup): TakeoverState {
-  return s.takeover ?? { mood: TAKEOVER.startMood, rounds: [], status: "open" };
+/** `laune`: Dein Lebensstil macht den Anfang leichter oder schwerer (privat.ts). */
+export function takeoverOf(s: Startup, laune = 0): TakeoverState {
+  return s.takeover ?? { mood: TAKEOVER.startMood + laune, rounds: [], status: "open" };
 }
 
 export function roundsOf(t: TakeoverState): number {
@@ -154,7 +156,7 @@ function deal(ctx: Ctx, id: string): Startup {
 /** Your move at the table: an offer, the owner's last counter accepted, or leaving. */
 export function playTakeover(ctx: Ctx, id: string, move: "offer" | "accept" | "leave", terms?: Partial<TakeoverTerms>): void {
   const s = deal(ctx, id);
-  const t = takeoverOf(s);
+  const t = takeoverOf(s, inhaberLaune(ctx.state));
   if (t.status !== "open") ctx.fail(t.status === "agreed" ? "Ihr seid euch schon einig." : "Die Verhandlung ist beendet.");
   const owner = s.board.find((b) => b.seat === "ceo")?.name ?? s.name;
   if (move === "leave") {
@@ -243,7 +245,7 @@ export interface TakeoverView {
 
 export function takeoverView(state: GameState, s: Startup): TakeoverView | null {
   if (!s.offer?.ev) return null;
-  const t = takeoverOf(s);
+  const t = takeoverOf(s, inhaberLaune(state));
   const owner = s.board.find((b) => b.seat === "ceo");
   const last = t.rounds[t.rounds.length - 1];
   const duel = s.offer.duel;

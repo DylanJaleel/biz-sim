@@ -4,6 +4,9 @@ import { eur } from "./mna-core";
 import { networkTasks } from "./network-views";
 import { committeeView, FUND_DEAL_LABEL, fundsRead } from "./funds";
 import type { GameState } from "./types";
+import { deskView, type DeskTask } from "./views";
+import { LESSONS } from "./lessons";
+import { termine, type Termin } from "../schreibtisch";
 
 // Was der Monatsüberblick nach dem Abschluss zusätzlich zum Bericht zeigt: Ampel je Firma,
 // Handlungsbedarf, Netzwerk, Post und Termine im neuen Monat. Reine Ansicht, kein Zufall.
@@ -35,6 +38,10 @@ export interface MonthOutlook {
   firms: Record<string, { light: Light; reason: string; reasons: string[] }>;
   todo: OutlookLink[];
   network: OutlookLink[];
+  /** Was nur du entscheiden kannst, das Dringendste zuerst. */
+  aufgaben: DeskTask[];
+  /** Wohin du im neuen Monat musst. */
+  wege: Termin[];
   mails: OutlookMail[];
   unread: number;
   dates: OutlookDate[];
@@ -88,5 +95,8 @@ export function monthOutlook(state: GameState): MonthOutlook {
       }
     : undefined;
 
-  return { month: state.month, firms, todo, network, mails, unread: unreadMails.length, dates: dates.slice(0, MAX_DATES), ...(fund ? { fund } : {}) };
+  const alle = deskView(state, LESSONS.length).tasks;
+  const aufgaben = [...alle.filter((t) => t.tone === "urgent"), ...alle.filter((t) => t.tone === "normal")];
+
+  return { month: state.month, firms, todo, aufgaben, wege: termine(state), network, mails, unread: unreadMails.length, dates: dates.slice(0, MAX_DATES), ...(fund ? { fund } : {}) };
 }

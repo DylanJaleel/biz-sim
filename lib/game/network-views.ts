@@ -25,9 +25,9 @@ import {
   type Ring,
   type SpecialistKind,
 } from "./network";
-import { HINT_WARMTH_COST, HINT_WARMTH_MIN, RIVAL_WARMTH, SPECIALIST_WARMTH_COST, SPECIALIST_WARMTH_MIN, WARMTH_DECAY_RING } from "./network-config";
+import { HINT_WARMTH_COST, HINT_WARMTH_MIN, RIVAL_WARMTH, SPECIALIST_WARMTH_COST, SPECIALIST_WARMTH_MIN } from "./network-config";
 import { EVENTS, calendarMonth, eventCost, eventDef, type EventDef } from "./network-events";
-import { FAVORS, cooldownLeft, favorText, guestsOf, helpBlocker, hintBlocker, specialistBlocker } from "./network-life";
+import { abkuehlung, FAVORS, cooldownLeft, favorText, guestsOf, helpBlocker, hintBlocker, specialistBlocker } from "./network-life";
 import { runwayMonths } from "./sim";
 import type { CareerKind, CovenantId, Favor, GameState, NetEvent, Rival, Startup } from "./types";
 import { rang } from "./ruf";
@@ -354,7 +354,7 @@ export function contactCard(state: GameState, def: ContactDef): ContactCard {
   const bl = balLabel(c);
   const introBlocker =
     def.kind === "specialist" ? undefined : (helpBlocker(state, c, def, WARMTH_INTRO_MIN) ?? (cooldown > 0 ? `Hat gerade geholfen. Wieder in ${cooldown} Monaten.` : undefined));
-  const nextWarmth = c.met ? Math.max(0, c.warmth - WARMTH_DECAY_RING[def.ring]) : 0;
+  const nextWarmth = c.met ? Math.max(0, c.warmth - abkuehlung(state, def.ring)) : 0;
   const net = networkRead(state);
   return {
     id: def.id,
@@ -605,7 +605,7 @@ export function networkTasks(state: GameState): NetworkTask[] {
   for (const f of net.favors) {
     const card = favorCard(state, f);
     out.push({
-      text: `${card.contactName} bittet um einen Gefallen: ${card.subject} ${card.urgent ? "Antwort bis Monatsende." : `Bis Ende ${card.expires}.`}`,
+      text: `${card.contactName} bittet um einen Gefallen: ${/[.?!]$/.test(card.subject) ? card.subject : `${card.subject}.`} ${card.urgent ? "Antwort bis Monatsende." : `Bis Ende ${card.expires}.`}`,
       href: card.mailId ? `/post?mail=${card.mailId}` : "/netzwerk",
       tone: card.urgent ? "urgent" : "normal",
       hurry: true,

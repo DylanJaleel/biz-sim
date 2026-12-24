@@ -13,6 +13,8 @@ export type TaxKind =
   | "dividend"
   /** Ausschüttung einer Holding an dich (einbehalten). */
   | "payout"
+  /** Dein Gehalt aus einer Holding (Lohnsteuer, einbehalten). */
+  | "salary"
   /** Verkauf einer wesentlichen Beteiligung ab 1 % (§ 17 EStG, Teileinkünfte, veranlagt). */
   | "stake"
   /** Verkauf einer kleinen Beteiligung unter 1 % (Abgeltungsteuer, veranlagt). */

@@ -1,3 +1,4 @@
+import { GEHALT_MAX, STILE } from "./privat-regeln";
 import { KLAUSELN, NACHFRAGEN } from "./urkunde-regeln";
 import type { PressAction } from "./press";
 import { LAENDER } from "./standort-regeln";
@@ -400,6 +401,12 @@ export function parseAction(input: unknown): GameAction | null {
     }
     case "runde":
       return parseRunde(a);
+    case "privat": {
+      const stil = STILE.find((x) => x.id === a.stil)?.id;
+      if (a.move === "stil") return stil ? { type: "privat", move: "stil", stil } : null;
+      const betrag = Number(a.betrag);
+      return a.move === "gehalt" && id(a.holdingId) && Number.isInteger(betrag) && betrag >= 0 && betrag <= GEHALT_MAX ? { type: "privat", move: "gehalt", holdingId: a.holdingId, betrag } : null;
+    }
     case "assistenz":
       if (a.move === "entlassen") return { type: "assistenz", move: "entlassen" };
       return a.move === "einstellen" && oneOf(["winkelmann", "rehm", "sommer", "grund"] as const, a.id) ? { type: "assistenz", move: "einstellen", id: a.id } : null;

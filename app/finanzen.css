@@ -1,0 +1,712 @@
+/* Monatsabschluss in Schritten (components/shell/MonthOverview.tsx) */
+.dialog.dialog--month {
+  /* Feste Höhe: Beim Weiterblättern springt nichts. */
+  height: min(760px, calc(100dvh - 32px));
+}
+.mbd__head {
+  flex-wrap: wrap;
+}
+.abs-schritte {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.abs-schritte button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 600 13.5px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.abs-schritte button.is-done {
+  color: var(--ink);
+}
+.abs-schritte button[aria-current] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(20, 33, 31, 0.16);
+}
+.abs-titel {
+  margin: 22px 0 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.abs-summe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  align-items: flex-end;
+  margin-bottom: 18px;
+}
+.abs-summe small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.abs-summe b {
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.abs-summe em {
+  font-style: normal;
+}
+.abs-summe .abs-summe__jetzt b {
+  font: 500 clamp(30px, 4vw, 44px) / 1.05 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.abs-bruecke {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.abs-bruecke li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) 128px;
+  gap: 18px;
+  align-items: center;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.abs-bruecke__was a,
+.abs-bruecke__was b {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.abs-bruecke__was a:hover {
+  text-decoration: underline;
+}
+.abs-bruecke__was small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.abs-bruecke__bahn {
+  position: relative;
+  height: 24px;
+}
+.abs-bruecke__bahn i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 5px;
+}
+.abs-bruecke__bahn .is-plus {
+  background: var(--agree);
+}
+.abs-bruecke__bahn .is-minus {
+  background: var(--disagree);
+}
+.abs-bruecke__betrag {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.mbd--play .abs-bruecke li {
+  animation: mbd-rise 0.4s calc(0.25s + var(--i, 0) * 0.12s) backwards;
+}
+
+.abs-mehr {
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.abs-mehr > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.abs-mehr > summary::-webkit-details-marker {
+  display: none;
+}
+.abs-mehr > summary small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.abs-mehr[open] > summary .mbd-firm__caret {
+  transform: rotate(180deg);
+}
+.abs-mehr > div {
+  padding-bottom: 14px;
+}
+.abs-einaus {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 36px;
+  align-items: start;
+}
+.abs-einaus dl {
+  margin: 0;
+}
+
+.abs-konten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.abs-konto {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+.abs-konto--privat {
+  background: var(--accent);
+  color: #fff;
+}
+.abs-konto small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.abs-konto--privat small,
+.abs-konto--privat .mbd__d,
+.abs-konto--privat .abs-konto__depot,
+.abs-konto--privat em,
+.abs-konto--privat strong {
+  color: inherit;
+}
+.abs-konto b {
+  font-size: 15px;
+}
+.abs-konto strong {
+  margin-top: 8px;
+  font: 500 25px/1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.abs-konto .mbd__d {
+  font-size: 13.5px;
+}
+.abs-konto__depot {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.abs-konto__depot em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.abs-fluesse,
+.abs-ziele {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.abs-fluesse li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 110px;
+  gap: 18px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--line);
+}
+.abs-fluesse__weg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+}
+.abs-fluesse__weg b {
+  font-weight: 600;
+}
+.abs-fluesse svg {
+  width: 26px;
+  color: var(--accent);
+}
+.abs-fluesse__was {
+  color: var(--muted);
+  font-size: 14px;
+}
+.abs-fluesse strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.abs-ziele li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 96px;
+  gap: 16px;
+  align-items: center;
+  min-height: 58px;
+  border-top: 1px solid var(--line);
+}
+.abs-ziele a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.abs-ziele small,
+.abs-ziele em {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-style: normal;
+}
+.abs-ziele em {
+  display: block;
+}
+.abs-ziele strong {
+  text-align: right;
+}
+.abs-ziele .is-gut strong {
+  color: var(--agree);
+}
+.abs-ziele .is-offen strong {
+  color: var(--disagree);
+}
+
+.abs-kommt {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.abs-kommt .abs-titel {
+  margin-top: 0;
+}
+.abs-drei,
+.abs-wege {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.abs-drei a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 550;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.abs-drei a:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.abs-drei em {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--disagree);
+  color: #fff;
+  font-size: 13px;
+  font-style: normal;
+}
+.abs-wege li {
+  position: relative;
+  padding-left: 24px;
+}
+.abs-wege li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+}
+.abs-wege li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 21px;
+  bottom: -13px;
+  left: 6px;
+  width: 2px;
+  background: var(--line-strong);
+}
+.abs-wege a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.abs-wege small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.abs-wege + .mbd-list {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .abs-schritte {
+    width: 100%;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .abs-schritte button {
+    flex: 1 0 auto;
+  }
+  .abs-bruecke li {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) 112px;
+    gap: 12px;
+    min-height: 48px;
+  }
+  .abs-ziele li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 8px 0;
+  }
+  .abs-kommt {
+    gap: 20px;
+  }
+}
+
+/* Privatfinanzen */
+.finanzen {
+  display: grid;
+  gap: 32px;
+}
+.finanzen > * {
+  min-width: 0;
+}
+.fin-reich {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px 40px;
+  align-items: end;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: #fff;
+}
+.fin-reich__satz p {
+  margin: 0;
+  font-size: 18px;
+}
+.fin-reich__satz strong {
+  display: block;
+  font: 500 clamp(44px, 6vw, 76px) / 1.02 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.fin-reich dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.fin-reich dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+}
+.fin-reich dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fin-rat {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.fin-rat p {
+  margin: 0;
+  max-width: 62ch;
+}
+.fin-rat b {
+  display: block;
+}
+.fin-rat .action,
+.fin-rat .btn {
+  flex: none;
+}
+.fin-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.fin-kopf h2 {
+  margin: 0;
+  font: 500 24px/1.2 var(--font-display);
+}
+.fin-kopf b {
+  font: 500 24px/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.finanzen [data-b="wohnen"] {
+  --b: #1c6a72;
+}
+.finanzen [data-b="fahren"] {
+  --b: #b8793a;
+}
+.finanzen [data-b="personal"] {
+  --b: #5d6fa8;
+}
+.finanzen [data-b="vergnuegen"] {
+  --b: #a4506b;
+}
+.fin-anteile {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+  margin-bottom: 16px;
+}
+.fin-anteile i {
+  min-width: 4px;
+  border-radius: 5px;
+  background: var(--b);
+}
+.finanzen.finanzen .panel,
+.finanzen.finanzen .panel + .panel {
+  margin-top: 0;
+}
+.finanzen .panel.fin-kosten {
+  padding: 24px 28px;
+}
+/* Zwei Spalten, die sich von selbst füllen: Neben einer langen Liste bleibt nichts leer. */
+.fin-bloecke {
+  columns: 2;
+  column-gap: 44px;
+}
+.fin-block {
+  break-inside: avoid;
+  padding-bottom: 22px;
+}
+.fin-block header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 16px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.fin-block h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 17px;
+}
+.fin-block h3::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--b);
+}
+.fin-block header b {
+  font: 500 22px/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fin-block header small {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+.fin-block ul,
+.fin-stil ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fin-block li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
+.fin-block li a {
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.fin-block li a:hover span {
+  text-decoration: underline;
+}
+.fin-block li small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.fin-block li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fin-gehalt__zwei {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 40px;
+  align-items: start;
+}
+.fin-gehalt__wahl {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.fin-gehalt__wahl label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  color: var(--muted);
+}
+.fin-gehalt__wahl select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.fin-gehalt__regler span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.fin-gehalt__regler b {
+  color: var(--ink);
+  font: 500 28px/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.fin-gehalt__regler input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--accent);
+}
+.fin-gehalt__balken {
+  display: flex;
+  gap: 3px;
+  height: 22px;
+  margin-bottom: 14px;
+}
+.fin-gehalt__balken i {
+  border-radius: 6px;
+  background: var(--accent);
+}
+.fin-gehalt__balken i + i {
+  background: var(--disagree);
+}
+.fin-gehalt__rechnung dl {
+  display: grid;
+  margin: 0;
+}
+.fin-gehalt__rechnung dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fin-gehalt__rechnung dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.finanzen .fin-gehalt__rechnung p {
+  margin: 12px 0 0;
+}
+.fin-stile {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.fin-stil {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fin-stil[data-an] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.fin-stil h3 {
+  margin: 0;
+  font: 500 22px/1.2 var(--font-display);
+}
+.fin-stil p {
+  margin: 0;
+  color: var(--muted);
+}
+.fin-stil ul {
+  display: grid;
+  gap: 8px;
+  margin-bottom: auto;
+}
+.fin-stil li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.fin-stil li::before {
+  position: absolute;
+  left: 2px;
+  font-weight: 700;
+}
+.fin-stil li.is-gut::before {
+  content: "+";
+  color: var(--agree);
+}
+.fin-stil li.is-schlecht::before {
+  content: "−";
+  color: var(--disagree);
+}
+.fin-stil__an {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 650;
+}
+@media (max-width: 900px) {
+  .finanzen {
+    gap: 22px;
+  }
+  .fin-reich {
+    padding: 18px 20px;
+  }
+  .fin-gehalt__zwei {
+    gap: 22px;
+  }
+  .fin-stile {
+    gap: 10px;
+  }
+}

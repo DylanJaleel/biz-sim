@@ -1,3 +1,4 @@
+import { fluss } from "./fluss";
 import { figurFuer } from "./faelle";
 import type { Fall, Wirkung } from "./fall-regeln";
 import { mnaRandom } from "./lbo";
@@ -63,6 +64,7 @@ function zahle(state: GameState, h: HoldingCo, betrag: number): void {
   if (fehlt > 0) {
     state.cash -= fehlt;
     addEinlage(state, h, fehlt);
+    fluss(state, "p", h.id, fehlt, "Zuschuss für Luxemburg");
   }
 }
 

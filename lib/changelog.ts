@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-14-abschluss",
+    date: "2027-02-14",
+    title: "Monatsabschluss und Privatgeld",
+    items: [
+      {
+        title: "Der Abschluss in drei Schritten",
+        text: "Erst, was dein Vermögen bewegt hat. Dann, wo das Geld liegt: privat, Holdings und Fonds, mit allem, was dazwischen floss. Zuletzt drei Entscheidungen und deine Wege. Am Quartalsende kommen die Ziele dazu, im Dezember das Jahr.",
+        where: "Nach jedem „Monat abschließen“",
+        isNew: true,
+      },
+      {
+        title: "Dein Privatgeld auf einer Seite",
+        text: "Du siehst, wie lange dein Geld reicht und was jedes Haus, jedes Fahrzeug und jede Person im Jahr kostet. Wird es knapp, steht dort, woher der Nachschub kommt.",
+        where: "Menü › Privat › Privatfinanzen",
+        href: "/finanzen",
+        isNew: true,
+      },
+      {
+        title: "Gehalt und Lebensstil",
+        text: "Deine Holding zahlt dir auf Wunsch jeden Monat ein Gehalt, die Lohnsteuer siehst du sofort. Und du wählst, wie du lebst: Das ändert, wie Inhaber dir begegnen, wer dich einlädt und was die Presse schreibt.",
+        where: "Menü › Privat › Privatfinanzen",
+        href: "/finanzen",
+        isNew: true,
+      },
+      {
+        title: "Papiere auf dem Verhandlungstisch",
+        text: "Die Angebote liegen wieder als Blätter vor dir auf dem Tisch, mit Unterschrift, Füller und deiner Notiz zur Schmerzgrenze.",
+        where: "Bei Übernahmen und Konsortien am Verhandlungstisch",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-13-konsortium",
     date: "2027-02-13",
     title: "Konsortien mit Substanz",
