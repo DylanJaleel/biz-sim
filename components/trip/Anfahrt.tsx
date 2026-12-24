@@ -18,6 +18,7 @@ interface Props {
   gig: { id: string; client: string; days: number };
   stadt: string;
   weg: Pick<TravelOption, "id" | "name" | "mode" | "cost">;
+  /** Der Wagen, der am Ziel vorrollt. */
   wagen?: string;
   /** Der Auftrag liegt auf einem anderen Kontinent. */
   fern: boolean;
@@ -57,9 +58,9 @@ export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, ankunft, raum,
         onAbflug={setMit}
       />
     );
-  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} />;
+  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} />;
   return (
-    <Reise ziel={ziel} mittel={weg.mode} wagen={wagen} jet={weg.id} fern={fern} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
+    <Reise ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (
         <Unterwegs
           anlass={anlass}

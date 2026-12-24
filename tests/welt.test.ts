@@ -5,9 +5,9 @@ import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
 import { GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
-import { modelliert, VORBEI, vorOrt, WELT, type WeltBild } from "@/lib/welt";
-import { BEREIT, ROLLT, vorfahrtBilder } from "@/lib/vorfeld";
-import { vorfahrtFuer } from "@/lib/vorfeld-view";
+import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
+import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 
@@ -15,7 +15,7 @@ const MITTEL: Mittel[] = ["train", "car", "chauffeur", "flight", "jet", ...(HELI
 
 describe("Welt: Bilder", () => {
   it("trägt nur Dateien ein, die es gibt", () => {
-    for (const [name, bild] of Object.entries<WeltBild>({ ...WELT, ...VORBEI })) {
+    for (const [name, bild] of Object.entries<WeltBild>(WELT)) {
       if (!HELI_DA && name.startsWith("heli")) continue;
       if (!bild.img) {
         expect(existsSync(`public/welt/${name}.webp`), `${name} liegt bereit, ist aber nicht eingetragen`).toBe(false);
@@ -23,6 +23,7 @@ describe("Welt: Bilder", () => {
       }
       expect(existsSync(`public${bild.img}`), bild.img).toBe(true);
       if (bild.draussen) expect(existsSync(`public${bild.draussen.img}`), bild.draussen.img).toBe(true);
+      if (bild.vorplatz) expect(existsSync(`public${bild.vorplatz}`), bild.vorplatz).toBe(true);
       if (bild.clip) expect(existsSync(`public${bild.clip}`), bild.clip).toBe(true);
     }
   });
@@ -51,9 +52,9 @@ describe("Welt: Reise", () => {
 
   it("keine Reise ist eine Bildergalerie: höchstens zwei Szenen bis zum Ziel", () => {
     const ziel = { name: "Wien" };
-    for (const mittel of ["train", "car", "chauffeur", "flight", "heli", "jet"] satisfies Mittel[]) for (const fern of [false, true]) expect(etappen(mittel, ziel, "super", "g700", fern).length, mittel).toBeLessThanOrEqual(2);
+    for (const mittel of ["train", "car", "chauffeur", "flight", "heli", "jet"] satisfies Mittel[]) for (const fern of [false, true]) expect(etappen(mittel, ziel, "g700", fern).length, mittel).toBeLessThanOrEqual(2);
     expect(etappen("jet", ziel).map((e) => e.bild)).toEqual([WELT.abheben, WELT["kabine-jet"]]);
-    expect(etappen("jet", ziel, undefined, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
+    expect(etappen("jet", ziel, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
     expect(etappen("chauffeur", wien).at(-1)!.bild).toBe(wien.bild);
   });
 
@@ -115,6 +116,24 @@ describe("Welt: Vorfeld", () => {
           for (const f of [b.platz.img, b.blick.img, ...[b.tuerFilm, b.rollt].flatMap((x) => (x ? [x] : []))]) expect(existsSync(`public${f}`), f).toBe(true);
         }
     for (const id of ROLLT) expect(vehicleOf(id)?.kind, id).toBe("car");
+  });
+
+  it("jeder Wagen, den man kaufen kann, rollt vor: am Jet, zuhause und beim Kunden", () => {
+    expect([...ROLLT].sort()).toEqual(VEHICLES.filter((v) => v.kind === "car").map((v) => v.id).sort());
+    for (const haus of EINFAHRT) expect(existsSync(`public${einfahrtBilder(haus, haus)!.platz.img}`), haus).toBe(true);
+    expect(vorDerTuer(WELT["vor-klein"], "golf-fehlt")).toBeNull();
+    expect(vorDerTuer(WELT["presse-foyer"], "m4")).toBeNull();
+    expect(vorDerTuer(WELT["vor-klein"], "m4")).toMatchObject({ rollt: "/welt/rollt-m4.mp4" });
+  });
+
+  it("beim Kunden steht der Wagen, mit dem du gekommen bist, mit Zug und Jet keiner", () => {
+    expect(wagenVorOrt(mit(["m4"]), { id: "m4", mode: "car" })).toBe("m4");
+    expect(wagenVorOrt(mit(["super", "ghost", "fahrer"], { id: "ghost", driven: true }), { id: "fahrer", mode: "chauffeur" })).toBe("ghost");
+    expect(wagenVorOrt(mit(["fahrer"]), { id: "fahrer", mode: "chauffeur" })).toBeTruthy();
+    expect(wagenVorOrt(mit(["m4"]), { id: "zug", mode: "train" })).toBeUndefined();
+    expect(deinWagen(mit(["m4"]))).toEqual({ wagen: "m4", tuer: "vorn" });
+    expect(deinWagen(mit([]))).toBeUndefined();
+    expect(wagenVorOrt(mit(["m4", "jetkarte"]), { id: "jetkarte", mode: "jet" })).toBeUndefined();
   });
 });
 

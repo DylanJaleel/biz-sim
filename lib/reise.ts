@@ -1,5 +1,5 @@
 import { formatCurrency } from "./format";
-import { VORBEI, WELT, type WeltBild } from "./welt";
+import { WELT, type WeltBild } from "./welt";
 import { jetsOf, type TravelOption, type VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
@@ -30,13 +30,12 @@ const RUHE_MS = 4200;
  * sondern steht gleich vor dem Haus (`ziel.bild`). Mit Fahrer, Zug oder Flugzeug sitzt du
  * unterwegs an Telefon und Laptop (`unterlagen`). Auf Fernflügen (`fern`) ist der Platz am Esstisch des G700.
  */
-export function etappen(mittel: Mittel, ziel: Ziel, wagen?: string, jet?: string, fern = false): Etappe[] {
+export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false): Etappe[] {
   const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
   const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: FAHRT_MS, unterlagen: true };
-  const vorbei = wagen ? VORBEI[wagen] : undefined;
   switch (mittel) {
     case "car":
-      return [...(vorbei ? [{ bild: vorbei, text: "Du fährst selbst", ms: FAHRT_MS }] : []), ...ankunft];
+      return ankunft;
     case "chauffeur":
       return [mitFahrer, ...ankunft];
     case "jet": {

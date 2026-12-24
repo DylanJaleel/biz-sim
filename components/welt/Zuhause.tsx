@@ -8,6 +8,7 @@ import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
 import { raumAus, STELLPLAETZE } from "@/lib/heim";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
+import { deinWagen } from "@/lib/vorfeld-view";
 import { eur } from "@/components/game/format";
 import { LESSONS } from "@/lib/game/lessons";
 import { deskView } from "@/lib/game/views";
@@ -60,7 +61,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   });
   return (
     <>
-    {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausOf(wohnsitz)!.name} wagen={wahl?.car.id} />}
+    {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausOf(wohnsitz)!.name} wagen={deinWagen(state)?.wagen} />}
     <Heim
       key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}`}
       start={start}

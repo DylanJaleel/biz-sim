@@ -3,13 +3,27 @@ import type { GameState } from "./game/types";
 import { besterWeg } from "./reise";
 import type { Vorfahrt } from "./vorfeld";
 
-/** Wie du zur Maschine kommst: im eigenen Wagen am Steuer oder hinten bei deinem Fahrer. Ohne beides schickt der Flugdienst eine Limousine. */
+/** Der Wagen, der am Ziel vorfährt: deiner oder der mit deinem Fahrer. Mit Zug und Flugzeug kommst du ohne. */
+export function wagenVorOrt(state: GameState, option: Pick<TravelOption, "id" | "mode">): string | undefined {
+  if (option.mode === "car") return option.id;
+  if (option.mode === "chauffeur") return rideOf(state)?.car.id ?? chauffeurCar(state)?.id ?? "maybach";
+  return undefined;
+}
+
+/** Der Wagen, in dem du sitzt, wenn niemand gefragt hat: deine Wahl aus der Garage, sonst dein bester, sonst der deines Fahrers. */
+export function deinWagen(state: GameState): Pick<Vorfahrt, "wagen" | "tuer"> | undefined {
+  const wahl = rideOf(state);
+  if (wahl) return { wagen: wahl.car.id, tuer: wahl.driven ? "hinten" : "vorn" };
+  const fahrer = state.garage.includes("fahrer");
+  const fond = fahrer ? chauffeurCar(state)?.id : undefined;
+  if (fond) return { wagen: fond, tuer: "hinten" };
+  const eigener = fahrer ? undefined : besterWeg(garageOf(state).filter((v) => v.kind === "car")).wagen;
+  return eigener ? { wagen: eigener, tuer: "vorn" } : undefined;
+}
+
+/** Wie du zur Maschine kommst. Ohne eigenen Wagen schickt der Flugdienst eine Limousine. */
 export function vorfahrtFuer(state: GameState, option: Pick<TravelOption, "id" | "mode">): Vorfahrt | undefined {
   if (option.mode !== "jet" && option.mode !== "heli") return undefined;
   const maschine = option.mode === "heli" ? "heli" : option.id === "g700" ? "g700" : "jet";
-  const wahl = rideOf(state);
-  if (wahl) return { maschine, wagen: wahl.car.id, tuer: wahl.driven ? "hinten" : "vorn" };
-  const eigener = besterWeg(garageOf(state).filter((v) => v.kind === "car")).wagen;
-  if (eigener && !state.garage.includes("fahrer")) return { maschine, wagen: eigener, tuer: "vorn" };
-  return { maschine, wagen: chauffeurCar(state)?.id ?? "maybach", tuer: "hinten" };
+  return { maschine, ...(deinWagen(state) ?? { wagen: "maybach", tuer: "hinten" }) };
 }

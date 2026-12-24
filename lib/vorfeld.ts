@@ -5,7 +5,7 @@ import { WELT, type WeltBild } from "./welt";
 // Wagen und Türen sind freigestellte Filme, deshalb passt jeder Wagen vor jede Maschine.
 
 /** Wagen, deren Vorfahrt fertig gerechnet ist. Fehlt einer, beginnt die Szene an der Tür. */
-export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach"];
+export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
 /** Maschinen, deren Vorfeld fertig ist. */
 export const BEREIT: readonly Maschine[] = ["jet", "g700", "heli"];
@@ -39,8 +39,14 @@ export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: We
   };
 }
 
+/** Vor dem Haus eines Kunden: Dein Wagen rollt auf den Vorplatz und bleibt stehen. */
+export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string } | null {
+  if (!ankunft.vorplatz || !wagen || !ROLLT.includes(wagen)) return null;
+  return { platz: { img: ankunft.vorplatz, alt: ankunft.alt }, rollt: `/welt/rollt-${wagen}.mp4` };
+}
+
 /** Häuser, deren Einfahrt mit der Kamera der Wagenfilme gerechnet ist. */
-export const EINFAHRT: readonly HausId[] = [];
+export const EINFAHRT: readonly HausId[] = ["stadt", "land", "provence", "modern", "toskana"];
 
 /** Ankunft zuhause: dieselben Wagenfilme, dahinter steht dein Haus. */
 export function einfahrtBilder(haus: HausId, name: string, wagen?: string): { platz: WeltBild; rollt?: string } | null {

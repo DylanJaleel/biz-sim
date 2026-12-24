@@ -3,12 +3,11 @@ import { gueteWort } from "@/lib/game/standort-regeln";
 import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cityOf, garageOf, rideOf, travelOptions } from "@/lib/game/travel";
+import { cityOf, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
-import { besterWeg } from "@/lib/reise";
 import { mitkommen } from "@/lib/game/begleitung";
-import { vorfahrtFuer } from "@/lib/vorfeld-view";
+import { vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { vorOrt } from "@/lib/welt";
@@ -127,7 +126,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       gig={{ id: gig.id, client: gig.client, days: gig.days }}
       stadt={stadt}
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
-      wagen={option.mode === "car" ? option.id : besterWeg(garageOf(state), rideOf(state)).wagen}
+      wagen={wagenVorOrt(state, option)}
       fern={cityOf(gig).fern === true}
       ankunft={ankunft}
       raum={raum}

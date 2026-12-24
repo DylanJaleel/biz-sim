@@ -8,8 +8,6 @@ import { Vollbild } from "./Vollbild";
 interface ReiseProps {
   ziel: Ziel;
   mittel: Mittel;
-  /** Der Wagen, den du selbst fährst: Er fährt vorbei. */
-  wagen?: string;
   /** Welcher Jet dich fliegt. */
   jet?: string;
   /** Auf einen anderen Kontinent. */
@@ -28,8 +26,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, wagen, jet, fern, kosten, unterlagen, onDone, children }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, wagen, jet, fern), [mittel, ziel, wagen, jet, fern]);
+export function Reise({ ziel, mittel, jet, fern, kosten, unterlagen, onDone, children }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern), [mittel, ziel, jet, fern]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];

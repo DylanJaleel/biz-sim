@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-04-vorfahrt",
+    date: "2027-02-04",
+    title: "Dein Wagen fährt vor",
+    items: [
+      {
+        title: "Ankunft in deinem Haus",
+        text: "Ziehst du um, rollt dein Wagen in die Einfahrt: vor die Stadtvilla mit den Hortensien, zwischen Lavendel in der Provence oder ans Tor in Marbella.",
+        where: "Menü › Privat › Lebensstil",
+        href: "/lebensstil",
+        isNew: true,
+      },
+      {
+        title: "Vorfahren beim Kunden",
+        text: "Kommst du mit dem eigenen Wagen oder mit Fahrer, hält er vor dem Betrieb, dem Bürohaus oder der Konzernzentrale. Alle 16 Wagen rollen jetzt vor, auch am Jet.",
+        where: "Bei Terminen mit dem Auto",
+        isNew: true,
+      },
+      {
+        title: "Neues Foyer",
+        text: "Vor Vorträgen und auf der Premiere stehst du zwischen richtigen Gästen, unter Kronleuchtern und Marmorsäulen.",
+        where: "Bei Vorträgen und Premieren",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-02-hubschrauber",
     date: "2027-02-02",
     title: "Hubschrauber, Nachbarn und ein Wochenende auf See",

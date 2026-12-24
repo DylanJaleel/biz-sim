@@ -49,9 +49,9 @@ function mischer(gl: WebGL2RenderingContext): { grund: (q: TexImageSource) => vo
 
 /**
  * Ein freigestellter Film über einem Standbild. Läuft einmal, bleibt auf dem letzten Bild stehen und ruft `onEnde`.
- * Bei „weniger Bewegung“ steht gleich das letzte Bild da. Lässt sich der Film nicht zeigen, geht es ohne ihn weiter.
+ * `neben` rückt das Bild nach links, damit rechts eine Karte Platz hat. Bei „weniger Bewegung“ steht gleich das letzte Bild da. Lässt sich der Film nicht zeigen, geht es ohne ihn weiter.
  */
-export function Freisteller({ bild, film, onEnde }: { bild: WeltBild; film: string; onEnde: () => void }) {
+export function Freisteller({ bild, film, onEnde, neben }: { bild: WeltBild; film: string; onEnde: () => void; neben?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const ende = useEffectEvent(onEnde);
   useEffect(() => {
@@ -106,7 +106,7 @@ export function Freisteller({ bild, film, onEnde }: { bild: WeltBild; film: stri
     };
   }, [bild.img, film]);
   return (
-    <div className="szene">
+    <div className={neben ? "szene is-neben" : "szene"}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
       <img className="szene__bild" src={bild.img} alt={bild.alt} />
       <canvas ref={ref} className="szene__clip is-da" width={1920} height={1080} aria-hidden="true" />

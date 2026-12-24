@@ -414,6 +414,17 @@
 }
 
 /* Das Gespräch: ruhige Tafel rechts, was gesagt wird, steht groß. */
+/* Rechts liegt die Karte: Der Wagen rückt nach links ins Freie. */
+.szene .szene__bild,
+.szene .szene__clip {
+  transition: object-position 900ms ease, opacity 400ms ease;
+}
+
+.szene.is-neben .szene__bild,
+.szene.is-neben .szene__clip {
+  object-position: 100% 50%;
+}
+
 .gespraech {
   position: absolute;
   inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
@@ -1447,6 +1458,14 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   background: var(--surface);
   box-shadow: var(--shadow);
   font-size: 14px;
+}
+
+/* Handy quer: rechts unten, damit der Wagen in der Mitte frei bleibt. */
+@media (max-height: 500px) {
+  .reise__leiste {
+    inset-inline: auto max(16px, env(safe-area-inset-right));
+    transform: none;
+  }
 }
 
 .reise__leiste .gbtn {

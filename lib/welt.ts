@@ -28,6 +28,8 @@ export interface WeltBild {
   beamer?: boolean;
   /** Zwei Bildschirme neben dem großen, ausgeschaltet im Bild. Ihr Inhalt kommt aus dem Spielstand. */
   seiten?: readonly [WeltBild["wand"], WeltBild["wand"]];
+  /** Derselbe Ort mit der Kamera der Wagenfilme: Hier rollt dein Wagen vor. */
+  vorplatz?: string;
   alt: string;
 }
 
@@ -55,9 +57,9 @@ export const WELT = {
   zug: { img: "/welt/zug.webp", draussen: { img: "/welt/band-land.webp", sekunden: 36, oben: -12.5, hoehe: 83, seiten: 9 }, alt: "Dein Platz im Zug, draußen zieht das Land vorbei" },
   linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
   grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
-  "vor-klein": { img: "/welt/vor-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
-  "vor-mittel": { img: "/welt/vor-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
-  "vor-konzern": { img: "/welt/vor-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
+  "vor-klein": { img: "/welt/vor-klein.webp", vorplatz: "/welt/vorplatz-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
+  "vor-mittel": { img: "/welt/vor-mittel.webp", vorplatz: "/welt/vorplatz-mittel.webp", alt: "Ein Bürohaus in der Innenstadt" },
+  "vor-konzern": { img: "/welt/vor-konzern.webp", vorplatz: "/welt/vorplatz-konzern.webp", alt: "Eine Konzernzentrale am Abend" },
   sitzung: { img: "/welt/raum-saal.webp", wand: SCHIRM, glanz: "/welt/glanz-saal.webp", alt: "Sitzungssaal mit Lamellenwand, sechs Leute sitzen am Tisch und warten auf dich" },
   quartal: { img: "/welt/raum-quartal.webp", wand: [34.44, 17.11, 31.12, 31.12], glanz: "/welt/glanz-quartal.webp", seiten: [[17.84, 17.11, 16.3, 31.12], [65.9, 17.11, 16.3, 31.12]], alt: "Großer Raum mit gebogenen Tischen, dein Team sitzt vor der Bildschirmwand" },
   besprechung: { img: "/welt/raum-hell.webp", wand: SCHIRM, glanz: "/welt/glanz-hell.webp", alt: "Heller Besprechungsraum mit Eichenwand, vier Leute sitzen am Tisch" },
@@ -74,21 +76,13 @@ export const WELT = {
   "buehne-saal": { img: "/welt/buehne-pult.webp", alt: "Der volle Saal, bevor du ans Pult gehst" },
   "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Blick vom Pult in den vollen Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
-  "presse-pulk": { img: "/welt/presse-pulk.webp", alt: "Sechs Mikrofone direkt vor dir, dahinter die Kamerateams" },
+  "presse-pulk": { img: "/welt/presse-pulk.webp", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
   "presse-teppich": { img: "/welt/presse-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
   "presse-oper": { img: "/welt/presse-oper.webp", alt: "Der überfüllte Saal der Oper" },
   "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Gespräche im Foyer" },
 } satisfies Record<string, WeltBild>;
 
 type Szenenname = keyof typeof WELT;
-
-/** Dein Wagen fährt vorbei, von außen gesehen (Fahrzeug-Id). Ohne Film stehst du gleich am Ziel. */
-export const VORBEI: Record<string, WeltBild> = Object.fromEntries(
-  ["kombi", "rs5", "m4", "elektro", "suv"].map((id) => [
-    id,
-    { img: `/welt/vorbei-${id}.webp`, clip: `/welt/vorbei-${id}.mp4`, alt: "Dein Wagen fährt durch die Stadt" },
-  ]),
-);
 
 /** Je Auftragsart: wo du vorfährst und wo du dann stehst oder sitzt. */
 const ORTE: Record<string, [Szenenname, Szenenname]> = {
