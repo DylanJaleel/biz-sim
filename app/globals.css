@@ -9485,6 +9485,17 @@ summary.inbox__h:hover {
   line-height: 1.4;
 }
 
+.scout__knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Wer sucht aus, lässt sich nur mit den Zahlen aller Leute vergleichen. */
+.scout__wahl .mna-options label:not(.is-on) span {
+  display: block;
+}
+
 .list.scout__liste {
   margin-top: 20px;
 }

@@ -76,7 +76,7 @@ export function ScoutPanel({ view: v, revision, daysLeft, days }: { view: ScoutV
       {v.blocker ? (
         <p className="notice">{v.blocker}</p>
       ) : (
-        <div className="mna-form">
+        <div className="mna-form scout__wahl">
           <fieldset className="mna-field">
             <legend>Wer sucht aus?</legend>
             <div className="mna-options">
@@ -123,7 +123,7 @@ export function ScoutPanel({ view: v, revision, daysLeft, days }: { view: ScoutV
             </label>
           )}
           {geld.cash < b.jahr / 4 && <p className="notice notice--warn">Für das erste Quartal liegt dort zu wenig Geld. Ihr startet, sobald es reicht.</p>}
-          <div className="mna-bar">
+          <div className="scout__knoepfe">
             {person && !gleich && (
               <ActionButton action={{ type: "scout", move: "start", wer: person.id, budget, zahlt: geld.id }} revision={revision} days={v.an ? undefined : days} variant="primary" disabled={!v.an && daysLeft < days}>
                 {v.an ? "Änderung übernehmen" : "Programm starten"}
