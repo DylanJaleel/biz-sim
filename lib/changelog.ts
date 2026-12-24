@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-09-schreibtisch",
+    date: "2027-02-09",
+    title: "Schreibtisch und Presse",
+    items: [
+      {
+        title: "Neue Monitore im Arbeitszimmer",
+        text: "Gehäuse aus Aluminium, schwarze Glasfront und ein stabiler Fuß. Darauf laufen weiter deine echten Zahlen. Tipp einen Monitor an, um ihn heranzuholen.",
+        where: "Zuhause im Arbeitszimmer",
+        isNew: false,
+      },
+      {
+        title: "Vor der Tür wird es eng",
+        text: "Reporter halten dir die Mikrofone direkt vors Gesicht, dahinter drängen sich Kameras und Blitzlichter. Alles echte Menschen statt Klötzchen.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        href: "/presse",
+        isNew: false,
+      },
+      {
+        title: "Beim Abendessen stimmt der Tisch",
+        text: "Die Stühle stehen im Penthouse und in den Villen jetzt richtig herum am Esstisch.",
+        where: "Zuhause, wenn du Gäste einlädst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-08-weltkarte",
     date: "2027-02-08",
     title: "Startbahn und Weltkarte",
