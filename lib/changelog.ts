@@ -58,6 +58,41 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-04-stufen",
+    date: "2027-03-04",
+    title: "Runden selbst anstoßen und G700 mieten",
+    items: [
+      {
+        title: "Wachstumspfad neu",
+        text: "Jedes Startup steht jetzt auf der Stufe, die zu seiner Größe passt. Du siehst die Ziele der nächsten Runde und stößt sie selbst an. Sind alle erfüllt, liegt das Angebot meist schon zum Monatsende da.",
+        href: "/portfolio",
+        where: "Firma öffnen, Bereich Wachstum",
+        isNew: true,
+      },
+      {
+        title: "Hebel mit Grund",
+        text: "Jeder Wachstumshebel sagt, bei welchem fehlenden Ziel er hilft. Ist der Markt noch fast leer, schlägt dir niemand mehr vor, ihn zu vergrößern.",
+        href: "/portfolio",
+        where: "Firma öffnen, Bereich Wachstum",
+        isNew: false,
+      },
+      {
+        title: "Zahlentag für alle Firmen",
+        text: "Bisher war immer die wertvollste Firma dran, jetzt wechseln sie sich ab. Am Abend davor kannst du auch für eine andere sprechen. Du sitzt dabei in deinem eigenen Arbeitszimmer.",
+        href: "/presse",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        isNew: false,
+      },
+      {
+        title: "Jet und Hubschrauber mieten",
+        text: "Ab 60 Ruf mietest du für lange Strecken einen G700 und bis 300 Kilometer einen Hubschrauber. Bei jedem Termin wählst du, womit du kommst. Jets haben echte Reichweiten: Mit der Jet-Karte bleibst du in Europa.",
+        href: "/kalender",
+        where: "Bei jedem Termin mit Anreise, Auswahl „Womit?“",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-03-kreise",
     date: "2027-03-03",
     title: "Vier Kreise und die Leute darin",

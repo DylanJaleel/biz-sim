@@ -14,7 +14,7 @@ import { Hype, Teilverkauf, TrendHinweis } from "./Hype";
 import { Markt } from "./Markt";
 import { hypeView, passtZumTrend, PHASE_TEXT, trendOf } from "@/lib/game/hyper";
 import { teilView } from "@/lib/game/teilverkauf";
-import { PAPER_CREDIT, RULE_OF_40, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
+import { PAPER_CREDIT, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
 import { eur, pct } from "@/components/game/format";
 
 // Der Wachstumspfad einer jungen Firma: sechs Stufen bis zum Unicorn, was die
@@ -40,6 +40,9 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
   const unicorn = v.unicorn !== undefined;
+  const stufe = v.stages[v.stage]?.label ?? "Pre-Seed";
+  const bereit = Boolean(prep?.ready) && !prep?.prep && prep?.blocker === null;
+  const naechste = bereit ? `Bereit für die ${prep!.label}` : `Nächste Stufe: ${v.stages[v.stage + 1]?.label ?? "Börsengang"}`;
   const preSeed = v.early.findLast((r) => r.label.startsWith("Pre-Seed"));
   const roundPush = s.push?.find((p) => p.id === "runde" && p.left > 0);
   return (
@@ -51,12 +54,8 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
           : onPath
             ? v.ended !== undefined
               ? "Der Weg nach oben ist vorerst zu Ende"
-              : `Nächste Stufe: ${v.stages[v.stage + 1]?.label ?? "–"}`
-            : v.entryReady
-              ? "Bereit für die Wachstumsinvestoren"
-              : v.stage < 0
-                ? "Nächste Stufe: Seed"
-                : "Nach der Seed: der Weg zur Serie A"}
+              : naechste
+            : naechste}
       </h2>
       {unicorn && (
         <p className="venture__banner" role="status">
@@ -86,11 +85,9 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       {!hype && s.stake > 0 && passtZumTrend(state, s) && trend.phase !== "kippt" && (
         <TrendHinweis name={trend.trend.name} phase={PHASE_TEXT[trend.phase]} text={trend.trend.text} produkt={Math.round(s.metrics.axes.product)} wachstum={s.metrics.growth} />
       )}
-      {!onPath && (
+      {!unicorn && v.ended === undefined && (
         <p className="muted">
-          {v.stage < 0 ? `Eine Seed-Runde gibt es ab ${mio1(SEED_POST)} Bewertung. ` : ""}Die Investoren einer Serie A schauen ab {big(v.entry.value)} Bewertung und {pct(v.entry.growth)} Wachstum im Monat hin. Ab {eur(RULE_OF_40.minRevenue)} Umsatz im Monat reicht
-          statt des Wachstums auch die Rule of 40: Wachstum im Jahr plus EBITDA-Marge ab {RULE_OF_40.target} %. Heute: {eur(v.fundamental)} und {pct(s.metrics.growth)} im
-          Monat.{v.entryReady ? " Alle Ziele erfüllt: Zum Monatsende kommt die Firma auf den Wachstumspfad." : ""}
+          Heute steht die Firma auf der Stufe <b>{stufe}</b>, nach Zahlen ist sie {eur(v.fundamental)} wert. Die Stufe folgt der letzten Runde oder der Größe, je nachdem, was höher ist.
         </p>
       )}
       {onPath && (
@@ -135,11 +132,11 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
         </p>
       )}
       {markt && <Markt view={markt} revenue={s.metrics.revenue} growth={s.metrics.growth} />}
-      <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} />
+      <GrowthLevers levers={levers} startupId={s.id} revision={revision} daysLeft={days} bereit={bereit} />
       {hilfe && <GroupHelpPanel view={hilfe} startupId={s.id} name={s.name} revision={revision} daysLeft={days} />}
       {!onPath && (
         <p className="small muted">
-          Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein. Voll wirkt es nur, wenn der Beirat sie auch führt: Hat er ein halbes Jahr nichts entschieden, verpufft der größte Teil.
+          {v.stage >= 0 ? `Ab ${big(v.entry.value)} Bewertung und ${pct(v.entry.growth)} Wachstum im Monat melden sich Investoren auch von allein. ` : ""}Das Geld jeder Runde arbeitet: Es bezahlt ein Jahr lang Vertrieb und Produkt und hebt das Wachstum. So wächst die Firma in die nächste Stufe hinein. Voll wirkt es nur, wenn der Beirat sie auch führt: Hat er ein halbes Jahr nichts entschieden, verpufft der größte Teil.
           {roundPush ? ` Zurzeit bringt es ${pct(roundPush.growth)} mehr im Monat, noch ${roundPush.left === 1 ? "einen Monat" : `${roundPush.left} Monate`}.` : ""}
         </p>
       )}

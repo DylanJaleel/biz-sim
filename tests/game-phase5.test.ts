@@ -275,7 +275,7 @@ describe("jobs on other continents", () => {
     const state = { ...newGame(5), garage: ["super", "fahrer", "jetkarte", "jet", "g700"] };
     const wege = travelOptions(state, fern("tokio"));
     expect(wege.map((o) => o.id)).toEqual(["eco", "business", "first", "g700", "jet"]);
-    expect(wege.map((o) => o.days)).toEqual([2, 1, 1, 0, 1]);
+    expect(wege.map((o) => o.days)).toEqual([2, 1, 1, 0, 2]);
     expect(travelOptions({ ...state, garage: [] }, fern("tokio")).find((o) => o.mode === "jet")!.locked).toBeTruthy();
     expect(travelOptions(state, gig("interim")).filter((o) => o.mode === "jet").map((o) => o.id)).toEqual(["g700", "jet"]);
   });

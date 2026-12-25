@@ -1,3 +1,4 @@
+import { womitView } from "../anreise-view";
 import { kreisPerson } from "./kreise";
 import { familyIntroDelta, familyNeed } from "./family";
 import { sellers } from "./captable";
@@ -110,6 +111,7 @@ export interface FavorCard {
 }
 
 export interface EventCard {
+  womit: import("../anreise-view").WomitView | null;
   id: string;
   defId: string;
   name: string;
@@ -233,6 +235,7 @@ function eventCard(state: GameState, e: NetEvent): EventCard {
     days: cost.days,
     money: cost.money,
     travel: cost.travel.days > 0 ? `${cost.travel.how}, ein Reisetag` : cost.travel.how,
+    womit: e.month === state.month && e.status === "invited" && cost.travel.km > 60 ? womitView(state, `event|${e.id}`, cost.travel.city.name) : null,
     status: e.status,
     guests,
     deal: Boolean(def.deal),

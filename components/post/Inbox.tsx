@@ -11,6 +11,7 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { annualGrowth, eur, pct, runwayText } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import type { EventCard, FavorCard } from "@/lib/game/network-views";
+import { WomitWahl } from "@/components/game/WomitWahl";
 import { EventButtons, EventFacts, GuestStack } from "@/components/network/EventParts";
 import { FavorButtons, FavorDue, FavorFacts } from "@/components/network/FavorParts";
 import { NetAvatar } from "@/components/network/NetAvatar";
@@ -470,6 +471,7 @@ function EventAnswer({ event, revision }: { event?: EventCard; revision: number 
             <span className="nt-due">{event.month}</span>
           </div>
           <EventFacts event={event} />
+          {event.womit && <WomitWahl v={event.womit} revision={revision} />}
           <GuestStack event={event} />
         </>
       )}

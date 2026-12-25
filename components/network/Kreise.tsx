@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { KreiseView, KreisKarte } from "@/lib/kreise-view";
+import { WomitWahl } from "@/components/game/WomitWahl";
 import { WELT } from "@/lib/welt";
 import { ActionButton } from "@/components/game/ActionButton";
 import { Gesicht } from "@/components/runde/Gesicht";
@@ -91,6 +92,7 @@ function Karte({ k, revision }: { k: KreisKarte; revision: number }) {
               {k.eigen ? "Einladen" : "Hinfahren"}
             </ActionButton>
             <span className="muted small">{k.hin.sperre ? `${k.hin.sperre}.` : `${k.hin.geld} mit ${k.hin.wie}`}</span>
+            {k.hin.womit && <WomitWahl v={k.hin.womit} revision={revision} />}
           </div>
         ) : (
           <div className="kreis__tueren">

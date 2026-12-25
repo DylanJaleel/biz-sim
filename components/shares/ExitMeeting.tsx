@@ -190,7 +190,7 @@ export function ExitMeeting({ view, revision, anreise }: { view: ExitView; revis
                 Bei diesem Preis bekommst du {eur(net)} für deinen Anteil von {fmtPct(view.stake)}. Danach ist die Firma nicht mehr in deinem Portfolio, das Geld aber auf deinem
                 Konto.
               </p>
-              {!tooBusy && <VorOrt v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
+              {!tooBusy && <VorOrt revision={revision} v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
               {tooBusy ? (
                 <p className="notice notice--warn">Die Versammlung kostet {ACTION_DAYS.exit} Tage. Ohne dich stimmen die anderen am Monatsende ab.</p>
               ) : (

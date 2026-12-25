@@ -1,9 +1,30 @@
 import { daysLeft } from "@/lib/game/engine";
 import { fahrtZu } from "@/lib/game/fahrt";
 import { routeRead } from "@/lib/game/route-regeln";
+import { alleWege, anreise, stadtNach } from "@/lib/game/travel";
 import type { GameState } from "@/lib/game/types";
 
+/** Womit du zu einem Termin kommst: jeder Weg mit Preis und Tagen, der gewählte markiert. */
+export interface WomitView {
+  halt: string;
+  jetzt: string;
+  wege: { id: string; name: string; kosten: number; tage: number }[];
+}
+
+export function womitView(state: GameState, halt: string, ort: string): WomitView {
+  const ziel = stadtNach(ort);
+  return {
+    halt,
+    jetzt: anreise(state, ziel, halt).id,
+    wege: alleWege(state, ziel, halt)
+      .filter((w) => !w.locked && w.cost <= Math.max(500, state.cash))
+      .sort((a, b) => a.cost - b.cost)
+      .map((w) => ({ id: w.id, name: w.name, kosten: w.cost, tage: w.days })),
+  };
+}
+
 export interface AnreiseView {
+  auswahl: WomitView | null;
   ort: string;
   km: number;
   womit: string;
@@ -23,6 +44,7 @@ export function anreiseView(state: GameState, id: string, ort: string, termin: n
   const kosten = w.nah ? 0 : w.cost;
   const tage = w.nah ? 0 : w.days;
   return {
+    auswahl: w.nah ? null : womitView(state, id, ort),
     ort,
     km: w.km,
     womit: w.name,

@@ -1,6 +1,6 @@
 import { formatCurrency } from "./format";
 import { WELT, type WeltBild } from "./welt";
-import { jetsOf, type Anreiseweg, type TravelOption, type VehicleDef } from "./game/travel";
+import { jetsOf, maschineVon, type Anreiseweg, type TravelOption, type VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
 // fährst und was dabei eingeblendet wird. Nur Darstellung, keine Spielregeln.
@@ -43,7 +43,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
     case "chauffeur":
       return [mitFahrer, ...ankunft];
     case "jet": {
-      const gross = jet === "g700";
+      const gross = jet !== undefined && maschineVon(jet) === "g700";
       return [
         { bild: gross ? WELT["g700-abheben"] : jet === "jet" ? WELT["challenger-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },

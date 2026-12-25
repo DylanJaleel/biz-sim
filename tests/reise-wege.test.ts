@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, newGame } from "../lib/game/engine";
+import { applyAction, daysLeft, newGame } from "../lib/game/engine";
 import { freeCashFlow, reach } from "../lib/game/lbo";
 import { eventCost, EVENTS } from "../lib/game/network-events";
-import { anreise, CITIES, streckenKosten, vehicleOf, vonZuhause, wegZumNotar } from "../lib/game/travel";
+import { alleWege, anreise, CITIES, JET_MIETE, streckenKosten, vehicleOf, vonZuhause, wegZumNotar } from "../lib/game/travel";
 import type { GameState, Startup } from "../lib/game/types";
 import { act, addDeal, ownedGame } from "./helpers/owned";
 import { kassenText } from "../components/game/format";
 import { etappen, fahrtVon } from "../lib/reise";
+import { WELT } from "../lib/welt";
 import { vorfahrtFuer } from "../lib/vorfeld-view";
 
 function spiel(garage: string[], haus?: "toskana" | "modern"): GameState {
@@ -93,5 +94,35 @@ describe("Kasse", () => {
   it("nennt eine fast leere Kasse knapp, auch wenn die Firma verdient", () => {
     expect(kassenText(98_080, 785_000, 457_558)).toEqual({ text: "Puffer nur für 4 Tage Kosten", knapp: true });
     expect(kassenText(2_000_000, 785_000, 457_558).knapp).toBe(false);
+  });
+});
+
+describe("Reichweite und Miete", () => {
+  const reich = (garage: string[], haus?: Parameters<typeof spiel>[1]) => ({ ...spiel(garage, haus), reputation: 90, cash: 5_000_000 });
+  const ids = (s: GameState, stadt: string) => alleWege(s, CITIES[stadt]!).filter((w) => w.mode === "jet");
+  it("mit der Jet-Karte kommt man nicht über den Atlantik, der gemietete G700 fliegt nonstop", () => {
+    const wege = ids(reich(["jetkarte"]), "newyork");
+    expect(wege.find((w) => w.id === "jetkarte")!.locked).toMatch(/3\.700 km/);
+    expect(wege.find((w) => w.id === JET_MIETE.id)).toMatchObject({ days: 0, locked: undefined });
+    expect(wege.find((w) => w.id === JET_MIETE.id)!.cost).toBeGreaterThan(80_000);
+  });
+  it("der Challenger schafft New York ohne Halt, nach Tokio muss er tanken und kostet mehr Tage", () => {
+    const s = reich(["jet"]);
+    expect(ids(s, "newyork").find((w) => w.id === "jet")).toMatchObject({ days: 1 });
+    expect(ids(s, "tokio").find((w) => w.id === "jet")).toMatchObject({ days: 2 });
+    expect(ids(reich(["g700"]), "tokio").map((w) => w.id)).toEqual(["g700"]);
+  });
+  it("gemietet wird nur auf Wunsch, und der Wunsch gilt dann wirklich", () => {
+    const s = reich(["m4"]);
+    const ort = CITIES.bruessel ?? CITIES.frankfurt!;
+    const heli = alleWege(s, ort).find((w) => w.id === "helicharter");
+    expect(heli?.locked).toBeUndefined();
+    expect(anreise(s, ort, "event|e1").id).not.toBe("helicharter");
+    const mit = applyAction(s, { type: "route", move: "womit", id: "event|e1", weg: "helicharter" }).state;
+    expect(anreise(mit, ort, "event|e1").id).toBe("helicharter");
+    expect(anreise(mit, ort, "event|e2").id).not.toBe("helicharter");
+  });
+  it("der gemietete G700 sieht aus wie der eigene", () => {
+    expect(etappen("jet", { name: "Tokio" }, JET_MIETE.id, true, 9_000)[0]!.bild).toBe(WELT["g700-abheben"]);
   });
 });

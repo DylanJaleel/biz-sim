@@ -9,6 +9,14 @@ export function Markt({ view, revenue, growth }: { view: MarktView; revenue: num
   // Eine Schätzung, keine Buchhaltung: zwei Stellen reichen.
   const stelle = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, view.decke))) - 1));
   const decke = Math.round(view.decke / stelle) * stelle;
+  // Solange viel Platz ist, reicht ein Satz: Der Markt ist dann nicht das Thema.
+  if (view.voll < 0.4) {
+    return (
+      <p className="small muted markt__satz">
+        Der Markt bremst nicht: erst {Math.max(1, voll)} % genutzt, Platz bis etwa {eur(decke)} Umsatz im Monat.
+      </p>
+    );
+  }
   return (
     <div className={`markt${view.eng ? " markt--eng" : ""}`}>
       <h3 className="venture__sub">{ganz ? "Der Markt ist ausgeschöpft" : view.eng ? "Der Markt wird eng" : "Im Markt ist noch Platz"}</h3>

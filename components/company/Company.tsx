@@ -30,7 +30,7 @@ import { ForecastTool } from "./ForecastTool";
 import { LEANING_LABEL, PACE_LABEL, PHASE_LABEL } from "./labels";
 import { Sparkline } from "./Sparkline";
 import { VenturePane } from "./VenturePane";
-import { companyValue, ventureEligible } from "@/lib/game/venture";
+import { companyValue, rundenStand, ventureEligible } from "@/lib/game/venture";
 import { IPO_VALUE, ipoView } from "@/lib/game/boersengang";
 import { FUSION, fusionView } from "@/lib/game/fusion";
 import { RIVALE, rivalView } from "@/lib/game/rivalen";
@@ -79,6 +79,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const grund = buch && vormonat !== null ? [...buch.zeilen, ...buch.seither].filter((z) => Math.sign(z.betrag) === Math.sign(m.cash - vormonat)).sort((a, b) => Math.abs(b.betrag) - Math.abs(a.betrag))[0] : undefined;
   const people = peopleOf(s.board, Boolean(s.corporate), s.flags.includes("mittelstand"));
   const active = s.status === "active";
+  const stand = rundenStand(state, s);
   const item = view.item;
   const corporate = Boolean(s.corporate);
   const verkaufSperre = saleBlocker(state, s);
@@ -141,7 +142,14 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             </p>
           </div>
           <span className="company__pills">
-            {s.stage && <span className="pill">{s.stage}</span>}
+            {stand ? (
+              <>
+                <span className="pill">{stand.stufe}</span>
+                {stand.bereit && <span className="pill pill--bereit">Bereit für {stand.bereit}</span>}
+              </>
+            ) : (
+              s.stage && !active && <span className="pill">{s.stage}</span>
+            )}
             <span className="pill">{PHASE_LABEL[s.phase]}</span>
             {active && s.pace && s.pace.kind !== "normal" && (
               <span className={`pill pill--pace-${s.pace.kind}`} title={s.pace.kind === "busy" ? s.pace.reason : "Gerade stehen wenige Themen an."}>

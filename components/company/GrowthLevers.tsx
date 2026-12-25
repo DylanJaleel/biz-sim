@@ -5,27 +5,30 @@ import { GROWTH_LEVER_MAX } from "@/lib/game/venture-config";
 // Wachstumshebel einer jungen Firma: was er kostet, was er bringt, was schiefgehen
 // kann. Gleiche Karten wie die Hebel der Mittelstandsfirmen (FamilyValue).
 
-export function GrowthLevers({ levers, startupId, revision, daysLeft }: { levers: GrowthLeverView[]; startupId: string; revision: number; daysLeft: number }) {
+export function GrowthLevers({ levers, startupId, revision, daysLeft, bereit }: { /** Alle Ziele der nächsten Runde erreicht: Hebel treten zurück. */ bereit: boolean;  levers: GrowthLeverView[]; startupId: string; revision: number; daysLeft: number }) {
   if (levers.length === 0) return null;
   const running = levers.filter((l) => l.running);
+  const helfen = levers.filter((l) => l.hilft && !l.running).length;
   return (
-    <div className="venture__levers">
-      <h3 className="venture__sub">
-        Wachstumshebel{" "}
+    <details className="venture__levers" open={!bereit && (helfen > 0 || running.length > 0)}>
+      <summary>
+        <b>Wachstumshebel</b>{" "}
         <small className="muted">
-          · {running.length} von {GROWTH_LEVER_MAX} laufen
+          {running.length > 0 ? `${running.length} von ${GROWTH_LEVER_MAX} laufen` : bereit ? "für die nächste Runde nicht nötig" : helfen > 0 ? `${helfen} helfen bei einem fehlenden Ziel` : "gerade fehlt nichts, was sie bewegen"}
         </small>
-      </h3>
+      </summary>
       <p className="small muted">
-        Neues Land, neues Produkt und Zukauf machen den Markt auf Dauer größer. Vertrieb und neue Führung beschleunigen nur für eine Zeit. Alles kostet Geld aus der Kasse der
-        Firma und kann misslingen.
+        Alles kostet Geld aus der Kasse der Firma und kann misslingen. Neues Land, neues Produkt und Zukauf machen den Markt auf Dauer größer, Vertrieb und neue Führung wirken nur für eine Zeit.
       </p>
       <ul className="mna-cards">
         {levers.map((l) => (
           <li key={l.id} className="mna-card">
             <b>{l.title}</b>
-            {l.oeffnet && <small className="tag tag--go">Macht den Markt größer</small>}
-            <span className="muted">{l.text}</span>
+            {l.hilft && <small className="tag tag--go">{l.hilft}</small>}
+            <span className="muted">
+              {l.text}
+              {!l.hilft && l.unnoetig ? ` ${l.unnoetig}` : ""}
+            </span>
             <small>
               <b>Kosten:</b> {l.cost}
             </small>
@@ -56,6 +59,6 @@ export function GrowthLevers({ levers, startupId, revision, daysLeft }: { levers
           </li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }

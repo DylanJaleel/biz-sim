@@ -231,6 +231,7 @@ function Liste({ rows, chosen, onChoose }: { rows: CockpitRow[]; chosen: string;
         <thead>
           <tr>
             <th scope="col">Firma</th>
+            <th scope="col">Stufe</th>
             <th scope="col">Wert</th>
             <th scope="col">Zum Vormonat</th>
             <th scope="col" className="pf-weit">
@@ -250,6 +251,7 @@ function Liste({ rows, chosen, onChoose }: { rows: CockpitRow[]; chosen: string;
                     {r.name}
                   </button>
                 </th>
+                <td>{r.tag}</td>
                 <td>{worthText(r)}</td>
                 <td className={r.change === null ? undefined : r.change >= 0 ? "is-up" : "is-down"}>{changeText(r.change)}</td>
                 <td className="pf-weit">

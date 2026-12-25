@@ -1,6 +1,7 @@
 import type { EventCard, YearEventView } from "@/lib/game/network-views";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
+import { WomitWahl } from "@/components/game/WomitWahl";
 import { LockIcon, NetAvatar } from "./NetAvatar";
 import { dateParts } from "./ring";
 
@@ -72,6 +73,7 @@ export function EventItem({ event, revision }: { event: EventCard; revision: num
       <div className="nt-event__main">
         <h3 className="nt-card__h">{event.name}</h3>
         <EventFacts event={event} />
+        {event.womit && <WomitWahl v={event.womit} revision={revision} />}
         <p className="nt-card__text">{event.text}</p>
         <GuestStack event={event} />
         <EventButtons event={event} revision={revision} />

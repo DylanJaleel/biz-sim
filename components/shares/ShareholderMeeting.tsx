@@ -146,7 +146,7 @@ export function ShareholderMeeting({ view, revision, anreise }: { view: RoundVie
                   </button>
                 </div>
               </div>
-              {!tooBusy && <VorOrt v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
+              {!tooBusy && <VorOrt revision={revision} v={anreise} frage="Wie nimmst du teil?" value={hin} onChange={setHin} />}
               {tooBusy ? (
                 <p className="notice notice--warn">Die Versammlung kostet {ACTION_DAYS.round} Tage. Ohne dich stimmt sie am Monatsende ab, und du ziehst nicht mit.</p>
               ) : (

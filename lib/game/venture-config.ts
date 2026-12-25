@@ -131,15 +131,25 @@ export const EARLY_DILUTION_MAX = 0.35;
 export const EARLY_PUSH = { growth: 0.02, months: 12, full: 600_000, min: 0.5, opex: 60, hire: 250_000, guided: 6, unguided: 0.25 } as const;
 export const UNICORN_STAGE = VENTURE_STAGES.length - 1;
 /** A venture company enters the path (Seed level) at this valuation and growth. */
-export const VENTURE_ENTRY = { value: 6_000_000, growth: 0.04, age: 6 } as const;
+export const VENTURE_ENTRY = { value: 6_000_000, growth: 0.04 } as const;
 /**
  * Rule of 40: growth per year plus EBITDA margin, in percent. From Serie B on,
  * and for companies with at least minRevenue a month, it stands in for the
  * monthly growth target: a big, profitable company need not grow like a seed.
  */
 export const RULE_OF_40 = { target: 40, minRevenue: 200_000, fromStage: 2 } as const;
-/** A company that is already big when it enters the path starts at the level its value has, at most this one (Serie A). */
-export const ENTRY_MAX_STAGE = 1;
+/** Die Stufe folgt auch der Größe: Wer nach Zahlen so viel wert ist wie nach einer Serie B, steht dort, auch ohne Runde. Höchstens Serie D, die Milliarde braucht einen Käufer. */
+export const ENTRY_MAX_STAGE = 4;
+/** Eine Runde trägt ihren Buchstaben nur ab diesem Anteil am üblichen Preis der Stufe. */
+export const STUFE_AB = 0.45;
+/** Bis zur Serie A zahlen Investoren auch für das Versprechen: höchstens so viel Mal den Wert nach Zahlen. */
+export const FRUEH_MAL = 3;
+/** Ohne vorherige Runde lohnt sich die Vorbereitung erst, wenn so viel der Ziele erfüllt ist. */
+export const PREP_AB = 0.7;
+/** Selbst angestoßen und alle Ziele erfüllt: Dann klappt es fast immer. */
+export const BEREIT_CHANCE: Record<"boom" | "normal" | "weak" | "crash", number> = { boom: 0.95, normal: 0.92, weak: 0.85, crash: 0.65 };
+/** Seed-Runde selbst anstoßen: So viel der Firma geht an die neuen Investoren. */
+export const SEED_ANTEIL: [number, number] = [0.15, 0.25];
 /** Months between two tries for the next round. */
 export const VENTURE_GAP: [number, number] = [8, 13];
 /** Chance of the next round: base + span × fulfilment (0..1), then times the market mood. */
@@ -188,8 +198,8 @@ export interface StageGoals {
 }
 
 /**
- * Milestones per round (index = stage the round leads to; index 0 is the
- * entry to the path, the last entry is the listing). The later rounds ask for
+ * Milestones per round (index = stage the round leads to, 0 is the Seed;
+ * the last entry is the listing). The later rounds ask for
  * revenue no home market carries alone: the company has to open new markets first (markt.ts).
  */
 export const STAGE_GOALS: StageGoals[] = [
@@ -197,8 +207,8 @@ export const STAGE_GOALS: StageGoals[] = [
     theme: "Erste Zugkraft",
     text: "Bewertung und Wachstum zeigen, dass Kunden das Produkt wollen. Große Firmen dürfen langsamer wachsen, wenn die Marge stimmt (Rule of 40).",
     goals: [
-      ["value", VENTURE_ENTRY.value],
-      ["growth", VENTURE_ENTRY.growth],
+      ["value", 1_500_000],
+      ["growth", 0.03],
     ],
   },
   {
@@ -271,7 +281,7 @@ export const STAGE_GOALS: StageGoals[] = [
 export const IPO_GOALS = STAGE_GOALS.length - 1;
 
 /** Timetable choices in months; a round goes out at the earliest PREP_MIN_GAP months after the last one. */
-export const PREP_MONTHS = [2, 3, 6, 9] as const;
+export const PREP_MONTHS = [1, 2, 3, 6, 9] as const;
 export const PREP_MIN_GAP = 6;
 export const PREP_DAYS = 1;
 export const PITCH_DAYS = 1;

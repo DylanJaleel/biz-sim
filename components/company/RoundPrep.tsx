@@ -49,7 +49,7 @@ export function GoalProgress({ checks, title }: { checks: VentureCheck[]; title:
 }
 
 export function RoundPrep({ view, startupId, revision, month, boerse }: { view: RoundPrepView; startupId: string; revision: number; month: number; /** Big enough for the listing in four steps (IpoPanel). */ boerse: boolean }) {
-  const [months, setMonths] = useState(view.ready ? 2 : 6);
+  const [months, setMonths] = useState(view.ready ? 1 : 6);
   const [ambition, setAmbition] = useState<RoundAmbition>("market");
   const roundPossible = typeof view.target === "number" && !view.prep;
   const [ipo, setIpo] = useState(view.target === "ipo");
@@ -95,9 +95,11 @@ export function RoundPrep({ view, startupId, revision, month, boerse }: { view: 
         <div className="rprep__form">
           {view.ready && !wantsIpo && (
             <p className="notice notice--good" role="status">
-              Alle Ziele der {view.label} sind erfüllt. Du kannst die Runde jetzt selbst anstoßen: zwei Monate Vorbereitung, in der Zeit kommen kaum Kaufangebote.
+              Alle Ziele der {view.label} sind erfüllt. {view.seed ? "Stoß die Runde an, dann liegt das Angebot sofort auf dem Tisch." : "Stoß die Runde jetzt an. Solange sie läuft, kommen kaum Kaufangebote."}
             </p>
           )}
+          {!view.seed && (
+          <>
           <div className="rprep__field">
             <span className="small muted">Zeitplan: Wann gehst du zu den Investoren?</span>
             <div className="segmented" role="group" aria-label="Zeitplan">
@@ -120,15 +122,20 @@ export function RoundPrep({ view, startupId, revision, month, boerse }: { view: 
             </div>
             <small className="muted">{view.ambitions.find((o) => o.value === ambition)?.text}</small>
           </div>
+          </>
+          )}
           {!wantsIpo && view.price && (
             <p className="small">
-              Marktpreis heute: {eur(view.price.low)} bis {eur(view.price.high)} nach dem Geld, etwa {eur(view.price.amount)} neues Geld für {percent(view.price.dilution)} der
+              {view.price.high > view.price.low ? `Marktpreis heute: ${eur(view.price.low)} bis ${eur(view.price.high)}` : `Marktpreis heute: etwa ${eur(view.price.high)}`} nach dem Geld, {eur(view.price.amount)} neues Geld für {percent(view.price.dilution)} der
               Firma.
             </p>
           )}
-          <p className="small">
-            Chance heute: <b>{percent(wantsIpo ? view.ipo.chance : view.chance.base)}</b>. Jeder Pitch bringt etwas dazu, ein warmes Intro mehr.
-          </p>
+          {!view.seed && (
+            <p className="small">
+              Chance heute: <b>{percent(wantsIpo ? view.ipo.chance : view.chance.selbst)}</b>.{" "}
+              {view.ready && !wantsIpo ? "Mit einem zweiten Angebot verhandelst du besser, dafür triffst du vorher Investoren." : "Jeder Pitch bringt etwas dazu, ein warmes Intro mehr."}
+            </p>
+          )}
           <ActionButton
             action={{ type: "ventureRound", startupId, move: "prepare", months, ambition, ...(wantsIpo ? { ipo: true } : {}) }}
             revision={revision}

@@ -107,7 +107,7 @@ export function DiligenceTable({ v, revision, back, anreise }: { v: DiligenceVie
                 {v.current.say}
               </p>
             </div>
-            {!v.started && <VorOrt v={anreise} frage="Siehst du dir den Betrieb selbst an?" value={hin} onChange={setHin} />}
+            {!v.started && <VorOrt revision={revision} v={anreise} frage="Siehst du dir den Betrieb selbst an?" value={hin} onChange={setHin} />}
             <div>
               <p className="ddc__ask">{v.current.ask}</p>
               <div className="ddc__chips">

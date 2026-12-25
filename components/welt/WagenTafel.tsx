@@ -7,6 +7,7 @@ import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { reisetageText } from "@/lib/format";
+import { istMiete } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
 // Was am Stellplatz steht: dein Wagen mit „selbst fahren“ und „fahren lassen“, sonst das Angebot vom Autohaus.
@@ -42,7 +43,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const jets = fahrt.wege.filter((x) => (x.mode === "jet" || x.mode === "heli") && x.sperre === null);
   // Vorgewählt ist der eigene Flieger nur, wenn er einen Reisetag spart; ein gemieteter Hubschrauber nie.
   const strasse = fahrt.wege.find((x) => x.id === w.id)?.reisetage ?? 0;
-  const [flug, setFlug] = useState(jets.find((j) => j.id !== "helicharter" && (fahrt.nurFlug || j.reisetage < strasse))?.id ?? "");
+  const [flug, setFlug] = useState(jets.find((j) => !istMiete(j.id) && (fahrt.nurFlug || j.reisetage < strasse))?.id ?? "");
   const jet = jets.find((x) => x.id === flug);
   // Auf einen anderen Kontinent bringt dich der Wagen nur bis zum Jet.
   const zumJet = fahrt.nurFlug ? jet : undefined;
@@ -67,11 +68,18 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
             onChange={(e) => setFlug(e.target.checked ? j.id : "")}
           />
           <span>
-            <b>{j.mode === "heli" ? (j.id === "helicharter" ? "Mit gemietetem Hubschrauber" : `Mit deinem Hubschrauber, ${j.name}`) : `Mit dem ${jets.filter((x) => x.mode === "jet").length > 1 ? j.name : "Jet"}`}</b>
+            <b>{j.mode === "heli" ? (j.id === "helicharter" ? "Mit gemietetem Hubschrauber" : `Mit deinem Hubschrauber, ${j.name}`) : istMiete(j.id) ? "Mit einem gemieteten Gulfstream G700" : `Mit dem ${jets.filter((x) => x.mode === "jet").length > 1 ? j.name : "Jet"}`}</b>
             Flug {eur(j.kosten)}, {j.reisetage > 0 ? reisetageText(j.reisetage) : "kein Reisetag"}
           </span>
         </label>
       ))}
+      {fahrt.wege
+        .filter((x) => x.mode === "jet" && x.sperre?.startsWith("Fliegt nur"))
+        .map((x) => (
+          <p key={x.id} className="muted small">
+            {x.name}: {x.sperre}.
+          </p>
+        ))}
       {fahrt.nurFlug && jets.length === 0 && <p>Nach {fahrt.stadt} kommst du nur mit dem Flugzeug. Linienflüge findest du unter „Anders reisen“.</p>}
       <div className="welt-tafel__tun">
         {gefahren && (

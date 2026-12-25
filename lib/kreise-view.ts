@@ -1,5 +1,6 @@
 import { eur } from "@/components/game/format";
 import type { Figur } from "./game/fall-regeln";
+import { womitView, type WomitView } from "./anreise-view";
 import { abendKosten, abendSperre, bitteSperre, eigenerOrt, hilfeBetrag, istOffen, KREIS, kreisPerson, kreiseRead, rolleVon, tueren, verbindenSperre, vorstellbar } from "./game/kreise";
 import type { Mensch } from "./game/kreis-passung";
 import { GUT, KREIS_LEUTE, KREISE, type KreisId } from "./game/kreise-texte";
@@ -20,7 +21,7 @@ export interface KreisKarte {
   tueren: { text: string; da: boolean; href?: string }[];
   leute: { id: string; name: string; rolle: string; figur: Figur; naehe: number; zeile: string; ton: "gut" | "warn" | "ruhig" }[];
   unbekannt: number;
-  hin?: { tage: number; geld: string; wie: string; sperre: string | null };
+  hin?: { tage: number; geld: string; wie: string; sperre: string | null; womit: WomitView | null };
 }
 
 export interface KreisKrise {
@@ -110,7 +111,7 @@ export function kreiseView(state: GameState): KreiseView {
             };
           }),
         unbekannt: alle.filter((p) => !ks.leute[p.id]).length,
-        ...(kosten ? { hin: { tage: kosten.tage, geld: eur(kosten.geld), wie: kosten.wie, sperre: abendSperre(state, def.id) } } : {}),
+        ...(kosten ? { hin: { tage: kosten.tage, geld: eur(kosten.geld), wie: kosten.wie, womit: kosten.weg.km > 60 ? womitView(state, `kreis|${def.id}|${state.month}`, kosten.ort.name) : null, sperre: abendSperre(state, def.id) } } : {}),
       };
     }),
     ...(kp

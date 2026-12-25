@@ -435,6 +435,7 @@ export function parseAction(input: unknown): GameAction | null {
       return parseRunde(a);
     case "route":
       if (a.move === "vorschlag") return { type: "route", move: "vorschlag" };
+      if (a.move === "womit") return id(a.id) && id(a.weg) && a.id.length <= 60 && a.weg.length <= 30 ? { type: "route", move: "womit", id: a.id, weg: a.weg } : null;
       return a.move === "plan" && Array.isArray(a.ids) && a.ids.length <= 12 && a.ids.every((x) => typeof x === "string" && x.length <= 60) ? { type: "route", move: "plan", ids: a.ids as string[] } : null;
     case "privat": {
       const stil = STILE.find((x) => x.id === a.stil)?.id;
@@ -517,6 +518,8 @@ function parseResults(a: Record<string, unknown>): ResultsAction | null {
       return small(a.index) && oneOf(["zahl", "zusage", "ausweichen", "cfo"] as const, a.choice) ? { type: "results", move: "answer", index: a.index, choice: a.choice } : null;
     case "delegate":
       return { type: "results", move: "delegate" };
+    case "wechsel":
+      return typeof a.id === "string" && a.id.length <= 60 ? { type: "results", move: "wechsel", id: a.id } : null;
     case "audit":
       return oneOf(["correct", "explain", "dig"] as const, a.choice) ? { type: "results", move: "audit", choice: a.choice } : null;
     default:

@@ -45,6 +45,8 @@ export interface RouteState {
   plan: RouteHalt[];
   fahrten: RouteFahrt[];
   tour: number;
+  /** Selbst ausgesuchter Weg je Termin; ohne Eintrag wählt das Spiel den passenden. */
+  womit?: Record<string, string>;
 }
 
 export function routeRead(state: Pick<GameState, "route" | "month">): RouteState {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ctxOf, GameRuleError, newGame, upgradeState } from "../lib/game/engine";
 import {
+  anDerReihe,
   credLift,
   forecastRange,
   forecastReaction,
@@ -327,5 +328,23 @@ describe("Verträglichkeit", () => {
     expect(weaknesses(state, refOf(id)).map((w) => w.topic)).toContain("kunde");
     company(state, id).metrics.topCustomer = 0.1;
     expect(weaknesses(state, refOf(id)).map((w) => w.topic)).not.toContain("kunde");
+  });
+});
+
+describe("Zahlentag: Jede Firma kommt dran", () => {
+  it("nie zweimal dieselbe hintereinander, und am Abend davor darf man wechseln", () => {
+    const s: GameState = { ...newGame(4), month: 20 };
+    const basis = s.startups[0]!;
+    s.startups = ["gross", "mittel", "klein"].map((id, i) => ({ ...structuredClone(basis), id, name: id, status: "active" as const, stake: 80, capTable: [], joined: 1, metrics: { ...structuredClone(basis.metrics), revenue: [4_000_000, 600_000, 300_000][i]! } }));
+    const dran: string[] = [];
+    for (let q = 0; q < 6; q++) {
+      const ref = anDerReihe(s)!;
+      dran.push(ref.id);
+      s.results = { ...resultsRead(s), zuletzt: { ...s.results?.zuletzt, [`firma|${ref.id}`]: s.month } };
+      s.month += 3;
+    }
+    expect(dran[0]).toBe("gross");
+    expect(new Set(dran).size).toBe(3);
+    dran.slice(1).forEach((id, i) => expect(id).not.toBe(dran[i]));
   });
 });

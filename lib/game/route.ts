@@ -194,10 +194,15 @@ export const routeMax = (state: GameState) => (state.assistenz ? ROUTE.assistenz
 /** Kann der Termin auf eine gemeinsame Reise? */
 const reisbar = (state: GameState, h: Halt) => !istNah(state, h.ort) && !istFern(h.ort);
 
-export type RouteAction = { type: "route"; move: "plan"; ids: string[] } | { type: "route"; move: "vorschlag" };
+export type RouteAction = { type: "route"; move: "plan"; ids: string[] } | { type: "route"; move: "vorschlag" } | { type: "route"; move: "womit"; id: string; weg: string };
 
 export function playRoute(ctx: Ctx, a: RouteAction): void {
   const { state } = ctx;
+  if (a.move === "womit") {
+    const vorher = routeRead(state);
+    state.route = { ...vorher, womit: { ...vorher.womit, [a.id]: a.weg } };
+    return;
+  }
   const alle = halte(state).filter((h) => reisbar(state, h));
   const r = routeRead(state);
   const unterwegs = r.fahrten.filter((f) => f.tour === r.tour).map((f) => ({ id: f.id, ort: f.ort }));

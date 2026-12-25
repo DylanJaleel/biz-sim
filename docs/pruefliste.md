@@ -80,3 +80,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Karten haben überall Abstand zueinander, auch Knöpfe zu Text. Nichts ist abgeschnitten oder verdeckt.
 - Was im Raum liegt, liegt echt im Raum: Papiere in der Perspektive des Tisches, mit Schatten und leichter Drehung, nicht als flache Karten. Kritik an Überlappung heißt Platz schaffen, nicht den Realismus wegnehmen.
 - Neben einer großen Karte oder Grafik bleibt keine leere Fläche: Dort steht, was man als Nächstes braucht.
+| Alle Ziele erreicht, aber kein Knopf; versteckte Wartefrist | Zwei Regelwerke für dieselbe Leiter, eine Bedingung nur im Code | Ist alles abgehakt, muss der nächste Schritt anklickbar sein. Jede Bedingung steht auf der Seite |
+| Gleich große Startups auf ganz verschiedenen Stufen | Etikett vom Kauftag nie erneuert | Anzeigen aus dem heutigen Stand ableiten, nicht beim Kauf speichern |
+| Ein Termin traf immer dieselbe Firma | „Die wichtigste zuerst“ ohne Gedächtnis | Wiederkehrende Ereignisse über zwei Jahre durchspielen: Wechselt, wen es trifft? |
+| Szene zeigte noch das alte Zimmer | Bild einmal ersetzt, andere Stellen mit demselben Ort vergessen | Nach jedem neuen Raum alle Szenen suchen, die denselben Ort zeigen |

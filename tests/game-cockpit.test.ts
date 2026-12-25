@@ -210,7 +210,11 @@ describe("Nächster Schritt", () => {
   it("führt bei knapper Kasse zum Wachstum, bei Grün nirgendwohin", () => {
     const knapp = burning(4);
     expect(cockpitRow(game([knapp]), knapp).step?.hash).toBe("wachstum");
+    // Bei Grün gibt es nichts zu tun, außer die nächste Runde ist reif.
+    const reif = burning(30);
+    expect(cockpitRow(game([reif]), reif).step?.label).toBe("Seed anstoßen");
     const gut = burning(30);
+    gut.metrics.growth = 0.005;
     expect(cockpitRow(game([gut]), gut).step).toBeNull();
   });
 

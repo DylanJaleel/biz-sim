@@ -3,7 +3,7 @@ import { initialsOf, leadOf, profileOf } from "./team";
 import { annualEbitda } from "./ebitda";
 import { netLeverage, reach } from "./lbo";
 import { COVENANT, VENDOR_RATE } from "./mna-config";
-import { companyValue as marketValue, stakeValues } from "./venture";
+import { companyValue as marketValue, rundenStand, stakeValues } from "./venture";
 import { COCKPIT_RULES, RANK, type CockpitKind, type CockpitGroup, type CockpitRow, type Facts, type Light, type NextDate } from "./cockpit-view";
 import type { GameState, Startup, StartupPhase } from "./types";
 
@@ -233,6 +233,7 @@ function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment
   if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return { label: "Runde entscheiden", hash: "anteile" };
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return { label: "Kaufangebot ansehen", hash: "anteile" };
   if (state.shareOffers.some((o) => o.startupId === s.id && o.status === "open")) return { label: "Anteilsangebot ansehen", hash: "anteile" };
+  if (kind === "startup" && rundenStand(state, s)?.bereit) return { label: `${rundenStand(state, s)!.bereit} anstoßen`, hash: "wachstum" };
   if (a.light === "green") return null;
   return kind === "startup" ? { label: "Wachstum und Runde ansehen", hash: "wachstum" } : { label: "Zahlen ansehen", hash: "zahlen" };
 }
@@ -261,7 +262,7 @@ export function cockpitRow(state: GameState, s: Startup): CockpitRow {
   tones.cover = toneOf("cover");
   tones.cash = toneOf("cash");
   tones.growth = toneOf("growth");
-  const tag = kind === "corporate" ? "Mandat" : kind === "platform" ? "Plattform" : kind === "buyout" ? "Nachfolge" : PHASE_TAG[s.phase];
+  const tag = kind === "corporate" ? "Mandat" : kind === "platform" ? "Plattform" : kind === "buyout" ? "Nachfolge" : (rundenStand(state, s)?.stufe ?? PHASE_TAG[s.phase]);
   return {
     id: s.id,
     name: s.name,

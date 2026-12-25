@@ -1,10 +1,11 @@
 "use client";
 
 import { eur } from "@/components/game/format";
+import { WomitWahl } from "@/components/game/WomitWahl";
 import type { AnreiseView } from "@/lib/anreise-view";
 
 /** Hinfahren oder nicht: zeigt beides mit Preis und Wirkung. Liegt der Ort in der Nähe, fährst du einfach hin. */
-export function VorOrt({ v, frage, value, onChange }: { v: AnreiseView; frage: string; value: boolean; onChange: (hin: boolean) => void }) {
+export function VorOrt({ v, frage, value, onChange, revision }: { revision: number; v: AnreiseView; frage: string; value: boolean; onChange: (hin: boolean) => void }) {
   return (
     <fieldset className="vorort" role="radiogroup" aria-label={frage}>
       <legend>{frage}</legend>
@@ -23,6 +24,7 @@ export function VorOrt({ v, frage, value, onChange }: { v: AnreiseView; frage: s
         <b>{v.ohne.titel}</b>
         <small>{v.ohne.text}</small>
       </button>
+      {value && v.auswahl && <WomitWahl v={v.auswahl} revision={revision} />}
     </fieldset>
   );
 }

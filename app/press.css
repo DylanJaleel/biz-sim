@@ -1062,3 +1062,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.zahlen-wechsel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.zahlen-wechsel ul { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.zahlen-wechsel li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.zahlen-wechsel summary::before { content: "›"; margin-right: 8px; }
+.zahlen-wechsel[open] summary::before { transform: rotate(90deg); }

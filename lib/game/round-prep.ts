@@ -1,10 +1,12 @@
-import { waehleBieter } from "./hyper";
 import { mnaRandom } from "./lbo";
 import type { Ctx } from "./mna-core";
 import { contactOf, contactRead, personOf } from "./network";
 import { leverOpen, negotiateChance, negotiateTerms, prepBonus, type PrepBonus, type TermLever } from "./rounds";
 import type { GameAction, GameState, Round, RoundAmbition, RoundPrep, RoundTermSheet, Startup } from "./types";
-import { fulfilment, investorsFor, ipoChance, preparedChance, ventureChance, ventureChecks, ventureEligible, type VentureCheck } from "./venture";
+import { fulfilment, investorsFor, ipoChance, missingText, preparedChance, rundenDecke, stufenName, stufeVon, ventureChance, ventureChecks, ventureEligible, zielStufe, type VentureCheck } from "./venture";
+import { earlyRoundLabel, roundTerms } from "./captable";
+import { valuation } from "./sim";
+import { imHype, waehleBieter } from "./hyper";
 import {
   AMBITION,
   INTRO_WARMTH,
@@ -15,11 +17,14 @@ import {
   NEGOTIATE_DAYS,
   PITCH_DAYS,
   PITCH_MAX,
+  PREP_AB,
   PREP_DAYS,
   PREP_MIN_GAP,
   PREP_MONTHS,
   ROUND_INVESTORS,
   ROUND_PREP_REPUTATION,
+  SEED_ANTEIL,
+  SEED_POST,
   STAGE_GOALS,
   UNICORN_STAGE,
   VENTURE_IPO_STAGE,
@@ -49,30 +54,52 @@ function openRoundOf(state: GameState, s: Startup): Round | undefined {
 export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string | null {
   if (s.status !== "active" || s.stake <= 0 || !ventureEligible(s)) return "Nur bei eigenen jungen Beteiligungen mit Wachstumsinvestoren.";
   const path = s.venture;
-  if (!path) return "Erst auf Seed-Niveau schauen Wachstumsinvestoren hin. Bis dahin finanziert sich die Firma mit kleinen Runden.";
   if (s.gang) return "Die Firma bereitet gerade den Börsengang vor.";
-  if (path.prep) return "Eine Runde ist schon in Vorbereitung.";
+  if (path?.prep) return "Eine Runde ist schon in Vorbereitung.";
   if (openRoundOf(state, s)) return "Gerade liegt ein Term Sheet auf dem Tisch.";
   if (ipo) {
     if (rang(state) < IPO_PREP_REPUTATION) return `Einen Börsengang bereitest du ab ${IPO_PREP_REPUTATION} Ruf vor.`;
-    if (path.stage < VENTURE_IPO_STAGE && path.unicorn === undefined) return `Börsenreif wird eine Firma ab der ${VENTURE_STAGES[VENTURE_IPO_STAGE]!.label}.`;
+    if (stufeVon(state, s) < VENTURE_IPO_STAGE && path?.unicorn === undefined) return `Börsenreif wird eine Firma ab der ${VENTURE_STAGES[VENTURE_IPO_STAGE]!.label}.`;
     if (state.exits.some((e) => e.startupId === s.id && e.status === "open")) return "Es liegt schon ein Angebot für die Firma vor.";
     return null;
   }
-  if (path.unicorn !== undefined || path.stage >= UNICORN_STAGE) return "Ab der Milliarde kommen die Investoren von allein, solange Umsatz und Wachstum den Preis tragen.";
-  if (path.ended !== undefined) return "Der Weg nach oben ist vorerst zu Ende: Ohne bessere Zahlen führt niemand eine neue Runde.";
+  if (path?.unicorn !== undefined || (path?.stage ?? 0) >= UNICORN_STAGE) return "Ab der Milliarde kommen die Investoren von allein, solange Umsatz und Wachstum den Preis tragen.";
+  if (path?.ended !== undefined) return "Der Weg nach oben ist vorerst zu Ende: Ohne bessere Zahlen führt niemand eine neue Runde.";
+  if (!path) {
+    const ruhe = rundenRuhe(state, s);
+    if (ruhe) return ruhe;
+    if (stufeVon(state, s) < 0) return goalsMet(state, s) ? null : "Für eine Seed-Runde fehlt noch etwas. Wird das Geld knapp, suchen die Gründer von allein nach einer kleinen Runde.";
+    if (fulfilment(ventureChecks(state, s)) < PREP_AB) return `Noch zu früh für die ${stufenName(zielStufe(state, s))}. ${missingText(ventureChecks(state, s))}`;
+  }
   // All goals met: the numbers speak for themselves, the player can start the round without a big name.
   if (goalsMet(state, s)) return null;
   if (rang(state) < ROUND_PREP_REPUTATION)
     return `Runden bereitest du ab ${ROUND_PREP_REPUTATION} Ruf selbst vor. Bis dahin kommen die Investoren von allein, wenn die Zahlen stimmen.`;
-  if (path.stage + 1 >= 3 && rang(state) < LATE_ROUND_REPUTATION)
+  if (zielStufe(state, s) >= 3 && rang(state) < LATE_ROUND_REPUTATION)
     return `Ab der ${roundLabel(3)} reden Growth- und Crossover-Fonds erst ab ${LATE_ROUND_REPUTATION} Ruf mit dir. Die Runde kommt trotzdem, wenn die Zahlen stimmen.`;
   return null;
 }
 
 /** Every goal of the next round is met: the player may start it at once. */
 export function goalsMet(state: GameState, s: Startup): boolean {
-  return !!s.venture && ventureChecks(state, s).every((c) => c.score >= 0.999);
+  return ventureChecks(state, s).every((c) => c.score >= 0.999);
+}
+
+/** Direkt nach einer Runde will niemand schon wieder zahlen. */
+function rundenRuhe(state: GameState, s: Startup): string | null {
+  const letzte = Math.max(-99, ...state.rounds.filter((r) => r.startupId === s.id && r.status === "closed").map((r) => r.month));
+  const rest = letzte + PREP_MIN_GAP - state.month;
+  return rest > 0 ? `Die letzte Runde ist gerade erst durch. Die nächste geht in ${rest} ${rest === 1 ? "Monat" : "Monaten"}.` : null;
+}
+
+/** Was eine Seed-Runde heute bringt: Preis vor dem Geld und Betrag. */
+function seedRunde(state: GameState, s: Startup) {
+  const closed = state.rounds.filter((r) => r.startupId === s.id && r.status === "closed").map((r) => r.label);
+  const t = roundTerms(s, closed, mnaRandom(state, `seed|${s.id}|${state.month}`));
+  const rund = (n: number) => Math.round(n / 10_000) * 10_000;
+  const preMoney = rund(Math.max(t.preMoney, valuation(s.metrics) * 1.15, SEED_POST * (1 - SEED_ANTEIL[0])));
+  const amount = rund(Math.min((preMoney * SEED_ANTEIL[1]) / (1 - SEED_ANTEIL[1]), Math.max((preMoney * SEED_ANTEIL[0]) / (1 - SEED_ANTEIL[0]), t.amount)));
+  return { ...t, preMoney, amount, down: false, label: earlyRoundLabel(s, preMoney + amount, closed) };
 }
 
 /** First month the prepared round can go out: the chosen timetable, but not too soon after the last round with money. */
@@ -99,9 +126,31 @@ export function playVentureRound(ctx: Ctx, action: VentureRoundAction): void {
     if (!(PREP_MONTHS as readonly number[]).includes(months)) return ctx.fail("Diesen Zeitplan gibt es nicht.");
     const ambition: RoundAmbition = action.ambition ?? "market";
     if (!AMBITION[ambition]) return ctx.fail("Diese Bewertungsvorstellung gibt es nicht.");
-    const path = s.venture!;
-    ctx.spend("ventureRound", `${roundLabel(ipo ? "ipo" : path.stage + 1)} vorbereiten: ${s.name}`, PREP_DAYS);
-    const prep: RoundPrep = { target: ipo ? "ipo" : path.stage + 1, started: state.month, due: prepDue(state, s, months, ipo), ambition, pitched: [] };
+    if (!ipo && stufeVon(state, s) < 0) {
+      // Die Seed-Runde braucht keine Vorbereitung: Das Angebot liegt sofort auf dem Tisch.
+      ctx.spend("ventureRound", `Seed-Runde anstoßen: ${s.name}`, PREP_DAYS);
+      const terms = seedRunde(state, s);
+      const round: Round = { id: ctx.id("r"), startupId: s.id, month: state.month, status: "open", ...terms };
+      state.rounds.push(round);
+      ctx.replace({ ...s, flags: [...s.flags.filter((f) => f !== "round_open"), "round_open"] });
+      ctx.mail({
+        kind: "round",
+        from: terms.lead,
+        subject: `${terms.label} für ${s.name}: ${terms.amount.toLocaleString("de-DE")} €`,
+        body: `Du hast gerufen, ${terms.lead} hat sich die Zahlen angesehen: ${terms.amount.toLocaleString("de-DE")} € bei ${(terms.preMoney + terms.amount).toLocaleString("de-DE")} € Bewertung nach dem Geld. Die Gesellschafter stimmen ab, auch darüber, ob du mitziehst.`,
+        startupId: s.id,
+        roundId: round.id,
+      });
+      return;
+    }
+    // Die erste Wachstumsrunde: Ab hier führt die Firma ein Rundenbuch.
+    const stufe = stufeVon(state, s);
+    const wert = valuation(s.metrics);
+    const path = s.venture ?? { stage: stufe, paper: wert, since: state.month, next: state.month + 12, log: [{ stage: stufe, month: state.month, lead: "", amount: 0, post: wert }] };
+    if (!s.venture) ctx.lesson("venture_path");
+    const ziel = zielStufe(state, s);
+    ctx.spend("ventureRound", `${roundLabel(ipo ? "ipo" : ziel)} vorbereiten: ${s.name}`, PREP_DAYS);
+    const prep: RoundPrep = { target: ipo ? "ipo" : ziel, started: state.month, due: prepDue(state, s, months, ipo), ambition, pitched: [] };
     ctx.replace({ ...s, venture: { ...path, prep } });
     ctx.lesson("meilensteine");
     ctx.lesson("runden_kriterien");
@@ -170,13 +219,15 @@ export interface RoundPrepView {
   prep?: RoundPrep & { ambitionLabel: string };
   checks: VentureCheck[];
   fulfilment: number;
-  chance: { base: number; bonus: PrepBonus; total: number };
+  chance: { base: number; bonus: PrepBonus; total: number; /** Wenn du heute zum Marktpreis anstößt. */ selbst: number };
   investors: { group: string; names: { index: number; name: string; pitched: boolean }[]; max: number };
   intro: { name: string; possible: boolean; reason: string | null; done: boolean };
   months: PrepOption<number>[];
   ambitions: PrepOption<RoundAmbition>[];
   /** Every goal of the next round is met: the round can start right away. */
   ready: boolean;
+  /** Pre-Seed firm: the Seed offer comes at once, without preparation. */
+  seed: boolean;
   /** Price range of the round at market price (post-money). */
   price?: { low: number; high: number; amount: number; dilution: number };
   daysLeft: number;
@@ -188,10 +239,10 @@ export function roundPrepView(state: GameState, s: Startup, daysLeft: number): R
   if (!ventureEligible(s) || s.status !== "active") return null;
   const path = s.venture;
   const prep = path?.prep;
-  const nextStage = path ? path.stage + 1 : 0;
+  const nextStage = zielStufe(state, s);
   const ipoBlocker = prepBlocker(state, s, true);
-  const ipoPossible = !!path && (path.stage >= VENTURE_IPO_STAGE || path.unicorn !== undefined);
-  const roundOpen = !!path && path.unicorn === undefined && path.ended === undefined && path.stage < UNICORN_STAGE;
+  const ipoPossible = stufeVon(state, s) >= VENTURE_IPO_STAGE || path?.unicorn !== undefined;
+  const roundOpen = path?.unicorn === undefined && path?.ended === undefined && (path?.stage ?? 0) < UNICORN_STAGE;
   const target: number | "ipo" | null = prep ? prep.target : roundOpen ? nextStage : ipoPossible ? "ipo" : null;
   const goals = STAGE_GOALS[target === "ipo" ? IPO_GOALS : Math.min(UNICORN_STAGE, Math.max(0, target ?? nextStage))]!;
   const checks = target === null ? [] : ventureChecks(state, s, target);
@@ -208,6 +259,8 @@ export function roundPrepView(state: GameState, s: Startup, daysLeft: number): R
       ? `Zu kühl: ${Math.round(contact.warmth)} von ${INTRO_WARMTH_MIN} Wärme.`
       : null;
   const def = typeof target === "number" ? VENTURE_STAGES[target] : undefined;
+  const seed = target === 0 ? seedRunde(state, s) : null;
+  const bereit = typeof target === "number" && f >= 0.999;
   const ipoChecks = ipoPossible ? ventureChecks(state, s, "ipo") : [];
   const ipoBase = ipoPossible ? ipoChance(state, s) : 0;
   return {
@@ -220,15 +273,17 @@ export function roundPrepView(state: GameState, s: Startup, daysLeft: number): R
     ...(prep ? { prep: { ...prep, ambitionLabel: AMBITION[prep.ambition].label } } : {}),
     checks,
     fulfilment: f,
-    chance: { base, bonus, total },
+    chance: { base, bonus, total, selbst: typeof target === "number" ? preparedChance(state, s, prep ?? { target, started: state.month, due: state.month, ambition: "market", pitched: [] }) : base },
     investors: { group: group.label, names: group.names.map((name, index) => ({ index, name, pitched: prep?.pitched.includes(index) ?? false })), max: PITCH_MAX },
     intro: { name: person.name, possible: !introReason && !prep?.intro, reason: introReason, done: prep?.intro ?? false },
-    months: PREP_MONTHS.map((m) => ({
+    months: PREP_MONTHS.filter((m) => (bereit ? m <= 3 || m === 6 : m >= 2)).map((m) => ({
       value: m,
-      label: `${m} Monate`,
+      label: m === 1 ? "1 Monat" : `${m} Monate`,
       text:
-        m === 2
-          ? "Sofort los: Die Ziele müssen heute stimmen."
+        m === 1
+          ? "Sofort los: Zum Monatsende liegt das Angebot auf dem Tisch."
+          : m === 2
+          ? "Zeit für ein, zwei Treffen mit Investoren. Das hilft beim Preis."
           : m === 3
             ? "Schnell, mit den Zahlen von heute."
             : m === 6
@@ -236,15 +291,20 @@ export function roundPrepView(state: GameState, s: Startup, daysLeft: number): R
               : "Mit Puffer: die Zahlen reifen länger.",
     })),
     ambitions: (Object.keys(AMBITION) as RoundAmbition[]).map((a) => ({ value: a, label: AMBITION[a].label, text: AMBITION[a].text })),
-    ready: typeof target === "number" && f >= 0.999,
-    ...(def && path ? { price: priceRange(def.post, def.dilution, path.paper) } : {}),
+    ready: bereit,
+    seed: seed !== null,
+    ...(seed
+      ? { price: { low: seed.preMoney + seed.amount, high: seed.preMoney + seed.amount, amount: seed.amount, dilution: seed.amount / (seed.preMoney + seed.amount) } }
+      : def
+        ? { price: priceRange(def.post, def.dilution, path?.paper ?? 0, imHype(s) ? Infinity : rundenDecke(s)) }
+        : {}),
     daysLeft,
   };
 }
 
-function priceRange(post: number, dilution: number, paper: number) {
-  const low = Math.max(post * 0.9, paper * 1.3);
-  const high = Math.max(post * 1.15, paper * 1.3);
+function priceRange(post: number, dilution: number, paper: number, decke: number) {
+  const low = Math.min(decke, Math.max(post * 0.9, paper * 1.3));
+  const high = Math.min(decke, Math.max(post * 1.15, paper * 1.3));
   return { low, high, amount: ((low + high) / 2) * dilution, dilution };
 }
 

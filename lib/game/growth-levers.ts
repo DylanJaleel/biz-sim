@@ -2,7 +2,8 @@ import { mnaRandom } from "./lbo";
 import { eur, roundTo, type Ctx } from "./mna-core";
 import { applyDelta, monthlyCashFlow } from "./sim";
 import type { GameState, GrowthLeverId, GrowthPush, Metrics, Startup } from "./types";
-import { jung } from "./venture";
+import { jung, ventureChecks, ventureEligible } from "./venture";
+import { marktView } from "./markt";
 import { EARLY_PUSH, GROWTH_LEVER_MAX, GROWTH_LEVER_REVEAL, GROWTH_LEVER_RUNWAY, GROWTH_LEVERS, type GrowthLeverDef } from "./venture-config";
 
 // Wachstumshebel für junge Firmen: Vertriebsoffensive, Internationalisierung,
@@ -84,8 +85,10 @@ export interface GrowthLeverView {
   days: number;
   cost: string;
   effect: string;
-  /** Macht den Markt dauerhaft größer. */
-  oeffnet: boolean;
+  /** Warum der Hebel gerade hilft (ein fehlendes Ziel oder ein enger Markt), sonst null. */
+  hilft: string | null;
+  /** Nur für den Markt gut, und der reicht noch lange. */
+  unnoetig: string | null;
   risk: string;
   chance: number;
   blocker: string | null;
@@ -96,7 +99,9 @@ export interface GrowthLeverView {
 export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[] {
   if (s.status !== "active" || s.stake <= 0 || !jung(s)) return [];
   const m = s.metrics;
-  return GROWTH_LEVER_IDS.map((id) => {
+  const markt = marktView(s);
+  const fehlt = ventureEligible(s) && s.venture?.unicorn === undefined ? ventureChecks(state, s).filter((c) => c.score < 0.999) : [];
+  const views = GROWTH_LEVER_IDS.map((id) => {
     const def = GROWTH_LEVERS[id];
     const opex = growthLeverOpex(def, m);
     const chance = growthLeverChance(def, m);
@@ -108,13 +113,30 @@ export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[
       days: def.days,
       cost: `einmalig ${eur(growthLeverCost(def, m))} aus der Kasse der Firma, dazu ${eur(opex)} im Monat ${def.keepOpex ? "auf Dauer" : `für ${def.months} Monate`}`,
       effect: `${def.good.delta.raum ? `Der erreichbare Markt wird auf Dauer etwa ${def.good.delta.raum.toLocaleString("de-DE")}-mal so groß. Dazu ` : ""}+${points(def.growth)} Wachstum im Monat, ${def.months} Monate lang.`,
-      oeffnet: Boolean(def.good.delta.raum),
+      hilft: def.good.delta.raum && markt?.eng ? "Hilft jetzt: Der Markt wird eng" : zielFuer(id, fehlt.map((c) => c.id), fehlt),
+      unnoetig: def.good.delta.raum && markt && markt.voll < 0.4 ? `Der heutige Markt ist erst zu ${Math.max(1, Math.round(markt.voll * 100))} % genutzt.` : null,
       risk: `Gelingt in etwa ${Math.round(chance * 100)} % der Fälle (besser mit ${AXIS_LABEL[def.axis]}). Sonst ${def.badShare > 0 ? `nur ${Math.round(def.badShare * 100)} % der Wirkung` : "keine Wirkung aufs Wachstum"} und Unruhe im Team. Ob es geklappt hat, zeigt sich nach ${GROWTH_LEVER_REVEAL} Monaten.`,
       chance,
       blocker: growthLeverBlocker(state, s, id),
       ...(push ? { running: { left: push.left } } : {}),
     };
   });
+  // Was gerade hilft, steht vorn.
+  return views.sort((a, b) => Number(Boolean(b.running)) - Number(Boolean(a.running)) || Number(b.hilft !== null) - Number(a.hilft !== null));
+}
+
+/** Welches fehlende Ziel der nächsten Runde dieser Hebel bewegt. */
+const ZIELE: Record<GrowthLeverId, readonly string[]> = {
+  sales: ["market", "customers", "growth", "revenue", "value"],
+  international: ["customers"],
+  launch: ["product", "growth"],
+  hire: ["management"],
+  acquihire: ["product"],
+};
+
+function zielFuer(id: GrowthLeverId, ids: string[], fehlt: { id: string; label: string }[]): string | null {
+  const ziel = ZIELE[id].find((z) => ids.includes(z));
+  return ziel ? `Hilft beim Ziel ${fehlt.find((c) => c.id === ziel)!.label}` : null;
 }
 
 /** Pulls a growth lever. Throws a rule error when it cannot be pulled. */

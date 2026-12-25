@@ -7,6 +7,11 @@ import { HYPER, bieterFuer, imHype } from "./hyper";
 import { initialTerms, prepBonus } from "./rounds";
 import { verkaufeTeil } from "./teilverkauf";
 import {
+  BEREIT_CHANCE,
+  FRUEH_MAL,
+  PREP_MIN_GAP,
+  SEED_POST,
+  STUFE_AB,
   AMBITION,
   BRIDGE_FULFIL,
   BRIDGE_MONTHS,
@@ -195,7 +200,7 @@ function goalCheck(state: GameState, s: Startup, id: GoalId, target: number, sta
 }
 
 /** The milestones investors of a round look at (default: the next round; "ipo" for the listing). */
-export function ventureChecks(state: GameState, s: Startup, stage: number | "ipo" = (s.venture?.stage ?? -1) + 1): VentureCheck[] {
+export function ventureChecks(state: GameState, s: Startup, stage: number | "ipo" = zielStufe(state, s)): VentureCheck[] {
   const index = stage === "ipo" ? IPO_GOALS : Math.min(UNICORN_STAGE, Math.max(0, stage));
   return STAGE_GOALS[index]!.goals.map(([id, target]) => goalCheck(state, s, id, target, index));
 }
@@ -216,12 +221,13 @@ export function ventureChance(state: GameState, s: Startup): number {
   if (imHype(s)) return hypePreis(s) ? 0.95 : 0.05;
   const f = fulfilment(ventureChecks(state, s));
   const mood = VENTURE_MOOD[state.market.regime];
-  const rare = (s.venture?.stage ?? -1) + 1 >= UNICORN_STAGE ? UNICORN_ROUND_FACTOR : 1;
+  const rare = zielStufe(state, s) >= UNICORN_STAGE ? UNICORN_ROUND_FACTOR : 1;
   return Math.max(VENTURE_CHANCE.min, Math.min(VENTURE_CHANCE.max, (VENTURE_CHANCE.base + VENTURE_CHANCE.span * f) * mood * rare));
 }
 
-/** Most that investors outside a hype pay for the whole company. Up to the Serie A they pay for the promise, not for revenue. */
-const rundenDecke = (s: Startup) => (s.venture?.stage ?? 0) < 1 ? Infinity : Math.max(s.metrics.revenue * 12 * ROUND_MAL, valuation(s.metrics) * 1.5);
+/** Most that investors outside a hype pay for the whole company. Up to the Serie A they also pay for the promise, later only for revenue. */
+export const rundenDecke = (s: Startup) =>
+  (s.venture?.stage ?? 0) < 1 && valuation(s.metrics) < VENTURE_STAGES[1]!.post ? Math.max(VENTURE_STAGES[1]!.post * 0.5, valuation(s.metrics) * FRUEH_MAL) : Math.max(s.metrics.revenue * 12 * ROUND_MAL, valuation(s.metrics) * 1.5);
 
 /** What investors pay in a hype for the next round and the stage that price means; null while the revenue still has to grow into it. */
 export function hypePreis(s: Startup): { preis: number; stufe: number } | null {
@@ -239,7 +245,7 @@ export function hypePreis(s: Startup): { preis: number; stufe: number } | null {
 
 /** Chance of going all the way from today's stage to the unicorn, if the company keeps today's numbers. */
 export function unicornOdds(state: GameState, s: Startup): number {
-  const stage = s.venture?.stage ?? -1;
+  const stage = stufeVon(state, s);
   if (s.venture?.unicorn) return 1;
   if (s.venture?.ended) return 0;
   const p = ventureChance(state, s);
@@ -247,10 +253,39 @@ export function unicornOdds(state: GameState, s: Startup): number {
   return Math.pow(p, steps);
 }
 
-/** Ready for the growth investors: old enough, worth enough, growing fast (or, when big, the Rule of 40). */
+/** Growth investors come on their own: worth enough, growing fast (or, when big, the Rule of 40). */
 export function ventureEntryReady(state: GameState, s: Startup): boolean {
-  if (s.stake <= 0 || state.month - s.joined < VENTURE_ENTRY.age) return false;
-  return ventureChecks(state, s, 0).every((c) => c.score >= 0.999);
+  if (s.stake <= 0) return false;
+  return (["value", "growth"] as const).every((id) => goalCheck(state, s, id, VENTURE_ENTRY[id], 0).score >= 0.999);
+}
+
+/**
+ * Wo die Firma auf der Leiter steht: nach der letzten Runde oder nach ihrer Größe, je nachdem, was höher ist.
+ * So stehen zwei gleich große Firmen nie auf ganz verschiedenen Stufen. −1 = Pre-Seed.
+ */
+export function stufeVon(state: GameState, s: Startup): number {
+  const wert = valuation(s.metrics);
+  if (s.venture) return Math.max(s.venture.stage, entryStage(wert));
+  const seed = wert >= SEED_POST || state.rounds.some((r) => r.startupId === s.id && r.status === "closed" && r.label.startsWith("Seed"));
+  return seed ? entryStage(wert) : -1;
+}
+
+/** Wohin die nächste Runde führt. */
+export function zielStufe(state: GameState, s: Startup): number {
+  return Math.min(UNICORN_STAGE, stufeVon(state, s) + 1);
+}
+
+export const stufenName = (stufe: number) => (stufe < 0 ? "Pre-Seed" : VENTURE_STAGES[stufe]!.label);
+
+/** Für die Anzeige an der Firma: Stufe heute und ob die nächste Runde anstehen kann. */
+export function rundenStand(state: GameState, s: Startup): { stufe: string; bereit: string | null } | null {
+  if (!ventureEligible(s) || s.status !== "active") return null;
+  const path = s.venture;
+  if (path?.unicorn !== undefined) return { stufe: "Unicorn", bereit: null };
+  const frei = s.stake > 0 && !path?.prep && path?.ended === undefined && !s.gang && !state.rounds.some((r) => r.startupId === s.id && r.status === "open");
+  const letzte = Math.max(-99, ...state.rounds.filter((r) => r.startupId === s.id && r.status === "closed").map((r) => r.month));
+  const bereit = frei && (path !== undefined || state.month - letzte >= PREP_MIN_GAP) && ventureChecks(state, s).every((c) => c.score >= 0.999);
+  return { stufe: stufenName(stufeVon(state, s)), bereit: bereit ? stufenName(zielStufe(state, s)) : null };
 }
 
 /** The level a company enters the path at: Seed, or the stage its value already has (at most ENTRY_MAX_STAGE). */
@@ -277,7 +312,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
     if (!path) {
       if (!ventureEntryReady(state, s)) continue;
       const value = valuation(s.metrics);
-      const stage = entryStage(value);
+      const stage = Math.max(0, stufeVon(state, s));
       const r = mnaRandom(state, `venture|enter|${s.id}`);
       ctx.replace({ ...s, venture: { stage, paper: value, since: month, next: month + gap(r), log: [{ stage, month, lead: "", amount: 0, post: value }] } });
       ctx.lesson("venture_path");
@@ -306,7 +341,7 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
       const reopened: VenturePath = { ...path, next: month + 2 };
       delete reopened.ended;
       ctx.replace({ ...s, venture: reopened });
-      const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+      const label = stufenName(zielStufe(state, s));
       ctx.mail({
         kind: "round",
         from: s.name,
@@ -337,7 +372,8 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
       continue;
     }
     // Der Umsatz muss den nächsten Preis tragen, sonst wartet die Firma lieber.
-    if (rundenDecke(s) < path.paper * 1.15) {
+    const ziel = zielStufe(state, s);
+    if (rundenDecke(s) < Math.max(path.paper * 1.15, VENTURE_STAGES[ziel]!.post * (ziel === UNICORN_STAGE ? 0.96 : STUFE_AB))) {
       ctx.replace({ ...s, venture: { ...withoutPrep(path), next: month + 3 } });
       if (prep) ctx.mail({ kind: "round", from: s.name, subject: `${s.name}: Noch zu früh für die nächste Runde`, body: `Die letzte Bewertung von ${mio(path.paper)} ist dem Umsatz weit voraus. Mehr zahlt gerade niemand, und zum selben Preis lohnt sich eine Runde nicht. Erst muss der Umsatz nachwachsen, in drei Monaten versuchen wir es wieder.`, startupId: s.id });
       continue;
@@ -356,8 +392,10 @@ export function ventureMonth(ctx: Ctx, notes: string[]): void {
 export function preparedChance(state: GameState, s: Startup, prep: RoundPrep | undefined): number {
   const chance = ventureChance(state, s);
   if (!prep) return chance;
-  const rare = (s.venture?.stage ?? -1) + 1 >= UNICORN_STAGE ? UNICORN_ROUND_FACTOR : 1;
-  return Math.max(VENTURE_CHANCE.min, Math.min(PREP_CHANCE_MAX, chance + prepBonus(prep).total * rare));
+  const rare = zielStufe(state, s) >= UNICORN_STAGE ? UNICORN_ROUND_FACTOR : 1;
+  const mit = Math.max(VENTURE_CHANCE.min, Math.min(PREP_CHANCE_MAX, chance + prepBonus(prep).total * rare));
+  const bereit = prep.target !== "ipo" && !imHype(s) && fulfilment(ventureChecks(state, s)) >= 0.999;
+  return bereit ? Math.max(mit, BEREIT_CHANCE[state.market.regime] * rare) : mit;
 }
 
 function withoutPrep(path: VenturePath): VenturePath {
@@ -374,7 +412,7 @@ export function investorsFor(stage: number | "ipo"): string[] {
 function openVentureRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, prep: RoundPrep | undefined, fulfil: number): void {
   const state = ctx.state;
   const hype = imHype(s) ? hypePreis(s) : null;
-  const stage = hype?.stufe ?? path.stage + 1;
+  const stage = hype?.stufe ?? zielStufe(state, s);
   const def = VENTURE_STAGES[stage]!;
   const price = AMBITION[prep?.ambition ?? "market"].price;
   // The paper value of the last round sets a floor: investors pay at least a little more than last time.
@@ -496,7 +534,7 @@ function bridgeRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureChe
   };
   ctx.replace({ ...s, venture: next, metrics: { ...s.metrics, cash: s.metrics.cash + amount } });
   ctx.lesson("bridge");
-  const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+  const label = stufenName(zielStufe(state, s));
   const text = `${s.name}: Für die ${label} reicht es knapp nicht. Die Bestandsinvestoren geben ${mio(amount)} als Wandeldarlehen (Bridge), damit die Firma ${BRIDGE_MONTHS} Monate Zeit für die fehlenden Ziele hat. ${missingText(checks)}`;
   notes.push(text);
   ctx.mail({ kind: "round", from: s.name, subject: `Bridge statt ${label}`, body: text, startupId: s.id });
@@ -509,7 +547,7 @@ function bridgeRound(ctx: Ctx, s: Startup, path: VenturePath, checks: VentureChe
 function noRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, checks: VentureCheck[], notes: string[]): void {
   const state = ctx.state;
   ctx.replace({ ...s, venture: { ...withoutPrep(path), next: state.month + gap(r) } });
-  const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+  const label = stufenName(zielStufe(state, s));
   const text = `${s.name}: Für die ${label} findet sich diesmal kein Lead-Investor. Weil die Firma eigenes Geld verdient, muss niemand zu schlechteren Preisen nachgeben: Bewertung und Weg nach oben bleiben, der nächste Versuch kommt in gut einem Jahr. Du kannst die Runde auch selbst wieder vorbereiten. ${missingText(checks)}`;
   notes.push(text);
   ctx.mail({ kind: "round", from: s.name, subject: `${label}: diesmal kein Lead`, body: text, startupId: s.id });
@@ -529,7 +567,7 @@ function downRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => number, not
   };
   ctx.replace({ ...s, venture: next, metrics: { ...s.metrics, morale: Math.max(0, s.metrics.morale - 6) } });
   ctx.lesson("down_round");
-  const label = VENTURE_STAGES[path.stage + 1]?.label ?? "nächste Runde";
+  const label = stufenName(zielStufe(state, s));
   const text = ends
     ? `${s.name}: Kein Investor will die ${label} führen. Die Bewertung sinkt auf ${mio(paper)} (Down Round). Der Weg nach oben ist vorerst zu Ende; der Papierwert nähert sich wieder den Zahlen. ${missingText(checks)}`
     : `${s.name}: Die ${label} platzt. Neue Bewertung nur ${mio(paper)} (Down Round). In einem Jahr gibt es einen neuen Versuch, wenn die Zahlen stimmen. ${missingText(checks)}`;
@@ -695,7 +733,7 @@ export function ventureView(state: GameState, s: Startup): VentureView {
     .filter((r) => r.startupId === s.id && r.status === "closed" && r.venture === undefined && r.amount > 0)
     .map((r) => ({ label: r.label, month: r.month, amount: r.amount, post: r.preMoney + r.amount, lead: r.lead }));
   const seed = early.find((r) => r.label === "Seed");
-  const stage = path?.stage ?? (seed ? 0 : -1);
+  const stage = stufeVon(state, s);
   return {
     eligible: ventureEligible(s),
     stage,

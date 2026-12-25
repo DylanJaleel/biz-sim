@@ -76,7 +76,8 @@ export const WELT = {
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar: drei Leute, die Urkunde mit Siegel liegt vor dir" },
   // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.
-  "laptop-abend": { img: "/welt/schreibtisch.webp", alt: "Der Abend davor: dein Laptop, draußen die Stadt" },
+  "laptop-abend": { img: "/welt/abend-tisch.webp", alt: "Der Abend davor: dein Schreibtisch, draußen die Stadt" },
+  "laptop-abend-garten": { img: "/welt/abend-tisch-garten.webp", alt: "Der Abend davor: dein Schreibtisch, draußen der Garten" },
   "buehne-saal": { img: "/welt/buehne-pult.webp", alt: "Der volle Saal, bevor du ans Pult gehst" },
   "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Blick vom Pult in den vollen Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },

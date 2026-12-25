@@ -1,3 +1,4 @@
+import { wohnRead } from "./wohnen";
 import { monthLabel } from "./config";
 import { eur, mio, times } from "./mna-core";
 import { momentsRead } from "./moments";
@@ -30,7 +31,9 @@ import {
   forecastRange,
   forecastReaction,
   leverageAfter,
+  anDerReihe,
   nextResultsMonth,
+  zuletztAmPult,
   isAnnual,
   outlook,
   pctText,
@@ -67,6 +70,9 @@ export interface OptionView {
 }
 
 export interface EveningView {
+  /** Warum gerade diese Firma, und für wen du stattdessen sprechen könntest. */
+  warum: string;
+  andere: { id: string; name: string; seit: string }[];
   figures: { label: string; value: string; warn?: boolean }[];
   actual: string;
   expected: string;
@@ -102,6 +108,8 @@ export interface AuditView {
 }
 
 export interface ResultsDayView {
+  /** Zuhause ist ein Haus mit Garten statt des Penthouse. */
+  garten: boolean;
   id: string;
   kind: ResultsDay["kind"];
   status: ResultsDay["status"];
@@ -118,6 +126,12 @@ export interface ResultsDayView {
 
 const ANSWER_LABEL: Record<Answer, string> = { zahl: "Zahl offenlegen", zusage: "Verbindlich zusagen", ausweichen: "Ausweichen", cfo: "An den CFO geben" };
 
+/** Wann diese Firma vor dem heutigen Termin zuletzt dran war. */
+function zuletztBevor(state: GameState, d: ResultsDay): number | undefined {
+  const m = resultsRead(state).past.find((p) => p.name === refName(state, d.ref) && p.month < d.month)?.month;
+  return m === undefined ? undefined : d.month - m;
+}
+
 function eveningView(state: GameState, d: ResultsDay, free: number): EveningView {
   const f = figures(state, d.ref);
   const range = forecastRange(state, d);
@@ -130,7 +144,19 @@ function eveningView(state: GameState, d: ResultsDay, free: number): EveningView
   if (f.cash !== null) rows.push({ label: "Kasse", value: f.runway !== null ? `${money(f.cash)}, reicht ${de(f.runway)} Monate` : money(f.cash), warn: f.runway !== null && f.runway < 9 });
   if (f.leverage !== null && f.limit !== null) rows.push({ label: "Schulden", value: `${times(f.leverage)} EBITDA, Grenze ${times(f.limit)}`, warn: f.leverage > f.limit * 0.8 });
   rows.push({ label: d.ref.kind === "boerse" ? "Börsenwert" : "Firmenwert", value: money(f.value) });
+  const vor = zuletztBevor(state, d);
   return {
+    warum: vor === undefined ? `${refName(state, d.ref)} legt zum ersten Mal mit dir Zahlen vor.` : `Zuletzt standest du für ${refName(state, d.ref)} vor ${vor} Monaten am Pult.`,
+    andere:
+      d.prep === 0
+        ? reporters(state)
+            .filter((x) => x.id !== d.ref.id)
+            .slice(0, 6)
+            .map((x) => {
+              const seit = zuletztAmPult(state, x);
+              return { id: x.id, name: refName(state, x), seit: seit === undefined ? "noch nie dabei" : `zuletzt vor ${seit} Monaten` };
+            })
+        : [],
     figures: rows,
     actual: pctText(d.actual),
     expected: pctText(d.expected),
@@ -232,6 +258,7 @@ export function resultsDayView(state: GameState, free: number): ResultsDayView |
     kind: d.kind,
     status: d.status,
     company: refName(state, d.ref),
+    garten: (wohnRead(state).lives ?? "penthouse") !== "penthouse",
     month: monthLabel(d.month),
     cred: rs.cred,
     credLabel: credLabel(rs.cred),
@@ -375,7 +402,7 @@ export function pressPageView(state: GameState): PressPageView {
   const rs = resultsRead(state);
   const tasks = pressPageTasks(state);
   const m = nextResultsMonth(state.month);
-  const top = reporters(state)[0];
+  const top = anDerReihe(state);
   const who = JOURNALISTS.map((j) => ({ id: j.id, name: j.name, house: j.house, attitude: attitudeLabel(attitude(state, j.id)) }));
   const facts = counterFacts(state).map((f) => ({ id: f.id, text: f.text }));
   return {

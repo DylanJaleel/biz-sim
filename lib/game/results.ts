@@ -168,6 +168,8 @@ export interface ResultsState {
   past: { id: string; month: number; name: string; kind: "quartal" | "jahr"; moved: number; text: string }[];
   /** How often a topic was asked (rotates the wording). */
   used: Partial<Record<Topic, number>>;
+  /** Wann welche Firma zuletzt am Pult war: So kommt jede einmal dran. */
+  zuletzt?: Record<string, number>;
   hits: number;
   misses: number;
   kept: number;
@@ -180,6 +182,7 @@ export type ResultsAction =
   | { type: "results"; move: "stage"; forecast: number; named?: Topic; /** Zum Saal gefahren (die Seite schickt es immer mit). */ vorOrt?: boolean }
   | { type: "results"; move: "answer"; index: number; choice: Answer }
   | { type: "results"; move: "delegate" }
+  | { type: "results"; move: "wechsel"; id: string }
   | { type: "results"; move: "audit"; choice: "correct" | "explain" | "dig" };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -470,6 +473,10 @@ function leads(state: GameState, s: Startup): boolean {
 
 /** Everyone who reports this quarter, most important first. */
 export function reporters(state: GameState): ResultRef[] {
+  return berichtende(state).map((x) => x.ref);
+}
+
+function berichtende(state: GameState): { ref: ResultRef; weight: number }[] {
   const seats = new Set(activeSeats(state).map((x) => x.id));
   const list: { ref: ResultRef; weight: number }[] = [];
   for (const s of state.startups) {
@@ -487,7 +494,23 @@ export function reporters(state: GameState): ResultRef[] {
   for (const [id, st] of Object.entries(state.market.stakes ?? {})) {
     if (st.seat && st.shares > 0 && listedOf(id, state.market)) list.push({ ref: { kind: "boerse", id }, weight: st.shares * listedPrice(state.market, id) });
   }
-  return list.sort((a, b) => b.weight - a.weight).map((x) => x.ref);
+  return list.sort((a, b) => b.weight - a.weight);
+}
+
+const refKey = (r: ResultRef) => `${r.kind}|${r.id}`;
+
+/** Vor wie vielen Monaten die Firma zuletzt am Pult war; undefined: noch nie. */
+export function zuletztAmPult(state: GameState, ref: ResultRef): number | undefined {
+  const rs = resultsRead(state);
+  const m = rs.zuletzt?.[refKey(ref)] ?? rs.past.find((p) => p.name === refName(state, ref))?.month;
+  return m === undefined ? undefined : state.month - m;
+}
+
+/** Wer an der Reihe ist: Größe zählt, aber wer länger nicht dran war, zählt mehr. Nie zweimal hintereinander dieselbe Firma. */
+export function anDerReihe(state: GameState): ResultRef | undefined {
+  const alle = berichtende(state).map((x) => ({ ref: x.ref, seit: Math.min(zuletztAmPult(state, x.ref) ?? 15, 15), weight: x.weight }));
+  const frisch = alle.filter((x) => x.seit > 3);
+  return (frisch.length > 0 ? frisch : alle).sort((a, b) => Math.pow(Math.max(1, b.weight), 0.25) * b.seit - Math.pow(Math.max(1, a.weight), 0.25) * a.seit)[0]?.ref;
 }
 
 // ---------------------------------------------------------------------------
@@ -536,13 +559,9 @@ function auditCase(state: GameState, ref: ResultRef): AuditCase {
   return { kind, amount: Math.max(5_000, Math.round((base * (0.45 + r() * 0.5)) / 1000) * 1000) };
 }
 
-/** Sets the date for the most important company. */
-function planDay(ctx: Ctx, notes: string[]): void {
-  const state = ctx.state;
-  const refs = reporters(state);
-  if (refs.length === 0) return;
+/** Zahlen, Erwartung und Fragen für den Termin dieser Firma. */
+function tagFuer(state: GameState, ref: ResultRef): ResultsDay {
   const rs = resultsOf(state);
-  const ref = refs[0]!;
   const f = figures(state, ref);
   const annual = isAnnual(state.month);
   const r = rand(state, `day|${ref.id}|${state.month}`);
@@ -569,9 +588,21 @@ function planDay(ctx: Ctx, notes: string[]): void {
     opening: [],
     lines: [],
   };
-  rs.day = day;
   if (annual) day.audit = auditCase(state, ref);
   else day.plan = planQuestions(state, ref);
+  rs.day = day;
+  rs.zuletzt = { ...rs.zuletzt, [refKey(ref)]: state.month };
+  return day;
+}
+
+/** Setzt den Termin des Quartals an: Die Firmen wechseln sich ab, die übrigen berichten über den CFO. */
+function planDay(ctx: Ctx, notes: string[]): void {
+  const state = ctx.state;
+  const refs = reporters(state);
+  const ref = anDerReihe(state);
+  if (!ref) return;
+  const annual = isAnnual(state.month);
+  tagFuer(state, ref);
   const name = refName(state, ref);
   resultsMail(state, {
     kind: "system",
@@ -579,10 +610,10 @@ function planDay(ctx: Ctx, notes: string[]): void {
     subject: annual ? `${name}: Offene Feststellung im Jahresabschluss` : `${name}: Zahlentag diesen Monat`,
     body: annual
       ? `Der Abschluss von ${name} ist fast fertig. Ein Punkt ist offen, den ich nicht mit dem Finanzchef, sondern mit Ihnen klären will. Du findest den Termin unter Presse & Zahlentag. Ohne dich klärt es der CFO.`
-      : `${name} legt diesen Monat die Quartalszahlen vor. Du stehst am Pult, wenn du willst. Zahlen, Prognose und Vorbereitung findest du unter Presse & Zahlentag. Ohne dich macht es der CFO, vorsichtig und mit kleinerer Wirkung.`,
+      : `${name} legt diesen Monat die Quartalszahlen vor. Du stehst am Pult, wenn du willst.${refs.length > 1 ? " Willst du lieber eine andere Firma vertreten, wechselst du am Abend davor." : ""} Zahlen, Prognose und Vorbereitung findest du unter Presse & Zahlentag. Ohne dich macht es der CFO, vorsichtig und mit kleinerer Wirkung.`,
     startupId: ref.kind === "boerse" ? undefined : ref.id,
   });
-  const others = refs.slice(1).map((x) => refName(state, x));
+  const others = refs.filter((x) => !sameRef(x, ref)).map((x) => refName(state, x));
   if (others.length > 0) {
     const shown = others.slice(0, 3).join(", ");
     notes.push(`Quartalszahlen: ${shown}${others.length > 3 ? ` und ${others.length - 3} weitere` : ""} ${others.length === 1 ? "berichtet" : "berichten"} über den CFO, ohne Überraschungen.`);
@@ -1121,6 +1152,18 @@ export function playResults(ctx: Ctx, a: ResultsAction): void {
     case "delegate":
       delegate(ctx, d);
       return;
+    case "wechsel": {
+      if (d.status !== "evening" || d.prep > 0) ctx.fail("Dafür ist es zu spät: Du hast dich schon vorbereitet.");
+      const neu = reporters(state).find((x) => x.id === a.id && !sameRef(x, d.ref));
+      if (!neu) ctx.fail("Diese Firma legt in diesem Quartal keine Zahlen vor.");
+      const rs = resultsOf(state);
+      // Die Firma, für die du nicht sprichst, war damit auch nicht dran.
+      const zuletzt = { ...rs.zuletzt };
+      delete zuletzt[refKey(d.ref)];
+      rs.zuletzt = zuletzt;
+      tagFuer(state, neu!);
+      return;
+    }
     case "audit":
       if (d.kind !== "jahr") ctx.fail("Die Prüferin kommt erst zum Jahresabschluss.");
       if (a.choice === "dig") dig(ctx, d);

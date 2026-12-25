@@ -309,7 +309,7 @@ export function Quartalsrunde({ view, revision, anreise }: { view: Sitzungssaal;
             </div>
             <div className="runde__wahl">
               <p>Jeder zeigt dir seine Zahlen und bringt eine Sache mit. Du fragst nach, entscheidest und setzt das Ziel fürs nächste Quartal.</p>
-              {!anreise.nah && <VorOrt v={anreise} frage={`Der Sitzungssaal ist in ${anreise.ort}. Wer fährt?`} value={hin} onChange={setHin} />}
+              {!anreise.nah && <VorOrt revision={revision} v={anreise} frage={`Der Sitzungssaal ist in ${anreise.ort}. Wer fährt?`} value={hin} onChange={setHin} />}
               <button type="button" className="btn btn--primary" disabled={pending || view.frei < view.tage} onClick={() => play({ type: "runde", move: "beginnen", ...(anreise.nah ? {} : { wie: hin ? "hin" : "her" }) })}>
                 <span>Runde beginnen</span>
                 <span className="btn__days">{1 + (hin ? anreise.tage : 0) === 1 ? "1 Tag" : `${1 + anreise.tage} Tage`}</span>

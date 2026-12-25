@@ -1,6 +1,7 @@
 "use client";
 
 import { eur } from "@/components/game/format";
+import { WomitWahl } from "@/components/game/WomitWahl";
 import type { AnreiseView } from "@/lib/anreise-view";
 import Link from "next/link";
 import { useState } from "react";
@@ -39,7 +40,7 @@ function Evening({ view, e, revision, onStage, anreise }: { view: ResultsDayView
   const last = step === STEPS.length - 1;
   return (
     <SceneFrame
-      img="laptop-abend"
+      img={view.garten ? "laptop-abend-garten" : "laptop-abend"}
       eyebrow={`Der Abend davor · ${view.month}`}
       title={`Zahlentag ${view.company}`}
       panelKey={String(step)}
@@ -62,6 +63,23 @@ function Evening({ view, e, revision, onStage, anreise }: { view: ResultsDayView
               </h2>
               <p>{e.own ? (e.met ? "Du hast geliefert, was du im letzten Quartal gesagt hast. Damit fängst du morgen an." : "Du hast mehr versprochen, als die Firma geschafft hat. Morgen wird das jemand vorlesen.") : "Eine eigene Prognose gab es nicht. Der Markt hat sich seine Zahl selbst gemacht."}</p>
               <Figures rows={e.figures} />
+              <p className="small muted">{e.warum}</p>
+              {e.andere.length > 0 && (
+                <details className="zahlen-wechsel">
+                  <summary>Lieber für eine andere Firma sprechen</summary>
+                  <ul>
+                    {e.andere.map((a) => (
+                      <li key={a.id}>
+                        <button type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "results", move: "wechsel", id: a.id })}>
+                          {a.name}
+                        </button>
+                        <span className="muted small">{a.seit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="muted small">Für {view.company} spricht dann der CFO.</p>
+                </details>
+              )}
             </>
           )}
           {step === 1 && (
@@ -150,6 +168,7 @@ function Evening({ view, e, revision, onStage, anreise }: { view: ResultsDayView
               Der Saal steht in <b>{anreise.ort}</b>, {anreise.km.toLocaleString("de-DE")} km von hier. {anreise.sperre ?? `Mit ${anreise.womit}: ${eur(anreise.kosten)}, ${anreise.tage === 0 ? "ohne Reisetag" : "ein Reisetag"}${anreise.geplant ? ", liegt auf deiner Route" : ""}.`}
             </p>
           )}
+          {last && anreise.auswahl && <WomitWahl v={anreise.auswahl} revision={revision} />}
           <div className="scene__foot">
             {last ? (
               <button type="button" className="btn btn--primary" disabled={pending || (!anreise.nah && anreise.sperre !== null)} onClick={() => play({ type: "results", move: "stage", vorOrt: true, forecast: value, ...(named ? { named } : {}) }, onStage)}>
