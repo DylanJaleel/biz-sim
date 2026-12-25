@@ -371,6 +371,11 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "kapital") return { type: "notiert", startupId: a.startupId, move: "kapital" };
       if (a.move === "ausblick") return ["vorsichtig", "realistisch", "ehrgeizig"].includes(a.wahl as string) ? { type: "notiert", startupId: a.startupId, move: "ausblick", wahl: a.wahl as Ausblick } : null;
       return a.move === "aktivist" && ["sitz", "rueckkauf", "abwehren"].includes(a.wahl as string) ? { type: "notiert", startupId: a.startupId, move: "aktivist", wahl: a.wahl as AktivistWahl } : null;
+    case "vorstandZug":
+      if (!id(a.startupId)) return null;
+      if (a.move === "pruefen") return { type: "vorstandZug", startupId: a.startupId, move: "pruefen" };
+      if (a.move === "auftrag") return oneOf(["ruhig", "anspruchsvoll", "hart"] as const, a.stufe) ? { type: "vorstandZug", startupId: a.startupId, move: "auftrag", stufe: a.stufe } : null;
+      return a.move === "vorhaben" && oneOf(["ja", "halb", "nein"] as const, a.wahl) ? { type: "vorstandZug", startupId: a.startupId, move: "vorhaben", wahl: a.wahl } : null;
     case "vorstand":
       return id(a.startupId) && ["wachstum", "ertrag", "zukauf"].includes(a.art as string) ? { type: "vorstand", startupId: a.startupId, art: a.art as VorstandArt } : null;
     case "hype":

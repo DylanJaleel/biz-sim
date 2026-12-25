@@ -5,6 +5,9 @@ import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
 import { applyDelta } from "./sim";
 import type { GameState, Startup, Vorstand, VorstandArt } from "./types";
 import { companyValue, jung } from "./venture";
+import { arbeitMonat, arbeitView, type ArbeitView } from "./vorstand-arbeit";
+import { gesichtVon } from "./gesichter";
+import type { Figur } from "./fall-regeln";
 
 // Ab etwa 100 Mio. € Wert führt niemand eine Firma mehr nebenbei. Ein eigener Vorstand übernimmt
 // das Geschäft, kauft selbst kleine Firmen, geht in neue Länder und berichtet dir einmal im Jahr.
@@ -53,7 +56,7 @@ export function playVorstand(ctx: Ctx, s: Startup, art: VorstandArt): void {
   ctx.replace({
     ...next,
     vorstand: { name: wer.name, art, seit: month, gehalt, taten: [], vorher: { umsatz: Math.round(s.metrics.revenue), leute: Math.round(s.metrics.team) } },
-    push: [...(next.push ?? []).filter((p) => p.id !== "vorstand"), ...(art === "wachstum" ? [{ id: "vorstand" as const, month, left: 12, growth: jung(s) ? 0.005 : 0.002 }] : [])],
+    push: [...(next.push ?? []).filter((p) => p.id !== "vorstand" && p.id !== "auftrag"), ...(art === "wachstum" ? [{ id: "vorstand" as const, month, left: 12, growth: jung(s) ? 0.005 : 0.002 }] : [])],
   });
   ctx.lesson("vorstand");
   ctx.mail({ kind: "founder", from: `${wer.name}, Vorstand`, subject: `${s.name}: Mein Plan`, body: `Danke für das Vertrauen. ${RICHTUNG[art].text} Ich melde mich einmal im Jahr mit einem Bericht, und wenn etwas Großes ansteht, früher.`, startupId: s.id });
@@ -121,14 +124,16 @@ export function vorstandMonat(ctx: Ctx, notes: string[]): void {
       v.vorher = { umsatz: Math.round(s.metrics.revenue), leute: Math.round(s.metrics.team) };
       v.taten = [];
     }
-    ctx.replace({ ...s, vorstand: v });
+    ctx.replace(arbeitMonat(ctx, s, v, notes));
   }
 }
 
+const weiblich = (name: string) => ["Katharina", "Miriam", "Leyla", "Annika", "Johanna"].includes(name.split(" ")[0]!);
+
 export interface VorstandView {
   sperre: string | null;
-  heute?: { name: string; label: string; text: string; seit: number; gehalt: number; taten: string[]; abfindung: number };
-  wahl: { art: VorstandArt; name: string; vorher: string; label: string; text: string; folge: string }[];
+  heute?: { name: string; label: string; text: string; seit: number; gehalt: number; taten: string[]; abfindung: number; figur: Figur; arbeit: ArbeitView };
+  wahl: { figur: Figur; art: VorstandArt; name: string; vorher: string; label: string; text: string; folge: string }[];
   gehalt: number;
 }
 
@@ -137,8 +142,8 @@ export function vorstandView(state: GameState, s: Startup): VorstandView | null 
   const v = s.vorstand;
   return {
     sperre: vorstandSperre(s),
-    ...(v ? { heute: { name: v.name, label: RICHTUNG[v.art].label, text: RICHTUNG[v.art].text, seit: v.seit, gehalt: v.gehalt, taten: v.taten, abfindung: v.gehalt * VORSTAND.abfindung } } : {}),
-    wahl: vorstandKandidaten(state, s).filter((k) => k.art !== v?.art).map((k) => ({ ...k, ...RICHTUNG[k.art] })),
+    ...(v ? { heute: { name: v.name, label: RICHTUNG[v.art].label, text: RICHTUNG[v.art].text, seit: v.seit, gehalt: v.gehalt, taten: v.taten, abfindung: v.gehalt * VORSTAND.abfindung, figur: gesichtVon(state, v.name, weiblich(v.name)), arbeit: arbeitView(state, s) } } : {}),
+    wahl: vorstandKandidaten(state, s).filter((k) => k.art !== v?.art).map((k) => ({ ...k, ...RICHTUNG[k.art], figur: gesichtVon(state, k.name, weiblich(k.name)) })),
     gehalt: vorstandGehalt(s),
   };
 }

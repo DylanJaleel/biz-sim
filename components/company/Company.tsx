@@ -168,7 +168,9 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
         )}
         {view.associate && active && (
           <p className="notice">
-            {view.associate} betreut diese Firma als Operating Partner. Vorlagen, die du bis Monatsende nicht selbst entscheidest, entscheidet {view.associate} für dich.
+            {s.vorstand
+              ? `${s.vorstand.name} führt die Firma als Vorstand und entscheidet den Alltag. ${view.associate} hält als Operating Partner den Kontakt.`
+              : `${view.associate} betreut diese Firma als Operating Partner. Vorlagen, die du bis Monatsende nicht selbst entscheidest, entscheidet ${view.associate} für dich.`}
           </p>
         )}
         {s.flags.includes("mittelstand") && active && s.stake > 50 && !s.lbo && (
@@ -444,6 +446,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             {buch && !corporate && <Kassenbuch b={buch} heute={m.cash} />}
             {family && <FamilyValue view={family} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
 
+            {vorstand && <VorstandPanel view={vorstand} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
             <Quartale s={s} />
 
             <section className="panel" data-pane="zahlen">
@@ -557,7 +560,6 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
               </section>
             )}
 
-            {vorstand && <VorstandPanel view={vorstand} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
             {notiert && <Notiert view={notiert} name={s.name} stake={s.stake} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
             {notiert && aktien && (
               <section className="panel" data-pane="anteile">

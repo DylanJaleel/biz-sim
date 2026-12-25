@@ -697,3 +697,16 @@
     font-size: 13px;
   }
 }
+.vst-person { display: flex; gap: 16px; align-items: center; margin: 4px 0 12px; }
+.vst-person > div { flex: 1; min-width: 0; }
+.vst-person h3, .vst-ziel h3, .vst-vorhaben h3 { margin: 0 0 6px; font-size: 1.1rem; font-weight: 600; }
+.vst-vorhaben > p:last-child { margin: 12px 0 0; }
+.vst-vertrauen { display: grid; gap: 6px; max-width: 360px; margin: 8px 0 0; }
+.vst-vorhaben { margin: 16px 0; padding: 18px; border-radius: var(--radius-sm); background: var(--accent-soft); }
+.vst-vorhaben .teil__wahl li { background: var(--surface); }
+.vst-sicher { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.vst-ziel { margin: 18px 0; }
+.vst-kopf { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.vst-kopf > span:last-child { display: grid; }
+.vst .teil__wahl strong { font-size: 1.05rem; }
+.vst-wechsel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }

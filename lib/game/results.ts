@@ -16,6 +16,7 @@ import { antwortSatz } from "./results-antworten";
 import { rivalsIn, rivalsOf } from "./rivals";
 import { applyDelta, monthlyCashFlow, project, valuation } from "./sim";
 import type { GameState, Mail, Startup } from "./types";
+import { arbeitVon } from "./vorstand-arbeit";
 
 // Zahlentag und Jahresabschluss.
 //
@@ -985,8 +986,9 @@ function delegate(ctx: Ctx, day: ResultsDay): void {
   day.delegated = true;
   if (day.status === "evening") {
     const surprise = day.own ? 0 : clamp((day.actual - day.expected) * (mature(state, day.ref) ? 0.75 : 0.3), -0.025, 0.025);
-    move(state, day, surprise + (good ? 0.006 : -0.004));
-    day.opening.push(`Der CFO liest vor: Umsatz ${pctText(day.actual)}, erwartet waren ${pctText(day.expected)}.`);
+    const vorstand = startupOfRef(state, day.ref)?.vorstand;
+    move(state, day, surprise + (good ? 0.006 : -0.004) + (vorstand ? arbeitVon(state, startupOfRef(state, day.ref)!).koennen * 0.02 : 0));
+    day.opening.push(`${vorstand ? `${vorstand.name} trägt vor` : "Der CFO liest vor"}: Umsatz ${pctText(day.actual)}, erwartet waren ${pctText(day.expected)}.`);
     const value = Math.round((Math.min(day.consensus, outlook(state, day.ref)) - tolerance(state, day.ref) / 2) * 1000) / 1000;
     day.forecast = value;
     rs.forecasts = [...rs.forecasts.filter((x) => !sameRef(x.ref, day.ref)), { ref: day.ref, name, month: day.month, due: day.month + RESULTS.forecastMonths, value, base: day.base, cfo: true }];

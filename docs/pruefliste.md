@@ -84,3 +84,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Gleich große Startups auf ganz verschiedenen Stufen | Etikett vom Kauftag nie erneuert | Anzeigen aus dem heutigen Stand ableiten, nicht beim Kauf speichern |
 | Ein Termin traf immer dieselbe Firma | „Die wichtigste zuerst“ ohne Gedächtnis | Wiederkehrende Ereignisse über zwei Jahre durchspielen: Wechselt, wen es trifft? |
 | Szene zeigte noch das alte Zimmer | Bild einmal ersetzt, andere Stellen mit demselben Ort vergessen | Nach jedem neuen Raum alle Szenen suchen, die denselben Ort zeigen |
+| Eine Rolle war „nur ein Klick“ | Person eingesetzt, aber keine Arbeit, kein Ziel, keine Rückfragen gebaut | Jede Rolle nimmt etwas ab, verlangt etwas und berichtet. Versprechen wie „sicher zu schaffen“ über viele Partien messen |

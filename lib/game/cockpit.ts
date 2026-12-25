@@ -201,6 +201,10 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
     actions.push("Finanzierungsrunde wartet auf dich");
     points += NEEDS.round;
   }
+  if (s.vorstand?.arbeit?.vorhaben) {
+    actions.push(`${s.vorstand.name} legt dir ein Vorhaben vor`);
+    points += NEEDS.round;
+  }
   if (s.notiert?.aktivist) {
     actions.push("Ein Aktionärsfonds stellt Forderungen");
     points += NEEDS.red;
@@ -227,6 +231,7 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
 /** Offenes zuerst; sonst führt eine gelbe oder rote Ampel dorthin, wo man etwas ändern kann. */
 function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment): CockpitRow["step"] {
   if (state.items.some((i) => i.status === "open" && i.startupId === s.id)) return { label: "Vorlage entscheiden", hash: "agenda" };
+  if (s.vorstand?.arbeit?.vorhaben) return { label: "Vorhaben entscheiden", hash: "zahlen" };
   if (s.notiert?.aktivist) return { label: "Dem Fonds antworten", hash: "anteile" };
   if (s.hyper?.frage) return { label: "Entscheidung treffen", hash: "wachstum" };
   if (s.lbo?.status === "cure") return { label: "Forderung der Bank ansehen", hash: "zahlen" };

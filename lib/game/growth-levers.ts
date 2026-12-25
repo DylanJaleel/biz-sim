@@ -44,6 +44,7 @@ export function earlyPushGrowth(amount: number): number {
 
 /** Somebody steers the company: the board (or your Operating Partner) decided something lately. Money without direction fizzles out. */
 export function boardGuides(state: GameState, startupId: string, month = state.month): boolean {
+  if (state.startups.some((s) => s.id === startupId && s.vorstand)) return true;
   return state.items.some((i) => i.startupId === startupId && i.decision && !i.decision.lapsed && i.month <= month && i.month > month - EARLY_PUSH.guided);
 }
 

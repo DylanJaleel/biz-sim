@@ -1,3 +1,4 @@
+import { vorstandGuete } from "./vorstand-arbeit";
 import { credLift } from "./results";
 import { mnaRandom } from "./lbo";
 import { monthlyCashFlow, valuation } from "./sim";
@@ -116,6 +117,7 @@ const euro = (v: number) => `${(Math.round(v / 1000) * 1000).toLocaleString("de-
 
 /** Share of good board decisions at this company (strong counts full, fair half); 0.5 without any. */
 export function boardQuality(state: GameState, s: Startup): number {
+  if (s.vorstand) return Math.min(1, vorstandGuete(state, s));
   const decided = state.items.filter((i) => i.startupId === s.id && i.decision && !i.decision.lapsed);
   if (decided.length === 0) return 0.5;
   const points = decided.reduce((sum, i) => sum + (i.decision!.judgment === "strong" ? 1 : i.decision!.judgment === "fair" ? 0.5 : 0), 0);

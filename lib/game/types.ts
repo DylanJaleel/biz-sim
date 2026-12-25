@@ -357,7 +357,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -390,6 +390,8 @@ export interface Vorstand {
   /** Was seit dem letzten Jahresbericht geschah. */
   taten: string[];
   vorher: { umsatz: number; leute: number };
+  /** Ziel, Vorhaben und Vertrauen (vorstand-arbeit.ts). */
+  arbeit?: import("./vorstand-arbeit").VorstandArbeit;
 }
 
 /** An der Börse, aber weiter in deinem Portfolio (notiert.ts). */
@@ -1572,6 +1574,7 @@ export type GameAction =
     }
   | import("./notiert").NotiertMove
   | { type: "vorstand"; startupId: string; art: VorstandArt }
+  | import("./vorstand-arbeit").VorstandZug
   | { type: "hype"; startupId: string; wahl: HypeWahl }
   | { type: "teilverkauf"; startupId: string; teil: number }
   | import("./standorte").StandortAction

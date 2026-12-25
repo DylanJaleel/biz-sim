@@ -172,6 +172,7 @@ import { marktMonat, mitRaum } from "./markt";
 import { hyperMonat, playHype } from "./hyper";
 import { notiertMonat, playNotiert } from "./notiert";
 import { playVorstand, vorstandMonat } from "./vorstand";
+import { playVorstandZug } from "./vorstand-arbeit";
 import { playTeilverkauf } from "./teilverkauf";
 import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
 import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
@@ -769,6 +770,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "vorstand": {
       playVorstand(ctxOf(state), startupOf(state, action.startupId), action.art);
+      return { state, result: { kind: "none" } };
+    }
+    case "vorstandZug": {
+      playVorstandZug(ctxOf(state), startupOf(state, action.startupId), action);
       return { state, result: { kind: "none" } };
     }
     case "hype": {
@@ -2091,7 +2096,8 @@ export function planAgenda(state: GameState): void {
   // In the studio the founding team asks you directly (studio.ts): no board, no rounds, no buyers yet.
   for (const active of state.startups.filter((x) => x.status === "active" && !imAufbau(x))) {
     const age = state.month - active.joined;
-    if (age < 1) continue;
+    // Ein eigener Vorstand entscheidet den Alltag selbst; Großes legt er direkt vor (vorstand-arbeit.ts).
+    if (age < 1 || active.vorstand) continue;
     let s = active;
     if (!s.corporate) {
       s = { ...s, pace: updatePace(state, s) };

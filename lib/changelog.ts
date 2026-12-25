@@ -58,6 +58,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-05-vorstand",
+    date: "2027-03-05",
+    title: "Der Vorstand arbeitet jetzt wirklich für dich",
+    items: [
+      {
+        title: "Weniger Vorlagen, dafür die großen",
+        text: "Setzt du in einer Firma ab 100 Mio. € Wert einen Vorstand ein, entscheidet er den Alltag selbst. Etwa zweimal im Jahr legt er dir ein großes Vorhaben vor. Nach sechs Monaten siehst du, was daraus wurde.",
+        where: "Auf der Seite der Firma unter „Zahlen“",
+        isNew: true,
+      },
+      {
+        title: "Jahresziel mit Bonus",
+        text: "Du vereinbarst, wie stark der Umsatz in zwölf Monaten wachsen soll. Gemessen wird an den echten Zahlen. Wer zu oft ein Nein hört oder zu viel leisten soll, geht irgendwann.",
+        where: "Auf der Seite der Firma unter „Zahlen“",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-04-stufen",
     date: "2027-03-04",
     title: "Runden selbst anstoßen und G700 mieten",

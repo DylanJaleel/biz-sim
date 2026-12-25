@@ -690,7 +690,7 @@ export const LESSONS: Lesson[] = [
     summary: "In großen Firmen führt ein Vorstand das Geschäft auf eigene Verantwortung. Die Eigentümer reden nicht in den Alltag hinein, sie wählen über den Aufsichtsrat die Leute und geben die Richtung vor.",
     rule: "Wer die richtige Person einsetzt, muss weniger selbst entscheiden",
     example: "Eine Firma mit 140 Mio. € Wert holt einen Vorstand für Zukäufe. Im ersten Jahr kauft er für 4 Mio. € eine kleinere Firma aus eigener Kasse, ohne dass die Eigentümer jeden Schritt freigeben.",
-    inGame: "Ab 100 Mio. € Firmenwert setzt du ihn auf der Seite der Firma unter „Zahlen“ ein. Einmal im Jahr bekommst du einen Bericht und kannst die Richtung wechseln.",
+    inGame: "Ab 100 Mio. € Firmenwert setzt du ihn auf der Seite der Firma unter „Zahlen“ ein. Er entscheidet den Alltag selbst. Du vereinbarst ein Jahresziel und gibst zweimal im Jahr ein großes Vorhaben frei.",
   },
   {
     id: "aktivist",
