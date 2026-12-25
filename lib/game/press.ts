@@ -1,3 +1,4 @@
+import { ruhmWucht } from "./ruhm";
 import { monthLabel } from "./config";
 import { corporatesRead } from "./corporates";
 import { grayRead, traceSum } from "./grauzone";
@@ -415,7 +416,7 @@ export function impactOf(state: GameState, story: Pick<Story, "heat" | "lead" | 
   const tone = story.positive ? 1 + att / 200 : 1 - att / 200;
   const word = story.positive ? 1 + (cred - 50) / 250 : 1 - (cred - 50) / 250;
   const reach = journalistDef(story.exclusive ?? story.lead)?.reach ?? 1;
-  return clamp((story.heat / 55) * tone * word * reach * (story.exclusive ? (story.positive ? 1.25 : 0.55) : 1) * (story.exposed ? 1.4 : 1), 0.15, 2);
+  return clamp((story.heat / 55) * tone * word * reach * (story.exclusive ? (story.positive ? 1.25 : 0.55) : 1) * (story.exposed ? 1.4 : 1) * (story.positive ? 1 : ruhmWucht(state)), 0.15, 2);
 }
 
 /** Books what a published story does. Returns what changed, in one sentence. */

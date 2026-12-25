@@ -38,6 +38,8 @@ export interface NavState {
   grayTasks?: number;
   /** Zahlentag, Pulk, Auftritt und Geschichten, die auf eine Entscheidung warten. */
   pressTasks?: number;
+  /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
+  ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
   runde?: boolean;
 }
@@ -187,6 +189,15 @@ export const NAV_ITEMS: NavItem[] = [
     match: ["/zahlentag", "/pulk", "/auftritt"],
     description: "Titelseite, Geschichten und dein Pult",
     badge: (s) => s.pressTasks ?? null,
+    badgeTone: "accent",
+  },
+  {
+    href: "/bekanntheit",
+    label: "Bekanntheit",
+    group: "people",
+    icon: "star",
+    description: "Wer dich kennt, Einfluss nutzen oder unsichtbar bleiben",
+    badge: (s) => s.ruhmTasks ?? null,
     badgeTone: "accent",
   },
   {

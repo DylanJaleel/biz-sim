@@ -1,3 +1,4 @@
+import { ruhmPreis } from "./ruhm";
 import { zahle } from "./kasse";
 import { familyTrend, generateDeal, LAST } from "./dealgen";
 import { annualEbitda, enterpriseValue, fairMultiple, familyGrowth, nextLtm, sizeMultiple, valueEbitda } from "./ebitda";
@@ -135,7 +136,8 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   const metrics: Metrics = { ...def.metrics, revenue, opex, cash, debt: 0, valuedOn: "ebitda" };
   const fair = fairMultiple(metrics);
   const factor = opts.source === "search" ? between(r, 0.9, 1.0) : opts.source === "referral" || opts.source === "team" ? between(r, 0.9, 1.0) : between(r, 0.98, 1.15);
-  const multiple = Math.round(fair * factor * 10) / 10;
+  // Wer dich aus der Zeitung kennt, verlangt mehr; wer nichts über dich findet, weniger.
+  const multiple = Math.round(fair * factor * (1 + ruhmPreis(state)) * 10) / 10;
   const ev = roundTo(ebitda * multiple, 10_000);
   const stake = 100 - rollover;
   const keep = rollover > 0 ? ` Ich behalte ${rollover} % und bleibe ein Jahr an Bord.` : " Ich verkaufe alles und begleite die Übergabe ein Jahr lang.";

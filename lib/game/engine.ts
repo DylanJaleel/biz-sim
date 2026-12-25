@@ -209,6 +209,7 @@ import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from 
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
 import { chiefSalary, playPress, pressMonth } from "./press";
+import { markenWert, playRuhm, ruhmMonat, schutzKosten } from "./ruhm";
 import { credLift, playResults, resultsMonth } from "./results";
 import { explainValueChange, familyDelta, familyIntroDelta, LBO_EXCLUDED_TEMPLATES, playLever, STARTUP_ONLY_TEMPLATES } from "./family";
 import { seedUnlocks, UNLOCKS } from "./onboarding";
@@ -497,6 +498,7 @@ export function netWorth(state: GameState): number {
     estateEquity(state) +
     altValue(state) +
     scoutWert(state) +
+    markenWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -828,6 +830,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "route":
       playRoute(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "ruhm":
+      playRuhm(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "privat":
       playPrivat(ctxOf(state), action);
@@ -2423,6 +2428,8 @@ export function closeMonth(state: GameState): MonthReport {
   // Results days settle first: a missed forecast is what the press writes about.
   resultsMonth(mna, month, notes);
   pressMonth(mna, month, notes);
+  ruhmMonat(mna, notes);
+  konto("Bekanntheit: Beteiligungen, Schäden und Bußgelder");
   konto("Presse und Zahlentag");
   // Die Ziele der letzten Runde, bevor die neue sie abhakt.
   const ziele = month % 3 === 0 ? zielstand(state) : [];
@@ -2731,7 +2738,7 @@ function heirItems(state: GameState, notes: string[]): void {
  * shares coming out of lockup, quarterly dividends, the yearly balance.
  */
 function holdingMonth(state: GameState, month: number, income: IncomeLines, notes: string[], konto: (was: string) => void, payouts?: Map<string, number>): void {
-  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state) + assistenzGehalt(state);
+  const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state) + schutzKosten(state) + assistenzGehalt(state);
   const privat = zahleLohn(state, salaries, notes);
   income.salaries = -privat;
   if (salaries > privat) income.teamHolding = privat - salaries;

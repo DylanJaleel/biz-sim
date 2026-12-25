@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-06-ruhm",
+    date: "2027-03-06",
+    title: "Du wirst bekannt",
+    items: [
+      {
+        title: "Vom Unbekannten zur Legende",
+        text: "Käufe, Verkäufe, Artikel und Auftritte machen dich bekannt. Ab 10 Mio. € Vermögen nimmt man dich wahr, ab 500 Mio. € ruft die Politik an, ab 1 Mrd. € bewegt ein Satz von dir Kurse.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Bekanntheit",
+        href: "/bekanntheit",
+        isNew: true,
+      },
+      {
+        title: "Einfluss ausgeben",
+        text: "Du empfiehlst eine deiner Firmen, setzt ein Thema in der Politik oder bremst eine schlechte Geschichte. Was daraus wird, siehst du Monate später.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Bekanntheit",
+        href: "/bekanntheit",
+        isNew: true,
+      },
+      {
+        title: "Ruhm hat einen Preis",
+        text: "Prominente und Ministerien wollen etwas von dir, Inhaber verlangen mehr, Fremde stehen vor deinem Haus. Du kannst dich auch zurückziehen: Dann kaufst du billiger und hörst Vertrauliches.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Bekanntheit",
+        href: "/bekanntheit",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-05-vorstand",
     date: "2027-03-05",
     title: "Der Vorstand arbeitet jetzt wirklich für dich",

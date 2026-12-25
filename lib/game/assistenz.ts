@@ -1,3 +1,4 @@
+import { schutzKosten } from "./ruhm";
 import { complianceCost } from "./grauzone";
 import { homeRead, STAFF } from "./home-life";
 import { luxKosten, sitzOf } from "./luxemburg";
@@ -124,6 +125,7 @@ export function gehaltsliste(state: GameState, vermoegen: number): Lohnzeile[] {
   if (state.assistenz) out.push({ id: "assistenz", name: assistenzName(state), rolle: STUFEN[state.assistenz.stufe], betrag: state.assistenz.gehalt, href: "/gehaelter", gruppe: "buero", vonHolding: true });
   const chef = state.press?.chief;
   if (chef) out.push({ id: "presse", name: chef.name, rolle: "Pressestelle", betrag: chef.salary, href: "/presse", gruppe: "buero", vonHolding: true });
+  if (state.ruhm?.schutz) out.push({ id: "schutz", name: "Personenschutz", rolle: "Hält Fremde von dir und deinem Haus fern", betrag: schutzKosten(state), href: "/bekanntheit", gruppe: "privat", vonHolding: true });
   if (state.gray?.compliance !== undefined) out.push({ id: "compliance", name: "Compliance-Abteilung", rolle: "Prüft Geschäfte, bevor es jemand anderes tut", betrag: complianceCost(state, vermoegen), href: "/akte", gruppe: "buero" });
   for (const h of holdingsOf(state)) if (h.lux?.substance) out.push({ id: `lux-${h.id}`, name: sitzOf(h).chef.name, rolle: `Führt ${h.name} in Luxemburg, mit Büro`, betrag: luxKosten(h), href: `/karte?ort=${h.id}`, gruppe: "buero" });
   if (state.tax?.advisor !== undefined) out.push({ id: "steuer", name: "Steuerkanzlei", rolle: `Jahreshonorar ${eur(advisorFee(state))}, auf den Monat gerechnet`, betrag: Math.round(advisorFee(state) / 12), href: "/steuern", gruppe: "buero" });

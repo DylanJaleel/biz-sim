@@ -442,6 +442,20 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "vorschlag") return { type: "route", move: "vorschlag" };
       if (a.move === "womit") return id(a.id) && id(a.weg) && a.id.length <= 60 && a.weg.length <= 30 ? { type: "route", move: "womit", id: a.id, weg: a.weg } : null;
       return a.move === "plan" && Array.isArray(a.ids) && a.ids.length <= 12 && a.ids.every((x) => typeof x === "string" && x.length <= 60) ? { type: "route", move: "plan", ids: a.ids as string[] } : null;
+    case "ruhm": {
+      if (a.move === "still") return typeof a.still === "boolean" ? { type: "ruhm", move: "still", still: a.still } : null;
+      if (a.move === "schutz") return a.schutz === 0 || a.schutz === 1 ? { type: "ruhm", move: "schutz", schutz: a.schutz } : null;
+      if (a.move === "antwort") {
+        if (!id(a.wahl) || (a.payer !== undefined && !id(a.payer)) || (a.startupId !== undefined && !id(a.startupId))) return null;
+        return { type: "ruhm", move: "antwort", wahl: a.wahl, ...(a.payer !== undefined ? { payer: a.payer } : {}), ...(a.startupId !== undefined ? { startupId: a.startupId } : {}) };
+      }
+      const w = a.was as Record<string, unknown> | null;
+      if (a.move !== "einsatz" || typeof w !== "object" || w === null) return null;
+      if (w.art === "empfehlen") return id(w.startupId) ? { type: "ruhm", move: "einsatz", was: { art: "empfehlen", startupId: w.startupId } } : null;
+      if (w.art === "thema") return oneOf(["nachfolge", "gruender", "energie"] as const, w.thema) ? { type: "ruhm", move: "einsatz", was: { art: "thema", thema: w.thema } } : null;
+      if (w.art === "bremsen") return id(w.storyId) ? { type: "ruhm", move: "einsatz", was: { art: "bremsen", storyId: w.storyId } } : null;
+      return w.art === "aktie" && id(w.id) && typeof w.hoch === "boolean" ? { type: "ruhm", move: "einsatz", was: { art: "aktie", id: w.id, hoch: w.hoch } } : null;
+    }
     case "privat": {
       const stil = STILE.find((x) => x.id === a.stil)?.id;
       if (a.move === "stil") return stil ? { type: "privat", move: "stil", stil } : null;

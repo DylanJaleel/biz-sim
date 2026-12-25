@@ -42,6 +42,7 @@ export async function TopBar() {
     taxTasks: taxTasks(state),
     grayTasks: grayTasks(state),
     pressTasks: pressTasks(state),
+    ruhmTasks: state.ruhm?.vorgang ? 1 : 0,
     runde: state.runde?.offen !== undefined,
   };
   const pendingNews = pendingRelease(state);

@@ -357,7 +357,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "startgeld";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -1403,6 +1403,8 @@ export interface GameState {
   results?: import("./results").ResultsState;
   /** Journalists, running stories, big entrances and the head of press (press.ts; missing in older games). */
   press?: import("./press").PressState;
+  /** Bekanntheit, Einfluss und was daraus wird (ruhm.ts; fehlt in älteren Spielen). */
+  ruhm?: import("./ruhm").RuhmState;
 }
 
 /** `seen` is the id of the newest release the player has acknowledged. */
@@ -1632,6 +1634,7 @@ export type GameAction =
   | import("./wealth-types").WealthAction
   | import("./lifestyle").LifestyleAction
   | import("./privat").PrivatAction
+  | import("./ruhm").RuhmAction
   | import("./route").RouteAction
   | import("./home-life").HomeAction
   | import("./toern").ToernAction

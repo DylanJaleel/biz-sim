@@ -1,0 +1,44 @@
+/* Bekanntheit (/bekanntheit) */
+.ruhm__oben { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.ruhm__unten { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ruhm__unten .panel, .ruhm__oben .panel { margin: 0; }
+.ruhm .teil__wahl + .muted { margin: 12px 0 0; }
+.ruhm > .panel, .ruhm__oben, .ruhm__unten { margin-bottom: 20px; }
+.titelblatt { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px; margin: 0; padding: 20px; overflow: hidden; border-radius: 10px; background: linear-gradient(180deg, rgb(6 20 26 / 62%) 0%, rgb(6 20 26 / 0%) 30%, rgb(6 20 26 / 78%) 62%, rgb(6 20 26 / 94%) 100%), url("/welt/presse-teppich.webp") 50% 40% / cover; color: #fff; box-shadow: 0 18px 40px rgb(8 40 50 / 24%); }
+.titelblatt.is-leer { background: linear-gradient(160deg, #35525b, #14323b); }
+.titelblatt__kopf { font-family: var(--font-serif, Georgia, serif); font-size: 2.1rem; line-height: 1; letter-spacing: -0.02em; }
+.titelblatt figcaption { display: grid; gap: 6px; }
+.titelblatt strong { font-family: var(--font-serif, Georgia, serif); font-size: 1.75rem; font-weight: 600; line-height: 1.12; text-wrap: balance; }
+.titelblatt span { font-size: 0.95rem; }
+.titelblatt em { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / 35%); font-style: normal; font-size: 0.875rem; }
+.ruhm__zahlen { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 16px 0; }
+.ruhm__zahlen dt { color: var(--muted); font-size: 0.875rem; }
+.ruhm__zahlen dd { margin: 0; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ruhm__zahlen dd small { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+.ruhm__naechste { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ruhm__naechste h3, .ruhm__h { margin: 0 0 4px; font-size: 1.1rem; font-weight: 600; }
+.ruhm__h { margin-top: 22px; }
+.ruhm__naechste p:not(.muted) { display: grid; gap: 6px; max-width: 460px; margin: 10px 0 0; }
+.ruhm__naechste .is-da { color: var(--accent); font-weight: 600; }
+.ruhm__vorgang h2 { margin: 2px 0 6px; font-size: 1.4rem; font-weight: 600; }
+.ruhm__vorgang .teil__wahl strong, .ruhm .teil__wahl strong { font-size: 1.05rem; }
+.ruhm .teil__wahl .is-an { border-color: var(--accent); background: var(--accent-soft); }
+.ruhm .teil__wahl small.is-warn { color: #8a5a00; }
+.ruhm__karten { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.ruhm__wahl { display: grid; gap: 4px; margin: 6px 0; font-size: 0.875rem; color: var(--muted); }
+.ruhm__wahl select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 1rem; }
+.ruhm__knoepfe { display: flex; gap: 8px; margin-top: auto; }
+.ruhm__folgen { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ruhm__folgen li { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ruhm__folgen li:first-child { border-top: 0; }
+.ruhm__folgen small { color: var(--muted); font-size: 0.875rem; }
+.ruhm__folgen .is-gut b { color: #14704a; }
+.ruhm__folgen .is-schlecht b, .ruhm__folgen .is-schlecht small { color: #a8322d; }
+@media (max-width: 900px) {
+  .ruhm__oben { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
+  .ruhm__unten { grid-template-columns: minmax(0, 1fr); }
+  .ruhm__karten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .titelblatt { min-height: 330px; }
+  .titelblatt__kopf { font-size: 1.5rem; }
+  .titelblatt strong { font-size: 1.35rem; }
+}

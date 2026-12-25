@@ -1,4 +1,5 @@
 import { inhaberLaune } from "./privat";
+import { ruhmLaune } from "./ruhm";
 import { SPECIALIST_WARMTH_MIN } from "./network-config";
 import { COVER } from "./mna-config";
 import { between, mio, priceAfterFindings, roundTo, type Ctx } from "./mna-core";
@@ -156,7 +157,7 @@ function deal(ctx: Ctx, id: string): Startup {
 /** Your move at the table: an offer, the owner's last counter accepted, or leaving. */
 export function playTakeover(ctx: Ctx, id: string, move: "offer" | "accept" | "leave", terms?: Partial<TakeoverTerms>): void {
   const s = deal(ctx, id);
-  const t = takeoverOf(s, inhaberLaune(ctx.state));
+  const t = takeoverOf(s, inhaberLaune(ctx.state) + ruhmLaune(ctx.state));
   if (t.status !== "open") ctx.fail(t.status === "agreed" ? "Ihr seid euch schon einig." : "Die Verhandlung ist beendet.");
   const owner = s.board.find((b) => b.seat === "ceo")?.name ?? s.name;
   if (move === "leave") {
@@ -245,7 +246,7 @@ export interface TakeoverView {
 
 export function takeoverView(state: GameState, s: Startup): TakeoverView | null {
   if (!s.offer?.ev) return null;
-  const t = takeoverOf(s, inhaberLaune(state));
+  const t = takeoverOf(s, inhaberLaune(state) + ruhmLaune(state));
   const owner = s.board.find((b) => b.seat === "ceo");
   const last = t.rounds[t.rounds.length - 1];
   const duel = s.offer.duel;
