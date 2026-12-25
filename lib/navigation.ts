@@ -44,6 +44,8 @@ export interface NavState {
   szeneTasks?: number;
   /** Junge Talente, die auf dich warten. */
   talentTasks?: number;
+  /** Das Mondprojekt wartet auf eine Entscheidung. */
+  mondTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
   ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
@@ -187,6 +189,15 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/immobilien", label: "Immobilien", group: "assets", icon: "house", description: "Wohnungen, Häuser und große Objekte" },
   { href: "/anlagen", label: "Anlagen", group: "assets", icon: "chart", description: "Wind, Solar, Rechenzentren, Private Credit" },
   {
+    href: "/mondprojekt",
+    label: "Mondprojekt",
+    group: "assets",
+    icon: "spark",
+    description: "Fusion, Medikament oder Rakete: acht Jahre, vier Tests",
+    badge: (s) => s.mondTasks || null,
+    badgeTone: "accent",
+  },
+  {
     href: "/netzwerk",
     label: "Netzwerk",
     group: "people",
@@ -229,7 +240,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Rangliste",
     group: "people",
     icon: "podium",
-    description: "Investoren, Berater und junge Talente im Blick",
+    description: "Investoren, junge Talente im Blick und die ganz Großen",
     badge: (s) => s.talentTasks || null,
     badgeTone: "accent",
     locked: (s) => (s.reputation < MANDATE_REPUTATION ? `ab Ruf ${MANDATE_REPUTATION}` : null),

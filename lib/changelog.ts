@@ -58,6 +58,33 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-14-gipfel",
+    date: "2027-03-14",
+    title: "Die ganz Großen",
+    items: [
+      {
+        title: "Sechs Milliardäre",
+        text: "Sie stehen mit dir auf einer Liste und melden sich, wenn du etwas hast, das sie brauchen: gemeinsame Käufe, das Doppelte für deine Firma, eine Wette vor laufender Kamera. Wer dir vertraut, sagt dir die Wahrheit.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Rangliste",
+        href: "/rangliste",
+        isNew: true,
+      },
+      {
+        title: "Mondprojekt",
+        text: "Kernfusion, ein Mittel gegen Alzheimer oder eine Rakete, die immer wieder landet. Acht Jahre, vier Tests, meistens ein Scheitern. Gelingt es, ist die Firma Milliarden wert. Ab 500 Mio. € Vermögen.",
+        where: "Menü › Vermögen anlegen › Mondprojekt",
+        href: "/mondprojekt",
+        isNew: true,
+      },
+      {
+        title: "Deine Leute werden groß",
+        text: "Wer lange in deinem Team ist, will irgendwann selbst gründen. Du steigst ein, hältst die Person oder sagst Nein. Danach findest du sie unter „Im Blick“ wieder, mit dir oder ohne dich.",
+        where: "Kommt per Post, Antwort unter Rangliste, Im Blick",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-13-krisen",
     date: "2027-03-13",
     title: "Krisen und Kundenstimmen",

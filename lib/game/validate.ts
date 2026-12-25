@@ -1,3 +1,5 @@
+import { GIPFEL } from "./gipfel-texte";
+import { CHEFS, MONDE } from "./mond-texte";
 import type { KreisAction } from "./kreise";
 import type { AktivistWahl } from "./notiert";
 import { GEHALT_MAX, STILE } from "./privat-regeln";
@@ -502,6 +504,18 @@ export function parseAction(input: unknown): GameAction | null {
       return parseToern(a);
     case "talent":
       return parseTalent(a);
+    case "gipfel":
+      if (a.move === "fragen") return { type: "gipfel", move: "fragen" };
+      if (a.move === "treffen") return GIPFEL.some((g) => g.id === a.wer) ? { type: "gipfel", move: "treffen", wer: a.wer as "thal" } : null;
+      return a.move === "antwort" && [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "gipfel", move: "antwort", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
+    case "mond":
+      if (a.move === "starten") return MONDE.some((m) => m.id === a.id) && CHEFS.some((c) => c.id === a.chef) && id(a.payer) ? { type: "mond", move: "starten", id: a.id as "rakete", chef: a.chef as string, payer: a.payer } : null;
+      if (a.move === "weg") return ["gruendlich", "schnell", "partner"].includes(a.weg as string) ? { type: "mond", move: "weg", weg: a.weg as "schnell" } : null;
+      if (a.move === "antwort") return [0, 1, 2].includes(a.wahl as number) ? { type: "mond", move: "antwort", wahl: a.wahl as 0 } : null;
+      if (a.move === "verkaufen") return [25, 50, 100].includes(a.teil as number) ? { type: "mond", move: "verkaufen", teil: a.teil as 25 } : null;
+      return a.move === "nochmal" || a.move === "aufhoeren" ? { type: "mond", move: a.move } : null;
+    case "ehemalig":
+      return [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "ehemalig", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
     case "kunden":
       return id(a.startupId) && [0, 1, 2].includes(a.wahl as number) ? { type: "kunden", startupId: a.startupId, wahl: a.wahl as 0 } : null;
     case "krise":

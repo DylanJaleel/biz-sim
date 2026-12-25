@@ -4,11 +4,11 @@ import type { ModellId } from "./modell";
 // Wer die richtige fragt, weiß, welche Entscheidung passt. Regeln: krise.ts.
 
 export type Berater = "finanz" | "technik" | "presse" | "recht" | "chef";
-export const BERATER: Record<Berater, { name: string; rolle: string; figur: "f2" | "m3" | "m4" | "f4" | "m5" }> = {
-  finanz: { name: "Miriam Vogel", rolle: "Finanzen", figur: "f2" },
+export const BERATER: Record<Berater, { name: string; rolle: string; figur: "f1" | "m3" | "m4" | "f6" | "m5" }> = {
+  finanz: { name: "Miriam Vogel", rolle: "Finanzen", figur: "f1" },
   technik: { name: "Timo Ritter", rolle: "Technik und Betrieb", figur: "m3" },
   presse: { name: "Ole Brandt", rolle: "Presse", figur: "m4" },
-  recht: { name: "Dr. Selma Aydın", rolle: "Recht", figur: "f4" },
+  recht: { name: "Dr. Selma Aydın", rolle: "Recht", figur: "f6" },
   chef: { name: "Geschäftsführung", rolle: "Geschäftsführung", figur: "m5" },
 };
 

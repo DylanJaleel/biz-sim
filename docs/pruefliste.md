@@ -93,3 +93,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Große Familienfirmen verloren ihren ganzen Gewinn | Ein Beschluss buchte Kosten sofort und doppelt, den Umsatz erst später | Bei jedem Beschluss den Gewinn nach allen Folgen rechnen, bei kleinen und bei großen Firmen (Test in systempruefung) |
 | Der Monatswechsel konnte an einer unbezahlbaren Vorgabe scheitern | Die Standardantwort kostete mehr, als in der Kasse lag | Was das Spiel ohne den Spieler entscheidet, darf nie an fehlendem Geld scheitern |
 - Krisen und Kundenstimmen: Jede Runde hat genau eine Frage, die weiterhilft, und jeder Wert zeigt den Grund aus den echten Zahlen der Firma.
+- Gesichter: Wer einen festen Namen bekommt, braucht ein Gesicht, das dazu passt. Vor dem Zuordnen das Blatt mit allen zwölf ansehen (f2 und m6 dunkle Haut, f5 ostasiatisch, m2 und f3 älter und blond).

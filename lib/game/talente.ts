@@ -59,6 +59,8 @@ export interface Talent {
   id: string;
   /** Gründet zum zweiten Mal: Die Person hinter dieser Nummer bleibt. */
   person?: string;
+  /** War vorher in deinem Team: Name, Gesicht und Können stehen fest. */
+  frueher?: { name: string; female: boolean; figur: Figur; guete: number };
   seit: number;
   umsatz: number;
   tempo: number;
@@ -124,7 +126,7 @@ const GESICHTER_F: Figur[] = ["f1", "f2", "f3", "f4", "f5", "f6"];
 
 const FAECHER = IDEEN.length * 2;
 /** Person und Firma folgen fest aus Partie und Nummer. */
-export function talentDef(state: Pick<GameState, "seed">, t: Pick<Talent, "id" | "person" | "seit">): TalentDef {
+export function talentDef(state: Pick<GameState, "seed">, t: Pick<Talent, "id" | "person" | "seit" | "frueher">): TalentDef {
   const n = Number(t.id.slice(1));
   // Eine Schrittweite ohne gemeinsamen Teiler läuft durch alle Fächer, bevor sich etwas wiederholt.
   const fach = (Math.floor(mnaRandom(state as GameState, "talente|start")() * FAECHER) + n * 23) % FAECHER;
@@ -134,16 +136,16 @@ export function talentDef(state: Pick<GameState, "seed">, t: Pick<Talent, "id" |
   const r = mnaRandom(state as GameState, `talent|${wer}`);
   // Reihum statt gewürfelt: Wer gleichzeitig auf der Liste steht, hat ein eigenes Gesicht und einen eigenen Namen.
   const start = Math.floor(mnaRandom(state as GameState, "talente|namen")() * 640);
-  const female = (w + start) % 2 === 0;
+  const female = t.frueher?.female ?? (w + start) % 2 === 0;
   const pick = <T,>(l: readonly T[]) => l[Math.floor(r() * l.length)]!;
   const vornamen = female ? VORNAMEN_F : VORNAMEN_M;
-  const vorname = vornamen[(start + (w >> 1) * 7) % vornamen.length]!;
-  const name = `${vorname} ${NACHNAMEN[(start + w * 5) % NACHNAMEN.length]!}`;
+  const vorname = t.frueher?.name.replace(/^Dr\. /, "").split(" ")[0] ?? vornamen[(start + (w >> 1) * 7) % vornamen.length]!;
+  const name = t.frueher?.name ?? `${vorname} ${NACHNAMEN[(start + w * 5) % NACHNAMEN.length]!}`;
   const gesichter = female ? GESICHTER_F : GESICHTER_M;
-  const alter = 21 + Math.floor(r() * 10);
+  const alter = (t.frueher ? 34 : 21) + Math.floor(r() * 10);
   const motiv = pick(MOTIVE);
-  const guete = klemm(0.15 + r() * 0.8, 0.1, 0.95);
-  return { name, vorname, alter: alter + Math.floor(Math.max(0, t.seit) / 12) * (t.person ? 1 : 0), female, figur: gesichter[(start + (w >> 1)) % gesichter.length]!, firma: idee.namen[fach & 1]!, was: idee.was, sector: idee.sector, modell: idee.modell, ort: pick(ORTE), farbe: pick(FARBEN), motiv, guete };
+  const guete = t.frueher?.guete ?? klemm(0.15 + r() * 0.8, 0.1, 0.95);
+  return { name, vorname, alter: alter + Math.floor(Math.max(0, t.seit) / 12) * (t.person ? 1 : 0), female, figur: t.frueher?.figur ?? gesichter[(start + (w >> 1)) % gesichter.length]!, firma: idee.namen[fach & 1]!, was: idee.was, sector: idee.sector, modell: idee.modell, ort: pick(ORTE), farbe: pick(FARBEN), motiv, guete };
 }
 
 const setze = (text: string, d: TalentDef, firma = "") => {
@@ -160,9 +162,9 @@ function marktwert(state: GameState, t: Pick<Talent, "umsatz" | "tempo">, d: Tal
   return t.umsatz * 12 * (7 + klemm(t.tempo, 0, 0.2) * 170) * heiss;
 }
 
-function neu(state: GameState, n: number, month: number, frueh: boolean, person?: string): Talent {
+function neu(state: GameState, n: number, month: number, frueh: boolean, person?: string, frueher?: Talent["frueher"]): Talent {
   const id = `t${n}`;
-  const t: Talent = { id, ...(person ? { person } : {}), seit: month, umsatz: 0, tempo: 0, wert: 0, status: "da", spuren: person ? [0, 1, 2] : [], verlauf: [], log: [] };
+  const t: Talent = { id, ...(person ? { person } : {}), ...(frueher ? { frueher } : {}), seit: month, umsatz: 0, tempo: 0, wert: 0, status: "da", spuren: person || frueher ? [0, 1, 2] : [], verlauf: [], log: [] };
   const d = talentDef(state, t);
   const r = mnaRandom(state, `talent-start|${id}`);
   t.umsatz = roundTo(between(r, 25_000, 110_000) * (frueh ? 1 : Math.pow(4, r() * 1.6)), 1_000);
@@ -177,6 +179,16 @@ export function talenteRead(state: GameState): TalenteState {
   return { leute: Array.from({ length: TALENTE.zahl }, (_, i) => neu(state, i, state.month, false)), anteile: [], naechste: TALENTE.zahl, fertig: [] };
 }
 const talenteOf = (state: GameState): TalenteState => (state.talente ??= talenteRead(state));
+
+/** Jemand aus deinem Team gründet: steht ab sofort gemerkt auf der Liste, und du weißt, was die Person antreibt. */
+export function talentAusTeam(state: GameState, wer: NonNullable<Talent["frueher"]>, text: string): Talent {
+  const z = talenteOf(state);
+  const t = neu(state, z.naechste++, state.month, true, undefined, wer);
+  t.merken = true;
+  t.log = [{ month: state.month, text }];
+  z.leute.push(t);
+  return t;
+}
 
 export const imFonds = (a: Pick<TalentAnteil, "von">) => a.von.startsWith(FONDS);
 export const anteilWertT = (z: TalenteState, a: TalentAnteil) => {
@@ -237,6 +249,7 @@ export function gruende(state: GameState, z: TalenteState, t: Talent, s: Startup
   const stufe = bekanntheitsStufe(state);
   if (stufe > 0) l.push({ text: "Man kennt dich", punkte: stufe * 4 });
   if (t.spuren.length > 0) l.push({ text: "Du hast dich vorher informiert", punkte: t.spuren.length * 3 });
+  if (t.frueher) l.push({ text: "Ihr habt schon zusammen gearbeitet", punkte: 12 });
   if (z.anteile.some((a) => a.talent === t.id)) l.push({ text: "Du bist schon beteiligt", punkte: 10 });
   if (s.sector === d.sector) l.push({ text: `${s.name} arbeitet in derselben Branche`, punkte: 8 });
   if (companyValue(s) >= t.wert * 3) l.push({ text: `${s.name} ist viel größer`, punkte: 6 });

@@ -1,0 +1,38 @@
+/* Die ganz Großen, Mondprojekt und Leute, die gründen. Listen und Personenkarte kommen aus talente.css. */
+.gip__du { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 60px; padding: 10px 14px; border-radius: 12px; background: var(--accent); color: #fff; }
+.gip__du > span { display: grid; gap: 2px; }
+.tal__liste .gip__du small { color: inherit; opacity: 0.85; }
+.gip__vorfall { display: grid; gap: 16px; margin-bottom: 20px; }
+.gip__vorfall > header, .mond__lauf > header { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px; align-items: start; }
+.gip__vorfall p, .mond__lauf p, .mond__start > p, .mond__erfolg p { margin: 0; }
+.gip__vorfall > header p + p { margin-top: 6px; }
+.gip__frage > p { padding: 14px 18px; border-radius: 12px; background: var(--surface-2); font-size: 1.05rem; line-height: 1.5; }
+.gip__zahler { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gip__zahler select { min-height: 44px; max-width: 100%; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; }
+.gip__wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.gip__wahl li { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.gip__wahl li > div { display: grid; gap: 6px; }
+.gip__treffen { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.gip__treffen > p { flex: 1 1 260px; }
+.gip__log { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gip__log li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.gip__log small { color: var(--muted); line-height: 1.7; }
+.gip__vorfall .is-schlecht, .gip__log .is-schlecht, .mond .is-schlecht { color: #a8322d; }
+.mond .is-gut, .tal__person p.is-gut { color: #14704a; }
+.mond > .panel { display: grid; gap: 16px; margin-bottom: 20px; }
+.mond h3 { margin: 4px 0 0; font-size: 1.1rem; }
+.mond__karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.mond__karten button { display: grid; gap: 8px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mond__karten [aria-checked="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+.mond__karten b { font-size: 1.05rem; }
+.mond__karten small { color: var(--muted); }
+.mond__etappen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.mond__etappen li { display: grid; gap: 4px; align-content: start; padding-top: 12px; border-top: 6px solid var(--surface-2); }
+.mond__etappen .is-fertig { border-color: var(--accent); }
+.mond__etappen .is-jetzt { border-image: linear-gradient(90deg, var(--accent) 45%, var(--accent-soft) 45%) 1; }
+.mond__etappen small { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .mond__karten { grid-template-columns: minmax(0, 1fr); }
+  .mond__etappen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

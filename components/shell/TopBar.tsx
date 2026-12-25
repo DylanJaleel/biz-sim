@@ -21,6 +21,9 @@ import { pressTasks } from "@/lib/game/press";
 import { weltAn } from "@/lib/welt-an";
 import { rang } from "@/lib/game/ruf";
 import { szeneAufgaben } from "@/lib/game/szene";
+import { gipfelAufgaben } from "@/lib/game/gipfel";
+import { ehemaligeAufgaben } from "@/lib/game/ehemalige";
+import { mondAufgaben } from "@/lib/game/mond";
 import { talentAufgaben } from "@/lib/game/talente";
 
 export async function TopBar() {
@@ -45,7 +48,8 @@ export async function TopBar() {
     grayTasks: grayTasks(state),
     pressTasks: pressTasks(state),
     reiseTasks: state.grossreise?.reise || state.grossreise?.einladung ? 1 : 0,
-    talentTasks: talentAufgaben(state),
+    talentTasks: talentAufgaben(state) + gipfelAufgaben(state) + ehemaligeAufgaben(state),
+    mondTasks: mondAufgaben(state),
     szeneTasks: szeneAufgaben(state, netWorth(state)),
     ruhmTasks: state.ruhm?.vorgang ? 1 : 0,
     runde: state.runde?.offen !== undefined,

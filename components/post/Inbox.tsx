@@ -264,6 +264,11 @@ export function Inbox({
               {mail.action === "haus" ? "Antworten" : "Zum Index"}
             </Link>
           )}
+          {(mail.action === "gipfel" || mail.action === "mond" || mail.action === "ehemalig") && (
+            <Link className="btn btn--primary" href={mail.action === "gipfel" ? "/rangliste?liste=gipfel" : mail.action === "mond" ? "/mondprojekt" : "/rangliste?liste=talente"}>
+              {mail.action === "mond" ? "Zum Mondprojekt" : "Antworten"}
+            </Link>
+          )}
           {mail.action === "kunden" && mail.startupId && (
             <Link className="btn btn--primary" href={`/firma/${mail.startupId}#kunden`}>
               Den Kunden antworten

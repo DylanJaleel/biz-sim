@@ -211,6 +211,9 @@ import { playTalent, talenteMonat, talenteWert } from "./talente";
 import { engpassMonat, playEngpass } from "./engpass";
 import { haeuserMonat, playHaus } from "./haeuser";
 import { indexMonat, playIndizes } from "./indizes";
+import { gipfelMonat, gipfelWert, playGipfel } from "./gipfel";
+import { mondMonat, mondWert, playMond } from "./mond";
+import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { kundenMonat, playKunden } from "./kunden";
 import { kriseMonat, krisenRegime, playKrise } from "./krise";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
@@ -509,6 +512,8 @@ export function netWorth(state: GameState): number {
     markenWert(state) +
     szeneWert(state) +
     talenteWert(state) +
+    gipfelWert(state) +
+    mondWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -682,6 +687,15 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "talent":
       playTalent(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "gipfel":
+      playGipfel(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "mond":
+      playMond(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "ehemalig":
+      playEhemalig(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "kunden":
       playKunden(ctxOf(state), state.startups.find((s) => s.id === action.startupId), action.wahl);
@@ -2321,6 +2335,11 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Zuhause");
   kreisMonat(mna, income, notes);
   konto("Vermittlung zwischen Kontakten");
+  gipfelMonat(mna, notes);
+  konto("Die ganz Großen");
+  mondMonat(mna, notes);
+  konto("Mondprojekt");
+  ehemaligeMonat(mna, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
   konto("Zinsen und Dividenden");

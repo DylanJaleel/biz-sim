@@ -46,6 +46,18 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const f = state.startups.find((x) => x.id === m.startupId)?.hyper?.frage;
     return f && m.month >= f.bis - 1 ? { until: f.bis } : null;
   }
+  if (m.action === "gipfel") {
+    const v = state.gipfel?.vorfall;
+    return v && v.bis === m.month + 2 ? { until: v.bis } : null;
+  }
+  if (m.action === "mond") {
+    const o = state.mond?.lauf?.offen;
+    return o && m.month >= state.month - 2 ? { until: o.art === "frage" ? o.bis : state.month + 2 } : null;
+  }
+  if (m.action === "ehemalig") {
+    const o = state.ehemalige?.offen;
+    return o && o.bis === m.month + 2 ? { until: o.bis } : null;
+  }
   if (m.action === "kunden") {
     const o = state.startups.find((x) => x.id === m.startupId && x.status === "active")?.kunden?.offen;
     return o && o.bis === m.month + 3 ? { until: o.bis } : null;

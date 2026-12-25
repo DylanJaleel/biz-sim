@@ -366,7 +366,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | `haus-${string}`;
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -588,7 +588,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "gipfel" | "mond" | "ehemalig";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1382,6 +1382,10 @@ export interface GameState {
   /** Große Startups, die über Jahre im Spiel leben (szene.ts). */
   szene?: import("./szene").SzeneState;
   /** Junge Leute, die man im Blick haben sollte (talente.ts). */
+  /** Die ganz Großen (gipfel.ts), das Mondprojekt (mond.ts) und Leute aus dem Team, die gründen (ehemalige.ts). */
+  gipfel?: import("./gipfel").GipfelState;
+  mond?: import("./mond").MondState;
+  ehemalige?: import("./ehemalige").EhemaligeState;
   /** Krisensitzungen und die große Krise (krise.ts). */
   krise?: import("./krise").KriseState;
   talente?: import("./talente").TalenteState;
@@ -1673,6 +1677,9 @@ export type GameAction =
   | import("./indizes").IndexAction
   | import("./krise").KriseAction
   | import("./kunden").KundenAction
+  | import("./gipfel").GipfelAction
+  | import("./mond").MondAction
+  | import("./ehemalige").EhemaligAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction
