@@ -113,6 +113,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   gipfel: "Mit den ganz Großen",
   mond: "Mondprojekt",
   ehemalig: "Einstieg bei früheren Mitarbeitern",
+  pe: "Private Equity",
   indizes: "Aktien und Indizes",
   haus: "Anteile eines großen Investors gekauft",
   estate: "Immobilien",

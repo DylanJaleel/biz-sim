@@ -69,7 +69,8 @@ export const LISTED: ListedDef[] = [...ERSTE, ...NEUE_FIRMEN].map((d) => ({ ...d
 
 /** Every listed company of this game: the fixed ones and your own listings. */
 export function alleFirmen(market: MarketState): ListedDef[] {
-  return market.eigene?.length ? [...LISTED, ...market.eigene] : LISTED;
+  const da = market.weg?.length ? LISTED.filter((l) => !market.weg!.includes(l.id)) : LISTED;
+  return market.eigene?.length ? [...da, ...market.eigene] : da;
 }
 
 export function listedOf(id: string, market: MarketState): ListedDef | undefined {

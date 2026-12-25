@@ -214,6 +214,7 @@ import { indexMonat, playIndizes } from "./indizes";
 import { gipfelMonat, gipfelWert, playGipfel } from "./gipfel";
 import { mondMonat, mondWert, playMond } from "./mond";
 import { ehemaligeMonat, playEhemalig } from "./ehemalige";
+import { peMonat, peWert, playPe } from "./pe";
 import { kundenMonat, playKunden } from "./kunden";
 import { kriseMonat, krisenRegime, playKrise } from "./krise";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
@@ -513,6 +514,7 @@ export function netWorth(state: GameState): number {
     szeneWert(state) +
     talenteWert(state) +
     gipfelWert(state) +
+    peWert(state) +
     mondWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
@@ -693,6 +695,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "mond":
       playMond(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "pe":
+      playPe(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "ehemalig":
       playEhemalig(ctxOf(state), action);
@@ -2425,6 +2430,8 @@ export function closeMonth(state: GameState): MonthReport {
   buche("Krise");
   haeuserMonat(mna, notes);
   buche("Große Investoren");
+  peMonat(mna, notes);
+  buche("Private Equity");
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);

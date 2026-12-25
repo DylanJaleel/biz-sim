@@ -5,6 +5,7 @@ import { COVER } from "./mna-config";
 import { between, mio, priceAfterFindings, roundTo, type Ctx } from "./mna-core";
 import { mnaRandom } from "./lbo";
 import { roundsFor } from "./negotiation";
+import { HAEUSER } from "./pe-texte";
 import type { GameState, Startup, TakeoverState, TakeoverTerms } from "./types";
 
 // Übernahme am Tisch: Du legst dem Inhaber ein Angebot hin (Preis, Verkäuferdarlehen,
@@ -224,6 +225,7 @@ export interface TakeoverView {
   id: string;
   owner: string;
   ownerTitle: string;
+  figur?: string;
   ask: number;
   askBefore: number;
   mood: number;
@@ -247,7 +249,9 @@ export interface TakeoverView {
 export function takeoverView(state: GameState, s: Startup): TakeoverView | null {
   if (!s.offer?.ev) return null;
   const t = takeoverOf(s, inhaberLaune(state) + ruhmLaune(state));
-  const owner = s.board.find((b) => b.seat === "ceo");
+  // Verkauft ein Fonds, sitzt dessen Kopf am Tisch und nicht die angestellte Leitung.
+  const haus = HAEUSER.find((h) => h.id === s.offer!.haus);
+  const owner = haus ? { name: haus.kopf, title: haus.name } : s.board.find((b) => b.seat === "ceo");
   const last = t.rounds[t.rounds.length - 1];
   const duel = s.offer.duel;
   const rounds = roundsOf(t);
@@ -255,6 +259,7 @@ export function takeoverView(state: GameState, s: Startup): TakeoverView | null 
     id: s.id,
     owner: owner?.name ?? "Der Inhaber",
     ownerTitle: owner?.title ?? "Inhaber",
+    ...(haus ? { figur: haus.figur } : {}),
     ask: askNow(s),
     askBefore: s.offer.ev,
     mood: t.mood,

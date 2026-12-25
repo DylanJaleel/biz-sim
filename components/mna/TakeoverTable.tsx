@@ -98,6 +98,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
       <NegotiationDesk
         scene
         name={t.owner}
+        figur={t.figur}
         role={istFrauenname(t.owner) ? t.ownerTitle.replace("Inhaber & Geschäftsführer", "Inhaberin & Geschäftsführerin") : t.ownerTitle}
         look="senior"
         mood={t.mood}
@@ -154,7 +155,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
             onChange={setVendor}
             disabled={Boolean(agreed) || !open}
             shown={`${p0(agreed ? agreed.vendor : vendor)} · ${mio(st.vendor)}`}
-            note={`${pct(p.limits.vendorRate, 0)} Zins, zurück nach ${p.limits.vendorMonths / 12} Jahren. Der Inhaber geht bis ${p0(t.maxVendor)} gern mit.`}
+            note={`${pct(p.limits.vendorRate, 0)} Zins, zurück nach ${p.limits.vendorMonths / 12} Jahren. Bis ${p0(t.maxVendor)} gern mit.`}
           />
           <Slider
             label="Earn-out"
@@ -171,7 +172,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
             <input type="checkbox" checked={agreed ? agreed.pledge : pledge} disabled={Boolean(agreed) || !open} onChange={(e) => setPledge(e.target.checked)} />
             <span>
               <b>Zusagen: Standort und Arbeitsplätze fünf Jahre sichern</b>
-              <small>Kostet dich wenig, ist dem Inhaber viel wert und hebt seine Stimmung.</small>
+              <small>Kostet dich wenig, ist der Gegenseite viel wert und hebt die Stimmung.</small>
             </span>
           </label>
           {p.cover && (
@@ -185,7 +186,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
               <span>
                 <b>Garantien verlangen (Reps &amp; Warranties)</b>
                 <small>
-                  Der Inhaber haftet für Bilanz, Verträge und Steuern: {p0(p.cover.refund)} eines übersehenen Schadens kommen zurück, höchstens {p0(p.cover.cap)} des Preises. Er
+                  Der Verkäufer haftet für Bilanz, Verträge und Steuern: {p0(p.cover.refund)} eines übersehenen Schadens kommen zurück, höchstens {p0(p.cover.cap)} des Preises. Er
                   mag das nicht: Er will rund {pct(p.cover.warrantyPrice, 0)} mehr, und seine Stimmung sinkt.
                 </small>
               </span>
@@ -197,8 +198,8 @@ export function TakeoverTable(p: TakeoverTableProps) {
               <span>
                 <b>W&amp;I-Versicherung abschließen ({eur(Math.round((price * p.cover.wiPremium) / 1000) * 1000)})</b>
                 <small>
-                  Ohne Garantien des Inhabers: Die Versicherung zahlt {p0(p.cover.refund)} eines übersehenen Schadens, höchstens {p0(p.cover.cap)} des Preises. Prämie{" "}
-                  {pct(p.cover.wiPremium)} des Preises, der Inhaber merkt davon nichts.
+                  Ohne Garantien des Verkäufers: Die Versicherung zahlt {p0(p.cover.refund)} eines übersehenen Schadens, höchstens {p0(p.cover.cap)} des Preises. Prämie{" "}
+                  {pct(p.cover.wiPremium)} des Preises, der Verkäufer merkt davon nichts.
                 </small>
               </span>
             </label>

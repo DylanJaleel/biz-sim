@@ -104,14 +104,14 @@ const GROUP_TAGLINE: Record<string, string> = {
   Tourismus: "Hotelgruppe",
 };
 
-export type TargetSource = "market" | "search" | "referral" | "team";
+export type TargetSource = "market" | "search" | "referral" | "team" | "fonds" | "sparte";
 
 /**
  * A family business looking for a successor, valued by EBITDA. Searchers find
  * cheaper ones (no auction), the open market is pricier, a referral sits in
  * between. Some problems are hidden; the due diligence modules find them.
  */
-export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string; sector?: string }): Startup {
+export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string; sector?: string; /** Der Verkäufer behält nichts. */ allein?: boolean }): Startup {
   const state = ctx.state;
   const taken = new Set(state.startups.map((s) => s.name));
   const def = generateDeal(r, "buyout", ctx.id("d"), state.month, taken, opts.sector);
@@ -124,14 +124,15 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   const cash = roundTo(opex * between(r, 2, 4), 1000);
   // Around 190,000 € revenue a head: a company of this size has more people than a workshop.
   def.metrics.team = Math.max(def.metrics.team, Math.round((revenue * 12) / 190_000));
-  if (opts.ev >= GROUP_EV) {
+  if (opts.ev >= GROUP_EV && !opts.allein) {
     const family = def.board.find((b) => b.seat === "ceo")!.name.split(" ").at(-1)!;
     const name = `${family} Gruppe`;
     def.name = taken.has(name) ? `${name} ${def.names.city}` : name;
     def.tagline = `${GROUP_TAGLINE[def.sector] ?? "Unternehmensgruppe"} mit ${def.metrics.team.toLocaleString("de-DE")} Leuten`;
   }
+  if (opts.allein) def.tagline = `${def.metrics.team.toLocaleString("de-DE")} Leute, Sitz in ${def.names.city}`;
   const roll = r();
-  const rollover = roll < 0.45 ? 0 : roll < 0.8 ? 10 : 20;
+  const rollover = opts.allein || roll < 0.45 ? 0 : roll < 0.8 ? 10 : 20;
   const owner = def.board.find((b) => b.seat === "ceo")!;
   const metrics: Metrics = { ...def.metrics, revenue, opex, cash, debt: 0, valuedOn: "ebitda" };
   const fair = fairMultiple(metrics);
@@ -540,7 +541,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
       kind: "deal",
       from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
       subject: `${s.name}: Gespräche beendet`,
-      body: `Ihr Gebot lag ${Math.round(LOW_BID.discount * 100)} % unter meinem Preis. Das empfinde ich als respektlos gegenüber dem, was meine Familie aufgebaut hat. Ich verkaufe an jemand anderen.`,
+      body: offer.haus || offer.sparte ? `Ihr Gebot lag ${Math.round(LOW_BID.discount * 100)} % unter unserem Preis. Damit brauchen wir nicht weiterzureden, es gibt andere Käufer.` : `Ihr Gebot lag ${Math.round(LOW_BID.discount * 100)} % unter meinem Preis. Das empfinde ich als respektlos gegenüber dem, was meine Familie aufgebaut hat. Ich verkaufe an jemand anderen.`,
       startupId: s.id,
     });
     return;

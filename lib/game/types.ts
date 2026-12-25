@@ -253,7 +253,12 @@ export interface Startup {
     /** Found by a searcher of the succession programme. */
     searchId?: string;
     /** Where the target came from: open market (adviser), searcher, referral. */
-    source?: "market" | "search" | "referral" | "team";
+    source?: "market" | "search" | "referral" | "team" | "fonds" | "sparte";
+    /** Verkauft ein Fonds (pe-texte.ts), und hast du gefragt, was gestrichen wurde? */
+    haus?: string;
+    gefragt?: boolean;
+    /** Sparte eines Konzerns, die nach dem Kauf eigenständig werden muss. */
+    sparte?: string;
     /** The owner pushes for a quick close (a red flag for the review). */
     rush?: boolean;
     /** Modules of the due diligence already done. */
@@ -588,7 +593,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "gipfel" | "mond" | "ehemalig";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -771,6 +776,8 @@ export interface MarketState {
   gebot?: import("./uebernahme").Gebot;
   /** Who took over a listed company since, with the share they hold. */
   anker?: Record<string, { name: string; pct: number }>;
+  /** Von dir von der Börse genommen: wird dort nicht mehr gehandelt (pe.ts). */
+  weg?: string[];
 }
 
 export interface IncomeLines {
@@ -1386,6 +1393,8 @@ export interface GameState {
   gipfel?: import("./gipfel").GipfelState;
   mond?: import("./mond").MondState;
   ehemalige?: import("./ehemalige").EhemaligeState;
+  /** Private Equity: Fonds, ihre Firmen, Miteigentümer und Sparten (pe.ts). */
+  pe?: import("./pe").PeState;
   /** Krisensitzungen und die große Krise (krise.ts). */
   krise?: import("./krise").KriseState;
   talente?: import("./talente").TalenteState;
@@ -1483,6 +1492,7 @@ export type VentureRoundMove = "prepare" | "pitch" | "intro" | "cancel" | "negot
 
 export type ActionKind =
   | "runde"
+  | "pe"
   | "dd"
   | "invest"
   | "decline"
@@ -1680,6 +1690,7 @@ export type GameAction =
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
   | import("./ehemalige").EhemaligAction
+  | import("./pe").PeAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

@@ -1,4 +1,5 @@
 import { GIPFEL } from "./gipfel-texte";
+import { PE } from "./pe";
 import { CHEFS, MONDE } from "./mond-texte";
 import type { KreisAction } from "./kreise";
 import type { AktivistWahl } from "./notiert";
@@ -514,6 +515,13 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "antwort") return [0, 1, 2].includes(a.wahl as number) ? { type: "mond", move: "antwort", wahl: a.wahl as 0 } : null;
       if (a.move === "verkaufen") return [25, 50, 100].includes(a.teil as number) ? { type: "mond", move: "verkaufen", teil: a.teil as 25 } : null;
       return a.move === "nochmal" || a.move === "aufhoeren" ? { type: "mond", move: a.move } : null;
+    case "pe":
+      if (a.move === "anfragen") return id(a.haus) && id(a.firma) ? { type: "pe", move: "anfragen", haus: a.haus, firma: a.firma } : null;
+      if (a.move === "treffen") return id(a.haus) ? { type: "pe", move: "treffen", haus: a.haus } : null;
+      if (a.move === "gestrichen") return id(a.firma) ? { type: "pe", move: "gestrichen", firma: a.firma } : null;
+      if (a.move === "mit") return id(a.firma) && (a.haus === null || id(a.haus)) && (a.pct === undefined || PE.mit.pct.includes(a.pct as 25)) ? { type: "pe", move: "mit", firma: a.firma, haus: a.haus as string | null, ...(a.pct !== undefined ? { pct: a.pct as number } : {}) } : null;
+      if (a.move === "boerse") return id(a.listedId) && (a.haus === undefined || id(a.haus)) && [0, 1, 2].includes(a.aufschlag as number) ? { type: "pe", move: "boerse", listedId: a.listedId, aufschlag: a.aufschlag as 0, ...(id(a.haus) ? { haus: a.haus } : {}) } : null;
+      return a.move === "antwort" && id(a.frage) && [0, 1, 2].includes(a.wahl as number) ? { type: "pe", move: "antwort", frage: a.frage, wahl: a.wahl as 0 } : null;
     case "ehemalig":
       return [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "ehemalig", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
     case "kunden":

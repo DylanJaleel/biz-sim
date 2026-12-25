@@ -26,7 +26,7 @@ export interface Vorgang {
   du: boolean;
 }
 
-const HERKUNFT = { search: "von deiner Suchenden", market: "über einen Berater", referral: "auf Empfehlung", team: "von deinem Deal-Team" } as const;
+const HERKUNFT = { search: "von deiner Suchenden", market: "über einen Berater", referral: "auf Empfehlung", team: "von deinem Deal-Team", fonds: "von einem Fonds", sparte: "aus einem Konzern" } as const;
 
 export function kaeufe(state: GameState): Vorgang[] {
   const out: Vorgang[] = [];

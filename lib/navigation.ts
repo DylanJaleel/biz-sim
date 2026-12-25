@@ -46,6 +46,8 @@ export interface NavState {
   talentTasks?: number;
   /** Das Mondprojekt wartet auf eine Entscheidung. */
   mondTasks?: number;
+  /** Fragen von Fonds und aus gekauften Sparten. */
+  peTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
   ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
@@ -136,6 +138,15 @@ export const NAV_ITEMS: NavItem[] = [
     match: ["/mandat", "/uebernahme", "/plattform", "/konsortium"],
     description: `Firmen kaufen, Plattformen (ab Ruf ${PLATFORM_REPUTATION}), Mandate`,
     locked: (s) => (s.reputation < Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION) ? `ab Ruf ${Math.min(MANDATE_REPUTATION, BUYOUT_REPUTATION)}` : null),
+  },
+  {
+    href: "/private-equity",
+    label: "Private Equity",
+    group: "firms",
+    icon: "handshake",
+    description: "Firmen von Fonds kaufen, Sparten herauslösen, ganze Konzerne übernehmen",
+    badge: (s) => s.peTasks || null,
+    badgeTone: "accent",
   },
   { href: "/karte", label: "Europakarte", group: "firms", icon: "map", description: "Firmen, Häuser und Standorte im Ausland" },
   {

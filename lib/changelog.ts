@@ -58,6 +58,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-15-pe",
+    date: "2027-03-15",
+    title: "Private Equity",
+    items: [
+      {
+        title: "Elf Fonds, die kaufen und verkaufen müssen",
+        text: "Du siehst, welche Firmen jeder Fonds besitzt und bis wann er sie loswerden muss. Je knapper die Zeit, desto günstiger. Auch Firmen, die du an einen Fonds verkauft hast, tauchen dort wieder auf.",
+        href: "/private-equity",
+        where: "Menü › Meine Firmen › Private Equity",
+        isNew: true,
+      },
+      {
+        title: "Mit einem Fonds zusammen kaufen",
+        text: "Bei Übernahmen ab 15 Mio. € zahlt auf Wunsch ein Fonds 25 oder 40 % mit. Fonds wollen auch bei deinen Firmen einsteigen. Sie stellen Forderungen und wollen nach fünf Jahren wieder hinaus.",
+        where: "Auf der Seite jeder Übernahme",
+        isNew: true,
+      },
+      {
+        title: "Konzerne von der Börse nehmen",
+        text: "Ab 10 % der Aktien kaufst du mit einem Fonds allen anderen ihre Anteile ab, allein geht es ab 50 %. Danach gehört die Firma in dein Portfolio.",
+        href: "/private-equity",
+        where: "Menü › Meine Firmen › Private Equity",
+        isNew: true,
+      },
+      {
+        title: "Sparten aus Konzernen",
+        text: "Ungefähr einmal im Jahr verkauft ein Konzern eine Sparte, rund ein Fünftel unter Wert. Dafür entscheidest du über eigene Computer, neuen Namen und eigene Verwaltung.",
+        href: "/private-equity",
+        where: "Menü › Meine Firmen › Private Equity",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-14-gipfel",
     date: "2027-03-14",
     title: "Die ganz Großen",

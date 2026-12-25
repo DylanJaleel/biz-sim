@@ -54,6 +54,10 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const o = state.mond?.lauf?.offen;
     return o && m.month >= state.month - 2 ? { until: o.art === "frage" ? o.bis : state.month + 2 } : null;
   }
+  if (m.action === "pe") {
+    const f = state.pe?.fragen.find((x) => x.bis === m.month + 2 && m.subject.startsWith(`${state.startups.find((s) => s.id === x.firma)?.name}:`));
+    return f ? { until: f.bis } : null;
+  }
   if (m.action === "ehemalig") {
     const o = state.ehemalige?.offen;
     return o && o.bis === m.month + 2 ? { until: o.bis } : null;

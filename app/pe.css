@@ -1,0 +1,41 @@
+/* Private Equity. Listen und Personenkarte kommen aus talente.css, die Fragen aus gipfel.css. */
+.pe .is-schlecht { color: #a8322d; }
+.pe .is-warn { color: #8a5a00; }
+.gip__vorfall > header.pe__ohne { grid-template-columns: minmax(0, 1fr); }
+.gip__wahl small { color: var(--muted); }
+.pe .gip__vorfall .eyebrow { margin: 0 0 4px; }
+.pe__rechts { display: grid; gap: 20px; }
+.pe__teil { display: grid; gap: 16px; margin-bottom: 20px; }
+.pe__teil p { margin: 0; }
+.pe__teil h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.pe__firmen { display: grid; margin: 0; padding: 0; list-style: none; }
+.pe__firmen > li { display: grid; grid-template-columns: minmax(0, 1fr) 130px 190px; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.pe__firma { display: grid; gap: 5px; }
+.pe__firma b { font-size: 1.05rem; }
+.pe__firmen small { color: var(--muted); }
+.pe .pe__firmen small.is-warn { color: #8a5a00; }
+.pe__zeit { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.pe__zeit i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.pe__zeit i.is-druck { background: #c98a1b; }
+.pe__preis { display: grid; gap: 2px; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
+.pe__preis b { font-size: 1.1rem; }
+.pe__tun { display: grid; justify-items: end; text-align: right; }
+.pe__chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.pe__plan { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.pe__plan > div > h3 + div + h3 { margin-top: 18px; }
+.pe__wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+.pe__wahl button { display: grid; gap: 4px; align-content: start; min-height: 44px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pe__wahl button:disabled { opacity: 0.55; cursor: default; }
+.pe__wahl [aria-checked="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+.pe__wahl span { color: var(--muted); font-size: 0.9375rem; }
+.pe__rechnung { display: grid; gap: 0; margin: 0; }
+.pe__rechnung > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.pe__rechnung dt { color: var(--muted); }
+.pe__rechnung dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pe__rechnung .is-summe dt, .pe__rechnung .is-summe dd { color: inherit; font-size: 1.1rem; font-weight: 700; }
+
+@media (max-width: 1000px) {
+  .pe__plan { grid-template-columns: minmax(0, 1fr); }
+  .pe__firmen > li { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 18px; }
+  .pe__tun { grid-column: 1 / -1; justify-items: start; text-align: left; }
+}

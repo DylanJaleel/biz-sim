@@ -220,7 +220,8 @@ export function hyperMonat(ctx: Ctx, notes: string[]): void {
     // Tempo kostet: Die Ausgaben laufen dem Rohertrag davon, solange Geld da ist.
     const m = s.metrics;
     const soll = m.revenue * m.grossMargin + Math.max(0, m.cash) / 9;
-    if (m.opex < soll) ctx.replace({ ...s, metrics: { ...m, opex: Math.round(m.opex + (soll - m.opex) * 0.35) } });
+    // Neue Leute kommen nach und nach: Ohne frisches Geld aus einer Runde steigen die Kosten höchstens um 40 % im Monat.
+    if (m.opex < soll) ctx.replace({ ...s, metrics: { ...m, opex: Math.round(Math.min(m.opex + (soll - m.opex) * 0.35, s.buch?.some((b) => b.betrag > 1_000_000) ? Infinity : m.opex * 1.4)) } });
     if (state.rounds.some((x) => x.startupId === s.id && x.status === "open") || state.exits.some((e) => e.startupId === s.id && e.status === "open")) continue;
     const eigener = t.trend.id === h.trend;
     const platzt = h.trend === "" ? (s.metrics.revenue > HYPER.engAb * 12 * SCALE_REVENUE * raumVon(s) ? HYPER.platzt.eng : HYPER.platzt.frei) : !eigener ? HYPER.platzt.vorbei : t.phase === "kippt" ? HYPER.platzt.kippt : HYPER.platzt.heiss;

@@ -77,6 +77,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   talent: "Junges Talent und seine Sparte",
   haus: "Große Investoren",
   krise: "Krise",
+  pe: "Private Equity",
   kunden: "Antwort an die Kunden",
   indizes: "Aktienrückkauf, Fonds und Umzug",
   studio: "Geld aus dem Studio",

@@ -19,11 +19,13 @@ import { gruendeFuer, passtZu } from "@/lib/game/suchauftrag";
 import { Kunden } from "@/components/company/Kunden";
 import { kundenView } from "@/lib/game/kunden";
 import { weltAn } from "@/lib/welt-an";
+import { PeKauf } from "@/components/pe/PeKauf";
+import { peKauf } from "@/lib/game/pe";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
 // Suchenden, oder ein Zukauf für die Plattform.
 
-const SOURCE = { search: "Von deiner Suchenden", market: "Über einen M&A-Berater", referral: "Empfehlung", team: "Von deinem Deal-Team" } as const;
+const SOURCE = { search: "Von deiner Suchenden", market: "Über einen M&A-Berater", referral: "Empfehlung", team: "Von deinem Deal-Team", fonds: "Von einem Fonds", sparte: "Sparte eines Konzerns" } as const;
 const FIT_TITLE = { good: "gut", ok: "ordentlich", bad: "schlecht" } as const;
 const FIT_TEXT = {
   good: "Gute Passung: Die Einsparungen kommen öfter, dazu Cross-Selling und gemeinsamer Einkauf, etwa 10 % des EBITDA im Jahr extra.",
@@ -52,6 +54,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
   const urkunde = weg && deal ? urkundeFuer(state, deal) : undefined;
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
   const kunden = deal ? kundenView(state, deal) : null;
+  const pe = deal ? peKauf(state, deal) : null;
   return (
     <div className="page mna mna--acq">
       <header className="page__head">
@@ -65,7 +68,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         </p>
         <h1 className="page__title">{v.name}</h1>
         <p className="page__lead">
-          {v.text.replace(/[^.!?]$/, "$&.")} {v.owner && `Inhaber: ${v.owner}.`} Das Angebot gilt bis Ende {monthLabel(v.expires)}.
+          {v.text.replace(/[^.!?]$/, "$&.")} {pe?.verkaeufer ? `Eigentümer: ${pe.verkaeufer.name}.` : pe?.konzern ? `Eigentümer: ${pe.konzern}.` : v.owner && `Inhaber: ${v.owner}.`} Das Angebot gilt bis Ende {monthLabel(v.expires)}.
         </p>
       </header>
 
@@ -111,6 +114,8 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           <p className="notice notice--warn">Auffällig: {v.risk.flags.join("; ")}. Das beweist nichts, macht eine gründliche Prüfung aber wichtiger.</p>
         )}
       </section>
+
+      {pe && <PeKauf v={pe} id={id} revision={revision} />}
 
       {kunden && <Kunden view={kunden} />}
 

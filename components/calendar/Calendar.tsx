@@ -14,6 +14,7 @@ import { EventFacts } from "@/components/network/EventParts";
 import { dateParts } from "@/components/network/ring";
 
 const KIND_LABEL: Partial<Record<ActionKind, string>> & Record<keyof typeof ACTION_DAYS, string> = {
+  pe: "Private Equity",
   dd: "Prüfung",
   invest: "Beteiligung",
   question: "Rückfrage",

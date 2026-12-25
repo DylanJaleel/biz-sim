@@ -17,6 +17,8 @@ export interface DeskPaper {
 export interface NegotiationDeskProps {
   /** Wer gegenüber sitzt. */
   name: string;
+  /** Festes Gesicht, wenn die Person schon eines hat. */
+  figur?: string;
   role?: string;
   /** Aussehen der Figur: Inhaber im Ruhestandsalter oder Manager einer Gruppe. */
   look?: "senior" | "exec";
@@ -123,11 +125,11 @@ function Face({ name, look, mood }: { name: string; look: "senior" | "exec"; moo
 }
 
 /** Die modellierte Person zum Namen: am großen Tisch sitzt niemand Gezeichnetes. */
-function Portrait({ name, role, mood }: { name: string; role?: string; mood: MoodKey }) {
+function Portrait({ name, role, mood, figur }: { name: string; role?: string; mood: MoodKey; figur?: string }) {
   const frau = /(in|frau)$/i.test((role ?? "").split(/[ ,]/)[0] ?? "") || istFrauenname(name);
   const miene = mood === "pleased" || mood === "relieved" ? "froh" : mood === "neutral" ? "neutral" : "kuehl";
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="nd__face" src={`/welt/leute/${figurFuer(name, frau)}-${miene}.webp`} alt={`${name}, ${MOOD_LABEL[mood]}`} />;
+  return <img className="nd__face" src={`/welt/leute/${figur ?? figurFuer(name, frau)}-${miene}.webp`} alt={`${name}, ${MOOD_LABEL[mood]}`} />;
 }
 
 function Paper({ paper, side, von }: { paper: DeskPaper; side: "his" | "mine"; /** Am großen Tisch: wer unterschreibt. */ von?: string }) {
@@ -190,7 +192,7 @@ export function NegotiationDesk(props: NegotiationDeskProps) {
       <div className="nd__bg" aria-hidden="true" />
       <div className="nd__top">
         <div className="nd__who">
-          {props.scene ? <Portrait name={name} role={role} mood={key} /> : <Face name={name} look={look} mood={key} />}
+          {props.scene ? <Portrait name={name} role={role} mood={key} figur={props.figur} /> : <Face name={name} look={look} mood={key} />}
           <div className="nd__id">
             <b>{name}</b>
             {role && <span>{role}</span>}
