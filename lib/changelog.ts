@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-08-szene",
+    date: "2027-03-08",
+    title: "Große Startups",
+    items: [
+      {
+        title: "Runden ab der Series C",
+        text: "Acht große Startups wachsen und fallen in deinem Spiel, auch ohne dich. Läuft eine Runde, zeichnest du mit: privat, über eine Holding oder deinen Fonds. Die besten sind überzeichnet, dann brauchst du Türöffner.",
+        where: "Menü › Meine Firmen › Große Startups",
+        href: "/startups",
+        isNew: true,
+      },
+      {
+        title: "Prüfen, mitreden, verkaufen",
+        text: "Kläre vorher, ob das Wachstum echt ist und wie lange das Geld reicht. Danach ziehst du in der nächsten Runde mit, verkaufst weiter oder wartest auf den Börsengang. Stürzt ein Star ab, kaufst du den gesunden Kern.",
+        where: "Menü › Meine Firmen › Große Startups",
+        href: "/startups",
+        isNew: true,
+      },
+      {
+        title: "Dein Team sucht auch Startups",
+        text: "Im Suchauftrag wählst du jetzt zwischen Familienfirmen und großen Startups. Dein Team trifft die Leute an der Spitze und öffnet dir so die Tür zur nächsten Runde.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        href: "/nachfolge",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-07-reisen",
     date: "2027-03-07",
     title: "Große Reisen",

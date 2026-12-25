@@ -87,3 +87,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Eine Rolle war „nur ein Klick“ | Person eingesetzt, aber keine Arbeit, kein Ziel, keine Rückfragen gebaut | Jede Rolle nimmt etwas ab, verlangt etwas und berichtet. Versprechen wie „sicher zu schaffen“ über viele Partien messen |
 | Gesprächsoptionen | Steht die beste Antwort mal oben, mal in der Mitte, mal unten? Reihenfolge mischen und testen. |  |
 | Tafel über der Szene | Verdeckt sie die Person? Steht jemand links, gehört die Tafel nach rechts. Mit echtem Vollbild prüfen, nicht nur die Seite dahinter. |  |
+| Neue Seite lag völlig falsch | Klassenname war schon für etwas anderes vergeben | Vor einer neuen CSS-Datei den Namen in app/*.css suchen |

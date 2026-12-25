@@ -14,6 +14,7 @@ import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home
 import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { ROUTEN, type ToernAction } from "./toern";
 import type { GrossreiseAction } from "./grossreise";
+import type { SzeneAction } from "./szene";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
@@ -390,7 +391,7 @@ export function parseAction(input: unknown): GameAction | null {
     case "suchauftrag":
       if (a.move === "stop") return { type: "suchauftrag", move: "stop" };
       return a.move === "start" && id(a.wer) && id(a.zahlt) && (a.branche === null || id(a.branche)) && ["klein", "mittel", "gross", "riesig"].includes(a.groesse as string) && ["schnell", "normal", "tief"].includes(a.tempo as string)
-        ? { type: "suchauftrag", move: "start", wer: a.wer, branche: a.branche as string | null, groesse: a.groesse as AuftragGroesse, tempo: a.tempo as AuftragTempo, zahlt: a.zahlt }
+        ? { type: "suchauftrag", move: "start", ...(a.art === "startup" ? { art: "startup" as const } : {}), wer: a.wer, branche: a.branche as string | null, groesse: a.groesse as AuftragGroesse, tempo: a.tempo as AuftragTempo, zahlt: a.zahlt }
         : null;
     case "scout":
       if (a.move === "stop" || a.move === "besuch") return { type: "scout", move: a.move };
@@ -498,6 +499,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseHome(a);
     case "toern":
       return parseToern(a);
+    case "szene":
+      return parseSzene(a);
     case "grossreise":
       return parseGrossreise(a);
     case "depot":
@@ -760,6 +763,28 @@ function parseKreis(a: Record<string, unknown>): KreisAction | null {
       return id(a.person) && oneOf(["geld", "tag", "nein"] as const, a.wie) ? { type, move: "helfen", person: a.person, wie: a.wie } : null;
   }
   return null;
+}
+
+/** Große Startups (szene.ts). */
+function parseSzene(a: Record<string, unknown>): SzeneAction | null {
+  const type = "szene" as const;
+  if (a.move === "verkaufen") return id(a.anteil) && [25, 50, 100].includes(a.teil as number) ? { type, move: "verkaufen", anteil: a.anteil, teil: a.teil as 25 | 50 | 100 } : null;
+  if (!id(a.firma)) return null;
+  const firma = a.firma;
+  switch (a.move) {
+    case "merken":
+    case "uebernehmen":
+      return { type, move: a.move, firma };
+    case "pruefen":
+      return id(a.payer) && ["wachstum", "kasse", "vorrecht"].includes(a.frage as string) ? { type, move: "pruefen", firma, frage: a.frage as "kasse", payer: a.payer } : null;
+    case "zeichnen":
+    case "mitarbeiter":
+      return id(a.payer) && [0, 1, 2].includes(a.wahl as number) ? { type, move: a.move, firma, wahl: a.wahl as 0 | 1 | 2, payer: a.payer } : null;
+    case "rat":
+      return a.wahl === "sparen" || a.wahl === "tempo" ? { type, move: "rat", firma, wahl: a.wahl } : null;
+    default:
+      return null;
+  }
 }
 
 /** Große Reisen (grossreise.ts). */

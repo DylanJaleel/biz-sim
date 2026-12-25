@@ -56,7 +56,7 @@ export async function MaPage() {
   const ein = kaeufe(state);
   const aus = verkaeufe(state);
   const du = [...ein, ...aus].filter((z) => z.du).length;
-  const auftrag = auftragView(state);
+  const auftrag = auftragView(state, v.worth);
   const mandate = mandateLines(state).filter((m) => !["closed", "failed", "expired", "declined"].includes(m.status));
   const b = bilanzMa(state);
   const gehalten = clubList(state).filter((c) => c.status === "held");
@@ -83,7 +83,7 @@ export async function MaPage() {
         <h2 id="auftrag-t" className="panel__title">
           {auftrag.laeuft ? "Dein Team sucht" : "Was suchst du?"}
         </h2>
-        {!auftrag.laeuft && !auftrag.sperre && <p className="muted">Dein Team geht los, bringt nur Firmen, die passen, und sagt dir dazu, was dafür und was dagegen spricht.</p>}
+        {!auftrag.laeuft && !auftrag.sperre && <p className="muted">Dein Team geht los, bringt nur, was passt, und sagt dir dazu, was dafür und was dagegen spricht.</p>}
         <Suchauftrag key={auftrag.laeuft ? "an" : "aus"} view={auftrag} branchen={SECTORS.map((s) => s.sector).sort()} revision={revision} daysLeft={v.daysLeft} />
         {v.active ? (
           <div className="ma-suchend">

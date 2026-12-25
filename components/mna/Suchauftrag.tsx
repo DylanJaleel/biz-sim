@@ -6,24 +6,33 @@ import { monthLabel } from "@/lib/game/config";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 
+const STARTUP_TEXT: Record<AuftragTempo, string> = {
+  schnell: "Viele Treffen, aber nur ein Handschlag. Prüfen musst du selbst.",
+  normal: "Dein Team klärt gleich, ob das Wachstum echt ist.",
+  tief: "Dein Team klärt Wachstum, Kasse und wer zuerst bezahlt wird. Dafür trifft es seltener jemanden.",
+};
+
 // Dein Suchauftrag: Branche, Größe, Gründlichkeit und wer losgeht.
 export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: AuftragView; branchen: string[]; revision: number; daysLeft: number }) {
   const l = v.laeuft;
   const [offen, setOffen] = useState(!l);
   const [wer, setWer] = useState(l?.wer ?? v.leute[0]?.id ?? "");
+  const [art, setArt] = useState<"familie" | "startup">(l?.art ?? "familie");
+  const startup = art === "startup";
   const [branche, setBranche] = useState(l?.branche ?? "");
   const [groesse, setGroesse] = useState<AuftragGroesse>(l?.groesse ?? [...v.groessen].reverse().find((g) => !g.sperre)?.id ?? "klein");
   const [tempo, setTempo] = useState<AuftragTempo>(l?.tempo ?? "normal");
   const [zahlt, setZahlt] = useState(l?.zahlt ?? v.zahler[1]?.id ?? "p");
   const g = v.groessen.find((x) => x.id === groesse)!;
   const t = v.tempi.find((x) => x.id === tempo)!;
+  const sperre = startup ? v.startupSperre : g.sperre;
   if (v.sperre) return <p className="notice">{v.sperre}</p>;
   return (
     <>
       {l && (
         <div className="auftrag">
           <p className="auftrag__satz">
-            {l.name} sucht {l.branche ? `in der Branche ${l.branche}` : "in allen Branchen"}, {v.groessen.find((x) => x.id === l.groesse)!.label.replace("Bis", "bis")}. Vorgehen: {v.tempi.find((x) => x.id === l.tempo)!.label.toLowerCase()}.
+            {l.art === "startup" ? `${l.name} trifft die Spitzen großer Startups` : <>{l.name} sucht {l.branche ? `in der Branche ${l.branche}` : "in allen Branchen"}, {v.groessen.find((x) => x.id === l.groesse)!.label.replace("Bis", "bis")}</>}. Vorgehen: {v.tempi.find((x) => x.id === l.tempo)!.label.toLowerCase()}.
           </p>
           <dl>
             <div>
@@ -55,8 +64,21 @@ export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: A
       )}
       {offen && (
         <div className="mna-form auftrag__form">
+          <fieldset className="mna-field">
+            <legend>Was soll dein Team suchen?</legend>
+            <div className="mna-chips">
+              <button type="button" aria-pressed={!startup} onClick={() => setArt("familie")}>
+                Familienfirmen zum Kaufen
+              </button>
+              <button type="button" aria-pressed={startup} onClick={() => setArt("startup")}>
+                Große Startups
+              </button>
+            </div>
+            {startup && <p className="muted">Dein Team trifft die Leute an der Spitze. Danach denkt man bei der nächsten Runde an dich, und du weißt schon, wie es der Firma geht.</p>}
+            {startup && v.startupSperre && <p className="notice notice--warn">{v.startupSperre}</p>}
+          </fieldset>
           <div className="auftrag__felder">
-            <label>
+            {!startup && <label>
               <span>Branche</span>
               <select id="auftrag-branche" value={branche} onChange={(e) => setBranche(e.target.value)}>
                 <option value="">Alle Branchen</option>
@@ -64,13 +86,13 @@ export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: A
                   <option key={b}>{b}</option>
                 ))}
               </select>
-            </label>
+            </label>}
             <label>
               <span>Wer geht los?</span>
               <select id="auftrag-wer" value={wer} onChange={(e) => setWer(e.target.value)}>
                 {v.leute.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} · Mittelstand {p.staerke} von 100
+                    {p.name} · {startup ? `Startups ${p.startup}` : `Mittelstand ${p.staerke}`} von 100
                   </option>
                 ))}
               </select>
@@ -86,7 +108,7 @@ export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: A
               </select>
             </label>
           </div>
-          <fieldset className="mna-field">
+          {!startup && <fieldset className="mna-field">
             <legend>Wie groß darf die Firma sein?</legend>
             <div className="mna-chips">
               {v.groessen.map((x) => (
@@ -96,7 +118,7 @@ export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: A
               ))}
             </div>
             {g.sperre && <p className="notice notice--warn">{g.sperre}</p>}
-          </fieldset>
+          </fieldset>}
           <fieldset className="mna-field">
             <legend>Wie gründlich?</legend>
             <div className="mna-options">
@@ -106,18 +128,18 @@ export function Suchauftrag({ view: v, branchen, revision, daysLeft }: { view: A
                   <b>
                     {x.label} · {eur(x.kosten)} im Monat
                   </b>
-                  <span>{x.text}</span>
+                  <span>{startup ? STARTUP_TEXT[x.id] : x.text}</span>
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="mna-bar">
             <ActionButton
-              action={{ type: "suchauftrag", move: "start", wer, branche: branche || null, groesse, tempo, zahlt }}
+              action={{ type: "suchauftrag", move: "start", ...(startup ? { art: "startup" as const } : {}), wer, branche: branche || null, groesse, tempo, zahlt }}
               revision={revision}
               days={l ? undefined : 1}
               variant="primary"
-              disabled={Boolean(g.sperre) || !wer || (!l && daysLeft < 1)}
+              disabled={Boolean(sperre) || !wer || (!l && daysLeft < 1)}
             >
               {l ? "Auftrag ändern" : "Losschicken"}
             </ActionButton>

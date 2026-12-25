@@ -40,6 +40,8 @@ export interface NavState {
   pressTasks?: number;
   /** Du bist auf einer großen Reise oder dazu eingeladen. */
   reiseTasks?: number;
+  /** Offene Runden großer Startups mit einem Platz für dich. */
+  szeneTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
   ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
@@ -111,6 +113,15 @@ export const NAV_ITEMS: NavItem[] = [
     match: ["/firma", "/sitzung", "/gv", "/verkauf"],
     description: "Beteiligungen, Sitzungen und Verkäufe",
     badge: (s) => s.openItems,
+    badgeTone: "accent",
+  },
+  {
+    href: "/startups",
+    label: "Große Startups",
+    group: "firms",
+    icon: "growth",
+    description: "Ab der Series C einsteigen, verkaufen, Gefallene übernehmen",
+    badge: (s) => s.szeneTasks || null,
     badgeTone: "accent",
   },
   {

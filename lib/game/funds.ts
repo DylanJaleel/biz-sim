@@ -1,3 +1,4 @@
+import { szeneFondsWert } from "./szene";
 import { fluss } from "./fluss";
 import { CARRY, FUND_FEE, FUND_MATCH, FUND_MAX_DEAL } from "./config";
 import { bookCarry } from "./tax";
@@ -333,6 +334,8 @@ export function fundNav(state: GameState, f: FundState): number {
   for (const x of state.scout?.stakes ?? []) if (x.von === id && (x.status === "laeuft" || x.status === "angebot")) nav += anteilsWert(x);
   // Consortium deals the fund went into next to you (consortium.ts keeps the company's equity value).
   for (const d of state.consortium?.deals ?? []) if (d.status === "held" && d.fundId === id) nav += ((d.value ?? 0) * (d.fundShare ?? 0)) / 100;
+  // Stakes in the big startups (szene.ts).
+  nav += szeneFondsWert(state, id);
   return nav;
 }
 

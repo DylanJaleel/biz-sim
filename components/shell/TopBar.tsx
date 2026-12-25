@@ -20,6 +20,7 @@ import { grayTasks } from "@/lib/game/grauzone";
 import { pressTasks } from "@/lib/game/press";
 import { weltAn } from "@/lib/welt-an";
 import { rang } from "@/lib/game/ruf";
+import { szeneAufgaben } from "@/lib/game/szene";
 
 export async function TopBar() {
   const { state, revision, updatedAt } = await currentGame();
@@ -43,6 +44,7 @@ export async function TopBar() {
     grayTasks: grayTasks(state),
     pressTasks: pressTasks(state),
     reiseTasks: state.grossreise?.reise || state.grossreise?.einladung ? 1 : 0,
+    szeneTasks: szeneAufgaben(state, netWorth(state)),
     ruhmTasks: state.ruhm?.vorgang ? 1 : 0,
     runde: state.runde?.offen !== undefined,
   };

@@ -185,7 +185,8 @@ describe("news", () => {
     }
     expect(state.news.length).toBeGreaterThan(0);
     expect(state.news.every((n) => n.month >= 3)).toBe(true);
-    expect(seen).toBe(state.news.length);
+    // Meldungen über fremde Firmen (große Startups) stehen auch in der Zeitung, treffen aber niemanden von dir.
+    expect(seen).toBe(state.news.filter((n) => n.startupIds.length > 0).length);
   });
 });
 

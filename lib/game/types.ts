@@ -1362,6 +1362,8 @@ export interface GameState {
   toern?: import("./toern").ToernState;
   /** Große Reisen auf andere Kontinente (grossreise.ts). */
   grossreise?: import("./grossreise").GrossreiseState;
+  /** Große Startups, die über Jahre im Spiel leben (szene.ts). */
+  szene?: import("./szene").SzeneState;
   /** Quartalsrunde: Berichte, Ziele, Versprechen (runde.ts). */
   runde?: import("./runde").RundeState;
   /** Deine persönliche Assistenz (assistenz.ts). */
@@ -1641,6 +1643,7 @@ export type GameAction =
   | import("./home-life").HomeAction
   | import("./toern").ToernAction
   | import("./grossreise").GrossreiseAction
+  | import("./szene").SzeneAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

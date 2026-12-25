@@ -168,20 +168,23 @@ export function bezahleFrueh(state: GameState, von: string, amount: number): str
 }
 
 /** Books the end of a stake: money to whoever paid, gain or loss into the right tax year. */
-export function abrechnen(state: GameState, x: ScoutStake, erloes: number, einsatz = einsatzVon(x)): void {
-  const f = fondsVon(state, x);
+export const abrechnen = (state: GameState, x: ScoutStake, erloes: number, einsatz = einsatzVon(x)): void => abrechnenVon(state, x.von, erloes, einsatz);
+
+/** The same for any stake outside the portfolio: `von` is you ("p"), a holding or a fund. */
+export function abrechnenVon(state: GameState, von: string, erloes: number, einsatz: number): void {
+  const f = fondsVon(state, { von });
   if (f) {
     fundDistribute(state, f, erloes);
     return;
   }
   const gain = erloes - einsatz;
-  const h = x.von === "p" ? undefined : holdingList(state).find((y) => y.id === x.von);
+  const h = von === "p" ? undefined : holdingList(state).find((y) => y.id === von);
   if (h) {
     const tax = gain > 0 ? Math.round(gain * TAX.taxable8b * rateIn(state, h.id, "h8b")) : 0;
     book(state, h.id, "h8b", gain, gain > 0 ? TAX.taxable8b : 0);
     h.profit = Math.round(h.profit + gain - tax);
   } else book(state, "p", "stake", gain, TAX.partial);
-  if (erloes > 0) zahleAus(state, h ? x.von : "p", erloes);
+  if (erloes > 0) zahleAus(state, h ? von : "p", erloes);
 }
 
 export function playScout(ctx: Ctx, a: ScoutAction): void {

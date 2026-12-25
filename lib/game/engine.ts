@@ -206,6 +206,7 @@ import { nachbarMonat } from "./nachbarn";
 import { kreisMonat, playKreis } from "./kreise";
 import { playToern, toernMonat } from "./toern";
 import { grossreiseMonat, playGrossreise } from "./grossreise";
+import { playSzene, szeneMonat, szeneWert } from "./szene";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -500,6 +501,7 @@ export function netWorth(state: GameState): number {
     altValue(state) +
     scoutWert(state) +
     markenWert(state) +
+    szeneWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -671,6 +673,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playToern(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
+    case "szene":
+      playSzene(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "grossreise":
       playGrossreise(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -2400,6 +2405,8 @@ export function closeMonth(state: GameState): MonthReport {
   planSearchTargets(mna);
   auftragMonat(mna, notes);
   konto("Deal-Team: Berater und Datenbanken");
+  szeneMonat(mna, notes);
+  konto("Große Startups");
   planAddons(mna);
   for (const g of state.gigs.filter((x) => x.status === "offered")) g.status = "expired";
   state.gigs = [

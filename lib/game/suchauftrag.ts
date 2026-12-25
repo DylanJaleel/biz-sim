@@ -10,6 +10,7 @@ import { rang } from "./ruf";
 import { strengthOf } from "./team";
 import { zahleAus, kasseVon } from "./scout";
 import { companyValue } from "./venture";
+import { szeneSperre, szeneSuche } from "./szene";
 import type { GameState, Startup } from "./types";
 
 // Dein Deal-Team: Du sagst, was du suchst (Branche, Größe, wie gründlich), eine Person aus deinem
@@ -36,6 +37,8 @@ export const AUFTRAG = {
 export type AuftragGroesse = keyof typeof AUFTRAG.groesse;
 export type AuftragTempo = keyof typeof AUFTRAG.tempo;
 export interface Suchauftrag {
+  /** Fehlt bei Familienfirmen. "startup": trifft die Spitze großer Startups (szene.ts). */
+  art?: "startup";
   wer: string;
   branche: string | null;
   groesse: AuftragGroesse;
@@ -48,7 +51,7 @@ export interface Suchauftrag {
   kosten: number;
 }
 export type SuchauftragAction =
-  | { type: "suchauftrag"; move: "start"; wer: string; branche: string | null; groesse: AuftragGroesse; tempo: AuftragTempo; zahlt: string }
+  | { type: "suchauftrag"; move: "start"; art?: "startup"; wer: string; branche: string | null; groesse: AuftragGroesse; tempo: AuftragTempo; zahlt: string }
   | { type: "suchauftrag"; move: "stop" };
 
 /** Geld, das du für einen Kauf heute hättest: privat, in den Holdings und im Fonds. */
@@ -76,14 +79,14 @@ export function playSuchauftrag(ctx: Ctx, a: SuchauftragAction): void {
     delete state.suchauftrag;
     return;
   }
-  const why = auftragSperre(state) ?? groesseSperre(state, a.groesse);
+  const why = auftragSperre(state) ?? (a.art ? szeneSperre(ctx.worth()) : groesseSperre(state, a.groesse));
   if (why) ctx.fail(why);
   const wer = state.team!.find((m) => m.id === a.wer);
   if (!wer) ctx.fail("Diese Person arbeitet nicht für dich.");
   if (a.zahlt !== "p" && !holdingsOf(state).some((h) => h.id === a.zahlt)) ctx.fail("Diese Holding gibt es nicht.");
   const alt = state.suchauftrag;
   if (!alt) ctx.spend("search", `Suchauftrag für ${wer!.name}`, 1);
-  state.suchauftrag = { seit: state.month, gesehen: 0, gebracht: 0, kosten: 0, ...alt, wer: a.wer, branche: a.branche, groesse: a.groesse, tempo: a.tempo, zahlt: a.zahlt };
+  state.suchauftrag = { seit: state.month, gesehen: 0, gebracht: 0, kosten: 0, ...alt, ...(a.art ? { art: a.art } : { art: undefined }), wer: a.wer, branche: a.branche, groesse: a.groesse, tempo: a.tempo, zahlt: a.zahlt };
 }
 
 /** Eigene Firmen, zu denen eine andere passt: gleiche Branche, deine Mehrheit. Mit dem Wert, den beide zusammen hätten. */
@@ -144,6 +147,15 @@ export function auftragMonat(ctx: Ctx, notes: string[]): void {
   a.kosten += t.kosten;
   const r = mnaRandom(state, `suchauftrag|${state.month}`);
   a.gesehen += Math.round(between(r, 3, 9));
+  if (a.art === "startup") {
+    if (state.month === a.seit || r() >= t.chance + 0.15 + strengthOf(wer, "startup") / 400) return;
+    if (szeneSuche(ctx, wer.name, r, t.dd.length)) a.gebracht += 1;
+    else {
+      delete state.suchauftrag;
+      notes.push(`${wer.name} hat inzwischen alle großen Startups getroffen. Der Suchauftrag ist beendet.`);
+    }
+    return;
+  }
   if (state.startups.some((s) => s.status === "offered" && s.offer?.source === "team")) return;
   const staerke = strengthOf(wer, "mittelstand");
   if (state.month > a.seit && r() < t.chance + staerke / 400) {
@@ -173,21 +185,24 @@ const pickGrund = (r: () => number) =>
 
 export interface AuftragView {
   sperre: string | null;
+  /** Warum dein Team noch keine großen Startups suchen kann. */
+  startupSperre: string | null;
   laeuft?: Suchauftrag & { name: string; monat: number };
-  leute: { id: string; name: string; staerke: number }[];
+  leute: { id: string; name: string; staerke: number; startup: number }[];
   groessen: { id: AuftragGroesse; label: string; sperre: string | null }[];
   tempi: { id: AuftragTempo; label: string; text: string; kosten: number }[];
   zahler: { id: string; name: string; cash: number }[];
 }
 
-export function auftragView(state: GameState): AuftragView {
+export function auftragView(state: GameState, worth: number): AuftragView {
   const a = state.suchauftrag;
   const holdings = holdingsOf(state);
   const name = a && (state.team ?? []).find((m) => m.id === a.wer)?.name;
   return {
     sperre: auftragSperre(state),
+    startupSperre: szeneSperre(worth),
     ...(a && name ? { laeuft: { ...a, name, monat: AUFTRAG.tempo[a.tempo].kosten } } : {}),
-    leute: (state.team ?? []).map((m) => ({ id: m.id, name: m.name, staerke: strengthOf(m, "mittelstand") })).sort((p, q) => q.staerke - p.staerke),
+    leute: (state.team ?? []).map((m) => ({ id: m.id, name: m.name, staerke: strengthOf(m, "mittelstand"), startup: strengthOf(m, "startup") })).sort((p, q) => q.staerke - p.staerke),
     groessen: (Object.keys(AUFTRAG.groesse) as AuftragGroesse[]).map((id) => ({ id, label: AUFTRAG.groesse[id].label, sperre: groesseSperre(state, id) })),
     tempi: (Object.keys(AUFTRAG.tempo) as AuftragTempo[]).map((id) => ({ id, label: AUFTRAG.tempo[id].label, text: AUFTRAG.tempo[id].text, kosten: AUFTRAG.tempo[id].kosten })),
     zahler: [{ id: "p", name: "Du privat", cash: Math.floor(state.cash) }, ...holdings.map((h) => ({ id: h.id, name: h.name, cash: Math.floor(h.cash) }))],
