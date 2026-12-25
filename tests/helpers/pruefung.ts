@@ -1,8 +1,12 @@
+import { IPO_OPTIONS, ipoBlocker, nextStep } from "../../lib/game/boersengang";
 import { netWorth } from "../../lib/game/engine";
 import { valueParts } from "../../lib/game/family";
 import { fusionBlocker } from "../../lib/game/fusion";
+import { FRAGE } from "../../lib/game/hyper";
 import { summeBuch } from "../../lib/game/kasse";
 import { currentMandates, stelleSperre, STELLEN } from "../../lib/game/team";
+import { teilView } from "../../lib/game/teilverkauf";
+import { vorstandSperre } from "../../lib/game/vorstand";
 import type { GameAction, GameState } from "../../lib/game/types";
 
 // Die Systemprüfung: Regeln, die in jedem Monat jedes Spiels gelten müssen. Jeder Fund aus dem echten
@@ -44,6 +48,8 @@ export function widersprueche(s: GameState): string[] {
       if (kopf > 700_000) f("Umsatz je Kopf", `${x.name}: ${Math.round(kopf / 1000)} Tsd. €, ${Math.round(m.team)} Leute`);
       if (m.team > 60 && m.opex / m.team < 2_500) f("Leute", `${x.name}: ${Math.round(m.team)} Leute bei ${Math.round(m.opex / 1000)} Tsd. € Kosten im Monat`);
     }
+    if (x.notiert && !(x.notiert.kurs > 0 && Number.isFinite(x.notiert.aufschlag))) f("Kurs", `${x.name}: ${x.notiert.kurs}`);
+    if (x.capTable.some((h) => h.pct < -0.01) || x.stake < -0.01) f("Anteile", `${x.name}: jemand hält weniger als nichts`);
     if (x.fusion && !x.fusionen?.length) f("Fusion", x.name);
   }
 
@@ -112,6 +118,24 @@ export function wildeZuege(s: GameState, random: () => number): GameAction[] {
   }
   if (random() < 0.1 && s.team?.[0]) out.push({ type: "scout", move: "start", wer: s.team[0].id, budget: "mittel", zahlt: "p" });
   const g = eigene[Math.floor(random() * eigene.length)];
-  if (g && random() < 0.1) out.push({ type: "verkauf", move: "start", startupId: g.id } as never);
+  if (g && random() < 0.05) out.push({ type: "verkauf", move: "start", startupId: g.id } as never);
+  // Börse, Hype, Anteile in Teilen, Vorstand: alles, was eine Firma verändert und sie behält.
+  const eins = <T,>(xs: readonly T[]): T => xs[Math.floor(random() * xs.length) % xs.length]!;
+  for (const x of eigene) {
+    if (x.gang && x.gang.ab <= s.month) {
+      const step = nextStep(x.gang);
+      if (step) out.push({ type: "boersengang", startupId: x.id, move: "wahl", wahl: eins(IPO_OPTIONS[step]).id });
+    } else if (!x.gang && ipoBlocker(s, x) === null && random() < 0.3) out.push({ type: "boersengang", startupId: x.id, move: "start" });
+    if (s.exits.some((e) => e.startupId === x.id && e.ipo && e.status === "open") && random() < 0.7) out.push({ type: "boersengang", startupId: x.id, move: "teil", wahl: eins(["anker", "geteilt"]) });
+    if (x.notiert) {
+      out.push({ type: "notiert", startupId: x.id, move: "ausblick", wahl: eins(["vorsichtig", "realistisch", "ehrgeizig"] as const) });
+      if (random() < 0.2) out.push({ type: "notiert", startupId: x.id, move: "kapital" });
+      if (x.notiert.aktivist) out.push({ type: "notiert", startupId: x.id, move: "aktivist", wahl: eins(["sitz", "rueckkauf", "abwehren"] as const) });
+    }
+    if (x.hyper?.frage && random() < 0.7) out.push({ type: "hype", startupId: x.id, wahl: eins(FRAGE[x.hyper.frage.art].options).id });
+    if (teilView(s, x)?.sperre === null && random() < 0.4) out.push({ type: "teilverkauf", startupId: x.id, teil: eins([10, 25, 50]) });
+    if (!x.vorstand && vorstandSperre(x) === null && random() < 0.4) out.push({ type: "vorstand", startupId: x.id, art: eins(["wachstum", "ertrag", "zukauf"] as const) });
+    if (s.rounds.some((r) => r.startupId === x.id && r.status === "open" && r.bieter)) out.push({ type: "ventureRound", startupId: x.id, move: "bieter", investor: eins([0, 1, 2]) });
+  }
   return out;
 }

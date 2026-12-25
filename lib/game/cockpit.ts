@@ -3,8 +3,7 @@ import { initialsOf, leadOf, profileOf } from "./team";
 import { annualEbitda } from "./ebitda";
 import { netLeverage, reach } from "./lbo";
 import { COVENANT, VENDOR_RATE } from "./mna-config";
-import { valuation } from "./sim";
-import { stakeValues } from "./venture";
+import { companyValue as marketValue, stakeValues } from "./venture";
 import { COCKPIT_RULES, RANK, type CockpitKind, type CockpitGroup, type CockpitRow, type Facts, type Light, type NextDate } from "./cockpit-view";
 import type { GameState, Startup, StartupPhase } from "./types";
 
@@ -202,6 +201,14 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
     actions.push("Finanzierungsrunde wartet auf dich");
     points += NEEDS.round;
   }
+  if (s.notiert?.aktivist) {
+    actions.push("Ein Aktionärsfonds stellt Forderungen");
+    points += NEEDS.red;
+  }
+  if (s.hyper?.frage) {
+    actions.push(s.hyper.frage.art === "streit" ? "Die Gründung ist zerstritten" : "Der Hype ist vorbei, entscheide den Weg");
+    points += NEEDS.red;
+  }
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) {
     actions.push("Kaufangebot liegt vor");
     points += NEEDS.exit;
@@ -220,6 +227,8 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
 /** Offenes zuerst; sonst führt eine gelbe oder rote Ampel dorthin, wo man etwas ändern kann. */
 function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment): CockpitRow["step"] {
   if (state.items.some((i) => i.status === "open" && i.startupId === s.id)) return { label: "Vorlage entscheiden", hash: "agenda" };
+  if (s.notiert?.aktivist) return { label: "Dem Fonds antworten", hash: "anteile" };
+  if (s.hyper?.frage) return { label: "Entscheidung treffen", hash: "wachstum" };
   if (s.lbo?.status === "cure") return { label: "Forderung der Bank ansehen", hash: "zahlen" };
   if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return { label: "Runde entscheiden", hash: "anteile" };
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return { label: "Kaufangebot ansehen", hash: "anteile" };
@@ -232,11 +241,12 @@ export function cockpitRow(state: GameState, s: Startup): CockpitRow {
   const kind = cockpitKind(s);
   const facts = factsOf(s);
   const a = assess(s, kind, facts);
-  const companyValue = valuation(s.metrics);
+  const companyValue = marketValue(s);
   const share = s.corporate ? 1 : s.stake / 100;
   const values = stakeValues(s);
-  const value = s.corporate ? 0 : s.venture ? values.credited : share * companyValue;
-  const shown = s.corporate ? companyValue : value;
+  const value = s.corporate ? 0 : s.venture || s.notiert ? values.credited : share * companyValue;
+  // Verlauf und Vergleich zum Vormonat rechnen beide mit dem vollen Preis der Firma.
+  const shown = s.corporate ? companyValue : share * companyValue;
   const past = s.history.filter((h) => h.month < state.month);
   const prev = past[past.length - 1];
   const prevShown = prev ? (s.corporate ? prev.valuation : (prev.stake / 100) * prev.valuation) : 0;

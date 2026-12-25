@@ -26,31 +26,29 @@ export function IpoPanel({ view: v, name, startupId, revision, daysLeft }: { vie
             <p className="gang__stand">
               {v.running ? "Stand heute" : "Heute wären das"} <b>{eur(v.price)}</b> für die ganze Firma, Chance <b>{pct(v.chance, 0)}</b>.
             </p>
-            <dl className="gang__dir">
-              <div>
-                <dt>Sofort in bar</dt>
-                <dd>{eur(v.dir.sofort)}</dd>
-                <small>Die Hälfte deines Anteils von {v.dir.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %, vor Steuern, an {v.dir.an}</small>
-              </div>
-              <div>
-                <dt>In Aktien</dt>
-                <dd>{eur(v.dir.aktien)}</dd>
-                <small>Die andere Hälfte. {v.dir.sperre} Monate gesperrt, danach entscheidest du: halten oder verkaufen</small>
-              </div>
-              <div>
-                <dt>Danach</dt>
-                <dd>{v.dir.notiert ? "An der Börse" : "Verkauft"}</dd>
+            <ul className="teil__wahl" aria-label="Was der Börsengang bringt">
+              {v.wege.map((w) => (
+                <li key={w.id}>
+                  <span>{w.label}</span>
+                  <b>{eur(w.dir > 0 ? w.dir : w.firma)}</b>
+                  <small>
+                    {w.dir > 0 ? `für dich vor Steuern, dazu ${eur(w.firma)} für die Firma` : "fließen in die Firma, du verkaufst nichts"}. Dir bleiben {w.bleibt.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %, und
+                    die Firma bleibt in deinem Portfolio.
+                  </small>
+                </li>
+              ))}
+              <li>
+                <span>Alles verkaufen</span>
+                <b>{eur(v.dir.sofort)}</b>
                 <small>
-                  {v.dir.notiert
-                    ? "Die Firma verlässt dein Portfolio. Du findest sie unter Börse, mit Kurs, Nachrichten und Quartalszahlen. Beirat und Ausschüttungen fallen weg."
-                    : "Für eine eigene Aktie ist die Firma zu klein. Du bekommst dein Geld nach der Sperrfrist."}
+                  sofort, vor Steuern, an {v.dir.an}. Weitere {eur(v.dir.aktien)} in Aktien, {v.dir.sperre} Monate gesperrt. Die Firma verlässt dein Portfolio.
                 </small>
-              </div>
-            </dl>
+              </li>
+            </ul>
             {!v.running && (
               <>
                 <p className="muted small">
-                  Vier Entscheidungen in acht Monaten: Abschlüsse, Führung, Geschichte und Preis. Was du wählst, muss zu den Zahlen der Firma passen, sonst springen die Fonds ab. In dieser Zeit
+                  Fünf Entscheidungen in zehn Monaten: Abschlüsse, Führung, Geschichte, Umfang und Preis. Was du wählst, muss zu den Zahlen der Firma passen, sonst springen die Fonds ab. In dieser Zeit
                   gibt es keine Kaufangebote.
                 </p>
                 <ActionButton action={{ type: "boersengang", startupId, move: "start" }} revision={revision} days={1} variant="primary" disabled={daysLeft < 1}>

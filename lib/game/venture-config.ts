@@ -153,9 +153,12 @@ export const DOWN_ROUND_END = 0.75;
 export const SALE_PAPER_SHARE = 0.6;
 /** Paper value of an ended path fades towards the fundamental value each month. */
 export const PAPER_FADE = 0.97;
-/** Until the exit only this share of the paper gain counts towards net worth, at most PAPER_CAP per company. */
-export const PAPER_CREDIT = 0.3;
-export const PAPER_CAP = 5_000_000;
+/** Until the exit this share of the paper gain counts towards net worth: the last round is a real price, but nobody buys the whole stake at once. */
+export const PAPER_CREDIT = 0.8;
+/** Outside a hype nobody pays more than this many times the yearly revenue, whatever the letter of the round. */
+export const ROUND_MAL = 40;
+/** After the billion the company goes on raising privately: price of the next round against the last, share for the new investors, and how much a year's revenue is worth at most. */
+export const MEGA = { faktor: [1.3, 1.9] as [number, number], anteil: 0.05, mal: 30, wachstum: 0.012 };
 /** Companies on the path list from Serie C on (or once the path is over). */
 export const VENTURE_IPO_STAGE = 3;
 export const GROWTH_INVESTORS = ["Atlas Growth", "Kranich Capital", "Elbtal Growth Partners", "Silberhorn Ventures", "Vierwald Capital", "Brückentor Partners"];

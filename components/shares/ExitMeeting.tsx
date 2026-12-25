@@ -8,6 +8,7 @@ import { HOLDER_LABEL } from "@/lib/game/captable";
 import { ACTION_DAYS, IPO_LOCKUP } from "@/lib/game/config";
 import type { ExitChoice, GvBallot } from "@/lib/game/types";
 import type { ExitView } from "@/lib/game/views";
+import { TeilBoerse } from "@/components/company/Notiert";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { BallotSpeech, GvStage, useReveal, type Seat } from "./GvStage";
@@ -123,6 +124,7 @@ export function ExitMeeting({ view, revision, anreise }: { view: ExitView; revis
             idle={offer.ipo ? "Börsengang?" : "Verkaufen?"}
             label="Halbrund aus 100 Anteilen: wer dem Verkauf zustimmt"
           />
+          {open && !voting && view.teilWege && <TeilBoerse wege={view.teilWege} startupId={view.startupId} revision={revision} daysLeft={view.daysLeft} />}
           <section className="panel waterfall" aria-labelledby="wf-title">
             <p className="eyebrow">Wasserfall</p>
             <h2 id="wf-title" className="panel__title">

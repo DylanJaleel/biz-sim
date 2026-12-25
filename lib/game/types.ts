@@ -309,7 +309,7 @@ export interface Startup {
   /** Merged into this company (status "merged"). */
   mergedInto?: string;
   /** Competitors this startup bought (rivalen.ts). */
-  kaeufe?: { id: string; name: string; art: "kunden" | "technik" | "not"; month: number; ev: number }[];
+  kaeufe?: { id: string; name: string; art: "kunden" | "technik" | "not" | "vorstand"; month: number; ev: number }[];
   /** Venture growth path towards a unicorn: stage, paper value, rounds (see venture.ts). */
   venture?: VenturePath;
   /** Founded by the player's venture studio: tranches and milestones (see studio.ts). */
@@ -318,8 +318,38 @@ export interface Startup {
   push?: GrowthPush[];
   /** How big its market is, as a multiple of the home market it started with (1). Opening markets lifts the ceiling for good (markt.ts). */
   raum?: number;
+  notiert?: Notierung;
+  vorstand?: Vorstand;
+  /** Trifft einen Trend und wächst überhitzt (hyper.ts). */
+  hyper?: HypeStand;
+  /** Eigene Anteile, die du vor dem Verkauf der ganzen Firma abgegeben hast (teilverkauf.ts). */
+  teile?: Teilverkauf[];
   /** Month the management last said that the market is getting tight. */
   engRuf?: number;
+}
+
+export type HypeWahl = "vermitteln" | "profi" | "laufen" | "umbau" | "durchhalten" | "verkaufen";
+
+export interface HypeStand {
+  /** Id in TRENDS. */
+  trend: string;
+  since: number;
+  /** Monat, in dem der Hype endete. */
+  vorbei?: number;
+  /** Die Gründung hat sich schon einmal zerstritten. */
+  streit?: number;
+  /** Wartet auf deine Entscheidung bis zu diesem Monat. */
+  frage?: { art: "streit" | "platzt"; bis: number };
+}
+
+export interface Teilverkauf {
+  month: number;
+  /** Prozentpunkte der ganzen Firma. */
+  pct: number;
+  erloes: number;
+  /** Anteilige Anschaffungskosten. */
+  basis: number;
+  an: string;
 }
 
 export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acquihire";
@@ -327,7 +357,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -345,7 +375,48 @@ export interface StartupNames {
 }
 
 /** A change to a company or to the player. Every field is optional and additive. */
-export type IpoStep = "pruefer" | "fuehrung" | "story" | "preis";
+export type IpoStep = "pruefer" | "fuehrung" | "story" | "umfang" | "preis";
+
+export type Ausblick = "vorsichtig" | "realistisch" | "ehrgeizig";
+
+export type VorstandArt = "wachstum" | "ertrag" | "zukauf";
+
+/** Führt eine große Firma selbst (vorstand.ts). */
+export interface Vorstand {
+  name: string;
+  art: VorstandArt;
+  seit: number;
+  gehalt: number;
+  /** Was seit dem letzten Jahresbericht geschah. */
+  taten: string[];
+  vorher: { umsatz: number; leute: number };
+}
+
+/** An der Börse, aber weiter in deinem Portfolio (notiert.ts). */
+export interface Notierung {
+  seit: number;
+  /** Ausgabepreis und heutiger Kurs, jeweils für die ganze Firma. */
+  start: number;
+  kurs: number;
+  /** Was die Börse über dem Wert nach Zahlen zahlt (1 = nichts). */
+  aufschlag: number;
+  /** Kurse der letzten zwei Jahre, älteste zuerst. */
+  verlauf: number[];
+  ausblick: Ausblick;
+  /** Umsatz und Tempo am Anfang des Quartals: Daraus folgt, was die Börse erwartet. */
+  basis: number;
+  tempo: number;
+  /** Monat der nächsten Zahlen. */
+  zahlen: number;
+  verfehlt: number;
+  geliefert: number;
+  /** In diesem Quartal schon festgelegt. */
+  gewaehlt?: number;
+  letzte?: { month: number; soll: number; ist: number; gut: boolean; effekt: number };
+  /** Letzte Kapitalerhöhung. */
+  kapital?: number;
+  aktivist?: { bis: number };
+}
 export interface IpoPlan {
   started: number;
   /** Decisions so far, in the order of the steps. */
@@ -498,7 +569,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist";
   favorId?: string;
   eventId?: string;
   /** Konzern offer this mail carries (corporates.ts). */
@@ -548,6 +619,9 @@ export interface Round {
   venture?: number;
   /** Negotiable conditions of a growth round (see rounds.ts). */
   terms?: RoundTermSheet;
+  /** Im Hype bieten mehrere Investoren gegeneinander (hyper.ts); gewaehlt ist der, der gerade führt. */
+  bieter?: import("./hyper").Bieter[];
+  gewaehlt?: number;
 }
 
 /** Someone wants to sell shares to the player. */
@@ -1339,7 +1413,7 @@ export interface Duel {
 
 export type FundMove = "launch" | "pitch" | "concede" | "refuse" | "close";
 export type StudioMove = "found" | "tranche" | "fundAsk";
-export type VentureRoundMove = "prepare" | "pitch" | "intro" | "cancel" | "negotiate";
+export type VentureRoundMove = "prepare" | "pitch" | "intro" | "cancel" | "negotiate" | "bieter";
 
 export type ActionKind =
   | "runde"
@@ -1464,6 +1538,10 @@ export type GameAction =
       investor?: number;
       lever?: "price" | "pref" | "seat";
     }
+  | import("./notiert").NotiertMove
+  | { type: "vorstand"; startupId: string; art: VorstandArt }
+  | { type: "hype"; startupId: string; wahl: HypeWahl }
+  | { type: "teilverkauf"; startupId: string; teil: number }
   | import("./standorte").StandortAction
   | import("./luxemburg").LuxAction
   | import("./runde").RundeAction
@@ -1506,7 +1584,7 @@ export type GameAction =
     }
   | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }
-  | { type: "boersengang"; startupId: string; move: "start" | "wahl" | "stop"; wahl?: string }
+  | { type: "boersengang"; startupId: string; move: "start" | "wahl" | "stop" | "teil"; wahl?: string }
   | { type: "konzernhilfe"; startupId: string; art: HelpKind; von: string }
   | import("./scout").ScoutAction
   | { type: "fusion"; startupId: string; mit: string; modus: FusionModus; leitung: FusionLeitung }

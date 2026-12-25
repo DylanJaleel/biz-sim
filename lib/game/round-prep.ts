@@ -1,3 +1,4 @@
+import { waehleBieter } from "./hyper";
 import { mnaRandom } from "./lbo";
 import type { Ctx } from "./mna-core";
 import { contactOf, contactRead, personOf } from "./network";
@@ -58,7 +59,7 @@ export function prepBlocker(state: GameState, s: Startup, ipo: boolean): string 
     if (state.exits.some((e) => e.startupId === s.id && e.status === "open")) return "Es liegt schon ein Angebot für die Firma vor.";
     return null;
   }
-  if (path.unicorn !== undefined || path.stage >= UNICORN_STAGE) return "Weiter geht es nur mit Börsengang oder Verkauf.";
+  if (path.unicorn !== undefined || path.stage >= UNICORN_STAGE) return "Ab der Milliarde kommen die Investoren von allein, solange Umsatz und Wachstum den Preis tragen.";
   if (path.ended !== undefined) return "Der Weg nach oben ist vorerst zu Ende: Ohne bessere Zahlen führt niemand eine neue Runde.";
   // All goals met: the numbers speak for themselves, the player can start the round without a big name.
   if (goalsMet(state, s)) return null;
@@ -86,6 +87,10 @@ export function playVentureRound(ctx: Ctx, action: VentureRoundAction): void {
   const s = state.startups.find((x) => x.id === action.startupId);
   if (!s) return ctx.fail("Diese Firma gibt es nicht.");
   if (action.move === "negotiate") return negotiate(ctx, s, action.lever);
+  if (action.move === "bieter") {
+    const round = openRoundOf(state, s);
+    return round?.bieter ? waehleBieter(ctx, round, action.investor ?? -1) : ctx.fail("Für diese Runde bietet nur ein Investor.");
+  }
   if (action.move === "prepare") {
     const ipo = action.ipo === true;
     const why = prepBlocker(state, s, ipo);
@@ -245,6 +250,7 @@ function priceRange(post: number, dilution: number, paper: number) {
 
 export interface TermSheetView {
   terms: RoundTermSheet;
+  bieter?: { lead: string; bewertung: number; wunsch: string; fuerDich: number; gewaehlt: boolean }[];
   investorKind: string;
   levers: { lever: TermLever; label: string; text: string; open: boolean; chance: number }[];
   canNegotiate: boolean;
@@ -261,8 +267,18 @@ export function termSheetView(state: GameState, round: Round): TermSheetView | n
   if (round.venture === undefined || !round.terms) return null;
   const terms = round.terms;
   const reason = round.status !== "open" ? "Die Runde ist entschieden." : rang(state) < ROUND_PREP_REPUTATION ? `Verhandeln kannst du ab ${ROUND_PREP_REPUTATION} Ruf.` : null;
+  const stake = state.startups.find((x) => x.id === round.startupId)?.stake ?? 0;
   return {
     terms,
+    ...(round.bieter && round.status === "open"
+      ? {
+          bieter: round.bieter.map((b, i) => {
+            const gewaehlt = i === round.gewaehlt;
+            const pre = gewaehlt ? round.preMoney : b.preMoney;
+            return { lead: b.lead, bewertung: pre + round.amount, wunsch: b.wunsch, fuerDich: Math.round((stake / 100) * pre * (b.kauft / 100)), gewaehlt };
+          }),
+        }
+      : {}),
     investorKind: ROUND_INVESTORS[investorGroup(round.venture)]!.label,
     levers: (["price", "pref", "seat"] as const).map((lever) => ({ lever, ...LEVER_TEXT[lever], open: leverOpen(terms, lever), chance: negotiateChance(terms, lever) })),
     canNegotiate: reason === null,

@@ -38,6 +38,14 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const f = networkRead(state).favors.find((x) => x.id === m.favorId);
     return f ? { until: f.expires } : null;
   }
+  if (m.action === "aktivist") {
+    const a = state.startups.find((x) => x.id === m.startupId)?.notiert?.aktivist;
+    return a && m.month >= a.bis - 1 ? { until: a.bis } : null;
+  }
+  if (m.action === "hype") {
+    const f = state.startups.find((x) => x.id === m.startupId)?.hyper?.frage;
+    return f && m.month >= f.bis - 1 ? { until: f.bis } : null;
+  }
   if (m.action === "event") {
     const e = networkRead(state).events.find((x) => x.id === m.eventId && x.status === "invited" && x.month >= state.month);
     return e ? { until: e.month } : null;

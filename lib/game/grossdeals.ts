@@ -38,6 +38,7 @@ export function investorDeals(state: GameState): InvestorDeal[] {
     if (s.lbo) out.push({ month: s.lbo.acquired, name: s.name, kind: "kauf", volume: s.lbo.entryEv - (s.fusionen ?? []).reduce((sum, f) => sum + f.ev, 0) });
     else if ((s.playerCost ?? 0) > 0) out.push({ month: s.joined, name: s.name, kind: "beteiligung", volume: s.playerCost! });
     for (const a of s.platform?.addons ?? []) out.push({ month: a.month, name: `${a.name} für ${s.name}`, kind: "zukauf", volume: a.ev });
+    for (const t of s.teile ?? []) out.push({ month: t.month, name: s.name, kind: "verkauf", volume: t.erloes });
     for (const k of s.kaeufe ?? []) out.push({ month: k.month, name: `${k.name} für ${s.name}`, kind: "zukauf", volume: k.ev });
   }
   for (const d of clubRead(state).deals) {
@@ -196,6 +197,7 @@ export function saleBlocker(state: GameState, s: Startup): string | null {
   if (s.status !== "active" || s.corporate) return "Diese Firma kannst du nicht verkaufen.";
   if (s.platform) return "Eine Plattform verkaufst du auf ihrer eigenen Seite.";
   if (s.verkauf) return "Der Verkauf läuft schon.";
+  if (s.notiert) return "Die Firma ist an der Börse. Deine Aktien verkaufst du dort in Teilen.";
   if (s.gang) return "Die Firma bereitet gerade den Börsengang vor.";
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return "Es liegt schon ein Kaufangebot vor.";
   if (s.flags.includes("round_open") || s.venture?.prep) return "Erst die Finanzierungsrunde abschließen, dann verkaufen.";

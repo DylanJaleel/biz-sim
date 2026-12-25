@@ -150,6 +150,8 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   konzernhilfe: "Hilfe für eine deiner Firmen",
   standort: "Standort im Ausland",
   boersengang: "Vorbereitung eines Börsengangs",
+  teilverkauf: "Verkauf eigener Anteile",
+  notiert: "Geschäfte an der Börse",
   rivale: "Übernahme eines Wettbewerbers",
   fusion: "Zusammenschluss",
   gray: "Akte",
@@ -160,7 +162,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   pretalk: "Vorgespräch",
   luxemburg: "Büro in Luxemburg",
 };
-export const kontoGrund = (a: GameAction): string => GRUND[a.type] ?? "Entscheidungen im Monat";
+export const kontoGrund = (a: GameAction): string => (a.type === "boersengang" && a.move === "teil" ? "Eigene Aktien beim Börsengang verkauft" : (GRUND[a.type] ?? "Entscheidungen im Monat"));
 
 /** Woraus das Geld auf dem Konto einer Holding besteht, und wie viel davon liegen bleiben sollte. */
 export interface KontoLage {

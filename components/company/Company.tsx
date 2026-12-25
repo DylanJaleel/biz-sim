@@ -36,7 +36,13 @@ import { FUSION, fusionView } from "@/lib/game/fusion";
 import { RIVALE, rivalView } from "@/lib/game/rivalen";
 import { FusionPanel } from "./FusionPanel";
 import { RivalPanel } from "./RivalPanel";
+import { Teilverkauf } from "./Hype";
 import { IpoPanel } from "./IpoPanel";
+import { Notiert } from "./Notiert";
+import { vorstandView } from "@/lib/game/vorstand";
+import { VorstandPanel } from "./VorstandPanel";
+import { notiertView } from "@/lib/game/notiert";
+import { teilView } from "@/lib/game/teilverkauf";
 import { corporatesView } from "@/lib/game/corporates";
 import { CorporateSeat } from "./CorporateSeat";
 
@@ -63,6 +69,9 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const s = view.startup;
   const m = s.metrics;
   const kasse = kassenText(m.cash, m.opex, view.cashFlow);
+  const vorstand = vorstandView(state, s);
+  const notiert = notiertView(state, s);
+  const aktien = notiert ? teilView(state, s) : null;
   const vormonat = s.history.find((h) => h.month === state.month - 1)?.cash ?? null;
   const buch = kassenbuch(s, state.month);
   const grund = buch && vormonat !== null ? [...buch.zeilen, ...buch.seither].filter((z) => Math.sign(z.betrag) === Math.sign(m.cash - vormonat)).sort((a, b) => Math.abs(b.betrag) - Math.abs(a.betrag))[0] : undefined;
@@ -188,7 +197,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             {vormonat !== null && Math.abs(m.cash - vormonat) > 0.5 * m.opex && <span>{m.cash < vormonat ? "−" : "+"}{eur(Math.abs(m.cash - vormonat))} seit dem Vormonat{grund ? `, vor allem: ${grund.was}` : ""}</span>}
           </div>
           <div>
-            <small>{corporate ? "Firmenwert" : "Bewertung"}</small>
+            <small>{corporate ? "Firmenwert" : s.notiert ? "Börsenwert" : "Bewertung"}</small>
             <b>{eur(view.valuation)}</b>
             <span>{corporate ? "Mandat ohne Anteile" : `Dein Anteil ${s.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} % = ${eur(view.stakeValue)}`}</span>
           </div>
@@ -535,11 +544,18 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
               </section>
             )}
 
-            {active && !corporate && (s.gang || companyValue(s) >= IPO_VALUE / 2) && <IpoPanel view={ipoView(state, s)} name={s.name} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+            {vorstand && <VorstandPanel view={vorstand} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+            {notiert && <Notiert view={notiert} name={s.name} stake={s.stake} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+            {notiert && aktien && (
+              <section className="panel" data-pane="anteile">
+                <Teilverkauf view={aktien} startupId={s.id} revision={revision} daysLeft={view.daysLeft} boerse />
+              </section>
+            )}
+            {active && !corporate && !s.notiert && (s.gang || companyValue(s) >= IPO_VALUE / 2) && <IpoPanel view={ipoView(state, s)} name={s.name} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
 
             {fusion && <FusionPanel view={fusion} startupId={s.id} name={s.name} stake={s.stake} revision={revision} daysLeft={view.daysLeft} days={FUSION.days} />}
 
-            {active && !corporate && !s.platform && (
+            {active && !corporate && !s.platform && !s.notiert && (
               <section className="panel" aria-labelledby="sell-title" data-pane="anteile">
                 <Disclosure as="h2" headingId="sell-title" headingClass="panel__title" title={`${s.name} verkaufen`} hint={s.verkauf ? "läuft" : undefined} defaultOpen={Boolean(s.verkauf)}>
                   {s.verkauf ? (

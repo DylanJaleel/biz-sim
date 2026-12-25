@@ -61,7 +61,8 @@ export const between = (r: () => number, a: number, b: number) => a + r() * (b -
 export const pickOf = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length]!;
 export const roundTo = (v: number, step: number) => Math.round(v / step) * step;
 export const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
-export const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+export const mio = (n: number) => 
+  Math.abs(n) >= 999_500_000 ? `${(n / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
 export const times = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×`;
 
 export const DD_LABEL: Record<DdModule, { title: string; text: string }> = {

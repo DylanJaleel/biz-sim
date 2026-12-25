@@ -10,8 +10,11 @@ import { growthLeverViews } from "@/lib/game/growth-levers";
 import { GoalProgress, RoundPrep } from "./RoundPrep";
 import { marktView } from "@/lib/game/markt";
 import { GrowthLevers } from "./GrowthLevers";
+import { Hype, Teilverkauf, TrendHinweis } from "./Hype";
 import { Markt } from "./Markt";
-import { PAPER_CAP, PAPER_CREDIT, RULE_OF_40, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
+import { hypeView, passtZumTrend, PHASE_TEXT, trendOf } from "@/lib/game/hyper";
+import { teilView } from "@/lib/game/teilverkauf";
+import { PAPER_CREDIT, RULE_OF_40, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
 import { eur, pct } from "@/components/game/format";
 
 // Der Wachstumspfad einer jungen Firma: sechs Stufen bis zum Unicorn, was die
@@ -31,6 +34,9 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const levers = growthLeverViews(state, s);
   const markt = s.stake > 0 ? marktView(s) : null;
   const hilfe = helpView(state, s);
+  const hype = hypeView(state, s);
+  const teil = teilView(state, s);
+  const trend = trendOf(state);
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
   const unicorn = v.unicorn !== undefined;
@@ -54,8 +60,8 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       </h2>
       {unicorn && (
         <p className="venture__banner" role="status">
-          <span aria-hidden="true">✦</span> Seit {monthLabel(v.unicorn!)} über eine Milliarde wert. Ein seltener Moment: Titelseite, goldener Tombstone, Ruf. Das Geld kommt erst
-          mit Verkauf oder Börsengang.
+          <span aria-hidden="true">✦</span> Seit {monthLabel(v.unicorn!)} über eine Milliarde wert, heute {big(v.paper)}. An die Börse muss sie nicht: Solange Umsatz und Wachstum den Preis
+          tragen, kommen weitere Runden von allein.
         </p>
       )}
       <ol className="ladder ladder--full" aria-label="Stufen von Pre-Seed bis zum Börsengang">
@@ -76,6 +82,10 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
           <small>ab {v.stages[VENTURE_IPO_STAGE]?.label}</small>
         </li>
       </ol>
+      {hype && <Hype view={hype} startupId={s.id} revision={revision} daysLeft={days} />}
+      {!hype && s.stake > 0 && passtZumTrend(state, s) && trend.phase !== "kippt" && (
+        <TrendHinweis name={trend.trend.name} phase={PHASE_TEXT[trend.phase]} text={trend.trend.text} produkt={Math.round(s.metrics.axes.product)} wachstum={s.metrics.growth} />
+      )}
       {!onPath && (
         <p className="muted">
           {v.stage < 0 ? `Eine Seed-Runde gibt es ab ${mio1(SEED_POST)} Bewertung. ` : ""}Die Investoren einer Serie A schauen ab {big(v.entry.value)} Bewertung und {pct(v.entry.growth)} Wachstum im Monat hin. Ab {eur(RULE_OF_40.minRevenue)} Umsatz im Monat reicht
@@ -105,10 +115,11 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
       )}
       {onPath && (
         <p className="muted small">
-          Bis zum Verkauf oder Börsengang zählt vom Papiergewinn nur {Math.round(PAPER_CREDIT * 100)} %, höchstens {big(PAPER_CAP)}. Erst der Erlös zählt voll.
+          Vom Papiergewinn zählen {Math.round(PAPER_CREDIT * 100)} % zu deinem Vermögen, weil niemand deinen ganzen Anteil auf einmal kauft. Der Erlös zählt voll.
         </p>
       )}
-      {prep && prep.target !== null ? (
+      {onPath && teil && <Teilverkauf view={teil} startupId={s.id} revision={revision} daysLeft={days} />}
+      {hype?.laeuft ? null : prep && prep.target !== null ? (
         <RoundPrep view={prep} startupId={s.id} revision={revision} month={state.month} boerse={companyValue(s) >= IPO_VALUE} />
       ) : (
         !unicorn &&
@@ -116,7 +127,7 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
           <GoalProgress checks={v.checks} title="Was die Investoren sehen wollen" />
         )
       )}
-      {onPath && !unicorn && v.ended === undefined && !prep?.prep && (
+      {onPath && !unicorn && !hype?.laeuft && v.ended === undefined && !prep?.prep && (
         <p className="small muted">
           Ohne Vorbereitung kommen die Investoren von allein
           {v.next !== undefined ? ` ab ${monthLabel(v.next)}` : ""}, Chance <b>{Math.round(v.chance * 100)} %</b>. Bis zum Unicorn mit diesen Werten:{" "}

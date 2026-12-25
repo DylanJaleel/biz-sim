@@ -43,7 +43,8 @@ import {
 // Der Investorenbeirat (LPAC) entscheidet Interessenkonflikte, Fristen und Gebühren.
 
 export const ROMAN = ["", "I", "II", "III", "IV", "V"];
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => 
+  Math.abs(n) >= 999_500_000 ? `${(n / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
 const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
 const times = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 

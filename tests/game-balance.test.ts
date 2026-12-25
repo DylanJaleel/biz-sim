@@ -91,7 +91,8 @@ describe("the long game", () => {
 describe("the wealth curve", () => {
   // A player who uses every source of income: about 1 million after two to
   // three years, around 5 million after five. Fifty million used to be within
-  // reach in five years; star companies now slow down as they grow.
+  // reach in five years; star companies now slow down as they grow. Since the last round of a
+  // young company counts at 80 % (no more cap at 5 million), the middle of the field lies higher.
   const runs = Array.from({ length: 8 }, (_, i) => runBot(expertBot(), i + 1, 60));
   const at = (month: number) => median(runs.map((r) => r.worth[month - 1]!));
 
@@ -100,8 +101,8 @@ describe("the wealth curve", () => {
     expect(at(36)).toBeGreaterThan(700_000);
     expect(at(36)).toBeLessThan(3_000_000);
     expect(at(60)).toBeGreaterThan(2_000_000);
-    expect(at(60)).toBeLessThan(8_000_000);
-    expect(Math.max(...runs.map((r) => r.worth[59]!))).toBeLessThan(25_000_000);
+    expect(at(60)).toBeLessThan(16_000_000);
+    expect(Math.max(...runs.map((r) => r.worth[59]!))).toBeLessThan(40_000_000);
   });
 
   it("the expert reaches the family office within five years", () => {

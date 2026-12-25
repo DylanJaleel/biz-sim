@@ -100,12 +100,13 @@ export function ShareholderMeeting({ view, revision, anreise }: { view: RoundVie
             no={no}
             label="Halbrund aus 100 Anteilen, eine Farbe pro Gesellschafter oder Stimme"
           />
+          {open && !voting && view.termSheet?.bieter && <TermSheet view={view.termSheet} startupId={view.startupId} revision={revision} lead={round.lead} />}
         </div>
 
         <aside className="room__side">
           {current && current.reason && !finished && <BallotSpeech ballot={current} />}
 
-          {open && !voting && view.termSheet && <TermSheet view={view.termSheet} startupId={view.startupId} revision={revision} lead={round.lead} />}
+          {open && !voting && view.termSheet && !view.termSheet.bieter && <TermSheet view={view.termSheet} startupId={view.startupId} revision={revision} lead={round.lead} />}
 
           {open && !voting && (
             <section className="panel choice" aria-labelledby="gv-choice">

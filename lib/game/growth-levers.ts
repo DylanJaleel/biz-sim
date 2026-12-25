@@ -2,7 +2,7 @@ import { mnaRandom } from "./lbo";
 import { eur, roundTo, type Ctx } from "./mna-core";
 import { applyDelta, monthlyCashFlow } from "./sim";
 import type { GameState, GrowthLeverId, GrowthPush, Metrics, Startup } from "./types";
-import { ventureEligible } from "./venture";
+import { jung } from "./venture";
 import { EARLY_PUSH, GROWTH_LEVER_MAX, GROWTH_LEVER_REVEAL, GROWTH_LEVER_RUNWAY, GROWTH_LEVERS, type GrowthLeverDef } from "./venture-config";
 
 // Wachstumshebel für junge Firmen: Vertriebsoffensive, Internationalisierung,
@@ -33,7 +33,7 @@ export function growthLeverChance(def: GrowthLeverDef, m: Metrics): number {
 }
 
 export function activePushes(s: Pick<Startup, "push">): GrowthPush[] {
-  return (s.push ?? []).filter((p) => p.left > 0 && p.id !== "runde");
+  return (s.push ?? []).filter((p) => p.left > 0 && p.id in GROWTH_LEVERS);
 }
 
 /** What the money of an early round adds to the growth potential each month. */
@@ -60,7 +60,7 @@ export function putMoneyToWork(s: Startup, amount: number, month: number, guided
 
 /** Why this lever cannot be pulled now, or null. */
 export function growthLeverBlocker(state: GameState, s: Startup, id: GrowthLeverId): string | null {
-  if (s.status !== "active" || s.stake <= 0 || !ventureEligible(s)) return "Nur bei eigenen jungen Beteiligungen.";
+  if (s.status !== "active" || s.stake <= 0 || !jung(s)) return "Nur bei eigenen jungen Beteiligungen.";
   const def = GROWTH_LEVERS[id];
   const last = s.push?.find((p) => p.id === id);
   if (last && last.left > 0) return `Läuft noch ${last.left} ${last.left === 1 ? "Monat" : "Monate"}.`;
@@ -94,7 +94,7 @@ export interface GrowthLeverView {
 }
 
 export function growthLeverViews(state: GameState, s: Startup): GrowthLeverView[] {
-  if (s.status !== "active" || s.stake <= 0 || !ventureEligible(s)) return [];
+  if (s.status !== "active" || s.stake <= 0 || !jung(s)) return [];
   const m = s.metrics;
   return GROWTH_LEVER_IDS.map((id) => {
     const def = GROWTH_LEVERS[id];

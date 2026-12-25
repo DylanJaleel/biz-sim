@@ -168,6 +168,10 @@ import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
 import { marktMonat, mitRaum } from "./markt";
+import { hyperMonat, playHype } from "./hyper";
+import { notiertMonat, playNotiert } from "./notiert";
+import { playVorstand, vorstandMonat } from "./vorstand";
+import { playTeilverkauf } from "./teilverkauf";
 import { boardGuides, earlyPushGrowth, playGrowthLever, putMoneyToWork } from "./growth-levers";
 import { EARLY_PUSH, PREP_EXIT_FACTOR, SEED_POST, VENTURE_IPO_STAGE, VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { playVentureRound } from "./round-prep";
@@ -754,6 +758,22 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playIpo(ctxOf(state), startupOf(state, action.startupId), action.move, action.wahl);
       return { state, result: { kind: "none" } };
     }
+    case "notiert": {
+      playNotiert(ctxOf(state), startupOf(state, action.startupId), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "vorstand": {
+      playVorstand(ctxOf(state), startupOf(state, action.startupId), action.art);
+      return { state, result: { kind: "none" } };
+    }
+    case "hype": {
+      playHype(ctxOf(state), startupOf(state, action.startupId), action.wahl);
+      return { state, result: { kind: "none" } };
+    }
+    case "teilverkauf": {
+      playTeilverkauf(ctxOf(state), startupOf(state, action.startupId), action.teil);
+      return { state, result: { kind: "none" } };
+    }
     case "konzernhilfe": {
       playHelp(ctxOf(state), startupOf(state, action.startupId), action.art, action.von);
       return { state, result: { kind: "none" } };
@@ -1003,6 +1023,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "askShares": {
       const s = startupOf(state, action.startupId);
       if (s.status !== "active" || s.corporate) throw new GameRuleError("Du bist an dieser Firma nicht beteiligt.");
+      if (s.notiert) throw new GameRuleError("Die Aktien werden an der Börse gehandelt, privat verkauft hier niemand.");
       if (state.calendar.some((c) => c.kind === "askShares" && c.label.endsWith(s.name))) {
         throw new GameRuleError("Du hast diesen Monat schon nach Anteilen gefragt.");
       }
@@ -2312,6 +2333,7 @@ export function closeMonth(state: GameState): MonthReport {
   buche("Sonstiges");
   konto("Netzwerk");
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
+  hyperMonat(mna, notes);
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);
@@ -2321,7 +2343,11 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Runden, Fonds und Venture Studio");
   planExits(state);
   saleMonth(mna, notes);
+  notiertMonat(mna, notes);
   ipoMonth(mna, notes);
+  buche("Börsengang, neue Aktien und Kosten der Notierung");
+  vorstandMonat(mna, notes);
+  buche("Entscheidungen des Vorstands");
   helpMonth(mna, notes);
   fusionMonth(mna, notes);
   konto("Verkäufe und Hilfe für Firmen");
@@ -2382,7 +2408,7 @@ export function closeMonth(state: GameState): MonthReport {
   buche("Beschlüsse der Quartalsrunde");
   konto("Beschlüsse der Quartalsrunde");
   auszugSchliessen(state, month, jeKurs);
-  kassensturz(state, (s) => valuation(s.metrics));
+  kassensturz(state, (s) => (s.corporate ? valuation(s.metrics) : companyValue(s)));
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
   for (const s of state.startups) {
@@ -2512,7 +2538,7 @@ function grantAdvisorShares(state: GameState, month: number, notes: string[]): v
 
 /** Companies running short of money raise a round; the shareholders' meeting decides. */
 function planRounds(state: GameState): void {
-  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate)) {
+  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate && !x.notiert)) {
     if (state.month - s.joined < 2) continue;
     const blocked = state.rounds.some((r) => r.startupId === s.id && (r.status === "open" || state.month - r.month < (r.amount === 0 ? FAILED_SEARCH_COOLDOWN : ROUND_COOLDOWN)));
     if (blocked) continue;
@@ -2570,7 +2596,7 @@ const BUYERS = ["Alpenblick Private Equity", "Hanse Capital Partners", "Brückne
 function planExits(state: GameState): void {
   const mood = sentimentOf(state.market.regime);
   for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate)) {
-    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf || s.gang) continue;
+    if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf || s.gang || s.notiert) continue;
     // Companies on the venture path: buyers pay part of the last round's premium, a listing all of it.
     const value = saleValue(s);
     if (value < EXIT_MIN_VALUE) continue;

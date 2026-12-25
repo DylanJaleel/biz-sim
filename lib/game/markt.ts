@@ -2,7 +2,7 @@ import { SCALE_DRAG, SCALE_REVENUE } from "./config";
 import { eur, mio, type Ctx } from "./mna-core";
 import { potentialGrowth } from "./sim";
 import type { GameState, GrowthLeverId, Startup } from "./types";
-import { ventureEligible } from "./venture";
+import { jung } from "./venture";
 
 // Der Markt einer jungen Firma. Jede Firma beginnt im Heimatmarkt, und je voller er wird, desto
 // langsamer wächst sie. Diese Decke ist kein Schicksal: Ein neues Produkt, ein neues Land, ein
@@ -29,7 +29,7 @@ export interface MarktView {
 }
 
 export function marktView(s: Startup): MarktView | null {
-  if (s.status !== "active" || !ventureEligible(s)) return null;
+  if (s.status !== "active" || !jung(s)) return null;
   const raum = s.raum ?? 1;
   const frei = potentialGrowth(s.metrics, Infinity);
   const decke = SCALE_REVENUE * raum * Math.pow(2, Math.max(0, frei) / SCALE_DRAG);
@@ -39,11 +39,11 @@ export function marktView(s: Startup): MarktView | null {
 
 /** Ältere Spielstände: Wer schon groß ist, hat seinen Markt offenbar gefunden. Einmal beim Laden. */
 export function mitRaum(state: GameState): GameState {
-  if (!state.startups.some((s) => s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && ventureEligible(s))) return state;
+  if (!state.startups.some((s) => s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && jung(s))) return state;
   return {
     ...state,
     startups: state.startups.map((s) =>
-      s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && ventureEligible(s) ? { ...s, raum: s.metrics.revenue / (SCALE_REVENUE * 4) } : s,
+      s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && jung(s) ? { ...s, raum: s.metrics.revenue / (SCALE_REVENUE * 4) } : s,
     ),
   };
 }

@@ -24,8 +24,10 @@ export function abschluesse(state: GameState, nur: (s: Startup) => boolean = () 
       const letzte = s.history.at(-1);
       const anteil = (letzte?.stake ?? s.stake) / 100;
       const meins = offer?.payouts?.find((p) => p.id === "you")?.amount;
-      const erloes = s.status === "dead" ? 0 : s.status === "sold" ? (s.exitValue ?? 0) : meins !== undefined ? meins + (offer?.carry ?? 0) : (s.exitValue ?? 0) * anteil;
-      const einsatz = Math.max(0, s.playerCost ?? 0);
+      const amEnde = s.status === "dead" ? 0 : s.status === "sold" ? (s.exitValue ?? 0) : meins !== undefined ? meins + (offer?.carry ?? 0) : (s.exitValue ?? 0) * anteil;
+      const vorab = (s.teile ?? []).reduce((n, t) => ({ erloes: n.erloes + t.erloes, basis: n.basis + t.basis }), { erloes: 0, basis: 0 });
+      const erloes = amEnde + vorab.erloes;
+      const einsatz = Math.max(0, (s.playerCost ?? 0) + vorab.basis);
       const monat = offer?.month ?? letzte?.month ?? s.joined;
       return {
         id: s.id,

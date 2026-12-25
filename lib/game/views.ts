@@ -54,7 +54,9 @@ import { lessonOf } from "./lessons";
 import { OFFICES, officeOf } from "./office";
 import type { MeetingEvent } from "./meeting";
 import { debtService, freeCashFlow, reach } from "./lbo";
+import { teilWege } from "./boersengang";
 import { fill, valueOf as valuationOf } from "./templates";
+import { companyValue } from "./venture";
 import type {
   BoardItem,
   BoardMember,
@@ -438,8 +440,8 @@ export function companyView(state: GameState, startupId: string): CompanyView {
     });
   return {
     startup: s,
-    valuation: valuationOf(s),
-    stakeValue: (s.stake / 100) * valuationOf(s),
+    valuation: s.corporate ? valuationOf(s) : companyValue(s),
+    stakeValue: (s.stake / 100) * companyValue(s),
     cashFlow: freeCashFlow(s),
     service: debtService(s),
     runway: reach(s),
@@ -542,6 +544,8 @@ export function roundView(state: GameState, roundId: string): RoundView | null {
 }
 
 export interface ExitView {
+  /** Bankenangebot: nur einen Teil an die Börse bringen und dabeibleiben. */
+  teilWege?: ReturnType<typeof teilWege>;
   offer: ExitOffer;
   startupId: string;
   startupName: string;
@@ -574,7 +578,8 @@ export function exitView(state: GameState, exitId: string): ExitView | null {
     startupId: s.id,
     startupName: s.name,
     stake: s.stake,
-    value: valuationOf(s),
+    value: companyValue(s),
+    ...(offer.ipo && offer.status === "open" ? { teilWege: teilWege(s, offer.price) } : {}),
     holders: s.capTable,
     payouts: split.payouts,
     carry: split.carry,

@@ -322,14 +322,14 @@ function privateSaleTax(state: GameState, s: Startup, gain: number): { kind: Tax
 }
 
 /** What a sale of your stake costs in tax, without booking it (for the sale pages). */
-export function saleTax(state: GameState, s: Startup, proceeds: number): SaleTax {
-  const basis = Math.max(0, Math.round(s.playerCost ?? 0));
+export function saleTax(state: GameState, s: Startup, proceeds: number, teil = 1): SaleTax {
+  const basis = Math.max(0, Math.round((s.playerCost ?? 0) * teil));
   const priv = privateSaleTax(state, s, proceeds - basis);
   const h = holdingOf(state, s.id);
   if (!h) return { proceeds, basis, gain: proceeds - basis, kind: priv.kind, subject: "p", tax: priv.tax, lockGain: 0, lockTax: 0, net: proceeds - priv.tax, privateTax: priv.tax };
   const c = h.contributed?.[s.id];
   const age = c ? state.month - c.month : Infinity;
-  const lockGain = c && age < TAX.lock ? Math.round(Math.max(0, c.value - c.basis) * (1 - Math.floor(age / 12) / 7)) : 0;
+  const lockGain = c && age < TAX.lock ? Math.round(Math.max(0, c.value - c.basis) * teil * (1 - Math.floor(age / 12) / 7)) : 0;
   const lockTax = Math.round(lockGain * TAX.partial * TAX.top);
   // The taxed contribution gain counts as later acquisition cost of the holding.
   const gain = proceeds - basis - lockGain;
@@ -342,9 +342,10 @@ export function saleTax(state: GameState, s: Startup, proceeds: number): SaleTax
  * Books the sale of your stake and routes the money: privately you get it on
  * your account (the tax comes with the assessment), in a holding it stays in
  * the holding. Returns what lands on your private account now.
+ * `teil` below 1 sells only that part of your stake; the company stays where it is.
  */
-export function settleSale(state: GameState, s: Startup, proceeds: number, paidNow = proceeds): number {
-  const st = saleTax(state, s, proceeds);
+export function settleSale(state: GameState, s: Startup, proceeds: number, paidNow = proceeds, teil = 1): number {
+  const st = saleTax(state, s, proceeds, teil);
   const h = writableHolding(state, s.id);
   fluss(state, "firmen", h?.id ?? "p", paidNow, `Verkauf ${s.name}`);
   if (!h) {
@@ -355,6 +356,11 @@ export function settleSale(state: GameState, s: Startup, proceeds: number, paidN
   book(state, h.id, "h8b", st.gain, st.gain > 0 ? TAX.taxable8b : 0);
   h.cash += paidNow;
   h.profit = Math.round(h.profit + st.gain - st.tax);
+  if (teil < 1) {
+    const c = h.contributed?.[s.id];
+    if (c) h.contributed = { ...h.contributed, [s.id]: { ...c, value: Math.round(c.value * (1 - teil)), basis: Math.round(c.basis * (1 - teil)) } };
+    return 0;
+  }
   h.companies = h.companies.filter((id) => id !== s.id);
   if (h.contributed) delete h.contributed[s.id];
   return 0;

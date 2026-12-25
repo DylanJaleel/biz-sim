@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionButton } from "@/components/game/ActionButton";
+import { eur } from "@/components/game/format";
 import type { TermSheetView } from "@/lib/game/round-prep";
 import { NEGOTIATE_DAYS } from "@/lib/game/venture-config";
 
@@ -9,13 +10,33 @@ import { NEGOTIATE_DAYS } from "@/lib/game/venture-config";
 // Verhandlungsszene eingesetzt werden kann.
 
 export function TermSheet({ view, startupId, revision, lead }: { view: TermSheetView; startupId: string; revision: number; lead: string }) {
-  const { terms } = view;
+  const { terms, bieter } = view;
   return (
     <section className="panel tsheet" aria-labelledby="tsheet-title">
       <p className="eyebrow">Term Sheet · {view.investorKind}</p>
       <h2 id="tsheet-title" className="panel__title">
-        Bedingungen von {lead}
+        {bieter ? "Wer soll die Runde führen?" : `Bedingungen von ${lead}`}
       </h2>
+      {bieter && (
+        <ul className="bieter" aria-label="Angebote der Investoren">
+          {bieter.map((b, i) => (
+            <li key={b.lead} className={b.gewaehlt ? "bieter__karte is-gewaehlt" : "bieter__karte"}>
+              <b>{b.lead}</b>
+              <strong>{eur(b.bewertung)}</strong>
+              <small>Bewertung nach dem Geld</small>
+              <span>{b.wunsch}</span>
+              {b.fuerDich > 0 && <span className="pos">{eur(b.fuerDich)} für dich, vor Steuern</span>}
+              {b.gewaehlt ? (
+                <em>Führt die Runde</em>
+              ) : (
+                <ActionButton action={{ type: "ventureRound", startupId, move: "bieter", investor: i }} revision={revision} size="sm">
+                  Dieses nehmen
+                </ActionButton>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <ul className="tsheet__terms">
         <li>
           <small>Präferenz</small>

@@ -53,7 +53,8 @@ export interface NegotiationResult {
   text: string;
 }
 
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => 
+  Math.abs(n) >= 999_500_000 ? `${(n / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
 
 /**
  * One lever of the negotiation. Price: ten percent more valuation, or the lead

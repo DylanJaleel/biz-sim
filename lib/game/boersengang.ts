@@ -10,9 +10,11 @@ import { companyValue, ruleOf40 } from "./venture";
 import { IPO_CASH_SHARE, IPO_LOCKUP } from "./config";
 import { BOERSE } from "./boerse";
 import { holdingOf } from "./tax";
+import { NOTIERT, geheAnDieBoerse } from "./notiert";
+import { verkaufeTeil } from "./teilverkauf";
 import { IPO_PREP_REPUTATION } from "./venture-config";
 
-// Der Weg an die Börse in vier Etappen: Abschlüsse, Führung, Geschichte, Preis.
+// Der Weg an die Börse in fünf Etappen: Abschlüsse, Führung, Geschichte, Umfang, Preis.
 // Jede Etappe ist eine Entscheidung, die zu den Zahlen der Firma passen muss.
 // Gilt für Startups wie für große Mittelständler und Firmengruppen.
 
@@ -21,17 +23,19 @@ export const IPO_TRUST = 55;
 const STEP_MONTHS = 2;
 const DAYS = 1;
 
-export const IPO_STEPS: IpoStep[] = ["pruefer", "fuehrung", "story", "preis"];
+export const IPO_STEPS: IpoStep[] = ["pruefer", "fuehrung", "story", "umfang", "preis"];
 export const STEP_TITLE: Record<IpoStep, string> = {
   pruefer: "Wer prüft die Bücher?",
   fuehrung: "Wer steht vorn?",
   story: "Welche Geschichte erzählt ihr?",
+  umfang: "Wie viel kommt an die Börse?",
   preis: "Mit welchem Preis geht ihr raus?",
 };
 export const STEP_TEXT: Record<IpoStep, string> = {
   pruefer: "Ohne drei saubere Jahresabschlüsse lässt die Aufsicht niemanden an die Börse.",
   fuehrung: "Investoren kaufen die Leute, die vor ihnen sitzen.",
   story: "Fondsmanager hören zwanzig Geschichten im Monat. Sie glauben nur die, die zu den Zahlen passt.",
+  umfang: "Je weniger ihr abgebt, desto mehr hast du weiter zu sagen.",
   preis: "Zu hoch, und die Bücher bleiben leer. Zu niedrig, und du verschenkst Geld.",
 };
 
@@ -75,6 +79,11 @@ export const IPO_OPTIONS: Record<IpoStep, Option[]> = {
     { id: "ertrag", label: "Wir verdienen verlässlich Geld", text: "Weniger Glanz, dafür Käufer, die bleiben.", chance: 0.09, price: 1.05, fit: (s) => ({ ok: margin(s) >= 0.12, text: `Marge heute ${pct(margin(s))}, glaubwürdig ab 12 %.` }) },
     { id: "breit", label: "Wir hängen an keinem Kunden", text: "Die vorsichtige Geschichte. Sie überzeugt Versicherer und Pensionskassen.", chance: 0.08, price: 1, fit: (s) => ({ ok: s.metrics.topCustomer <= 0.15, text: `Größter Kunde heute ${pct(s.metrics.topCustomer)}, glaubwürdig bis 15 %.` }) },
   ],
+  umfang: [
+    { id: "anker", label: "Ein Viertel, nur neue Aktien", text: "Alles Geld fließt in die Firma. Du verkaufst nichts und behältst drei Viertel deines Anteils.", chance: 0.06, price: 1.02 },
+    { id: "geteilt", label: "Ein gutes Drittel, halb neu, halb alt", text: "Die Firma bekommt Geld, und alle Eigentümer verkaufen einen Teil mit. Du hast Geld in der Hand und bleibst dabei.", chance: 0.02, price: 1 },
+    { id: "ganz", label: "Alles verkaufen", text: "Die Firma verlässt dein Portfolio. Die Hälfte deines Erlöses kommt sofort, der Rest nach der Sperrfrist.", chance: -0.04, price: 0.96 },
+  ],
   preis: [
     { id: "vorsichtig", label: "Vorsichtig", text: "Fast sicher ausverkauft, der Kurs springt am ersten Tag. Den Sprung verdienen andere.", chance: 0.15, price: 0.9 },
     { id: "markt", label: "Marktgerecht", text: "Was die Banken heute für richtig halten.", chance: 0, price: 1 },
@@ -91,6 +100,7 @@ const chosen = (plan: IpoPlan): Option[] => IPO_STEPS.flatMap((x) => IPO_OPTIONS
 /** Why the road to the stock exchange cannot start, or null. */
 export function ipoBlocker(state: GameState, s: Startup): string | null {
   if (s.status !== "active" || s.corporate || s.stake <= 0) return "Diese Firma kannst du nicht an die Börse bringen.";
+  if (s.notiert) return "Die Firma ist schon an der Börse.";
   if (companyValue(s) < IPO_VALUE) return `Die Banken fangen ab ${mio(IPO_VALUE)} Firmenwert an. Heute sind es ${mio(companyValue(s))}.`;
   if (rang(state) < IPO_PREP_REPUTATION) return `Einen Börsengang bereitest du ab ${IPO_PREP_REPUTATION} Ruf vor.`;
   if (s.verkauf || s.platform?.sale) return "Der Verkauf läuft schon.";
@@ -118,8 +128,18 @@ export function ipoOutlook(state: GameState, s: Startup): { chance: number; pric
 
 export const optionCost = (s: Startup, o: { cost?: number }) => (o.cost ? roundTo(Math.min(9_000_000, companyValue(s) * o.cost), 10_000) : 0);
 
-export function playIpo(ctx: Ctx, s: Startup, move: "start" | "wahl" | "stop", wahl?: string): void {
+export function playIpo(ctx: Ctx, s: Startup, move: "start" | "wahl" | "stop" | "teil", wahl?: string): void {
   const { state } = ctx;
+  if (move === "teil") {
+    // Die Banken wollen die ganze Firma verkaufen, du nur einen Teil davon.
+    const offer = state.exits.find((e) => e.startupId === s.id && e.status === "open" && e.ipo);
+    if (!offer) ctx.fail("Gerade liegt kein Angebot der Banken vor.");
+    if (wahl !== "anker" && wahl !== "geteilt") ctx.fail("Diese Möglichkeit gibt es nicht.");
+    ctx.spend("platform", `Börsengang ${s.name}`, DAYS);
+    offer!.status = "withdrawn";
+    anDieBoerse(ctx, s, { started: state.month, ab: state.month, wahl: { umfang: wahl!, preis: "markt" } }, offer!.price, []);
+    return;
+  }
   if (move === "start") {
     if (s.gang) ctx.fail("Der Börsengang ist schon in Vorbereitung.");
     const why = ipoBlocker(state, s);
@@ -174,6 +194,21 @@ export function ipoMonth(ctx: Ctx, notes: string[]): void {
   }
 }
 
+const anDieBoerse = (ctx: Ctx, s: Startup, plan: IpoPlan, price: number, notes: string[]) =>
+  geheAnDieBoerse(ctx, s, plan, price, notes, (x, teil) => verkaufeTeil(ctx, x, teil, price / (1 - NOTIERT.umfang.geteilt.neu / 100), "Börse"));
+
+/** Was die beiden Teil-Börsengänge bei diesem Preis bringen: für die Firma, für dich, und was dir bleibt. */
+export function teilWege(s: Startup, price: number) {
+  return (["anker", "geteilt"] as const).map((id) => {
+    const u = NOTIERT.umfang[id];
+    const nachher = price / (1 - u.neu / 100);
+    const nachNeu = s.stake * (1 - u.neu / 100);
+    const teil = u.alt / (100 - u.neu);
+    const o = IPO_OPTIONS.umfang.find((x) => x.id === id)!;
+    return { id, label: o.label, text: o.text, firma: roundTo(nachher - price, 10_000), dir: roundTo((nachNeu * teil * nachher) / 100, 10_000), bleibt: nachNeu * (1 - teil) };
+  });
+}
+
 function list(ctx: Ctx, s: Startup, plan: IpoPlan, notes: string[]): void {
   const { state } = ctx;
   const r = mnaRandom(state, `boersengang|${s.id}|${state.month}`);
@@ -196,6 +231,10 @@ function list(ctx: Ctx, s: Startup, plan: IpoPlan, notes: string[]): void {
     ctx.replace({ ...applyDelta(s, { morale: -5 }), gang: { ...plan, wahl, ab: state.month + 3, verschoben: true } });
     notes.push(`${s.name}: Börsengang abgesagt. ${reason}`);
     ctx.mail({ kind: "exit", from: "Konsortium der Emissionsbanken", subject: `${s.name}: Börsengang abgesagt`, body: `${reason} In drei Monaten könnt ihr es wieder versuchen, die Vorarbeit bleibt.`, startupId: s.id });
+    return;
+  }
+  if (plan.wahl.umfang !== "ganz") {
+    anDieBoerse(ctx, s, plan, price, notes);
     return;
   }
   const offer: ExitOffer = { id: ctx.id("x"), startupId: s.id, month: state.month, buyer: "Börsengang in Frankfurt", price, status: "open", ipo: true };
@@ -223,6 +262,8 @@ export interface IpoView {
   wait: boolean;
   /** What the listing would bring you at today's price, before tax. */
   dir: { stake: number; sofort: number; aktien: number; sperre: number; an: string; notiert: boolean };
+  /** Nur einen Teil an die Börse bringen. */
+  wege: ReturnType<typeof teilWege>;
   steps: { id: IpoStep; title: string; done?: string }[];
   now?: { id: IpoStep; title: string; text: string; options: { id: string; label: string; text: string; cost: number; fit?: { ok: boolean; text: string } }[] };
 }
@@ -246,6 +287,7 @@ export function ipoView(state: GameState, s: Startup): IpoView {
       an: holdingOf(state, s.id)?.name ?? "dein Privatkonto",
       notiert: out.price >= BOERSE.eigeneAb,
     },
+    wege: teilWege(s, out.price),
     steps: IPO_STEPS.map((id) => ({ id, title: STEP_TITLE[id], done: IPO_OPTIONS[id].find((o) => o.id === plan?.wahl[id])?.label })),
     ...(step ? { now: { id: step, title: STEP_TITLE[step], text: STEP_TEXT[step], options: IPO_OPTIONS[step].map((o) => ({ id: o.id, label: o.label, text: o.text, cost: optionCost(s, o), fit: o.fit?.(s) })) } } : {}),
   };

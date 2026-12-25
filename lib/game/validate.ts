@@ -1,3 +1,4 @@
+import type { AktivistWahl } from "./notiert";
 import { GEHALT_MAX, STILE } from "./privat-regeln";
 import { KLAUSELN, NACHFRAGEN } from "./urkunde-regeln";
 import type { PressAction } from "./press";
@@ -39,6 +40,9 @@ import type {
   RoundTake,
   SeatId,
   StudioMove,
+  Ausblick,
+  HypeWahl,
+  VorstandArt,
   VentureRoundMove,
   RoundAmbition,
   TeamRole,
@@ -356,9 +360,20 @@ export function parseAction(input: unknown): GameAction | null {
         ? { type: "zielsuche", startupId: a.startupId, art: a.art as AddonArt, groesse: a.groesse as AddonSize }
         : null;
     case "boersengang":
-      if (!id(a.startupId) || !["start", "wahl", "stop"].includes(a.move as string)) return null;
-      if (a.move === "wahl") return id(a.wahl) ? { type: "boersengang", startupId: a.startupId, move: "wahl", wahl: a.wahl } : null;
+      if (!id(a.startupId) || !["start", "wahl", "stop", "teil"].includes(a.move as string)) return null;
+      if (a.move === "wahl" || a.move === "teil") return id(a.wahl) ? { type: "boersengang", startupId: a.startupId, move: a.move, wahl: a.wahl } : null;
       return { type: "boersengang", startupId: a.startupId, move: a.move as "start" | "stop" };
+    case "notiert":
+      if (!id(a.startupId)) return null;
+      if (a.move === "kapital") return { type: "notiert", startupId: a.startupId, move: "kapital" };
+      if (a.move === "ausblick") return ["vorsichtig", "realistisch", "ehrgeizig"].includes(a.wahl as string) ? { type: "notiert", startupId: a.startupId, move: "ausblick", wahl: a.wahl as Ausblick } : null;
+      return a.move === "aktivist" && ["sitz", "rueckkauf", "abwehren"].includes(a.wahl as string) ? { type: "notiert", startupId: a.startupId, move: "aktivist", wahl: a.wahl as AktivistWahl } : null;
+    case "vorstand":
+      return id(a.startupId) && ["wachstum", "ertrag", "zukauf"].includes(a.art as string) ? { type: "vorstand", startupId: a.startupId, art: a.art as VorstandArt } : null;
+    case "hype":
+      return id(a.startupId) && ["vermitteln", "profi", "laufen", "umbau", "durchhalten", "verkaufen"].includes(a.wahl as string) ? { type: "hype", startupId: a.startupId, wahl: a.wahl as HypeWahl } : null;
+    case "teilverkauf":
+      return id(a.startupId) && [10, 25, 50].includes(a.teil as number) ? { type: "teilverkauf", startupId: a.startupId, teil: a.teil as number } : null;
     case "konzernhilfe":
       return id(a.startupId) && id(a.von) && (a.art === "kunde" || a.art === "leute") ? { type: "konzernhilfe", startupId: a.startupId, art: a.art, von: a.von } : null;
     case "scout":
@@ -386,7 +401,7 @@ export function parseAction(input: unknown): GameAction | null {
     case "lpac":
       return id(a.voteId) && id(a.choice) ? { type: "lpac", voteId: a.voteId, choice: a.choice } : null;
     case "ventureRound": {
-      if (!id(a.startupId) || !["prepare", "pitch", "intro", "cancel", "negotiate"].includes(a.move as string)) return null;
+      if (!id(a.startupId) || !["prepare", "pitch", "intro", "cancel", "negotiate", "bieter"].includes(a.move as string)) return null;
       const months = a.months === undefined ? undefined : Number(a.months);
       const investor = a.investor === undefined ? undefined : Number(a.investor);
       if (months !== undefined && !(PREP_MONTHS as readonly number[]).includes(months)) return null;

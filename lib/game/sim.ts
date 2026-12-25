@@ -191,7 +191,7 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   const noise = (random() - 0.5) * 2 * REVENUE_NOISE * (mature ? FAMILY_NOISE : 1);
   // Big companies are tankers: pushes above their potential fade faster.
   const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m, s.raum) / SCALE_DRAG) * SCALE_PULL));
-  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) : potentialGrowth(m, s.raum) + pushGrowth(s)) - m.growth) * pull;
+  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) + pushGrowth(s) : potentialGrowth(m, s.raum) + pushGrowth(s)) - m.growth) * pull;
   const growth = mature ? Math.min(EBITDA_GROWTH_CAP, Math.max(EBITDA_GROWTH_FLOOR, drift)) : drift;
   const revenue = Math.max(0, m.revenue * (1 + growth + noise));
   const interest = corporate ? corporateInterest(m.debt) : monthlyInterest(m);

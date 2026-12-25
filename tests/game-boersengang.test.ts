@@ -23,7 +23,7 @@ function riese(seed = 4) {
   return { s, id: g.id };
 }
 
-describe("Börsengang in vier Etappen", () => {
+describe("Börsengang in fünf Etappen", () => {
   it("steht auch großen Mittelständlern offen, kleinen nicht", () => {
     const { s, id } = riese();
     expect(ipoBlocker(s, company(s, id))).toBeNull();
@@ -41,12 +41,12 @@ describe("Börsengang in vier Etappen", () => {
     expect(passt.price).toBeGreaterThan(falsch.price);
   });
 
-  it("führt über vier Entscheidungen zu einem Angebot oder einer begründeten Absage", () => {
+  it("führt über fünf Entscheidungen zu einem Angebot oder einer begründeten Absage", () => {
     let angebote = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const r = riese(seed);
       let s = act(r.s, { type: "boersengang", startupId: r.id, move: "start" });
-      const wahl = { pruefer: "gross", fuehrung: "team", story: "ertrag", preis: "vorsichtig" } as const;
+      const wahl = { pruefer: "gross", fuehrung: "team", story: "ertrag", umfang: "ganz", preis: "vorsichtig" } as const;
       for (const step of IPO_STEPS) {
         expect(nextStep(company(s, r.id).gang!)).toBe(step);
         s = act(s, { type: "boersengang", startupId: r.id, move: "wahl", wahl: wahl[step] });

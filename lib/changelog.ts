@@ -58,6 +58,47 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-28-hype",
+    date: "2027-02-28",
+    title: "Startups im Hype und Firmen an der Börse, die dir bleiben",
+    items: [
+      {
+        title: "Trends und Hypergrowth",
+        text: "Alle zweieinhalb Jahre läuft ein anderer Trend. Trifft ihn eine deiner jungen Firmen, verdoppelt sie sich mehrmals, und Investoren überbieten sich. Es kostet viel Geld, zerrt an der Gründung und kann platzen.",
+        where: "Auf der Seite einer jungen Firma unter „Wachstum“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Anteile einzeln verkaufen",
+        text: "Nach einer großen Runde verkaufst du ein Zehntel, ein Viertel oder die Hälfte deiner Anteile und bleibst dabei. So wird aus Papierwert Geld.",
+        where: "Auf der Seite einer jungen Firma unter „Wachstum“, ab der Serie B",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Mehr als eine Milliarde, ganz ohne Börse",
+        text: "Nach der Milliarde kommen weitere Runden, solange Umsatz und Wachstum den Preis tragen. Vom Papierwert zählen jetzt 80 % zu deinem Vermögen, die alte Grenze von 5 Mio. € je Firma ist weg.",
+        where: "Auf der Seite einer jungen Firma unter „Wachstum“",
+        isNew: false,
+      },
+      {
+        title: "An die Börse gehen und die Firma behalten",
+        text: "Du gibst nur ein Viertel oder ein gutes Drittel ab, das Geld arbeitet in der Firma. Danach zählt jedes Quartal: Du gibst den Ausblick vor, und der Kurs reagiert auf die Zahlen.",
+        where: "Auf der Seite der Firma unter „Gesellschafter“, ab 80 Mio. € Wert",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Ein eigener Vorstand für große Firmen",
+        text: "Ab 100 Mio. € Wert setzt du einen Vorstand für Wachstum, Ertrag oder Zukäufe ein. Er entscheidet selbst, kauft Firmen oder geht in neue Länder und berichtet dir einmal im Jahr.",
+        where: "Auf der Seite der Firma unter „Zahlen“",
+        href: "/portfolio",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-02-27-konto",
     date: "2027-02-27",
     title: "Du siehst, wohin das Geld deiner Holdings geht",

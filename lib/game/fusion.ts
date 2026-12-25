@@ -34,6 +34,7 @@ const chefVon = (s: Startup) => s.board.find((b) => b.seat === "ceo");
 function sperre(state: GameState, s: Startup): string | null {
   if (s.fusion) return `${s.name} wächst gerade noch mit ${s.fusion.name} zusammen.`;
   if (controlPct(s) < FUSION.mehrheit) return `Dafür brauchst du drei Viertel der Stimmen, bei ${s.name} hast du ${controlPct(s).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %. Kauf vorher Anteile dazu.`;
+  if (s.notiert) return `${s.name} ist an der Börse und bleibt eigenständig.`;
   if (s.verkauf || s.platform?.sale || s.gang || state.exits.some((e) => e.startupId === s.id && e.status === "open")) return `${s.name} steht gerade zum Verkauf oder geht an die Börse.`;
   if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return `Bei ${s.name} läuft eine Finanzierungsrunde.`;
   if (s.lbo && s.lbo.status !== "ok") return `Die Bank beobachtet ${s.name}. Solange stimmt sie keiner Verschmelzung zu.`;

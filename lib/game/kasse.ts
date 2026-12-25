@@ -70,11 +70,14 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   favor: "Gefallen für dein Netzwerk",
   konzernhilfe: "Hilfe für eine deiner Firmen",
   boersengang: "Vorbereitung des Börsengangs",
+  notiert: "Neue Aktien und Rückkäufe an der Börse",
+  vorstand: "Wechsel im Vorstand",
+  hype: "Entscheidung im Hype",
   studio: "Geld aus dem Studio",
   runde: "Beschlüsse der Quartalsrunde",
   standort: "Neuer Standort im Ausland",
 };
-export const grundDer = (a: GameAction): string => GRUND[a.type] ?? "Entscheidungen von dir";
+export const grundDer = (a: GameAction): string => (a.type === "boersengang" && a.move === "teil" ? "Neue Aktien beim Börsengang" : (GRUND[a.type] ?? "Entscheidungen von dir"));
 
 /** Zum Monatsende wandert das Buch in den Verlauf, und der letzte Punkt zeigt den Stand nach allen Zahlungen. */
 export function kassensturz(state: GameState, wert: (s: Startup) => number): void {

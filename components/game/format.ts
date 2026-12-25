@@ -3,6 +3,7 @@
 export function eur(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? "−" : "";
+  if (abs >= 999_500_000) return `${sign}${(abs / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €`;
   if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €`;
   return `${sign}${Math.round(abs).toLocaleString("de-DE")} €`;
 }
@@ -10,6 +11,7 @@ export function eur(value: number): string {
 export function eurShort(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? "−" : "";
+  if (abs >= 999_500_000) return `${sign}${(abs / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mrd.`;
   if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.`;
   if (abs >= 10_000) return `${sign}${Math.round(abs / 1000).toLocaleString("de-DE")} Tsd.`;
   return `${sign}${Math.round(abs).toLocaleString("de-DE")}`;

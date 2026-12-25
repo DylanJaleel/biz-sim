@@ -61,6 +61,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Gehälter für die Firmen zahlte immer das Privatkonto | Vorgabe nie hinterfragt | Bei jeder Ausgabe fragen, wer sie zahlt, und die Wahl anbieten |
 | Der nächste Fonds blieb für immer gesperrt | Bedingung konnte nach fünf Jahren nicht mehr eintreten | Jede Sperre braucht einen Weg, der immer offen bleibt |
 | Zwei Testläufe gleichzeitig löschten sich die Ergebnisse | Zweiten gestartet, bevor der erste fertig war | Vor dem Start prüfen, ob noch einer läuft |
+| Milliarden-Startup zählte nur 5 Mio. € | Alte Bremse im Vermögen, nirgends angezeigt | Jede feste Obergrenze im Code suchen und fragen, ob sie bei 500 Mio. € Vermögen noch stimmt |
+| Börsengang ohne erkennbaren Nutzen und ohne Danach | Ziel gebaut, Leben danach vergessen | Zu jedem großen Schritt gehört: Was bringt er mir, was ändert sich jeden Monat danach |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

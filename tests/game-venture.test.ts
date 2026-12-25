@@ -3,7 +3,7 @@ import { applyAction, netWorth, newGame, portfolioValue } from "../lib/game/engi
 import { familyOf, fundMetrics, fundsRead, LPAC_OPTIONS, nextFundBlocker, waterfallSplit } from "../lib/game/funds";
 import { building, milestone, studioBlocker, studioRead } from "../lib/game/studio";
 import { companyValue, creditedValue, stakeValues, ventureChance } from "../lib/game/venture";
-import { PAPER_CAP, STUDIO_DAYS, UNICORN_STAGE, VENTURE_STAGES } from "../lib/game/venture-config";
+import { PAPER_CREDIT, STUDIO_DAYS, UNICORN_STAGE, VENTURE_STAGES } from "../lib/game/venture-config";
 import { menuSections } from "../lib/navigation";
 import { trophyOf } from "../lib/game/trophies";
 import { lessonOf } from "../lib/game/lessons";
@@ -180,7 +180,7 @@ describe("growth path to the unicorn", () => {
     expect(companyValue(s)).toBe(210_000_000);
     expect(v.paper).toBeCloseTo(16_800_000, -3);
     expect(v.credited).toBeLessThan(v.paper);
-    expect(v.credited - v.fundamental).toBeLessThanOrEqual(PAPER_CAP + 1);
+    expect(v.credited - v.fundamental).toBeCloseTo((v.paper - v.fundamental) * PAPER_CREDIT, 0);
     expect(portfolioValue(state)).toBeCloseTo(creditedValue(s), 0);
     expect(netWorth(state)).toBeLessThan(state.cash + v.paper);
   });
