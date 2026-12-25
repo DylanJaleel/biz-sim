@@ -1,3 +1,4 @@
+import { rundeName } from "./dealgen";
 import { daysLeft, netWorth } from "./engine";
 import { eventDef } from "./network-events";
 import { rivalDef } from "./rivals";
@@ -198,7 +199,7 @@ export function momentView(state: GameState, id: string): MomentView | null {
       name: p.def.name,
       tagline: p.def.tagline,
       sector: p.def.sector,
-      stage: p.def.stage === "preseed" ? "Pre-Seed" : p.def.stage === "growth" ? "Wachstum" : "Seed",
+      stage: rundeName(p.def.stage ?? "seed", p.def.metrics.revenue),
       founder: p.def.board.find((b) => b.seat === "ceo")?.name ?? "",
       asked: p.asked.map((q) => ({ id: q, label: PITCH_QUESTION_LIST.find((x) => x.id === q)?.label ?? q, answer: pitchAnswer(p, q), signal: pitchSignal(p, q) })),
       ...(m.status === "done" ? { quality: QUALITY_LABEL[p.quality] } : {}),

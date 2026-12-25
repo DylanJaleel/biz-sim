@@ -21,7 +21,7 @@ import {
   type SortKey,
 } from "@/lib/game/cockpit-view";
 import { flaechenkarte } from "@/lib/treemap";
-import { eur, eurShort, pct, runwayText, signed } from "@/components/game/format";
+import { annualGrowth, eur, eurShort, pct, runwayText, signed } from "@/components/game/format";
 import { PACE_LABEL } from "./labels";
 
 // Das Portfolio auf einen Blick: Größe = Wert deines Anteils, Farbe = Ampel. Oben steht,
@@ -104,12 +104,12 @@ function factsOf(r: CockpitRow): Fact[] {
   if (r.kind === "startup") {
     return [
       { label: "Runway", value: f.runway === null ? "verdient Geld" : runwayText(f.runway), sub: `Kasse ${eur(f.cash)}`, tone: t.runway },
-      { label: "Umsatz/Monat", value: eur(f.revenue), sub: `Wachstum ${pct(f.growth)}`, tone: t.growth },
+      { label: "Umsatz/Monat", value: eur(f.revenue), sub: `${pct(annualGrowth(f.growth))} Wachstum im Jahr`, tone: t.growth },
     ];
   }
   if (r.kind === "corporate") {
     return [
-      { label: "Umsatz/Monat", value: eur(f.revenue), sub: `Wachstum ${pct(f.growth)}`, tone: t.growth },
+      { label: "Umsatz/Monat", value: eur(f.revenue), sub: `${pct(annualGrowth(f.growth))} Wachstum im Jahr`, tone: t.growth },
       {
         label: "EBITDA-Marge",
         value: pct(f.margin),

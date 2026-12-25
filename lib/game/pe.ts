@@ -1,3 +1,4 @@
+import { hoechstpreis } from "./angebot";
 import { wertJeAktie } from "./boerse";
 import { controlPct } from "./captable";
 import { annualEbitda, valueEbitda } from "./ebitda";
@@ -208,7 +209,8 @@ function bringeSparte(ctx: Ctx, z: PeState): void {
   }
   const def = pick(r, frei);
   const konzern = listedOf(def.konzern, state.market)!;
-  const ev = roundTo(klemm(worth * between(r, 0.12, 0.4), 20e6, marketCap(state.market, konzern.id) * 0.4), 100_000);
+  // Bezahlbar muss sie sein: mit Bank, Verkäufer und einem Fonds als Partner.
+  const ev = roundTo(klemm(Math.min(worth * between(r, 0.12, 0.4), hoechstpreis(state)), 20e6, marketCap(state.market, konzern.id) * 0.4), 100_000);
   z.warSparten.push(def.id);
   const s = targetDeal(ctx, r, { ev, source: "sparte", name: def.name, sector: def.sector, from: konzern.name, allein: true });
   mitPreis(s, roundTo(ev * PE.sparte.rabatt * between(r, 0.96, 1.05), 10_000));

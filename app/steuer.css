@@ -62,7 +62,7 @@
 .st-dates,
 .st-rates {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
@@ -240,13 +240,14 @@
 }
 
 .st-card p {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   color: var(--ink-2);
 }
 
 .st-card__rule {
-  padding: 8px 10px;
-  border-radius: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
   background: var(--surface-2);
   font-size: 13px;
 }
@@ -353,7 +354,7 @@ a.hg-node:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
 .payer__label {
@@ -598,7 +599,7 @@ a.hg-node:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   display: grid;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
   margin-top: 8px;
   padding: 12px;
@@ -639,7 +640,7 @@ a.hg-node:focus-visible {
 .hg-form__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 
 /* In einer Listenzeile rückt .list__row .btn sonst jeden Knopf nach rechts. */

@@ -49,7 +49,7 @@
 .boerse__thesen {
   display: grid;
   gap: 0;
-  margin: 0;
+  margin: 14px 0 0;
   list-style: none;
 }
 

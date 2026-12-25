@@ -1,3 +1,4 @@
+import { hoechstpreis } from "./angebot";
 import { BUYOUT_REPUTATION } from "./config";
 import { LAST, SECTORS } from "./dealgen";
 import { sizeMultiple } from "./ebitda";
@@ -528,7 +529,7 @@ function referral(ctx: Ctx, md: Mandate): void {
   const state = ctx.state;
   if (rang(state) < BUYOUT_REPUTATION) return;
   const r = mnaRandom(state, `referral|${md.id}`);
-  const ev = roundTo(Math.min(Math.max(1_500_000, ctx.worth() * between(r, 0.4, 0.9)), 30_000_000), 100_000);
+  const ev = roundTo(Math.min(Math.max(1_500_000, ctx.worth() * between(r, 0.4, 0.9)), 30_000_000, hoechstpreis(state)), 100_000);
   targetDeal(ctx, r, { ev, source: "referral", from: md.client });
 }
 
@@ -537,7 +538,7 @@ function offerCompany(ctx: Ctx, md: Mandate): void {
   const state = ctx.state;
   if (rang(state) < BUYOUT_REPUTATION || md.side !== "sell") return;
   const r = mnaRandom(state, `vorkauf|${md.id}`);
-  if (r() > 0.35) return;
+  if (r() > 0.35 || md.ebitda * md.fair > hoechstpreis(state)) return;
   targetDeal(ctx, r, { ev: roundTo(md.ebitda * md.fair * 0.95, 100_000), source: "referral", from: md.client, name: md.company });
 }
 

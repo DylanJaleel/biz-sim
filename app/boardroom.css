@@ -1484,8 +1484,8 @@
 
 .waterfall__list {
   display: grid;
-  gap: 10px;
-  margin: 12px 0 0;
+  gap: 12px;
+  margin: 14px 0;
   padding: 0;
   list-style: none;
 }
@@ -1543,8 +1543,8 @@
 
 .exit__buttons {
   display: grid;
-  gap: 8px;
-  margin: 14px 0 6px;
+  gap: 12px;
+  margin: 18px 0 10px;
 }
 
 .tag--kind-exit {
@@ -1633,7 +1633,7 @@
 
 .news__list {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;

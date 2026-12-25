@@ -1,8 +1,9 @@
+import { zielGroesse } from "./angebot";
 import { kalenderMonat } from "./config";
 import { reisekosten } from "./fluss";
 import { withReason } from "./grossdeals";
 import { GEGENTEIL, THEMEN } from "./home-life";
-import { mnaRandom, targetDeal, targetEv } from "./lbo";
+import { mnaRandom, targetDeal } from "./lbo";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
 import { addBal, contactOf, contactRead, networkOf, personOf, tieKey } from "./network";
 import type { GameState, Startup } from "./types";
@@ -400,7 +401,7 @@ function loese(ctx: Ctx, t: Toern, g: ToernGast, wahl: number): void {
       t.log.push(`„So gut kennen wir uns noch nicht“, sagt ${name}. Der Freund bleibt ungenannt.`);
       return;
     }
-    const firma = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * routeOf(t.route)!.faktor, r), source: vortritt ? "referral" : "market", from: name });
+    const firma = targetDeal(ctx, r, { ev: zielGroesse(ctx, r, routeOf(t.route)!.faktor), source: vortritt ? "referral" : "market", from: name });
     g.laune = klemm(g.laune + 6);
     t.log.push(vortritt ? `${name} ruft noch von Deck aus an. Nur du sprichst mit der Familie hinter ${firma.name}.` : `${name} schickt dir die Unterlagen zu ${firma.name}. Andere haben sie auch.`);
     return;

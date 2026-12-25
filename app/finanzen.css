@@ -741,7 +741,7 @@
 .auszug__monate {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 10px;
 }
 .auszug__monate button {
   min-height: 40px;

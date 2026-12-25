@@ -23,15 +23,17 @@ export const LOSS_MAKER_REVENUE_MULTIPLE = 0.2;
 
 /** Share of running costs that moves with revenue (staff, rent, energy follow the business). */
 export const COST_FLEX = 0.7;
-/** Family businesses do not grow like startups: monthly growth is capped both ways. */
-export const EBITDA_GROWTH_CAP = 0.02;
+/** Family businesses do not grow like startups, but a strong one with new markets, add-ons and good people can reach 50 % a year. */
+export const EBITDA_GROWTH_CAP = 0.035;
 export const EBITDA_GROWTH_FLOOR = -0.01;
 /**
- * Growth a family business drifts towards: flat at an average strength (product,
- * market, edge and management), a little more or less around it. No scale drag:
+ * Growth a family business drifts towards: 5 to 14 % a year at a usual strength (product,
+ * market, edge and management), flat when weak, up to 27 % when strong. No scale drag:
  * a bakery with twelve shops does not shrink because it is big.
  */
-export const FAMILY_GROWTH = { center: 0.43, slope: 0.029, morale: 0.001 } as const;
+export const FAMILY_GROWTH = { center: 0.27, slope: 0.029, morale: 0.001 } as const;
+/** Wie stark die Kosten eines Betriebs dem Umsatz folgen, nach oben und nach unten. */
+export const FAMILY_COST_PACE = { auf: 0.9, ab: 0.5 } as const;
 /** Revenue noise of a mature business relative to a startup's. */
 export const FAMILY_NOISE = 0.6;
 /** Costs adapt to a lower margin: share of the gap below the purchase margin closed per month, by management quality. */

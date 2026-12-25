@@ -58,6 +58,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-16-angebote",
+    date: "2027-03-16",
+    title: "Angebote, die zu dir passen",
+    items: [
+      {
+        title: "Bezahlbar statt utopisch",
+        text: "Angebote richten sich nach deinen Konten und Depots, nicht mehr nach deinem Vermögen. Sehr große kommen selten und gehen dann mit einem Fonds als Partner. Am Angebot steht, ob dein Geld reicht.",
+        where: "Menü › Arbeitsplatz › Post",
+        href: "/post",
+        isNew: false,
+      },
+      {
+        title: "Echtes Wachstum",
+        text: "Familienfirmen wachsen im Mittel rund 8 % im Jahr, Ausnahmen bis 25 %. Junge Firmen halten ihr Tempo zwei bis drei Jahre, auch die, die dir schon gehören. Bei manchen bricht es ein, die Due Diligence warnt dich.",
+        where: "In jedem Angebot und auf jeder Firmenseite",
+        isNew: false,
+      },
+      {
+        title: "Kein Bietgefecht ohne dich",
+        text: "Mitbieter melden sich erst, wenn du eine Firma selbst prüfst. Pre-Seed und Seed kommen nicht mehr in die Post, wenn deine Leute für dich gründen.",
+        where: "Menü › Arbeitsplatz › Post",
+        href: "/post",
+        isNew: false,
+      },
+      {
+        title: "Mehr Luft zwischen allem",
+        text: "Karten, Knöpfe und Texte haben überall mehr Abstand, vor allem in Sitzungen und bei Entscheidungen.",
+        where: "Auf allen Seiten",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-15-pe",
     date: "2027-03-15",
     title: "Private Equity",

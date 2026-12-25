@@ -1,6 +1,7 @@
+import { masstab, ohneFruehphase, stufeFuer, zielGroesse } from "./angebot";
 import { BUYOUT_REPUTATION, BUYOUT_WORTH } from "./config";
 import { FIRST, generateDeal, LAST, type DealStage } from "./dealgen";
-import { mnaRandom, targetDeal, targetEv } from "./lbo";
+import { mnaRandom, targetDeal } from "./lbo";
 import { LISTED } from "./market";
 import { between, eur, pickOf, roundTo, type Ctx } from "./mna-core";
 import { contactOf, personOf } from "./network";
@@ -173,13 +174,13 @@ function warmContact(state: GameState, id: string, warmth: number, meet = true):
 }
 
 function startupDeal(ctx: Ctx, r: () => number, stage: DealStage): Startup {
-  const def = generateDeal(r, stage, ctx.id("d"), ctx.state.month, new Set(ctx.state.startups.map((s) => s.name)));
+  const def = generateDeal(r, stufeFuer(ctx, stage), ctx.id("d"), ctx.state.month, new Set(ctx.state.startups.map((s) => s.name)), undefined, masstab(ctx.worth()));
   return ctx.addDeal(def);
 }
 
 /** A family business offered exclusively: a few per cent below the referral price. */
 function exclusiveTarget(ctx: Ctx, r: () => number, from: string, discount: number): Startup {
-  const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "referral", from });
+  const s = targetDeal(ctx, r, { ev: zielGroesse(ctx, r, 0.8), source: "referral", from });
   const o = s.offer!;
   const ebitda = o.multiple ? o.ev! / o.multiple : 0;
   o.ev = roundTo(o.ev! * (1 - discount), 10_000);
@@ -216,7 +217,7 @@ const CALLS: CallTpl[] = [
       }
       // Only an answer given in time keeps the door open; silence never brings a deal.
       if (choice === "think" && !m.late && r() < 0.4) {
-        const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "market" });
+        const s = targetDeal(ctx, r, { ev: zielGroesse(ctx, r, 0.8), source: "market" });
         return `${m.who} ist doch zu einer Boutique gegangen. ${s.name} kommt jetzt als normales Angebot, andere bieten mit.`;
       }
       return `${m.who} hat einen anderen Käufer gefunden.`;
@@ -272,7 +273,7 @@ const CALLS: CallTpl[] = [
       const name = warmContact(ctx.state, "bank", 15);
       const r = mnaRandom(ctx.state, `moment|${m.id}|deal`);
       if (buyoutReady(ctx.state, ctx.worth()) && r() < 0.6) {
-        const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "referral", from: m.who ?? "deine Bank" });
+        const s = targetDeal(ctx, r, { ev: zielGroesse(ctx, r, 0.8), source: "referral", from: m.who ?? "deine Bank" });
         return `Beim Essen fällt ein Name: ${s.name} sucht eine Nachfolge. Das Angebot liegt in deiner Post.${name ? ` Der Draht zu ${name} ist wärmer.` : ""}`;
       }
       ctx.reputation(1);
@@ -770,9 +771,9 @@ function planPitchDay(ctx: Ctx, m: Moment, r: () => number): void {
   const taken = new Set(state.startups.map((s) => s.name));
   const rich = ctx.worth() >= 2_000_000;
   m.pitches = qualities.map((quality, i) => {
-    const stage: DealStage = rich ? (r() < 0.5 ? "seed" : "growth") : r() < 0.5 ? "preseed" : "seed";
+    const stage: DealStage = ohneFruehphase(state, ctx.worth()) ? "growth" : rich ? (r() < 0.5 ? "seed" : "growth") : r() < 0.5 ? "preseed" : "seed";
     // Own ids, so the game's counter (and every roll keyed on it) stays as it was.
-    const def = generateDeal(r, stage, `dp${state.month}-${i}`, state.month, taken);
+    const def = generateDeal(r, stage, `dp${state.month}-${i}`, state.month, taken, undefined, masstab(ctx.worth()));
     taken.add(def.name);
     shapePitch(def, quality);
     return { def, quality, asked: [] };
@@ -793,7 +794,7 @@ function choosePitch(ctx: Ctx, m: Moment, choice: string): string {
   const founder = def.board.find((b) => b.seat === "ceo");
   def.arrives = ctx.state.month;
   def.diligence = [
-    { label: "Wachstum", text: `${pctText(def.metrics.growth)} im Monat. ${def.metrics.growth >= 0.05 ? "Die Nachfrage ist echt." : "Solide, aber kein Selbstläufer."}`, tone: def.metrics.growth >= 0.05 ? "good" : "warn" },
+    { label: "Wachstum", text: `${pctText((1 + def.metrics.growth) ** 12 - 1)} im Jahr. ${def.metrics.growth >= 0.05 ? "Die Nachfrage ist echt." : "Solide, aber kein Selbstläufer."}`, tone: def.metrics.growth >= 0.05 ? "good" : "warn" },
     ...def.diligence.slice(1).filter((x) => x.label !== "Kunden"),
     ...(def.metrics.topCustomer > 0.35 ? [{ label: "Kunden", text: `${Math.round(def.metrics.topCustomer * 100)} % des Umsatzes kommen von einem einzigen Kunden.`, tone: "bad" as const }] : []),
   ];

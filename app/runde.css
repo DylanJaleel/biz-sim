@@ -198,7 +198,7 @@
   right: calc(var(--edge) + env(safe-area-inset-right));
   z-index: 3;
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
 
 .runde__blatt button,
@@ -227,7 +227,7 @@
   left: calc(var(--edge) + env(safe-area-inset-left));
   z-index: 3;
   display: grid;
-  gap: 6px;
+  gap: 10px;
   max-height: calc(35.5vw - 76px);
   overflow-y: auto;
 }
@@ -247,11 +247,11 @@
   z-index: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px 32px;
+  gap: 24px 44px;
   width: min(1120px, 100% - 2 * var(--edge));
   max-height: max(280px, calc(100dvh - var(--edge) - 35.5vw));
   margin-inline: auto;
-  padding: 18px 22px;
+  padding: 26px 30px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -262,15 +262,31 @@
 }
 
 .runde__tisch :is(h1, h2) {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 18px;
   font-weight: 650;
   line-height: 1.25;
   text-wrap: balance;
 }
 
-.runde__tisch p {
-  margin: 0 0 10px;
+/* Ein Rhythmus für alle Szenen: 16 px zwischen zwei Dingen, 12 px zwischen zwei Karten, die man antippt. */
+.runde__rede,
+.runde__wahl {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.runde__tisch :is(p, ul, ol, dl) {
+  margin: 0;
+}
+
+.runde__wahl > .btn {
+  justify-self: start;
+}
+
+.runde__wahl > .btn + .runde__klein {
+  margin-top: -4px;
 }
 
 .runde__wer,
@@ -278,10 +294,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.runde__wer {
-  margin-bottom: 10px;
 }
 
 .runde__wer > span,
@@ -302,8 +314,8 @@
 }
 
 .runde__rueck {
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
   background: var(--surface-2);
   font-size: 14px;
 }
@@ -323,7 +335,7 @@
 .runde__fragen {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .runde__fragen button {
@@ -333,37 +345,28 @@
 .runde__leute {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 8px;
+  gap: 14px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.runde__wahl {
-  align-content: start;
-}
-
-.runde__wahl > .btn + .btn {
-  margin-left: 8px;
-}
-
 .runde__optionen,
 .runde__ziele {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 
 .runde__ziele {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 10px;
 }
 
 .runde__optionen :is(button, a),
 .runde__ziele button {
   display: grid;
-  gap: 2px;
-  min-height: 52px;
-  padding: 9px 14px;
+  gap: 5px;
+  min-height: 60px;
+  padding: 14px 18px;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
@@ -407,8 +410,7 @@
 
 .runde__folgen {
   display: grid;
-  gap: 6px;
-  margin: 0 0 14px;
+  gap: 10px;
 }
 
 .runde__folgen div {
@@ -441,9 +443,11 @@
     left: auto;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    width: 44vw;
+    width: 46vw;
     max-height: none;
-    padding: 14px 16px;
+    gap: 20px;
+    padding: 18px 20px;
+    background: #0a171c;
     font-size: 14px;
   }
 
@@ -548,7 +552,7 @@
 }
 
 .gehaelter__auf {
-  gap: 8px;
+  gap: 12px;
   margin: 12px 0;
 }
 
@@ -741,7 +745,7 @@
 .bilanz__wahl {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 

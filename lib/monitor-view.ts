@@ -167,7 +167,7 @@ export function monitorView(state: GameState): MonitorView {
         licht: r.light,
         satz: r.actions[0] ?? r.satz,
         umsatz: euro(r.facts.revenue),
-        wachstum: { name: "Wachstum", wert: prozent(r.facts.growth), ton: ton(r.facts.growth) },
+        wachstum: { name: "Wachstum im Jahr", wert: prozent((1 + r.facts.growth) ** 12 - 1), ton: ton(r.facts.growth) },
         marge: { name: "Marge", wert: prozent(r.facts.margin), ton: r.facts.margin < 0 ? "neg" : undefined },
         kasse: r.facts.runway === null ? euro(r.facts.cash) : `${Math.max(0, Math.round(r.facts.runway))} Mon.`,
         anteil: `${Math.round(r.stake)} %`,

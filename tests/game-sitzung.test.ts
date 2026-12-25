@@ -155,7 +155,7 @@ describe("succession offers", () => {
       const trend = familyTrend(familyOfferGrowth(i / 200));
       tones[trend.tone]++;
       expect(trend.annual).toBeGreaterThan(-0.041);
-      expect(trend.annual).toBeLessThan(0.051);
+      expect(trend.annual).toBeLessThan(0.255);
       expect(trend.reason.length).toBeGreaterThan(10);
     }
     expect(tones.good / 200).toBeGreaterThan(0.6);

@@ -95,3 +95,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Krisen und Kundenstimmen: Jede Runde hat genau eine Frage, die weiterhilft, und jeder Wert zeigt den Grund aus den echten Zahlen der Firma.
 - Gesichter: Wer einen festen Namen bekommt, braucht ein Gesicht, das dazu passt. Vor dem Zuordnen das Blatt mit allen zwölf ansehen (f2 und m6 dunkle Haut, f5 ostasiatisch, m2 und f3 älter und blond).
 - Wer eine Person aus dem Team gehen lässt, prüft zuerst, was an ihr hängt (Frühprogramm, Firmensuche, Vorsitz): Nichts darf still stehen bleiben.
+- Abstände messen, nicht schätzen: zwischen zwei antippbaren Karten mindestens 12 px, zwischen Text und Karte 16 px, Innenabstand mindestens 12 px. Bei jeder neuen Seite prüfen, auch auf dem Handy quer.
+- Wachstum steht immer mit „im Jahr“ (oder „im Monat“) da, nie nackt.
+- Angebote messen sich am Geld, an das man schnell kommt (Konten und Depots), nicht am Vermögen. Nichts anbieten, was man nur ablehnen kann.
+- Niemand landet in einem Streit oder Gefecht, ohne vorher selbst etwas getan zu haben.

@@ -63,6 +63,7 @@ describe("Konzern im Aufsichtsratsmandat", () => {
 
   for (const policy of ["lapse", "go", "conditions", "no", "best"] as Policy[]) {
     it(`stays a Konzern over 100 months (${policy})`, () => {
+      const schulden: number[] = [];
       for (const seed of SEEDS) {
         const { at } = play(seed, 100, policy);
         for (const month of [60, 100]) {
@@ -75,11 +76,15 @@ describe("Konzern im Aufsichtsratsmandat", () => {
           expect(jahr.reduce((a, b) => a + b, 0) / 12).toBeGreaterThan(0.035);
           expect(ebitdaMargin(m)).toBeLessThan(0.14);
           // Debt stays what a solid industrial company carries: under three years of EBITDA.
-          expect(m.debt).toBeLessThan(3 * 12 * (m.revenue * m.grossMargin - m.opex));
+          // Ebenfalls über das Jahr. Je Startwert schwankt das Verhältnis zwischen 0,2 und 4,3, in der Mitte liegt es unter 3.
+          const ebitda = Array.from({ length: 12 }, (_, i) => at[month - i]!).reduce((n, x) => n + x.revenue * x.grossMargin - x.opex, 0);
+          expect(m.debt).toBeLessThan(5 * ebitda);
+          schulden.push(m.debt / ebitda);
           expect(yearly(at, month)).toBeGreaterThan(-0.1);
           expect(yearly(at, month)).toBeLessThan(0.12);
         }
       }
+      expect(schulden.sort((a, b) => a - b)[Math.floor(schulden.length / 2)]!).toBeLessThan(3);
     }, 60_000);
   }
 

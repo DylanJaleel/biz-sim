@@ -1,11 +1,16 @@
+import { FAMILY_GROWTH } from "./mna-config";
+import { modellId, type ModellId } from "./modell";
 import type { StartupDefinition } from "./startups";
-import type { Axes, BoardMember, Holder, Interest, Personality } from "./types";
+import type { Axes, BoardMember, Holder, Interest, Metrics, Personality } from "./types";
 
 // Neue Angebote ohne Ende: Aus Branchen, Ideen, Namen und Kennzahlen entsteht
 // jedes Mal eine andere Firma. Die Prüfung zeigt ehrlich, was die Zahlen
 // verschweigen, denn die Schwächen sind in den Achsen angelegt.
 
 export type DealStage = "preseed" | "seed" | "growth" | "buyout";
+
+/** Wachstumsrunden heißen nach der Größe der Firma: ab rund 8 Mio. € Umsatz im Jahr ist es eine Series B. */
+export const rundeName = (stage: DealStage, revenue: number): string => (stage === "growth" ? (revenue >= 700_000 ? "Series B" : "Series A") : STAGE_LABEL[stage]);
 
 export const STAGE_LABEL: Record<DealStage, string> = {
   preseed: "Pre-Seed",
@@ -249,18 +254,18 @@ const AXIS_FACT: Record<keyof Axes, { label: string; good: string; bad: string }
 };
 
 /**
- * Growth of a family business looking for a successor, from one random draw:
- * most grow slowly (1 to 5 % a year), some stand still, a few shrink. Real
- * Mittelstand firms grow like this, not like startups.
+ * Wachstum einer Familienfirma im Jahr, im Mittel rund 8 %. Die meisten schaffen 4 bis 14 %, etwa jede achte ist
+ * eine Ausnahme mit 14 bis 25 %. Einige treten auf der Stelle, wenige schrumpfen und kosten dann weniger.
  */
 export function familyOfferGrowth(u: number): number {
-  const annual = u < 0.68 ? 0.01 + (u / 0.68) * 0.04 : u < 0.88 ? -0.005 + ((u - 0.68) / 0.2) * 0.01 : -0.01 - ((u - 0.88) / 0.12) * 0.03;
+  const annual =
+    u < 0.72 ? 0.04 + (u / 0.72) * 0.1 : u < 0.84 ? 0.14 + ((u - 0.72) / 0.12) * 0.11 : u < 0.93 ? 0.002 + ((u - 0.84) / 0.09) * 0.018 : -0.01 - ((u - 0.93) / 0.07) * 0.03;
   return Math.round(((1 + annual) ** (1 / 12) - 1) * 100_000) / 100_000;
 }
 
 const TREND_REASONS = {
   good: [
-    "Treue Stammkunden und volle Auftragsbücher, der Umsatz wächst ruhig.",
+    "Treue Stammkunden und volle Auftragsbücher.",
     "Ein neuer Großkunde aus der Region bringt seit dem letzten Jahr zusätzliche Aufträge.",
     "Die Preise ließen sich zuletzt gut durchsetzen, die Kunden sind geblieben.",
   ],
@@ -275,7 +280,7 @@ const TREND_REASONS = {
 /** The yearly trend of a family business and the reason behind it, for mail and due diligence. */
 export function familyTrend(monthly: number): { annual: number; annualText: string; reason: string; tone: "good" | "warn" | "bad"; mail: string } {
   const annual = (1 + monthly) ** 12 - 1;
-  const tone = annual >= 0.0075 ? "good" : annual > -0.0075 ? "warn" : "bad";
+  const tone = annual >= 0.02 ? "good" : annual > -0.0075 ? "warn" : "bad";
   const reasons = TREND_REASONS[tone];
   const reason = reasons[Math.abs(Math.round(annual * 10_000)) % reasons.length]!;
   const pctText = `${(Math.round(annual * 1000) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1 })} %`;
@@ -289,11 +294,48 @@ export function familyTrend(monthly: number): { annual: number; annualText: stri
   return { annual, annualText, reason, tone, mail };
 }
 
+/** Wachstum im Monat, mit dem sich junge Firmen vorstellen: folgt ihrem Geschäftsmodell (modell.ts). */
+const TEMPO: Partial<Record<ModellId, [number, number]>> = {
+  ki: [0.08, 0.17],
+  finanz: [0.06, 0.12],
+  abo: [0.035, 0.09],
+  markt: [0.045, 0.13],
+  technik: [0.015, 0.04],
+  marke: [0.03, 0.07],
+};
+
+/** Das mittlere Tempo eines Geschäftsmodells im Monat. */
+export const tempoMitte = (m: ModellId): number => {
+  const t = TEMPO[m];
+  return t ? (t[0] + t[1]) / 2 : 0;
+};
+
+/**
+ * Wie viel vom Schwung nach deinem Einstieg bleibt. Bei drei von zehn ist das Wachstum mit Werbung gekauft und
+ * bricht ein, bei zwei von zehn wird es noch besser. Die Due Diligence sagt es dir vorher.
+ */
+function haltbar(id: string, name: string): { schwung: number; text: string; tone: "good" | "warn" | "bad" } {
+  let h = 5381;
+  for (const c of id + name) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0;
+  const u = (Math.imul(h, 2654435761) >>> 0) / 2 ** 32;
+  if (u < 0.3) return { schwung: 0.1 + u, text: "Das Wachstum ist zum großen Teil mit Werbung gekauft. Ohne neues Geld für Anzeigen bricht es ein.", tone: "bad" };
+  if (u < 0.8) return { schwung: 0.75 + (u - 0.3) * 0.5, text: "Kunden kommen auf Empfehlung und bleiben. Das Tempo hält noch zwei bis drei Jahre.", tone: "good" };
+  return { schwung: 1.1 + (u - 0.8), text: "Die Nachfrage ist größer als das, was sie schaffen. Es wird eher noch schneller.", tone: "good" };
+}
+
+/** Wer wächst, hat auch Produkt und Markt dafür: Sonst fiele das Wachstum gleich nach dem Kauf in sich zusammen. */
+function passendeStaerke(ax: Axes, monthly: number): void {
+  const strength = FAMILY_GROWTH.center + monthly / FAMILY_GROWTH.slope;
+  const soll = ((strength - (ax.management / 100) * 0.3) / 0.7) * 100;
+  const plus = soll - (ax.product + ax.market + ax.edge) / 3;
+  for (const key of ["product", "market", "edge"] as const) ax[key] = Math.round(Math.min(90, Math.max(15, ax[key] + plus)));
+}
+
 /**
  * One new company. The stage follows what the player can afford; sectors,
  * people and numbers come from the seed, so a game replays identically.
  */
-export function generateDeal(r: () => number, stage: DealStage, id: string, month: number, taken: Set<string>, sector?: string): StartupDefinition {
+export function generateDeal(r: () => number, stage: DealStage, id: string, month: number, taken: Set<string>, sector?: string, mal = 1): StartupDefinition {
   const draw = pick(r, SECTORS);
   // A search order names the sector; the draw still happens so the rest stays the same.
   const wanted = sector ? SECTORS.find((x) => x.sector === sector) : undefined;
@@ -310,12 +352,16 @@ export function generateDeal(r: () => number, stage: DealStage, id: string, mont
   if (taken.has(name)) name = `${name} ${pick(r, CITIES)}`;
   const city = pick(r, CITIES);
 
-  const revenue = round(between(r, s.revenue), 100);
+  // Wachstumsrunden gibt es in jeder Größe: mal so groß wie die kleinste.
+  const gross = stage === "growth" ? mal : 1;
+  const revenue = round(between(r, s.revenue) * gross, 100);
   // One draw either way, so the rest of the deal stays the same for a seed.
   const growthDraw = r();
-  const growth = buyout ? familyOfferGrowth(growthDraw) : Math.round((s.growth[0] + growthDraw * (s.growth[1] - s.growth[0])) * 1000) / 1000;
+  const tempo = stage === "seed" || stage === "growth" ? TEMPO[modellId({ id, sector: sec.sector, flags: [], metrics: {} as Metrics })] : undefined;
+  const spanne = tempo ? tempo.map((x) => x * (stage === "growth" ? 0.8 : 1)) as [number, number] : s.growth;
+  const growth = buyout ? familyOfferGrowth(growthDraw) : Math.round((spanne[0] + growthDraw * (spanne[1] - spanne[0])) * 1000) / 1000;
   const grossMargin = Math.round(between(r, sec.margin) * 100) / 100;
-  const team = Math.round(between(r, s.team));
+  const team = Math.round(between(r, s.team) * gross ** 0.8);
   let opex: number;
   let cash: number;
   if (buyout) {
@@ -323,11 +369,12 @@ export function generateDeal(r: () => number, stage: DealStage, id: string, mont
     opex = round(revenue * grossMargin * between(r, [0.75, 0.92]), 100);
     cash = round(opex * between(r, s.runway), 1000);
   } else {
-    const burn = round(between(r, s.burn), 500);
+    const burn = round(between(r, s.burn) * gross, 500);
     opex = round(revenue * grossMargin + burn, 100);
     cash = round(burn * between(r, s.runway), 1000);
   }
   const ax = axes(r, stage);
+  if (buyout) passendeStaerke(ax, growth);
   const topCustomer = Math.round(between(r, [0.08, 0.5]) * 100) / 100;
   const debt = buyout && r() < 0.4 ? round(revenue * between(r, [1, 3]), 10_000) : 0;
 
@@ -383,12 +430,14 @@ export function generateDeal(r: () => number, stage: DealStage, id: string, mont
   const diligence: StartupDefinition["diligence"] = [
     buyout
       ? { label: "Ertrag", text: `Seit Jahren stabil. ${debt > 0 ? `Bei der Hausbank stehen ${debt.toLocaleString("de-DE")} € Kredit offen.` : "Keine Bankschulden."}`, tone: debt > 0 ? "warn" : "good" }
-      : { label: "Wachstum", text: `${(growth * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % im Monat. ${growth >= 0.05 ? "Die Nachfrage ist echt." : "Solide, aber kein Selbstläufer."}`, tone: growth >= 0.05 ? "good" : "warn" },
+      : { label: "Wachstum", text: `${Math.round(((1 + growth) ** 12 - 1) * 100).toLocaleString("de-DE")} % im Jahr. ${growth >= 0.05 ? "Die Nachfrage ist echt." : "Solide, aber kein Selbstläufer."}`, tone: growth >= 0.05 ? "good" : "warn" },
     { label: "Kosten", text: runwayText, tone: buyout ? "good" : cash / Math.max(1, burn) < 8 ? "bad" : "warn" },
     { label: AXIS_FACT[best].label, text: AXIS_FACT[best].good, tone: "good" },
     { label: AXIS_FACT[worst].label, text: AXIS_FACT[worst].bad, tone: "bad" },
   ];
   if (topCustomer > 0.35) diligence.push({ label: "Kunden", text: `${Math.round(topCustomer * 100)} % des Umsatzes kommen von einem einzigen Kunden.`, tone: "bad" });
+  const halt = buyout ? null : haltbar(id, name);
+  if (halt) diligence.splice(1, 0, { label: "Hält das Tempo?", text: halt.text, tone: halt.tone });
   const trend = buyout ? familyTrend(growth) : null;
   if (trend) diligence.splice(1, 0, { label: "Wachstum", text: `${trend.annualText} im Jahr. ${trend.reason}`, tone: trend.tone });
 
@@ -400,8 +449,8 @@ export function generateDeal(r: () => number, stage: DealStage, id: string, mont
       }
     : {
         from: `${founder.name}, ${name}`,
-        subject: `${STAGE_LABEL[stage]}: ${idea.tagline}`,
-        body: `Hallo, ich bin ${founder.short}, wir sitzen in ${city}. ${idea.pitch} ${revenue.toLocaleString("de-DE")} € Umsatz im Monat, ${(growth * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % Wachstum. Für unsere ${STAGE_LABEL[stage]}-Runde suchen wir einen Investor mit Erfahrung: ${stake} % Anteil und ein Sitz im Beirat.`,
+        subject: `${rundeName(stage, revenue)}: ${idea.tagline}`,
+        body: `Hallo, ich bin ${founder.short}, wir sitzen in ${city}. ${idea.pitch} ${revenue.toLocaleString("de-DE")} € Umsatz im Monat, im letzten Jahr rund ${Math.round(((1 + growth) ** 12 - 1) * 100).toLocaleString("de-DE")} % Wachstum. Für unsere ${rundeName(stage, revenue)}-Runde suchen wir einen Investor mit Erfahrung: ${stake} % Anteil und ein Sitz im Beirat.`,
       };
 
   return {
@@ -418,5 +467,6 @@ export function generateDeal(r: () => number, stage: DealStage, id: string, mont
     metrics: { cash, revenue, growth, grossMargin, opex, team, morale: Math.round(between(r, [55, 75])), trust: Math.round(between(r, [48, 64])), axes: ax, topCustomer, debt },
     names: { city, competitor: pick(r, sec.competitors), partner: pick(r, sec.partners), acquirer: pick(r, sec.acquirers), customer: pick(r, sec.customers) },
     stage,
+    ...(halt ? { schwung: Math.round(halt.schwung * 100) / 100 } : {}),
   };
 }

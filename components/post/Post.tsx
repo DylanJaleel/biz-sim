@@ -1,3 +1,4 @@
+import { aufKonten, inDepots } from "@/lib/game/angebot";
 import { currentGame } from "@/lib/current-game";
 import { buyersOf } from "@/lib/game/holdco";
 import { monthLabel } from "@/lib/game/config";
@@ -50,6 +51,8 @@ export async function Post({ searchParams }: { searchParams: Promise<Record<stri
       diligence: s.offer.ddDone && s.status === "offered" ? definitionIn(state, s.id).diligence : [],
       revenue: s.metrics.revenue,
       growth: s.metrics.growth,
+      konto: aufKonten(state),
+      depot: inDepots(state),
       cashFlow: monthlyCashFlow(s.metrics),
       runway: runwayMonths(s.metrics),
       board: s.board.map((b) => `${b.name} (${b.title})`),

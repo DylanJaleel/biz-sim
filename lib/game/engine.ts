@@ -81,7 +81,8 @@ import {
   FOLLOW_UP_MISSED,
   FOLLOW_UP_MONTHS,
 } from "./config";
-import { generateDeal, type DealStage } from "./dealgen";
+import { generateDeal, tempoMitte, type DealStage } from "./dealgen";
+import { modellId, raumVon } from "./modell";
 import {
   applyRound,
   capTableAfterEntry,
@@ -124,7 +125,7 @@ import { judge, bestOf, bestVote, isClose, judgmentWeight, outlook, resolveVote,
 import { COVENANTS, covenantOutlook, covenantSetup, optionValues, RISK_QUESTION, type CovenantOutlook } from "./covenants";
 import { CURRICULUM } from "./lessons";
 import { baseStances, buildMeeting, type MeetingPlayback } from "./meeting";
-import { applyDelta, blendDelta, monthlyCashFlow, runwayMonths, stepMonth, valuation } from "./sim";
+import { applyDelta, blendDelta, monthlyCashFlow, potentialGrowth, runwayMonths, SCHWUNG, stepMonth, valuation } from "./sim";
 import { definitionOf, offerStartup, STARTUPS, type StartupDefinition } from "./startups";
 import { fill, type ResolvedOutcome } from "./templates";
 import type {
@@ -152,10 +153,11 @@ import type {
 import { voteFromStance } from "./votes";
 import type { Ctx } from "./mna-core";
 import { mandatesMonth, planMandates, playMandate } from "./mna";
-import { afterDuelPurchase, duelBlocker, duelsMonth, planRivalHouses, playDuel } from "./rivals";
+import { BIG_WORTH, masstab, ohneFruehphase, zielGroesse } from "./angebot";
+import { afterDuelPurchase, duelBlocker, duelsMonth, mitbieter, planRivalHouses, playDuel } from "./rivals";
 import { directOfferChance, investorMonth, playSale, saleMonth, withReason } from "./grossdeals";
 import { leagueMonth } from "./league";
-import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
+import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal } from "./lbo";
 import { acquire, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
 import { ipoMonth, playIpo } from "./boersengang";
 import { helpMonth, playHelp } from "./konzernhilfe";
@@ -338,13 +340,30 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state)))))))));
+  if (state.version >= 6) return berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state))))))))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return berichteOhneDoppelte(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next)))))))));
+  return berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next))))))))));
+}
+
+/**
+ * Beteiligungen aus der Zeit, als jede junge Firma wenige Monate nach dem Einstieg auf 2 % im Monat zurückfiel:
+ * Sie bekommen das Tempo ihres Geschäftsmodells zurück, mindestens für ein Jahr.
+ */
+function mitSchwung(state: GameState): GameState {
+  const fehlt = (s: Startup) => s.status === "active" && Boolean(s.stage) && !s.corporate && !s.hyper && s.metrics.valuedOn !== "ebitda" && !(s.push ?? []).some((p) => p.id === "schwung");
+  if (!state.startups.some(fehlt)) return state;
+  return {
+    ...state,
+    startups: state.startups.map((s) => {
+      if (!fehlt(s)) return s;
+      const plus = Math.max(0, tempoMitte(modellId(s)) * 0.6 - potentialGrowth(s.metrics, raumVon(s)));
+      return { ...s, push: [...(s.push ?? []), { id: "schwung" as const, month: state.month, left: Math.max(12, SCHWUNG.monate - (state.month - s.joined)), growth: Math.round(plus * 1000) / 1000 }] };
+    }),
+  };
 }
 
 /** Berichte aus der Zeit, als eine verschmolzene Firma noch als Verlust geführt wurde. */
@@ -750,6 +769,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "examine": {
       examine(ctxOf(state), action.targetId, action.modules);
+      // Erst wer prüft, zeigt Interesse. Dann erst kann ihn jemand überbieten.
+      mitbieter(ctxOf(state), action.targetId);
       return { state, result: { kind: "none" } };
     }
     case "acquire": {
@@ -2910,17 +2931,15 @@ function pruneDeals(state: GameState): void {
   state.deals = state.deals.filter((d) => !gone.has(d.id));
 }
 
-/** From this net worth on, first rounds no longer land on your desk. */
-const BIG_WORTH = 25_000_000;
-
 /** Which kind of company knocks: early on small rounds, later growth rounds and family businesses. */
 function dealStage(state: GameState, random: () => number): DealStage {
   const worth = netWorth(state);
+  // Whoever is worth tens of millions, or has people founding companies, no longer sits in on first rounds.
+  const ohne = ohneFruehphase(state, worth);
   const weights: [DealStage, number][] = [
-    // Whoever is worth tens of millions no longer sits in on first rounds: too much work for too little money.
-    ["preseed", worth < 300_000 ? 6 : worth < BIG_WORTH ? 3 : 0],
-    ["seed", worth < 150_000 ? 1 : worth < BIG_WORTH ? 4 : 2],
-    ["growth", worth > 500_000 ? 3 : 0],
+    ["preseed", ohne ? 0 : worth < 300_000 ? 6 : 3],
+    ["seed", ohne ? 0 : worth < 150_000 ? 1 : 4],
+    ["growth", worth > 500_000 || ohne ? 3 : 0],
     ["buyout", rang(state) >= BUYOUT_REPUTATION && worth >= BUYOUT_WORTH ? (worth < BIG_WORTH ? 2 : 4) : 0],
   ];
   const total = weights.reduce((sum, [, w]) => sum + w, 0);
@@ -2952,14 +2971,14 @@ function planDeals(state: GameState): void {
   // A place in the investors' ranking: sellers of large companies call directly.
   const direct = randomFor(state.seed, `direkt|${state.month}`);
   if (open + count < DEALS_MAX_OPEN && direct() < directOfferChance(state)) {
-    targetDeal(ctxOf(state), direct, { ev: targetEv(netWorth(state) * 1.1, direct), source: "referral", from: "Die Rangliste der Investoren" });
+    targetDeal(ctxOf(state), direct, { ev: zielGroesse(ctxOf(state), direct, 1.1), source: "referral", from: "Die Rangliste der Investoren" });
   }
 }
 
 /** A generated offer; family businesses come valued by EBITDA, sized to what the player can carry. */
 function newDeal(state: GameState, random: () => number, stage: DealStage, taken: Set<string>): string {
-  if (stage === "buyout") return targetDeal(ctxOf(state), random, { ev: targetEv(netWorth(state) * 0.8, random), source: "market" }).name;
-  const def = generateDeal(random, stage, nextId(state, "d"), state.month, taken);
+  if (stage === "buyout") return targetDeal(ctxOf(state), random, { ev: zielGroesse(ctxOf(state), random, 0.8), source: "market" }).name;
+  const def = generateDeal(random, stage, nextId(state, "d"), state.month, taken, undefined, masstab(netWorth(state)));
   state.deals.push(def);
   offer(state, def.id);
   return def.name;

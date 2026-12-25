@@ -1,3 +1,4 @@
+import { zielGroesse } from "./angebot";
 import { krisenPreis } from "./krise";
 import { ruhmPreis } from "./ruhm";
 import { zahle } from "./kasse";
@@ -194,7 +195,7 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   return s;
 }
 
-/** Size of a target an investor of this net worth can carry. */
+/** Size of a target by net worth; what you are really offered also depends on your free money (angebot.ts). */
 export function targetEv(worth: number, r: () => number): number {
   const max = Math.max(SEARCH_TARGET_EV_BOUNDS[1], Math.min(worth * TARGET_EV_GROWTH.share, TARGET_EV_GROWTH.max));
   return roundTo(clamp(worth * between(r, SEARCH_TARGET_EV[0], SEARCH_TARGET_EV[1]), SEARCH_TARGET_EV_BOUNDS[0], max), 100_000);
@@ -1184,5 +1185,5 @@ export function planSearchTargets(ctx: Ctx): void {
   const r = rand(state, `searchtarget|${search.id}|${state.month}`);
   if (r() > SEARCH_TARGET_CHANCE + search.searcher.network / 500) return;
   search.targets += 1;
-  targetDeal(ctx, r, { ev: targetEv(ctx.worth(), r), source: "search", search });
+  targetDeal(ctx, r, { ev: zielGroesse(ctx, r), source: "search", search });
 }

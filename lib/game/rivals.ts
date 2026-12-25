@@ -1,3 +1,4 @@
+import { zweiterInteressent } from "./network-life";
 import { mnaRandom } from "./lbo";
 import { between, eur, roundTo, type Ctx } from "./mna-core";
 import { duelOwnerMood, roundsFor } from "./negotiation";
@@ -216,7 +217,7 @@ export function duelScores(d: Duel): { you: number; rival: number } {
   return { you: duelScore(d.you, d.concept ? d.conceptValue : 0), rival: duelScore(d.rival, def?.terms ?? 0) };
 }
 
-/** Month start: the rivals show up once you are known, and bid for some new offers. */
+/** Month start: the rivals show up once you are known. They bid once you look at a company yourself (mitbieter). */
 export function planRivalHouses(ctx: Ctx): void {
   const state = ctx.state;
   if (!state.rivals && rang(state) >= RIVAL_REPUTATION) {
@@ -230,38 +231,46 @@ export function planRivalHouses(ctx: Ctx): void {
       body: `Wer im Mittelstand kauft und berät, kennt jetzt auch dich. Drei Häuser beobachten dich genau: ${rivals.map((x) => `${x.name} (${x.city}, ${x.head})`).join(", ")}. Sie bieten auf dieselben Firmen wie du und stehen mit dir in der Rangliste der M&A-Berater.`,
     });
   }
-  if (!state.rivals) return;
+}
+
+/**
+ * Du prüfst eine Firma vom offenen Markt: Das spricht sich herum. Manchmal bietet jetzt ein Bekannter mit
+ * (network-life.ts) oder eines der drei Häuser. Ohne dein Interesse passiert nichts davon.
+ */
+export function mitbieter(ctx: Ctx, targetId: string): void {
+  const state = ctx.state;
+  const s = state.startups.find((x) => x.id === targetId && x.status === "offered" && x.offer?.ev && x.offer.source === "market");
+  if (!s || s.offer!.duel || s.offer!.gesehen) return;
+  s.offer!.gesehen = true;
+  zweiterInteressent(ctx, s);
+  const offer = s.offer!;
+  if (!state.rivals || (offer.rival && !offer.rival.defused)) return;
   const rivals = rivalsOf(state);
-  for (const s of state.startups.filter((x) => x.status === "offered" && x.offer?.ev && x.offer.source === "market" && !x.offer.duel)) {
-    const offer = s.offer!;
-    // Only new offers; a contact who already bids (network) keeps the rival houses out.
-    if (offer.expires !== state.month + 1 || (offer.rival && !offer.rival.defused)) continue;
-    const r = mnaRandom(state, `duel|${s.id}`);
-    if (r() > DUEL_CHANCE) continue;
-    const def = rivals[Math.floor(r() * rivals.length) % rivals.length]!;
-    const ask = offer.ev!;
-    const rival = roundTo(ask * (1 + def.opening), 10_000);
-    const max = Math.max(rival, roundTo(ask * (1 + between(r, def.premium[0], def.premium[1])), 10_000));
-    offer.duel = {
-      rivalId: def.id,
-      you: ask,
-      rival,
-      max,
-      conceptValue: Math.round(between(r, CONCEPT_VALUE[0], CONCEPT_VALUE[1]) * 1000) / 1000,
-      round: 0,
-      status: "open",
-      due: state.month,
-      log: [`${def.name} bietet ${mio(rival)} (${def.termsText}). Dein Angebot steht beim geforderten Preis von ${mio(ask)}.`],
-    };
-    ctx.lesson("bietgefecht");
-    ctx.mail({
-      kind: "deal",
-      from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
-      subject: `${s.name}: Bietgefecht mit ${def.name}`,
-      body: `${def.head} von ${def.name} hat mir ${mio(rival)} geboten. Ich entscheide bis Ende des Monats. Sie können erhöhen, mir ein Nachfolge-Konzept vorlegen oder aussteigen. Mir geht es nicht nur ums Geld.`,
-      startupId: s.id,
-    });
-  }
+  const r = mnaRandom(state, `duel|${s.id}`);
+  if (r() > DUEL_CHANCE) return;
+  const def = rivals[Math.floor(r() * rivals.length) % rivals.length]!;
+  const ask = offer.ev!;
+  const rival = roundTo(ask * (1 + def.opening), 10_000);
+  const max = Math.max(rival, roundTo(ask * (1 + between(r, def.premium[0], def.premium[1])), 10_000));
+  offer.duel = {
+    rivalId: def.id,
+    you: ask,
+    rival,
+    max,
+    conceptValue: Math.round(between(r, CONCEPT_VALUE[0], CONCEPT_VALUE[1]) * 1000) / 1000,
+    round: 0,
+    status: "open",
+    due: state.month,
+    log: [`${def.name} bietet ${mio(rival)} (${def.termsText}). Dein Angebot steht beim geforderten Preis von ${mio(ask)}.`],
+  };
+  ctx.lesson("bietgefecht");
+  ctx.mail({
+    kind: "deal",
+    from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
+    subject: `${s.name}: Bietgefecht mit ${def.name}`,
+    body: `Seit Ihre Leute bei uns die Bücher prüfen, weiß die Branche, dass ich verkaufe. Gestern hat mir ${def.head} von ${def.name} ${mio(rival)} geboten. Ich entscheide bis Ende des Monats. Sie können erhöhen, mir ein Nachfolge-Konzept vorlegen oder aussteigen. Mir geht es nicht nur ums Geld.`,
+    startupId: s.id,
+  });
 }
 
 export type DuelMove = "raise" | "concept" | "hold" | "leave";

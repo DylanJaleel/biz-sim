@@ -1,6 +1,7 @@
+import { zielGroesse } from "./angebot";
 import { controlPct } from "./captable";
 import { BERATER, KRISEN, type KrisenFall, type Weg } from "./krise-texte";
-import { mnaRandom, targetDeal, targetEv } from "./lbo";
+import { mnaRandom, targetDeal } from "./lbo";
 import { eur, roundTo, type Ctx } from "./mna-core";
 import { modellVon } from "./modell";
 import { bekannter } from "./ruhm";
@@ -249,7 +250,7 @@ function nachspiel(ctx: Ctx, z: KriseState, notes: string[]): void {
 
 /** Eine gute Firma, deren Inhaber jetzt verkaufen muss. Der Preis ist über krisenPreis schon gesenkt. */
 function notverkauf(ctx: Ctx, r: () => number): void {
-  targetDeal(ctx, r, { ev: targetEv(ctx.worth(), r), source: "market" });
+  targetDeal(ctx, r, { ev: zielGroesse(ctx, r), source: "market" });
 }
 
 function grosseKrise(ctx: Ctx, z: KriseState, r: () => number, notes: string[]): void {

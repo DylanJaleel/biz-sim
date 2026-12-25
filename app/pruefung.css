@@ -181,7 +181,8 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 9px 10px;
+  margin-block: 4px;
+  padding: 12px 14px;
   border-radius: 14px;
   font-size: 13px;
 }
@@ -1053,7 +1054,8 @@ button.ddc-who:hover {
 }
 .ddc-teaser {
   display: grid;
-  gap: 8px;
+  gap: 14px;
+  margin-bottom: 24px;
   justify-items: start;
 }
 

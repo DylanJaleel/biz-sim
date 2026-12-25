@@ -1,6 +1,6 @@
 import type { BoardMember, Holder, Metrics, SeatId, Startup, StartupNames } from "./types";
-import { phaseOf, valuation } from "./sim";
-import { STAGE_LABEL } from "./dealgen";
+import { phaseOf, potentialGrowth, SCHWUNG, valuation } from "./sim";
+import { rundeName } from "./dealgen";
 
 /** Seats as seen from the player's desk, left to right; the founder sits in the middle. */
 export const SEAT_ORDER: SeatId[] = ["cto", "vc", "ceo", "indep", "angel"];
@@ -24,6 +24,8 @@ export interface StartupDefinition {
   names: StartupNames;
   /** Generated deals only. */
   stage?: import("./dealgen").DealStage;
+  /** Anteil des vorgestellten Tempos, der nach dem Einstieg bleibt (dealgen.ts). */
+  schwung?: number;
 }
 
 export const STARTUPS: StartupDefinition[] = [
@@ -342,7 +344,11 @@ export function offerStartup(def: StartupDefinition, month: number): Startup {
     capTable: def.capTable.map((h) => (h.kind === "vc" ? { ...h, pref: Math.round((value * h.pct) / 100 / 1000) * 1000 } : { ...h })),
     joined: 0,
     offer: { ticket, stake: def.stake, expires: month + 2, ddDone: false, ...(def.stage === "buyout" ? { buyout: true } : {}) },
-    ...(def.stage ? { stage: STAGE_LABEL[def.stage] } : {}),
+    ...(def.stage ? { stage: rundeName(def.stage, metrics.revenue) } : {}),
+    // Wer schnell wächst, hört damit nicht am Tag nach deinem Einstieg auf.
+    ...(def.stage && def.stage !== "buyout"
+      ? { push: [{ id: "schwung" as const, month, left: SCHWUNG.monate, growth: Math.max(0, Math.round((metrics.growth - potentialGrowth(metrics)) * (def.schwung ?? 1) * 1000) / 1000) }] }
+      : {}),
     flags: def.stage === "buyout" ? ["mittelstand"] : [],
     crisisMonths: 0,
     history: [],

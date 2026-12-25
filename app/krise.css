@@ -21,15 +21,15 @@
 
 .krise__fragen {
   display: grid;
-  gap: 8px;
+  gap: 12px;
 }
 
 .krise__fragen button,
 .krise__antwort {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px 8px 8px;
+  gap: 14px;
+  padding: 12px 18px 12px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--surface-2);
@@ -39,7 +39,7 @@
 }
 
 .krise__fragen button {
-  min-height: 56px;
+  min-height: 64px;
   cursor: pointer;
 }
 
@@ -49,6 +49,7 @@
 
 .krise__fragen span {
   display: grid;
+  gap: 3px;
   line-height: 1.35;
 }
 
@@ -66,7 +67,7 @@
 
 .krise__verlauf {
   display: grid;
-  gap: 10px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -75,7 +76,7 @@
 .krise__verlauf li {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
-  gap: 0 10px;
+  gap: 3px 12px;
 }
 
 .krise__verlauf li :is(b, p) {

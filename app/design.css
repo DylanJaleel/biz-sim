@@ -1372,8 +1372,9 @@ a.dl-link:hover b {
   background: color-mix(in srgb, var(--hero-ink) 14%, transparent);
 }
 
-.mb {
-  margin-bottom: 16px;
+.mb,
+.card.mb {
+  margin-bottom: 20px;
 }
 
 .ph .chipov.bl {

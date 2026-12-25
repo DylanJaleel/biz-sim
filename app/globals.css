@@ -312,7 +312,7 @@ body {
 }
 
 .panel__title {
-  margin: 0 0 8px;
+  margin: 0 0 14px;
   font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -1948,8 +1948,8 @@ a.desk__item:focus-visible {
 .deal__terms {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .deal__terms span {
@@ -1977,14 +1977,14 @@ a.desk__item:focus-visible {
 
 .dd ul {
   display: grid;
-  gap: 8px;
-  margin: 0 0 10px;
+  gap: 12px;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
 
 .dd__fact {
-  padding: 10px 12px 10px 14px;
+  padding: 13px 16px;
   border-left: 3px solid var(--muted);
   border-radius: 4px 12px 12px 4px;
   background: var(--surface-2);
@@ -2689,7 +2689,7 @@ a.desk__item:focus-visible {
 .net-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3657,7 +3657,7 @@ a.desk__item:focus-visible {
 .net-help__list,
 .covenant-hint__list {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
@@ -4215,7 +4215,7 @@ a.desk__item:focus-visible {
 .asset__trade {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -4701,7 +4701,7 @@ a.desk__item:focus-visible {
 
   /* Kalender */
   .cal {
-    gap: 5px;
+    gap: 8px;
   }
 
   .cal__day {
@@ -4910,7 +4910,7 @@ a.desk__item:focus-visible {
 /* Auflagen in der Vorbereitung: drei zur Wahl, Hinweise, Folgetermine. */
 .covenant-list {
   display: grid;
-  gap: 6px;
+  gap: 12px;
   margin: 0 0 10px;
   padding: 0;
   list-style: none;
@@ -5084,13 +5084,13 @@ a.desk__item:focus-visible {
 .mna-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 
 .mna-chips button {
-  min-width: 52px;
-  min-height: 36px;
-  padding: 0 10px;
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface);
@@ -5402,7 +5402,7 @@ a.desk__item:focus-visible {
   }
 
   .mna-chips {
-    gap: 4px;
+    gap: 10px;
   }
 
   .mna-chips button {
@@ -7708,7 +7708,7 @@ html:has(dialog.news__card[open]) {
 
 .news__list {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -9037,7 +9037,7 @@ html:has(dialog.news__card[open]) {
 .inbox__side {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
   min-width: 0;
   min-height: 0;
 }
@@ -9045,7 +9045,7 @@ html:has(dialog.news__card[open]) {
 .inbox__filter {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 
 .inbox__filter button {

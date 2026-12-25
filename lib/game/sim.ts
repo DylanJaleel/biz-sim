@@ -21,7 +21,7 @@ import {
 import { ebitdaEquityValue, familyGrowth, FAMILY_NOISE, FAMILY_OVERDRAFT_RATE } from "./ebitda";
 import { corporateCosts, corporateCredit, corporateGrowth, corporateInterest } from "./corporate-books";
 import { modellPlus, raumVon } from "./modell";
-import { EBITDA_GROWTH_CAP, EBITDA_GROWTH_FLOOR, PER_HEAD } from "./mna-config";
+import { EBITDA_GROWTH_CAP, EBITDA_GROWTH_FLOOR, FAMILY_COST_PACE, PER_HEAD } from "./mna-config";
 import type { Axes, Delta, Holder, HolderKind, Metrics, Startup, StartupPhase } from "./types";
 
 export const NEW_INVESTORS = { id: "investors", name: "Neue Investoren", kind: "investor" as HolderKind };
@@ -46,8 +46,12 @@ export function potentialGrowth(m: Metrics, raum = 1): number {
 
 /** Extra growth potential from growth levers at work (growth-levers.ts). */
 export function pushGrowth(s: Pick<Startup, "push">): number {
-  return (s.push ?? []).reduce((sum, p) => sum + (p.left > 0 ? p.growth : 0), 0);
+  return (s.push ?? []).reduce((sum, p) => sum + (p.left > 0 ? p.growth * (p.id === "schwung" ? Math.min(1, p.left / SCHWUNG.halb) : 1) : 0), 0);
 }
+
+/** Junge Firmen halten ihr Tempo ein Jahr und werden über die nächsten zwei ruhiger. Solange wachsen die Kosten mit. */
+export const SCHWUNG = { monate: 36, halb: 24, kosten: 0.75 } as const;
+const imSchwung = (s: Pick<Startup, "push">): boolean => (s.push ?? []).some((p) => p.id === "schwung" && p.left > 0);
 
 /** Was ein Betrieb höchstens im Monat wächst: Die Sparte eines jungen Talents kommt oben drauf. */
 export function wachstumsDecke(s: Pick<Startup, "push">): number {
@@ -204,7 +208,8 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   const interest = corporate ? corporateInterest(m.debt) : monthlyInterest(m);
   // The Konzern repays its credit line from surplus cash, not on a startup loan schedule.
   const repayment = corporate ? 0 : m.debt * DEBT_REPAYMENT_RATE;
-  const { grossMargin, opex } = corporate ? corporateCosts(m, revenue, s.corporateBase) : m;
+  // Mehr Aufträge brauchen mehr Leute und Material: Die Kosten eines Betriebs wachsen mit, die Marge bleibt am Boden.
+  const { grossMargin, opex } = corporate ? corporateCosts(m, revenue, s.corporateBase) : family ? { grossMargin: m.grossMargin, opex: m.opex * (1 + growth * (growth > 0 ? FAMILY_COST_PACE.auf : FAMILY_COST_PACE.ab)) } : imSchwung(s) && !s.hyper && growth > 0 ? { grossMargin: m.grossMargin, opex: m.opex * (1 + growth * SCHWUNG.kosten) } : m;
   const flow = m.cash + revenue * grossMargin - opex - interest - repayment;
   const credit = corporate ? corporateCredit(flow, m.debt) : { cash: flow, debt: m.debt - repayment, drawn: 0 };
   const cash = credit.cash;

@@ -1,6 +1,7 @@
+import { zielGroesse } from "./angebot";
 import { kalenderMonat } from "./config";
 import { withReason } from "./grossdeals";
-import { mnaRandom, targetDeal, targetEv } from "./lbo";
+import { mnaRandom, targetDeal } from "./lbo";
 import { mio, roundTo, type Ctx } from "./mna-core";
 import { NACHBARN, SAISON, type Folge, type Gabe, type NachbarAbend, type NachbarDef } from "./nachbarn-texte";
 import { CONTACTS, contactOf, contactRead, personOf } from "./network";
@@ -98,7 +99,7 @@ export function schenke(ctx: Ctx, def: { id: string; name: string; haus?: HausId
   switch (art) {
     case "firma": {
       if (state.startups.filter((s) => s.status === "offered").length >= 4) return false;
-      targetDeal(ctx, r, { ev: targetEv(ctx.worth(), r), source: "referral", from: def.name });
+      targetDeal(ctx, r, { ev: zielGroesse(ctx, r), source: "referral", from: def.name });
       return true;
     }
     case "kaeufer": {

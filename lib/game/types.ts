@@ -263,6 +263,8 @@ export interface Startup {
     rush?: boolean;
     /** Modules of the due diligence already done. */
     dd?: import("./mna-config").DdModule[];
+    /** Du hast geprüft, und Mitbieter hatten ihre Chance. */
+    gesehen?: boolean;
     /** A contact bids for the same company (see network-life.ts). */
     rival?: Rival;
     /** A rival house bids in rounds against you (see rivals.ts). */
@@ -371,7 +373,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | `haus-${string}`;
+  id: GrowthLeverId | "schwung" | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */

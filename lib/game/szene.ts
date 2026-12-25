@@ -117,7 +117,7 @@ const rundWert = (v: number) => roundTo(v, v >= 1e9 ? 50_000_000 : 5_000_000);
 export function vielfaches(state: Pick<GameState, "seed" | "month">, f: Pick<SzeneFirma, "id" | "tempo">): number {
   const t = trendOf(state);
   const passt = t.trend.sectors.includes(szeneDef(f.id).sector);
-  return (4 + klemm(f.tempo, 0, 0.09) * 170) * (passt ? (t.phase === "heiss" ? 1.45 : t.phase === "kippt" ? 0.75 : 1.1) : 1);
+  return (3 + klemm(f.tempo, 0, 0.09) * 170) * (passt ? (t.phase === "heiss" ? 1.45 : t.phase === "kippt" ? 0.75 : 1.1) : 1);
 }
 const marktwert = (state: GameState, f: SzeneFirma) => f.umsatz * 12 * vielfaches(state, f);
 
@@ -444,8 +444,8 @@ export function szeneMonat(ctx: Ctx, notes: string[]): void {
     }
     f.umsatz *= 1 + f.tempo;
     // Gekauftes Wachstum lässt nach, echtes hält länger.
-    const boden = 0.004 + f.echt * 0.026;
-    f.tempo = Math.max(0.001, f.tempo + (boden - f.tempo) * 0.035 + (r() - 0.5) * 0.005);
+    const boden = 0.012 + f.echt * 0.026;
+    f.tempo = Math.max(0.008, f.tempo + (boden - f.tempo) * 0.035 + (r() - 0.5) * 0.005);
     f.brennt = Math.round(Math.max(0, f.brennt * (1 + f.tempo * (1.05 - f.echt * 0.9))));
     f.kasse -= f.brennt;
     if (f.runde && state.month > f.runde.bis) schliessen(ctx, z, f, melde);

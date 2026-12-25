@@ -1,10 +1,11 @@
+import { masstab, stufeFuer, zielGroesse } from "./angebot";
 import { reisekosten } from "./fluss";
 import { stilOf } from "./privat";
 import { BUYOUT_REPUTATION, BUYOUT_WORTH, INTRO_COOLDOWN } from "./config";
 import { generateDeal } from "./dealgen";
 import { annualEbitda } from "./ebitda";
 import { dayRate } from "./gigs";
-import { activeSearch, annuityOf, targetDeal, targetEv } from "./lbo";
+import { activeSearch, annuityOf, targetDeal } from "./lbo";
 import { BANK_YEARS, HANDOVER_MONTHS, MANDATE_REPUTATION } from "./mna-config";
 import { ddCost, eur, mnaOf, type Ctx } from "./mna-core";
 import { offerMandate } from "./mna";
@@ -348,7 +349,7 @@ export function playFavor(ctx: Ctx, favorId: string, accept: boolean): void {
 /** A startup offered through the network. */
 export function earlyDeal(ctx: Ctx, r: () => number, stage: "preseed" | "seed"): string {
   const state = ctx.state;
-  const def = generateDeal(r, stage, ctx.id("d"), state.month, new Set(state.startups.map((s) => s.name)));
+  const def = generateDeal(r, stufeFuer(ctx, stage), ctx.id("d"), state.month, new Set(state.startups.map((s) => s.name)), undefined, masstab(ctx.worth()));
   ctx.addDeal(def);
   return def.name;
 }
@@ -477,38 +478,42 @@ export function planNetwork(ctx: Ctx): void {
   planFavors(ctx);
 }
 
-/** New offers of family businesses and add-ons: sometimes a contact bids too and the price goes up. */
-function planRivals(ctx: Ctx): void {
+/** Du prüfst eine Firma: Manchmal hat ein Bekannter dieselbe Idee, und der Preis steigt. */
+export function zweiterInteressent(ctx: Ctx, s: Startup): void {
   const state = ctx.state;
-  for (const s of state.startups.filter((x) => x.status === "offered" && x.offer?.ev && x.offer.source !== "search" && !x.offer.rival)) {
-    const r = rand(state, `rival|${s.id}`);
-    if (r() > RIVAL_CHANCE.deal) continue;
-    const id = RIVALS[Math.floor(r() * RIVALS.length) % RIVALS.length]!;
-    const offer = s.offer!;
-    offer.rival = { contactId: id, base: offer.ev!, premium: RIVAL_PREMIUM };
-    const c = contactRead(state, id);
-    if (c.met && c.warmth >= RIVAL_WARMTH) {
-      offer.rival.defused = true;
-      ctx.mail({
-        kind: "network",
-        from: nameOf(state, id),
-        subject: `${s.name}: Ich lasse dir den Vortritt`,
-        body: `Ich hätte mir ${s.name} auch angesehen. Aber du warst zuerst da, und wir kennen uns. Ich biete nicht mit.`,
-        startupId: s.id,
-      });
-      continue;
-    }
-    offer.ev = Math.round((offer.ev! * (1 + RIVAL_PREMIUM)) / 10_000) * 10_000;
-    offer.ticket = Math.round((offer.ev * offer.stake) / 100 / 1000) * 1000;
-    ctx.lesson("deal_sourcing");
+  if (s.offer?.rival) return;
+  const r = rand(state, `rival|${s.id}`);
+  if (r() > RIVAL_CHANCE.deal) return;
+  const id = RIVALS[Math.floor(r() * RIVALS.length) % RIVALS.length]!;
+  const offer = s.offer!;
+  offer.rival = { contactId: id, base: offer.ev!, premium: RIVAL_PREMIUM };
+  const c = contactRead(state, id);
+  if (c.met && c.warmth >= RIVAL_WARMTH) {
+    offer.rival.defused = true;
     ctx.mail({
       kind: "network",
-      from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
-      subject: `${s.name}: Es gibt einen zweiten Interessenten`,
-      body: `${nameOf(state, id)} (${personOf(state, c).org}) hat ebenfalls ein Angebot abgegeben. Der Preis steigt um ${Math.round(RIVAL_PREMIUM * 100)} % auf ${eur(offer.ev)}. Kennt ihr euch gut (ab ${RIVAL_WARMTH} Wärme), zieht sich die Konkurrenz vielleicht zurück.`,
+      from: nameOf(state, id),
+      subject: `${s.name}: Ich lasse dir den Vortritt`,
+      body: `Ich hätte mir ${s.name} auch angesehen. Aber du warst zuerst da, und wir kennen uns. Ich biete nicht mit.`,
       startupId: s.id,
     });
+    return;
   }
+  offer.ev = Math.round((offer.ev! * (1 + RIVAL_PREMIUM)) / 10_000) * 10_000;
+  offer.ticket = Math.round((offer.ev * offer.stake) / 100 / 1000) * 1000;
+  ctx.lesson("deal_sourcing");
+  ctx.mail({
+    kind: "network",
+    from: s.board.find((b) => b.seat === "ceo")?.name ?? s.name,
+    subject: `${s.name}: Es gibt einen zweiten Interessenten`,
+    body: `${nameOf(state, id)} (${personOf(state, c).org}) hat ebenfalls ein Angebot abgegeben. Der Preis steigt um ${Math.round(RIVAL_PREMIUM * 100)} % auf ${eur(offer.ev)}. Kennt ihr euch gut (ab ${RIVAL_WARMTH} Wärme), zieht sich die Konkurrenz vielleicht zurück.`,
+    startupId: s.id,
+  });
+}
+
+/** New add-ons: sometimes a contact bids too and the price goes up. */
+function planRivals(ctx: Ctx): void {
+  const state = ctx.state;
   for (const a of mnaOf(state).addons.filter((x) => x.status === "open" && !x.rival)) {
     const r = rand(state, `rival|${a.id}`);
     if (r() > RIVAL_CHANCE.addon) continue;
@@ -906,7 +911,7 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
       texts.push(`Beim Kaffee pitcht dir jemand: ${earlyDeal(ctx, r, r() < 0.6 ? "preseed" : "seed")} sucht Geld. Das Angebot liegt in deiner Post.`);
       ctx.lesson("deal_sourcing");
     } else if (rang(state) >= BUYOUT_REPUTATION && ctx.worth() >= BUYOUT_WORTH) {
-      const s = targetDeal(ctx, r, { ev: targetEv(ctx.worth() * 0.8, r), source: "referral", from: `ein Gast beim ${def.name}` });
+      const s = targetDeal(ctx, r, { ev: zielGroesse(ctx, r, 0.8), source: "referral", from: `ein Gast beim ${def.name}` });
       texts.push(`Ein Inhaber nimmt dich zur Seite: ${s.name} sucht eine Nachfolge. Das Angebot liegt in deiner Post.`);
       ctx.lesson("deal_sourcing");
     }

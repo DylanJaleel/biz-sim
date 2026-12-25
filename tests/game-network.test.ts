@@ -16,7 +16,7 @@ import {
   WARMTH_DECAY_RING,
 } from "../lib/game/network-config";
 import { EVENTS, eventIn } from "../lib/game/network-events";
-import { networkMonth, planNetwork } from "../lib/game/network-life";
+import { networkMonth, zweiterInteressent } from "../lib/game/network-life";
 import { hintText, networkPage, networkTasks } from "../lib/game/network-views";
 import { parseAction } from "../lib/game/validate";
 import { deskView } from "../lib/game/views";
@@ -211,7 +211,7 @@ describe("rivals", () => {
       const ctx = ctxOf(state);
       const s = targetDeal(ctx, () => 0.5, { ev: 3_000_000, source: "market" });
       const ask = s.offer!.ev!;
-      planNetwork(ctx);
+      zweiterInteressent(ctx, s);
       const offer = startupOf(state, s.id).offer!;
       if (!offer.rival) continue;
       found += 1;

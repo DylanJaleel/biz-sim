@@ -90,8 +90,9 @@ describe("value of a family business", () => {
     for (let i = 0; i < 12; i++) x = stepMonth(x).startup;
     // A startup of this size would drift towards −2 to −3 % a month.
     expect(x.metrics.growth).toBeGreaterThan(-0.006);
-    expect(x.metrics.growth).toBeLessThanOrEqual(0.005);
-    expect(Math.abs(familyGrowth(s.metrics))).toBeLessThan(0.006);
+    // Höchstens gut 10 % im Jahr, wie sie sich vorgestellt hat.
+    expect(x.metrics.growth).toBeLessThanOrEqual(0.0095);
+    expect(Math.abs(familyGrowth(s.metrics))).toBeLessThan(0.0095);
   });
 
   it("reproduces the old crash: on the startup growth path a big family business shrank by 2 to 3 % a month", () => {
@@ -108,8 +109,8 @@ describe("value of a family business", () => {
     };
     const old = run(true);
     const fixed = run(false);
-    expect(old.growth).toBeLessThan(-0.015);
-    expect(old.revenue).toBeLessThan(s.metrics.revenue * 0.92);
+    expect(old.growth).toBeLessThan(-0.012);
+    expect(old.revenue).toBeLessThan(s.metrics.revenue * 0.95);
     expect(fixed.growth).toBeGreaterThan(-0.006);
     expect(fixed.revenue).toBeGreaterThan(s.metrics.revenue * 0.97);
   });

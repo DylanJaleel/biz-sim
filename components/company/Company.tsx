@@ -206,7 +206,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
           <div>
             <small>Umsatz/Monat</small>
             <b>{eur(m.revenue)}</b>
-            <span>{m.valuedOn !== "ebitda" ? `${pct(m.growth)} Wachstum` : vorJahr ? `${pct(m.revenue / vorJahr - 1)} zum Vorjahr` : `${pct(annualGrowth(m.growth))} Wachstum im Jahr`}</span>
+            <span>{m.valuedOn !== "ebitda" ? `${pct(annualGrowth(m.growth))} Wachstum im Jahr` : vorJahr ? `${pct(m.revenue / vorJahr - 1)} zum Vorjahr` : `${pct(annualGrowth(m.growth))} Wachstum im Jahr`}</span>
           </div>
           <div>
             <small>Cashflow/Monat</small>

@@ -42,7 +42,8 @@
 .halt__ohne { color: var(--muted); font-size: 13px; }
 .route__mehr > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 17px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); font-weight: 600; cursor: pointer; }
 .route__mehr > summary span { color: var(--muted); font-weight: 500; }
-.route__mehr[open] > summary { margin-bottom: 12px; }
+.route__mehr[open] > summary { margin-bottom: 14px; }
+.route__mehr > summary + * { margin-top: 14px; }
 .route__kurz h3 { margin: 6px 0 8px; font-size: 15px; }
 .route__kurz ul { display: grid; margin: 0; padding: 4px 17px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); list-style: none; }
 .route__kurz li + li { border-top: 1px solid var(--line); }
@@ -51,9 +52,9 @@
 .route__kurz span { color: var(--muted); font-size: 14px; }
 
 /* Hinfahren oder nicht: dieselbe Wahl vor Versammlung, Verkauf, Prüfung, Zahlentag und Quartalsrunde. */
-.vorort { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; padding: 0; border: 0; }
-.vorort legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
-.vorort button { display: grid; gap: 3px; align-content: start; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vorort { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; border: 0; }
+.vorort legend { margin-bottom: 12px; padding: 0; font-weight: 600; }
+.vorort button { display: grid; gap: 3px; align-content: start; min-height: 48px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vorort button[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
 .vorort button:disabled { opacity: 0.55; cursor: default; }
 .vorort b { font-size: 15px; }

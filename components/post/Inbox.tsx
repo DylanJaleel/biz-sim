@@ -37,6 +37,9 @@ export interface DealView {
   diligence: { label: string; text: string; tone: "good" | "warn" | "bad" }[];
   revenue: number;
   growth: number;
+  /** Auf allen Konten und in allen Depots, privat und in den Holdings. */
+  konto: number;
+  depot: number;
   cashFlow: number;
   runway: number;
   board: string[];
@@ -385,8 +388,8 @@ function Deal({ deal, revision, buyers }: { deal: DealView; revision: number; bu
           <b>{eur(deal.revenue)}</b>
         </span>
         <span>
-          <small>{deal.buyout ? "Wachstum im Jahr" : "Wachstum/Monat"}</small>
-          <b>{pct(deal.buyout ? annualGrowth(deal.growth) : deal.growth)}</b>
+          <small>Wachstum im Jahr</small>
+          <b>{pct(annualGrowth(deal.growth))}</b>
         </span>
         <span>
           <small>Cashflow/Monat</small>
@@ -419,6 +422,7 @@ function Deal({ deal, revision, buyers }: { deal: DealView; revision: number; bu
           {!deal.canBuyout && ` Firmen übernehmen kannst du ab ${BUYOUT_REPUTATION} Ruf.`}
         </p>
       )}
+      {deal.structured && <Reicht preis={deal.ticket} konto={deal.konto} depot={deal.depot} />}
       {deal.buyout && !deal.structured && (
         <p className="notice">
           Nachfolge: Du kaufst die Mehrheit von der Inhaberfamilie. Mit der Mehrheit schüttet die Firma jedes Quartal aus, was sie nicht braucht. Ein Kaufkredit über 40 % läuft
@@ -512,5 +516,20 @@ function EventAnswer({ event, revision }: { event?: EventCard; revision: number 
       )}
       <EventButtons event={event} revision={revision} />
     </div>
+  );
+}
+
+/** Kannst du dir das leisten? Etwa 45 % des Preises zahlst du selbst, mit einem Fonds als Partner rund 28 %. */
+function Reicht({ preis, konto, depot }: { preis: number; konto: number; depot: number }) {
+  const selbst = preis * 0.45;
+  const frei = konto + depot;
+  return (
+    <p className="notice">
+      Du brauchst etwa {eur(selbst)} eigenes Geld. Auf deinen Konten liegen {eur(konto)}, in deinen Depots {eur(depot)}.{" "}
+      {selbst <= konto
+        ? "Das reicht mit Bank und Verkäuferdarlehen."
+        : selbst <= frei
+          ? "Das reicht, wenn du Wertpapiere verkaufst oder dir auf das Depot Geld leihst." : preis * 0.28 <= frei ? "Allein reicht das nicht. Mit einem Fonds als Partner geht es." : "Das ist im Moment zu groß für dich."}
+    </p>
   );
 }

@@ -15,7 +15,7 @@ import {
   type Moment,
 } from "../lib/game/moments";
 import { momentView, todayView } from "../lib/game/moments-views";
-import { planRivalHouses, rivalSignal } from "../lib/game/rivals";
+import { mitbieter, planRivalHouses, rivalSignal } from "../lib/game/rivals";
 import { duelView } from "../lib/game/rivals-views";
 import { parseAction } from "../lib/game/validate";
 import type { GameAction, GameState, Startup } from "../lib/game/types";
@@ -224,6 +224,7 @@ describe("Bietgefecht live", () => {
       const ctx = ctxOf(state);
       const deal = targetDeal(ctx, () => 0.5, { ev: 3_000_000, source: "market" });
       planRivalHouses(ctx);
+      mitbieter(ctx, deal.id);
       const d = deal.offer?.duel;
       if (!d) continue;
       const sig = rivalSignal(d);

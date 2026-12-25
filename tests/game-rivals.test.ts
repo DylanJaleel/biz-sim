@@ -4,7 +4,7 @@ import { targetDeal } from "../lib/game/lbo";
 import { leagueTable, recordLeague, yearOf } from "../lib/game/league";
 import { BIG_ROUNDS, bigFee, drawBigMandate } from "../lib/game/mandate-big";
 import { mnaOf } from "../lib/game/mna-core";
-import { planRivalHouses, rivalsOf, RIVAL_REPUTATION } from "../lib/game/rivals";
+import { mitbieter, planRivalHouses, rivalsOf, RIVAL_REPUTATION } from "../lib/game/rivals";
 import { bigMandateView, duelView, leagueView } from "../lib/game/rivals-views";
 import { parseAction } from "../lib/game/validate";
 import type { GameAction, GameState } from "../lib/game/types";
@@ -23,6 +23,7 @@ function withDuel(seed = 5): { state: GameState; id: string } {
     const ctx = ctxOf(state);
     const deal = targetDeal(ctx, () => 0.5, { ev: 3_000_000, source: "market" });
     planRivalHouses(ctx);
+    mitbieter(ctx, deal.id);
     if (deal.offer?.duel) return { state, id: deal.id };
   }
   throw new Error("no duel");
