@@ -8,12 +8,10 @@ import { platformRedirect, platformView } from "@/lib/game/mna-views";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { SUCHE } from "@/lib/game/platform";
 import { SaleForm } from "./SaleForm";
-import { TargetSearch } from "./TargetSearch";
 
 // Eine gekaufte Firma mit Bankkredit: Schulden, Covenant, Zukäufe,
-// Integration und am Ende der Verkauf der Gruppe.
+// und am Ende der Verkauf der Gruppe. Die Zukäufe selbst stehen auf der Firmenseite.
 
 const x = (n: number) => (Number.isFinite(n) ? `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×` : "–");
 const STATUS = {
@@ -38,17 +36,17 @@ export async function PlatformPage({ params }: { params: Promise<{ id: string }>
     <div className="page mna mna--platform">
       <header className="page__head">
         <nav className="crumbs" aria-label="Pfad">
-          <Link href="/nachfolge">Nachfolge-Programm</Link>
+          <Link href={`/firma/${v.id}#zahlen`}>{v.name}</Link>
           <span aria-hidden="true">/</span>
-          <span>{v.name}</span>
+          <span>Schulden{p ? " und Verkauf" : ""}</span>
         </nav>
         <p className="eyebrow">
-          {p ? "Buy-and-Build-Plattform" : "Gekaufter Familienbetrieb"} · {v.sector}
+          {p ? "Firmengruppe" : "Gekaufter Familienbetrieb"} · {v.sector}
         </p>
         <h1 className="page__title">{v.name}</h1>
         <p className="page__lead">
           Gekauft {monthLabel(lbo.acquired)} für {eur(lbo.entryEv)} ({x(v.entryMultiple)} EBITDA). Dein Geld bisher: {eur(lbo.equity)}.{" "}
-          <Link href={`/firma/${v.id}`}>Zur Firmenseite mit Beirat</Link>
+          <Link href={`/firma/${v.id}#zukaeufe`}>Zu den Zukäufen</Link>
         </p>
       </header>
 
@@ -151,34 +149,11 @@ export async function PlatformPage({ params }: { params: Promise<{ id: string }>
         />
       )}
 
-      {!p && v.active && (
-        <section className="panel" aria-labelledby="make-title">
-          <p className="eyebrow">Buy-and-Build</p>
-          <h2 id="make-title" className="panel__title">
-            Zur Plattform machen
-          </h2>
-          <p>
-            Als Plattform kauft die Firma kleinere Wettbewerber derselben Branche dazu. Klein kaufen ist billig, die größere Gruppe ist pro Euro EBITDA mehr wert. Dafür brauchst du
-            ein Team, Geduld mit der Integration und eine Bank, die mitzieht.
-          </p>
-          {v.makeBlocker && <p className="notice notice--warn">{v.makeBlocker}</p>}
-          <ActionButton
-            action={{ type: "platform", startupId: v.id, move: "make" }}
-            revision={revision}
-            days={v.makeDays}
-            variant="primary"
-            disabled={Boolean(v.makeBlocker) || v.playerCash < v.makeCost}
-          >
-            {`Plattform-Strategie beauftragen (${eur(v.makeCost)})`}
-          </ActionButton>
-        </section>
-      )}
-
       {p && v.active && (
         <p className={`notice ${v.holdco ? "notice--good" : ""}`}>
           {v.lead
-            ? `${v.lead} betreut die Plattform und bereitet Zukäufe vor. `
-            : "Kein Operating Partner auf der Plattform: Kandidaten kommen seltener, die Passung prüft erst die Due Diligence. "}
+            ? `${v.lead} betreut die Gruppe und bereitet Zukäufe vor. `
+            : "Kein Operating Partner an der Gruppe: Kandidaten kommen seltener, die Passung prüft erst die Due Diligence. "}
           {v.holdco
             ? `Die Gruppe hängt unter der ${v.holdco}: Haftung getrennt, Mitverkaufspflicht vereinbart.`
             : `Ohne Zwischenholding haftest du mit einer Bürgschaft${v.holdout > 0 ? `, und Käufer ziehen ${Math.round(v.holdout * 100)} % ab` : ""}.`}{" "}
@@ -188,89 +163,6 @@ export async function PlatformPage({ params }: { params: Promise<{ id: string }>
 
       {p && (
         <>
-          <section className="panel" aria-labelledby="targets-title">
-            <p className="eyebrow">Zukäufe</p>
-            <Disclosure as="h2" headingId="targets-title" headingClass="panel__title" title="Kandidaten" hint={`${v.targets.length}`} defaultOpen={v.targets.length > 0}>
-              {v.targets.length === 0 ? (
-                <p className="muted">Gerade keine. Neue Kandidaten kommen alle paar Monate, öfter mit einem Operating Partner auf der Plattform und warmem Draht zum Deal-Flow.</p>
-              ) : (
-                <ul className="list mna-rows">
-                  {v.targets.map((t) => (
-                    <li key={t.id} className="list__row">
-                      {t.status === "review" ? <b>{t.name}</b> : <Link href={`/uebernahme/${t.id}`}>{t.name}</Link>}
-                      <span className="muted small">
-                        {t.art ? `${SUCHE.art[t.art].label} · ` : ""}EBITDA {eur(t.ebitda)} · {eur(t.ev)} ({x(t.multiple)}) {t.status === "review" ? "· beim Kartellamt" : `· bis ${monthLabel(t.expires)}`}
-                      </span>
-                      <span className={`op-fit op-fit--${t.fit === "good" ? "good" : t.fit === "bad" ? "weak" : t.fit === "ok" ? "mid" : "unknown"}`}>
-                        {t.fit === "good" ? "passt gut" : t.fit === "bad" ? "passt schlecht" : t.fit === "ok" ? "passt ordentlich" : "Passung ungeprüft"}
-                      </span>
-                      {t.status === "open" && (
-                        <Link className="btn btn--sm" href={`/uebernahme/${t.id}`}>
-                          Prüfen und kaufen
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Disclosure>
-          </section>
-
-          {v.active && (
-            <section className="panel" aria-labelledby="suche-title">
-              <Disclosure as="h2" headingId="suche-title" headingClass="panel__title" title="Selbst suchen lassen" hint={p.suche ? "läuft" : undefined} defaultOpen={v.targets.length === 0}>
-                {p.suche ? (
-                  <p>
-                    Dein Berater sucht: {SUCHE.art[p.suche.art].label}, {SUCHE.groesse[p.suche.groesse].label.toLowerCase()}. Die Kandidaten kommen Ende {monthLabel(p.suche.due)}.
-                  </p>
-                ) : (
-                  <TargetSearch id={v.id} revision={revision} blocker={v.search.blocker} arten={v.search.arten} groessen={v.search.groessen} cash={v.cash} company={v.name} />
-                )}
-              </Disclosure>
-            </section>
-          )}
-
-          <section className="panel" aria-labelledby="int-title">
-            <p className="eyebrow">Integration</p>
-            <Disclosure
-              as="h2"
-              headingId="int-title"
-              headingClass="panel__title"
-              title={
-                p.integrations.length === 0
-                  ? "Keine Integration läuft"
-                  : `${p.integrations.length} Integration${p.integrations.length > 1 ? "en" : ""} (dein Team schafft ${v.capacity})`
-              }
-              defaultOpen={p.integrations.length > 0}
-            >
-              <ul className="list">
-                {v.integrations.map((i) => (
-                  <li key={i.name} className="list__row">
-                    <b>{i.name}</b>
-                    <span className="muted small">
-                      {i.kind === "fast" ? "schnell" : "behutsam"} · noch {i.left} Monat{i.left === 1 ? "" : "e"} · {eur(i.cost)} Kosten im Monat · EBITDA {eur(i.ebitda)}
-                      {i.fit === "good" ? " · passt gut" : i.fit === "bad" ? " · passt schlecht" : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {p.addons.length > 0 && (
-                <Disclosure title={p.addons.length === 1 ? "Bisher ein Zukauf" : `Bisher ${p.addons.length} Zukäufe`} as="h3">
-                  <ul className="list">
-                    {p.addons.map((a) => (
-                      <li key={`${a.name}-${a.month}`} className="list__row">
-                        <b>{a.name}</b>
-                        <span className="muted small">
-                          {monthLabel(a.month)} · {eur(a.ev)} · {x(a.multiple)} EBITDA
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </Disclosure>
-              )}
-            </Disclosure>
-          </section>
-
           <section className="panel" aria-labelledby="sale-title">
             <p className="eyebrow">Exit</p>
             <Disclosure

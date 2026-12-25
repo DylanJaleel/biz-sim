@@ -15,12 +15,13 @@ import { takeoverView } from "@/lib/game/takeover";
 import { fahrtVon } from "@/lib/reise";
 import { wegZumNotar } from "@/lib/game/travel";
 import { urkundeFuer, zumNotar } from "@/lib/game/urkunde";
+import { gruendeFuer, passtZu } from "@/lib/game/suchauftrag";
 import { weltAn } from "@/lib/welt-an";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
 // Suchenden, oder ein Zukauf für die Plattform.
 
-const SOURCE = { search: "Von deiner Suchenden", market: "Über einen M&A-Berater", referral: "Empfehlung" } as const;
+const SOURCE = { search: "Von deiner Suchenden", market: "Über einen M&A-Berater", referral: "Empfehlung", team: "Von deinem Deal-Team" } as const;
 const FIT_TITLE = { good: "gut", ok: "ordentlich", bad: "schlecht" } as const;
 const FIT_TEXT = {
   good: "Gute Passung: Die Einsparungen kommen öfter, dazu Cross-Selling und gemeinsamer Einkauf, etwa 10 % des EBITDA im Jahr extra.",
@@ -40,8 +41,10 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
     notFound();
   }
   const addon = v.kind === "addon";
+  const deal0 = addon ? undefined : state.startups.find((x) => x.id === id);
+  const gruende = deal0 ? { ...gruendeFuer(state, deal0), passt: passtZu(state, deal0) } : null;
   const duel = addon ? null : duelView(state, id);
-  const deal = addon ? undefined : state.startups.find((x) => x.id === id);
+  const deal = deal0;
   // Große Übernahmen beurkundet der Notar vor Ort, kleine Verträge und Zukäufe kommen per Post.
   const weg = deal && zumNotar(v.ask) && (await weltAn()) ? fahrtVon(wegZumNotar(state)) : undefined;
   const urkunde = weg && deal ? urkundeFuer(state, deal) : undefined;
@@ -50,7 +53,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
     <div className="page mna mna--acq">
       <header className="page__head">
         <nav className="crumbs" aria-label="Pfad">
-          {addon ? <Link href={`/plattform/${v.platform!.id}`}>{v.platform!.name}</Link> : <Link href="/nachfolge">Nachfolge-Programm</Link>}
+          {addon ? <Link href={`/firma/${v.platform!.id}#zukaeufe`}>{v.platform!.name}</Link> : <Link href="/nachfolge">Käufe und Verkäufe</Link>}
           <span aria-hidden="true">/</span>
           <span>{v.name}</span>
         </nav>
@@ -59,7 +62,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         </p>
         <h1 className="page__title">{v.name}</h1>
         <p className="page__lead">
-          {v.text} {v.owner && `Inhaber: ${v.owner}.`} Das Angebot gilt bis Ende {monthLabel(v.expires)}.
+          {v.text.replace(/[^.!?]$/, "$&.")} {v.owner && `Inhaber: ${v.owner}.`} Das Angebot gilt bis Ende {monthLabel(v.expires)}.
         </p>
       </header>
 
@@ -106,6 +109,30 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
         )}
       </section>
 
+      {gruende && (gruende.passt.length > 0 || deal!.offer?.source === "team") && (
+        <section className="panel" aria-labelledby="gruende-t">
+          <h2 id="gruende-t" className="panel__title">
+            {gruende.passt[0] ? `Passt zu ${gruende.passt[0].name}` : "Warum diese Firma?"}
+          </h2>
+          {gruende.passt[0] && (
+            <p>
+              Nach dem Kauf kannst du beide unter „Zukäufe“ zusammenlegen. Klappt das, spart ihr etwa <b>{eur(gruende.passt[0].spart)}</b> im Jahr, und beide zusammen wären rund <b>{eur(gruende.passt[0].zusammen)}</b> wert.
+            </p>
+          )}
+          <ul className="fit-list">
+            {gruende.dafuer.filter((t) => !t.startsWith("Passt zu")).map((t) => (
+              <li key={t} className="fit-list__i fit-list__i--good">
+                <span>{t}</span>
+              </li>
+            ))}
+            {gruende.dagegen.map((t) => (
+              <li key={t} className="fit-list__i fit-list__i--bad">
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {addon && v.platform && (
         <p className="notice">
           {v.platform.name} wird heute mit etwa {x(v.platform.multiple)} EBITDA bewertet, dieser Zukauf kostet {x(v.multiple)}. Den Unterschied nennt man Multiple-Arbitrage, aber
@@ -129,12 +156,12 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
               </ul>
               <p className="muted small">
                 {FIT_TEXT[v.fit.level!]}
-                {v.fit.by ? ` Geprüft von ${v.fit.by}, deinem Operating Partner auf der Plattform.` : ""}
+                {v.fit.by ? ` Geprüft von ${v.fit.by}, deinem Operating Partner an der Firma.` : ""}
               </p>
             </>
           ) : (
             <p className="muted">
-              Ob Branche, Kultur, Standort und Kunden zusammenpassen, zeigt erst die Commercial Due Diligence oder ein Operating Partner auf der Plattform. Gute Passung bringt
+              Ob Branche, Kultur, Standort und Kunden zusammenpassen, zeigt erst die Commercial Due Diligence oder ein Operating Partner an der Firma. Gute Passung bringt
               zusätzliche Synergien, schlechte kostet Integration, Leute und Wert.
             </p>
           )}

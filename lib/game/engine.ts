@@ -156,13 +156,14 @@ import { afterDuelPurchase, duelBlocker, duelsMonth, planRivalHouses, playDuel }
 import { directOfferChance, investorMonth, playSale, saleMonth, withReason } from "./grossdeals";
 import { leagueMonth } from "./league";
 import { acquireDeal, cure, examine, lboAllowsDividends, lboMonth, planSearchTargets, searchMonth, startSearch, stopSearch, targetDeal, targetEv } from "./lbo";
-import { acquire, makePlatform, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
+import { acquire, planAddons, platformMonth, recordSale, startSale, startTargetSearch, stopSale } from "./platform";
 import { ipoMonth, playIpo } from "./boersengang";
 import { helpMonth, playHelp } from "./konzernhilfe";
 import { fusionMonth, playFusion } from "./fusion";
 import { playRival } from "./rivalen";
+import { auftragMonat, playSuchauftrag } from "./suchauftrag";
 import { playScout, scoutBlocker, scoutMonth, scoutWert } from "./scout";
-import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFund, playLpac } from "./funds";
+import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFondsregel, playFund, playLpac, regelRead } from "./funds";
 import { luxBesuch, luxMonat, playLux } from "./luxemburg";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
 import { fixedDays, playStudio, studioMonth } from "./studio";
@@ -744,8 +745,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "platform": {
       const s = startupOf(state, action.startupId);
       const ctx = ctxOf(state);
-      if (action.move === "make") makePlatform(ctx, s);
-      else if (action.move === "sell") startSale(ctx, s, action.process ?? "auction", action.buyers ?? "strategic");
+      if (action.move === "sell") startSale(ctx, s, action.process ?? "auction", action.buyers ?? "strategic");
       else if (action.move === "cure") cure(ctx, s);
       else stopSale(ctx, s);
       return { state, result: { kind: "none" } };
@@ -776,6 +776,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "konzernhilfe": {
       playHelp(ctxOf(state), startupOf(state, action.startupId), action.art, action.von);
+      return { state, result: { kind: "none" } };
+    }
+    case "fondsregel": {
+      playFondsregel(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    }
+    case "suchauftrag": {
+      playSuchauftrag(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "scout": {
@@ -1448,7 +1456,7 @@ function fundCoInvest(state: GameState, s: Startup, ticket: number, pct: number,
   const f = state.fund ? investingFund(state) : undefined;
   if (!f || pct <= 0) return s;
   const fid = fundId(f);
-  const amount = Math.min(f.cash, f.size * FUND_MAX_DEAL, Math.round((ticket * FUND_MATCH) / 1000) * 1000);
+  const amount = Math.min(f.cash, f.size * FUND_MAX_DEAL, Math.round((ticket * (secondary ? FUND_MATCH : regelRead(state).startup)) / 1000) * 1000);
   if (amount < 10_000) return s;
   let fundPct = (amount / ticket) * pct;
   let next: Startup;
@@ -2363,8 +2371,11 @@ export function closeMonth(state: GameState): MonthReport {
   announceNextStep(state);
   pruneDeals(state);
   planDeals(state);
-  planMandates(mna);
+  planMandates(mna, notes);
+  konto("Mandate, die dein Team begleitet hat");
   planSearchTargets(mna);
+  auftragMonat(mna, notes);
+  konto("Deal-Team: Berater und Datenbanken");
   planAddons(mna);
   for (const g of state.gigs.filter((x) => x.status === "offered")) g.status = "expired";
   state.gigs = [

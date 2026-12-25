@@ -58,6 +58,48 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-01-kaeufe",
+    date: "2027-03-01",
+    title: "Käufe und Verkäufe auf einer Seite",
+    items: [
+      {
+        title: "Dein Deal-Team sucht für dich",
+        text: "Du gibst Branche, Größe und Gründlichkeit vor, jemand aus deinem Team geht los. Zu jedem Vorschlag steht, was dafür und was dagegen spricht, und auf Wunsch ist er schon geprüft.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        href: "/nachfolge",
+        isNew: true,
+      },
+      {
+        title: "Jeder Vorgang mit dem nächsten Schritt",
+        text: "Übernahmen, Zukäufe, Konsortien, Verkäufe und Börsengänge stehen in zwei Listen. Du siehst sofort, was auf dich wartet und bis wann.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        href: "/nachfolge",
+        isNew: true,
+      },
+      {
+        title: "Jede Firma kann andere kaufen",
+        text: "Du musst keine Plattform mehr ausrufen. Jede Firma mit deiner Mehrheit hat einen Bereich „Zukäufe“: wer zum Verkauf steht, wie gut er passt und was beide zusammen wert wären.",
+        where: "Auf der Seite der Firma unter „Zukäufe“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Dein Fonds zieht nach deiner Regel mit",
+        text: "Einmal festlegen, wie viel er bei Familienfirmen und bei Startups immer dazugibt. Beim einzelnen Kauf kannst du davon abweichen.",
+        where: "Menü › Holding und Steuern › Fonds",
+        href: "/fonds",
+        isNew: true,
+      },
+      {
+        title: "Kleine Beratungen macht dein Team",
+        text: "Ab 25 Mio. € Vermögen kommen nur noch große Mandate zu dir. Nach dem Verkauf darfst du oft selbst in die Firma einsteigen, die du beraten hast.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        href: "/nachfolge",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-02-28-hype",
     date: "2027-02-28",
     title: "Startups im Hype und Firmen an der Börse, die dir bleiben",

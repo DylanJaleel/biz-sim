@@ -1129,6 +1129,34 @@ export function consortiumMonth(ctx: Ctx, month: number, notes: string[], income
   });
 }
 
+/** After a large mandate the buyer lets you in: a seat in the consortium for the very division you sold. */
+export function einsteigen(ctx: Ctx, md: { company: string; sector: string; client: string; ebitda: number; signed?: { buyer: string }; findings: ClubDeal["findings"] }, ev: number): void {
+  const state = ctx.state;
+  if (!clubUnlocked(state, ctx.worth())) return;
+  const club = clubOf(state);
+  if (club.deals.some((d) => OPEN.includes(d.status)) || club.deals.filter((d) => d.status === "held").length >= CONSORTIUM.maxHeld) return;
+  const d: ClubDeal = {
+    ...drawClubDeal(state, ctx.worth(), ctx.id("club"), state.month + 1),
+    name: md.company,
+    sector: md.sector,
+    seller: md.client,
+    sellerKind: "konzern",
+    ask: roundTo(ev, 100_000),
+    pain: roundTo(ev * 0.94, 100_000),
+    ebitda: md.ebitda,
+    findings: md.findings.map((f) => ({ ...f })),
+  };
+  delete d.rival;
+  club.deals.push(d);
+  ctx.mail({
+    kind: "deal",
+    from: d.sponsor,
+    subject: `${md.company}: Steig mit ein`,
+    body: `Du hast ${md.company} verkauft und kennst die Firma besser als jeder andere. ${md.signed?.buyer ?? "Der Käufer"} holt für den Kauf Partner dazu und bietet dir einen Platz im Konsortium an, zu ${mio(d.ask)} für die ganze Firma. Was du bei der Prüfung gefunden hast, weißt du schon.`,
+    consortiumId: d.id,
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Ansicht
 // ---------------------------------------------------------------------------

@@ -26,7 +26,7 @@ export function RivalPanel({ view: v, startupId, name, stake, buyers, revision, 
     { id: "du" as const, label: "Mit deinem Geld", text: `Du gibst ${eur(k.preis)}. Du: ${prozent(stake)} → ${prozent(k.stakeGeld)}`, aus: false },
   ];
   return (
-    <section className="panel" aria-labelledby="rivalen-title" data-pane="wachstum">
+    <section className="panel" aria-labelledby="rivalen-title" data-pane="zukaeufe">
       <Disclosure as="h2" headingId="rivalen-title" headingClass="panel__title" title="Einen Konkurrenten kaufen" hint={offen.length > 0 ? "läuft" : undefined}>
         {offen.map((x) => (
           <p key={x.name}>

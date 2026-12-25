@@ -9067,6 +9067,7 @@ html:has(dialog.news__card[open]) {
 .ctabs[data-active="agenda"] [data-pane]:not([data-pane="agenda"], .kpis),
 .ctabs[data-active="zahlen"] [data-pane]:not([data-pane="zahlen"], .kpis),
 .ctabs[data-active="wachstum"] [data-pane]:not([data-pane="wachstum"], .kpis),
+.ctabs[data-active="zukaeufe"] [data-pane]:not([data-pane="zukaeufe"], .kpis),
 .ctabs[data-active="anteile"] [data-pane]:not([data-pane="anteile"], .kpis) {
   display: none;
 }

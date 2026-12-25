@@ -1,5 +1,5 @@
 import { fluss } from "./fluss";
-import { CARRY, FUND_FEE, FUND_MAX_DEAL } from "./config";
+import { CARRY, FUND_FEE, FUND_MATCH, FUND_MAX_DEAL } from "./config";
 import { bookCarry } from "./tax";
 import { mnaRandom } from "./lbo";
 import { applyDelta } from "./sim";
@@ -167,15 +167,47 @@ export interface CoInvestOffer {
   share: number;
   /** The fund can also buy the majority itself: you put in the rest and keep steering as its manager. */
   lead?: { cap: number; share: number };
+  /** Your standing rule: this share of your part of every purchase, 0..1. */
+  regel?: number;
 }
 
 /** The fund's money for a given equity need: same price as the player, rounded to 1.000 €, nothing below the minimum. */
 export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number, lead = false, wunsch?: unknown): number {
   if (!o || need <= 0) return 0;
-  const part = lead && o.lead ? o.lead : o;
+  // Without a choice for this deal your standing rule counts.
+  const regel = lead || typeof wunsch === "number" ? undefined : o.regel;
+  const part = (lead || (regel ?? 0) > o.share) && o.lead ? o.lead : o;
   // You may choose less than the fund could give, never more.
-  const amount = Math.floor(Math.min(part.cap, need * part.share, typeof wunsch === "number" ? wunsch : Infinity) / 1000) * 1000;
+  const amount = Math.floor(Math.min(part.cap, need * Math.min(part.share, regel ?? 1), typeof wunsch === "number" ? wunsch : Infinity) / 1000) * 1000;
   return amount >= FUND_COINVEST_MIN ? amount : 0;
+}
+
+/** Where the fund always goes along: set once, changeable for every single deal. */
+export const FONDSREGEL = {
+  familie: [
+    { wert: 0, label: "Gar nicht" },
+    { wert: 0.15, label: "15 %" },
+    { wert: 0.3, label: "30 %" },
+    { wert: 0.5, label: "Zur Hälfte" },
+    { wert: 0.9, label: "Mehrheit" },
+  ],
+  startup: [
+    { wert: 0, label: "Gar nicht" },
+    { wert: 1, label: "So viel wie du" },
+    { wert: 2, label: "Doppelt so viel" },
+    { wert: 4, label: "Viermal so viel" },
+  ],
+} as const;
+export interface Fondsregel {
+  familie: number;
+  startup: number;
+}
+export const regelRead = (state: GameState): Fondsregel => state.fondsregel ?? { familie: FUND_BUYOUT_SHARE, startup: FUND_MATCH };
+
+export function playFondsregel(ctx: Ctx, a: { familie: number; startup: number }): void {
+  if (!ctx.state.fund) ctx.fail("Du hast noch keinen Fonds.");
+  if (!FONDSREGEL.familie.some((x) => x.wert === a.familie) || !FONDSREGEL.startup.some((x) => x.wert === a.startup)) ctx.fail("Diese Regel gibt es nicht.");
+  ctx.state.fondsregel = { familie: a.familie, startup: a.startup };
 }
 
 /** The newest fund still in its investment period with money left: it takes new companies. */
@@ -194,7 +226,7 @@ function takeoverOffer(state: GameState, funds: FundState[], stake: number, keep
   if (share <= 0) return null;
   // With a searcher the earn-in needs your own shares, so the fund stays a minority there.
   const lead = keep <= FUND_BUYOUT_KEEP ? { cap: Math.min(f.cash, f.size * FUND_LEAD_MAX_DEAL), share: FUND_LEAD_SHARE } : undefined;
-  return { fundId: fundId(f), name: f.name, cap: Math.min(f.cash, f.size * FUND_MAX_DEAL), share, ...(lead ? { lead } : {}) };
+  return { fundId: fundId(f), name: f.name, cap: Math.min(f.cash, f.size * FUND_MAX_DEAL), share, ...(lead ? { lead } : {}), ...(state.fondsregel ? { regel: state.fondsregel.familie } : {}) };
 }
 
 /**

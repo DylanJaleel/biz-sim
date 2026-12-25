@@ -44,7 +44,7 @@ import { annualEbitda } from "./ebitda";
 import { PLATFORM_MIN_EBITDA, PLATFORM_REPUTATION, PLATFORM_VALUE_ADDONS, PLATFORM_VALUE_MULTIPLE } from "./mna-config";
 import { CORPORATE_ID, corporateDef } from "./corporate";
 import { activeSeats, corporatesRead } from "./corporates";
-import { platformOf } from "./platform";
+import { platformsOf } from "./platform";
 import { mnaTasks } from "./mna-views";
 import { CONTACTS, personOf, RING_LABEL, ringOpen, type ContactDef, type Ring } from "./network";
 import { networkTasks } from "./network-views";
@@ -791,27 +791,26 @@ export function nextStepView(state: GameState): NextStepView | null {
       };
     }
     case "Plattform-Investor": {
-      const platform = platformOf(state);
+      const platform = platformsOf(state).sort((a, b) => b.platform!.addons.length - a.platform!.addons.length)[0];
       const base = state.startups.find((s) => s.status === "active" && s.metrics.valuedOn === "ebitda" && s.stake > 50 && annualEbitda(s.metrics) >= PLATFORM_MIN_EBITDA);
       const addons = platform?.platform?.addons.length ?? 0;
       return {
         title: next.title,
-        text: "Buy-and-Build: Eine gekaufte Firma wird Plattform, kleinere aus derselben Branche kommen dazu. Klein kaufen, als Gruppe teurer verkaufen. Aber Schulden, Integration und Bank machen jeden Schritt riskant.",
+        text: "Buy-and-Build: Eine deiner Firmen kauft kleinere aus derselben Branche dazu. Klein kaufen, als Gruppe teurer verkaufen. Aber Schulden, Integration und Bank machen jeden Schritt riskant.",
         requirements: [
           { label: "Family Office gegründet", done: state.familyOffice !== undefined },
           { label: rufZeile(state, PLATFORM_REPUTATION), done: rang(state) >= PLATFORM_REPUTATION },
           { label: `Mehrheit an einer Firma aus dem Nachfolge-Programm mit mindestens ${eur(PLATFORM_MIN_EBITDA)} EBITDA`, done: !!base || !!platform },
-          { label: base && !platform ? `Plattform ausgerufen (${base.name} erfüllt alles)` : "Plattform ausgerufen", done: !!platform },
-          { label: `Mindestens ${PLATFORM_VALUE_ADDONS} Zukäufe über die Plattform (bisher ${addons})`, done: addons >= PLATFORM_VALUE_ADDONS },
+          { label: `Mindestens ${PLATFORM_VALUE_ADDONS} Zukäufe für dieselbe Firma (bisher ${addons})`, done: addons >= PLATFORM_VALUE_ADDONS },
           {
-            label: `Plattform mit Gewinn verkauft oder ${PLATFORM_VALUE_MULTIPLE}× so viel wert wie dein Eigenkapital (normale Firmenverkäufe zählen nicht)`,
+            label: `Gruppe mit Gewinn verkauft oder ${PLATFORM_VALUE_MULTIPLE}× so viel wert wie dein Eigenkapital (normale Firmenverkäufe zählen nicht)`,
             done: platformInvestor(state),
           },
         ],
         link: platform
-          ? { href: `/plattform/${platform.id}`, label: "Zur Plattform" }
+          ? { href: `/firma/${platform.id}#zukaeufe`, label: `Zukäufe für ${platform.name}` }
           : base
-            ? { href: `/plattform/${base.id}`, label: `${base.name} zur Plattform machen` }
+            ? { href: `/firma/${base.id}#zukaeufe`, label: `Zukäufe für ${base.name}` }
             : { href: "/nachfolge", label: "Zum Nachfolge-Programm" },
       };
     }

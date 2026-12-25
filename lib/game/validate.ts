@@ -17,6 +17,7 @@ import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
 import type { DepotAction } from "./depotbank";
 import type { ScoutBudget } from "./scout";
+import type { AuftragGroesse, AuftragTempo } from "./suchauftrag";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
 import type { GrayAction } from "./grauzone";
@@ -344,13 +345,13 @@ export function parseAction(input: unknown): GameAction | null {
     case "growthLever":
       return id(a.startupId) && GROWTH_LEVER_IDS.includes(a.lever as GrowthLeverId) ? { type: "growthLever", startupId: a.startupId, lever: a.lever as GrowthLeverId } : null;
     case "platform": {
-      if (!id(a.startupId) || !["make", "sell", "cure", "stopSale"].includes(a.move as string)) return null;
+      if (!id(a.startupId) || !["sell", "cure", "stopSale"].includes(a.move as string)) return null;
       if (a.process !== undefined && !PROCESSES.includes(a.process as ProcessKind)) return null;
       if (a.buyers !== undefined && a.buyers !== "strategic" && a.buyers !== "financial") return null;
       return {
         type: "platform",
         startupId: a.startupId,
-        move: a.move as "make" | "sell" | "cure" | "stopSale",
+        move: a.move as "sell" | "cure" | "stopSale",
         ...(a.process !== undefined ? { process: a.process as ProcessKind } : {}),
         ...(a.buyers !== undefined ? { buyers: a.buyers as "strategic" | "financial" } : {}),
       };
@@ -376,6 +377,13 @@ export function parseAction(input: unknown): GameAction | null {
       return id(a.startupId) && [10, 25, 50].includes(a.teil as number) ? { type: "teilverkauf", startupId: a.startupId, teil: a.teil as number } : null;
     case "konzernhilfe":
       return id(a.startupId) && id(a.von) && (a.art === "kunde" || a.art === "leute") ? { type: "konzernhilfe", startupId: a.startupId, art: a.art, von: a.von } : null;
+    case "fondsregel":
+      return typeof a.familie === "number" && typeof a.startup === "number" ? { type: "fondsregel", familie: a.familie, startup: a.startup } : null;
+    case "suchauftrag":
+      if (a.move === "stop") return { type: "suchauftrag", move: "stop" };
+      return a.move === "start" && id(a.wer) && id(a.zahlt) && (a.branche === null || id(a.branche)) && ["klein", "mittel", "gross", "riesig"].includes(a.groesse as string) && ["schnell", "normal", "tief"].includes(a.tempo as string)
+        ? { type: "suchauftrag", move: "start", wer: a.wer, branche: a.branche as string | null, groesse: a.groesse as AuftragGroesse, tempo: a.tempo as AuftragTempo, zahlt: a.zahlt }
+        : null;
     case "scout":
       if (a.move === "stop") return { type: "scout", move: "stop" };
       return a.move === "start" && id(a.wer) && id(a.zahlt) && oneOf(SCOUT_BUDGETS, a.budget) ? { type: "scout", move: "start", wer: a.wer, budget: a.budget, zahlt: a.zahlt } : null;

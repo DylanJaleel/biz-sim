@@ -4,7 +4,7 @@ import { controlPct } from "../lib/game/captable";
 import { applyAction, newGame } from "../lib/game/engine";
 import { coInvestAmount, coInvestOfferRead, fundId, targetSize } from "../lib/game/funds";
 import { helpChance, helpers, pilotRevenue } from "../lib/game/konzernhilfe";
-import { platformBlocker } from "../lib/game/platform";
+import { zukaufSperre } from "../lib/game/platform";
 import type { FundState, GameAction, GameState, Startup } from "../lib/game/types";
 import { addDeal, company, ownedGame } from "./helpers/owned";
 
@@ -95,7 +95,7 @@ describe("Der Fonds kauft selbst", () => {
     expect(x.stake).toBeLessThan(50);
     expect(x.capTable.find((h) => h.id === fundId(fonds(1)))!.pct).toBeGreaterThan(50);
     expect(controlPct(x)).toBeGreaterThan(90);
-    expect(platformBlocker(s, x) ?? "").not.toContain("Mehrheit");
+    expect(zukaufSperre(s, x) ?? "").not.toContain("Mehrheit");
   });
   it("nach Fonds III geht es weiter, mit größeren Zielen", () => {
     const s = { ...newGame(4), reputation: 95, funds: { later: [2, 3].map((no) => ({ ...fonds(200_000_000), id: `fonds${no}`, no })), votes: [], trust: 60 } } as never as GameState;

@@ -266,7 +266,7 @@ export function takeoverView(state: GameState, s: Startup): TakeoverView | null 
     say: last
       ? last.say
       : `„Ich verlange ${mio(askNow(s))} mit ${Math.round(TAKEOVER.openVendor * 100)} % Verkäuferdarlehen. Für weniger muss mich jemand mit guten Argumenten überzeugen.“`,
-    sayNote: last ? `Gegenangebot aus Runde ${t.rounds.length}` : "Seine Forderung",
+    sayNote: last ? `Gegenangebot aus Runde ${t.rounds.length}` : "Die Forderung",
     agreed: t.agreed,
     pain: painKnown(state, s),
     history: t.rounds.map((r) => ({ offer: r.offer, counter: r.counter, say: r.say })),

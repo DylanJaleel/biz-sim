@@ -113,7 +113,7 @@ export const UNLOCKS: Unlock[] = [
     id: "platform",
     reputation: PLATFORM_REPUTATION,
     title: "Plattform-Investor",
-    text: `Mit Family Office machst du eine gekaufte Firma zur Plattform und baust sie mit Zukäufen aus. Plattform-Investor bist du nach einem Verkauf mit Gewinn oder wenn die Plattform mit ${PLATFORM_VALUE_ADDONS} Zukäufen das ${PLATFORM_VALUE_MULTIPLE}-Fache deines Eigenkapitals wert ist.`,
+    text: `Mit Family Office kauft jede Firma, an der du die Mehrheit hältst, kleinere dazu. Plattform-Investor bist du nach einem Verkauf der Gruppe mit Gewinn oder wenn sie mit ${PLATFORM_VALUE_ADDONS} Zukäufen das ${PLATFORM_VALUE_MULTIPLE}-Fache deines Eigenkapitals wert ist.`,
     href: "/nachfolge",
   },
   {

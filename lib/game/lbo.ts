@@ -103,17 +103,17 @@ const GROUP_TAGLINE: Record<string, string> = {
   Tourismus: "Hotelgruppe",
 };
 
-export type TargetSource = "market" | "search" | "referral";
+export type TargetSource = "market" | "search" | "referral" | "team";
 
 /**
  * A family business looking for a successor, valued by EBITDA. Searchers find
  * cheaper ones (no auction), the open market is pricier, a referral sits in
  * between. Some problems are hidden; the due diligence modules find them.
  */
-export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string }): Startup {
+export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string; sector?: string }): Startup {
   const state = ctx.state;
   const taken = new Set(state.startups.map((s) => s.name));
-  const def = generateDeal(r, "buyout", ctx.id("d"), state.month, taken);
+  const def = generateDeal(r, "buyout", ctx.id("d"), state.month, taken, opts.sector);
   if (opts.name && !taken.has(opts.name)) def.name = opts.name;
   const gm = def.metrics.grossMargin;
   const margin = clamp(gm * between(r, 0.2, 0.34), 0.05, 0.22);
@@ -134,7 +134,7 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   const owner = def.board.find((b) => b.seat === "ceo")!;
   const metrics: Metrics = { ...def.metrics, revenue, opex, cash, debt: 0, valuedOn: "ebitda" };
   const fair = fairMultiple(metrics);
-  const factor = opts.source === "search" ? between(r, 0.9, 1.0) : opts.source === "referral" ? between(r, 0.9, 1.0) : between(r, 0.98, 1.15);
+  const factor = opts.source === "search" ? between(r, 0.9, 1.0) : opts.source === "referral" || opts.source === "team" ? between(r, 0.9, 1.0) : between(r, 0.98, 1.15);
   const multiple = Math.round(fair * factor * 10) / 10;
   const ev = roundTo(ebitda * multiple, 10_000);
   const stake = 100 - rollover;
@@ -152,6 +152,12 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
             from: `${owner.name}, ${def.name}`,
             subject: `Empfehlung von ${opts.from}: ${def.name} sucht eine Nachfolge`,
             body: `${opts.from} hat mir Ihren Namen gegeben. Ich führe ${def.name} in ${def.names.city}. ${deal}${keep} Ich spreche zuerst mit Ihnen, bevor ich einen Berater beauftrage.`,
+          }
+        : opts.source === "team"
+        ? {
+            from: `${opts.from}, Deal-Team`,
+            subject: `Vorschlag aus deinem Suchauftrag: ${def.name}`,
+            body: `Ich war bei ${owner.name} in ${def.names.city}: ${def.tagline}. ${deal}${keep.replace("Ich behalte", "Der Inhaber behält").replace("und bleibe", "und bleibt").replace("Ich verkaufe alles und begleite", "Der Inhaber verkauft alles und begleitet")}`,
           }
         : {
             from: `M&A-Boutique im Auftrag von ${owner.name}`,
@@ -1097,12 +1103,15 @@ export function activeSearch(state: GameState): SearchFund | undefined {
   return state.mna?.searches.find((x) => x.status === "searching");
 }
 
+/** From this wealth nobody asks whether you ever advised on a sale. */
+const SEARCH_OHNE_MANDAT = 10_000_000;
+
 /** Why the player cannot fund a search yet, or null. */
 export function searchBlocker(state: GameState, worth: number): string | null {
   if (activeSearch(state)) return "Eine Suche läuft schon.";
   if (rang(state) < SEARCH_REPUTATION) return `Suchende vertrauen dir ab ${SEARCH_REPUTATION} Ruf.`;
   if (worth < SEARCH_WORTH) return `Dafür brauchst du ${mio(SEARCH_WORTH)} Vermögen: Suchkapital und später das Eigenkapital für den Kauf.`;
-  if ((state.mna?.record.mandatesDone ?? 0) < 1) return "Erst ein M&A-Mandat erfolgreich abschließen: Wer Firmen kaufen will, sollte einen Verkauf von innen kennen.";
+  if ((state.mna?.record.mandatesDone ?? 0) < 1 && worth < SEARCH_OHNE_MANDAT && !state.startups.some((s) => s.lbo)) return `Erst ein M&A-Mandat abschließen: Wer Firmen kaufen will, sollte einen Verkauf von innen kennen. Ab ${mio(SEARCH_OHNE_MANDAT)} Vermögen oder nach deinem ersten eigenen Kauf entfällt das.`;
   return null;
 }
 

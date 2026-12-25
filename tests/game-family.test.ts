@@ -7,7 +7,7 @@ import { mnaOf } from "../lib/game/mna-core";
 import { COVENANT } from "../lib/game/mna-config";
 import { acquisitionRedirect, companyRedirect, platformRedirect } from "../lib/game/mna-views";
 import { helpersForCompany } from "../lib/game/network-views";
-import { planAddons, platformBlocker } from "../lib/game/platform";
+import { planAddons, zukaufSperre } from "../lib/game/platform";
 import { stepMonth, valuation } from "../lib/game/sim";
 import { parseAction } from "../lib/game/validate";
 import type { GameAction, GameState } from "../lib/game/types";
@@ -67,7 +67,7 @@ describe("404 after a purchase", () => {
   it("an add-on that was bought leads to its platform", () => {
     const { state: s0, id } = offered(21, 8_000_000);
     let state = act({ ...s0, familyOffice: 1 } as GameState, { type: "acquire", targetId: id, bid: "ask", bank: 0.3, vendor: 0, earnout: 0 });
-    state = act({ ...state, daysUsed: 0 }, { type: "platform", startupId: id, move: "make" });
+    state = act({ ...state, daysUsed: 0 }, { type: "zielsuche", startupId: id, art: "wettbewerber", groesse: "klein" });
     for (let i = 0; i < 40 && !mnaOf(state).addons.some((a) => a.status === "open"); i++) {
       state.month += 1;
       planAddons(ctxOf(state));
@@ -76,8 +76,8 @@ describe("404 after a purchase", () => {
     expect(acquisitionRedirect(state, addon.id)).toBeNull();
     state = act({ ...state, daysUsed: 0 }, { type: "acquire", targetId: addon.id, bid: "ask", bank: 0.3, vendor: 0, earnout: 0, integration: "careful" });
     expect(mnaOf(state).addons.find((a) => a.id === addon.id)!.status).toBe("bought");
-    expect(acquisitionRedirect(state, addon.id)).toBe(`/plattform/${id}`);
-    expect(companyRedirect(state, addon.id)).toBe(`/plattform/${id}`);
+    expect(acquisitionRedirect(state, addon.id)).toBe(`/firma/${id}#zukaeufe`);
+    expect(companyRedirect(state, addon.id)).toBe(`/firma/${id}#zukaeufe`);
   });
 });
 
@@ -375,6 +375,6 @@ describe("Große Familienfirmen", () => {
     state.familyOffice = 1;
     const d = addDeal(state, 9_000_000);
     Object.assign(d, { status: "active", joined: 16, stake: 100, capTable: [], platform: { since: 17, addons: [], integrations: [] } });
-    expect(platformBlocker(state, company(state, id))).toBeNull();
+    expect(zukaufSperre(state, company(state, id))).toBeNull();
   });
 });

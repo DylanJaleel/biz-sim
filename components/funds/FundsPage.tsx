@@ -18,6 +18,7 @@ import {
   lpScore,
   nextFundBlocker,
   nextFundNo,
+  regelRead,
   ROMAN,
   targetFactor,
   targetSize,
@@ -25,11 +26,11 @@ import {
   voteText,
   type FundCard,
 } from "@/lib/game/funds";
-import { FUND_MATCH } from "@/lib/game/config";
 import { CONCESSION_LABEL, FUND_BUYOUT_SHARE, FUND_FIRST_CLOSE, FUND_HARD_CAP, FUND_LEAD_MAX_DEAL, FUND_LEAD_SHARE, FUND_NEXT_INVESTED, LPAC_DAYS, ROADSHOW_DAYS } from "@/lib/game/venture-config";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { Fondsregel } from "./Fondsregel";
 import { Waterfall } from "./Waterfall";
 
 // Die Fondsfamilie: Fonds I bis III, Roadshow bei Investoren, der Wasserfall
@@ -70,8 +71,8 @@ function Committee({ state }: { state: Awaited<ReturnType<typeof currentGame>>["
         )}
       </p>
       <p className="muted small">
-        Der Fonds steigt automatisch mit ein: bei Startups mit dem {FUND_MATCH}-Fachen deines Tickets, bei Übernahmen mit bis zu {Math.round(FUND_BUYOUT_SHARE * 100)} % des Eigenkapitals
-        (die Mehrheit bleibt bei dir), bei Zukäufen deiner Plattform mit seinem Anteil. Auf dem Kaufbildschirm kann er eine Firma auch selbst mehrheitlich kaufen: bis{" "}
+        Der Fonds steigt nach deiner Regel mit ein: bei Startups mit dem {regelRead(state).startup}-Fachen deines Tickets, bei Übernahmen mit bis zu {Math.round(FUND_BUYOUT_SHARE * 100)} % des Eigenkapitals
+        (die Mehrheit bleibt bei dir), bei Zukäufen mit seinem Anteil. Auf dem Kaufbildschirm kann er eine Firma auch selbst mehrheitlich kaufen: bis{" "}
         {Math.round(FUND_LEAD_SHARE * 100)} % des Eigenkapitals und {Math.round(FUND_LEAD_MAX_DEAL * 100)} % seines Volumens. Oder du lässt ihn weg.
       </p>
       {c.recent.length > 0 && (
@@ -214,6 +215,7 @@ export async function FundsPage() {
       )}
 
       {cards.length > 0 && <Committee state={state} />}
+      {cards.length > 0 && <Fondsregel regel={regelRead(state)} revision={revision} />}
 
       {votes.length > 0 && (
         <section className="panel lpac" aria-labelledby="lpac-title">

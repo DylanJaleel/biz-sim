@@ -432,8 +432,8 @@ export const TROPHIES: TrophyDef[] = [
   {
     id: "mna-platform",
     shelf: "mna",
-    title: "Erste Plattform",
-    requirement: "Eine gekaufte Firma zur Plattform für Zukäufe machen",
+    title: "Erste Firmengruppe",
+    requirement: "Für eine deiner Firmen nach Zukäufen suchen oder eine dazukaufen",
     story: "Kleine Wettbewerber kauft man billig, die große Gruppe wird teurer bewertet. Dieser Unterschied heißt Multiple Arbitrage.",
     earned: (s) => s.startups.some((x) => x.platform !== undefined),
   },

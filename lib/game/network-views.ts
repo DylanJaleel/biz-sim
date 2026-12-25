@@ -334,7 +334,7 @@ function specialistTargets(state: GameState): TargetRow[] {
   for (const s of state.startups.filter((x) => x.status === "offered" && x.offer?.ev))
     out.push({ id: s.id, label: `Übernahme ${s.name}`, href: `/uebernahme/${s.id}`, kind: "deal" });
   for (const a of mnaRead(state).addons.filter((x) => x.status === "open" || x.status === "review"))
-    out.push({ id: a.id, label: `Zukauf ${a.name}`, href: `/plattform/${a.platformId}`, kind: "addon" });
+    out.push({ id: a.id, label: `Zukauf ${a.name}`, href: `/uebernahme/${a.id}`, kind: "addon" });
   for (const m of mnaRead(state).mandates.filter((x) => x.status === "prep")) out.push({ id: m.id, label: `Mandat ${m.company}`, href: `/mandat/${m.id}`, kind: "mandate" });
   for (const s of state.startups.filter((x) => x.status === "active" && x.lbo)) out.push({ id: s.id, label: s.name, href: `/plattform/${s.id}`, kind: "owned" });
   return out;

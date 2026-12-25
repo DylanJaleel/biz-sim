@@ -1,10 +1,11 @@
+import { zukaufSperre } from "../lib/game/platform";
 import { describe, expect, it } from "vitest";
 import { careerOf } from "../lib/game/career";
 import { annualEbitda, ebitdaEquityValue, enterpriseValue, sizeMultiple } from "../lib/game/ebitda";
 import { applyAction, closeMonth, ctxOf, GameRuleError, newGame } from "../lib/game/engine";
 import { lboAllowsDividends, netLeverage, previewStructure, targetDeal } from "../lib/game/lbo";
 import { mnaOf } from "../lib/game/mna-core";
-import { acquisitionView, mandateView, platformView, successionView } from "../lib/game/mna-views";
+import { acquisitionView, mandateView, successionView } from "../lib/game/mna-views";
 import { parseAction } from "../lib/game/validate";
 import { valuation } from "../lib/game/sim";
 import type { GameAction, GameState, Mandate } from "../lib/game/types";
@@ -234,14 +235,14 @@ describe("buy-and-build", () => {
 
   it("needs the family office and enough EBITDA", () => {
     const { state, id } = owned();
-    expect(platformView({ ...state, familyOffice: undefined }, id)!.makeBlocker).toMatch(/Family Office/);
-    const next = act(state, { type: "platform", startupId: id, move: "make" });
+    expect(zukaufSperre({ ...state, familyOffice: undefined }, state.startups.find((x) => x.id === id)!)).toMatch(/Family Office/);
+    const next = act(state, { type: "zielsuche", startupId: id, art: "wettbewerber", groesse: "klein" });
     expect(next.startups.find((x) => x.id === id)!.platform).toBeDefined();
   });
 
   it("an add-on adds EBITDA, starts an integration and the sale ends in a recorded exit", () => {
     const { state: s0, id } = owned();
-    let state = act(s0, { type: "platform", startupId: id, move: "make" });
+    let state = act(s0, { type: "zielsuche", startupId: id, art: "wettbewerber", groesse: "klein" });
     // Force an add-on offer.
     for (let i = 0; i < 12 && !mnaOf(state).addons.some((a) => a.status === "open"); i++) state = closeMonthOnly(state);
     const addon = mnaOf(state).addons.find((a) => a.status === "open");

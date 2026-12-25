@@ -33,9 +33,9 @@ interface AusblickDef {
   schlecht: number;
 }
 export const AUSBLICK: Record<Ausblick, AusblickDef> = {
-  vorsichtig: { label: "Vorsichtig", text: "Leicht zu halten. Der Kurs gibt heute etwas nach, und wer liefert, bekommt kaum Applaus.", soll: 0.965, sofort: -0.03, gut: 0.03, schlecht: -0.07 },
-  realistisch: { label: "Realistisch", text: "Das heutige Tempo mit etwas Luft.", soll: 0.985, sofort: 0, gut: 0.04, schlecht: -0.1 },
-  ehrgeizig: { label: "Ehrgeizig", text: "Die Börse jubelt heute. Verfehlt ihr das Ziel, fällt der Kurs umso tiefer.", soll: 1.015, sofort: 0.04, gut: 0.08, schlecht: -0.16 },
+  vorsichtig: { label: "Vorsichtig", text: "Leicht zu halten. Der Kurs gibt heute etwas nach, und wer liefert, bekommt kaum Applaus.", soll: 0.975, sofort: -0.03, gut: 0.03, schlecht: -0.07 },
+  realistisch: { label: "Realistisch", text: "Etwa das heutige Tempo. Wer mehrmals liefert, von dem erwartet die Börse mehr.", soll: 0.995, sofort: 0, gut: 0.04, schlecht: -0.1 },
+  ehrgeizig: { label: "Ehrgeizig", text: "Die Börse jubelt heute. Verfehlt ihr das Ziel, fällt der Kurs umso tiefer.", soll: 1.02, sofort: 0.04, gut: 0.08, schlecht: -0.16 },
 };
 
 export type AktivistWahl = "sitz" | "rueckkauf" | "abwehren";
@@ -48,8 +48,8 @@ export const AKTIVIST: { id: AktivistWahl; label: string; text: string }[] = [
 const clamp = (v: number, [a, b]: readonly [number, number]) => Math.min(b, Math.max(a, v));
 const pct1 = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 
-/** Umsatz, den die Börse in drei Monaten sehen will. */
-export const sollUmsatz = (n: Notierung) => n.basis * Math.pow(1 + Math.max(0, n.tempo), 3) * AUSBLICK[n.ausblick].soll;
+/** Umsatz, den die Börse in drei Monaten sehen will. Wer oft liefert, von dem wird mehr erwartet. */
+export const sollUmsatz = (n: Notierung) => n.basis * Math.pow(1 + Math.max(0.001, n.tempo), 3) * (AUSBLICK[n.ausblick].soll + Math.min(0.025, n.geliefert * 0.005));
 
 function quartal(s: Startup, n: Notierung, month: number, ausblick: Ausblick): Notierung {
   return { ...n, ausblick, basis: s.metrics.revenue, tempo: s.metrics.growth, zahlen: month + 3 };

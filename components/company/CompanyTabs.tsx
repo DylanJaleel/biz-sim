@@ -21,7 +21,7 @@ export function CompanyTabs({ panes, start, children }: { panes: CompanyPane[]; 
     () => window.location.hash,
     () => "",
   );
-  const fromHash = ["#agenda", "#zahlen", "#wachstum", "#anteile"].includes(hash) ? hash.slice(1) : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
+  const fromHash = ["#agenda", "#zahlen", "#wachstum", "#zukaeufe", "#anteile"].includes(hash) ? hash.slice(1) : hash === "#auflagen" || hash === "#folgetermine" || hash.startsWith("#top-") ? "agenda" : null;
   // Ein Link in einen anderen Bereich gilt auch, wenn vorher ein Reiter gewählt war.
   useEffect(() => subscribeHash(() => setChosen(null)), []);
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);

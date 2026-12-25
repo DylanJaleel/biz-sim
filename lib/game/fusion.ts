@@ -46,7 +46,7 @@ export function fusionBlocker(state: GameState, a: Startup, b: Startup): string 
   if (familie(a) !== familie(b)) return "Ein Startup und ein Familienbetrieb passen nicht in eine Firma: Bewertung, Tempo und Geldgeber sind zu verschieden.";
   if (!familie(a) && !(ventureEligible(a) && ventureEligible(b))) return "Diese beiden passen nicht in eine Firma.";
   if (wert(b) > wert(a)) return `${b.name} ist größer. Dann nimmt ${b.name} die kleinere auf, nicht umgekehrt.`;
-  if (b.platform) return `${b.name} ist selbst Plattform und bleibt eigenständig.`;
+  if (b.platform?.integrations.length) return `${b.name} muss erst den letzten Zukauf verdauen.`;
   if (besitzer(state, a) !== besitzer(state, b)) return "Die beiden gehören verschiedenen Eigentümern (dir privat oder verschiedenen Holdings). Häng sie zuerst unter dieselbe Holding.";
   const why = sperre(state, a) ?? sperre(state, b);
   if (why) return why;
@@ -144,6 +144,14 @@ export function vereint(a: Startup, b: Startup, leitung: FusionLeitung = "a"): S
     // Costs follow revenue from the size both have together.
     refRevenue: revenue,
     ...(lbo ? { lbo } : {}),
+    ...(a.platform || b.platform
+      ? {
+          platform: {
+            ...(a.platform ?? { since: b.platform!.since, integrations: [] }),
+            addons: [...(a.platform?.addons ?? []), ...(b.platform?.addons ?? [])],
+          },
+        }
+      : {}),
     ...(a.venture ? { venture: { ...a.venture, paper: a.venture.paper + wert(b) } } : {}),
     board: leitung === "b" && chefVon(b) ? a.board.map((m) => (m.seat === "ceo" ? { ...m, name: chefVon(b)!.name, short: chefVon(b)!.short, personality: chefVon(b)!.personality } : m)) : a.board,
     metrics: {
@@ -282,7 +290,7 @@ export interface FusionView {
 /** Own smaller companies this one could take in. Null when there is none. */
 export function fusionView(state: GameState, a: Startup): FusionView | null {
   if (a.status !== "active" || a.corporate) return null;
-  const partner = a.fusion ? [] : state.startups.filter((b) => b.id !== a.id && b.status === "active" && !b.corporate && b.stake > 0 && familie(a) === familie(b) && !b.platform && wert(b) <= wert(a) && (familie(b) || (ventureEligible(a) && ventureEligible(b))) && controlPct(b) > 50);
+  const partner = a.fusion ? [] : state.startups.filter((b) => b.id !== a.id && b.status === "active" && !b.corporate && b.stake > 0 && familie(a) === familie(b) && wert(b) <= wert(a) && (familie(b) || (ventureEligible(a) && ventureEligible(b))) && controlPct(b) > 50);
   if (!a.fusion && (partner.length === 0 || controlPct(a) <= 50)) return null;
   return {
     ...(a.fusion ? { laeuft: { name: a.fusion.name, label: FUSION.modus[a.fusion.modus].label, due: a.fusion.due, spart: a.fusion.spart } } : {}),

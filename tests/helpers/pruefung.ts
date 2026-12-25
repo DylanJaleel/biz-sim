@@ -5,6 +5,7 @@ import { fusionBlocker } from "../../lib/game/fusion";
 import { FRAGE } from "../../lib/game/hyper";
 import { summeBuch } from "../../lib/game/kasse";
 import { currentMandates, stelleSperre, STELLEN } from "../../lib/game/team";
+import { auftragSperre } from "../../lib/game/suchauftrag";
 import { teilView } from "../../lib/game/teilverkauf";
 import { vorstandSperre } from "../../lib/game/vorstand";
 import type { GameAction, GameState } from "../../lib/game/types";
@@ -105,6 +106,7 @@ export function widersprueche(s: GameState): string[] {
 /** Züge, die die Bots von sich aus nicht machen: Firmen zusammenlegen, Stellen besetzen, Frühprogramm, Börsengang. */
 export function wildeZuege(s: GameState, random: () => number): GameAction[] {
   const out: GameAction[] = [];
+  const eins0 = <T,>(xs: readonly T[]): T => xs[Math.floor(random() * xs.length) % xs.length]!;
   const eigene = s.startups.filter((x) => x.status === "active" && !x.corporate);
   if (random() < 0.15) {
     const paare = eigene.flatMap((a) => eigene.filter((b) => b !== a && fusionBlocker(s, a, b) === null).map((b) => [a, b] as const));
@@ -117,10 +119,11 @@ export function wildeZuege(s: GameState, random: () => number): GameAction[] {
     if (m) out.push({ type: "stelle", memberId: m.id, stelle: st });
   }
   if (random() < 0.1 && s.team?.[0]) out.push({ type: "scout", move: "start", wer: s.team[0].id, budget: "mittel", zahlt: "p" });
+  if (!s.suchauftrag && random() < 0.3 && auftragSperre(s) === null) out.push({ type: "suchauftrag", move: "start", wer: s.team![0]!.id, branche: null, groesse: eins0(["klein", "mittel", "gross"] as const), tempo: eins0(["schnell", "normal", "tief"] as const), zahlt: "p" });
   const g = eigene[Math.floor(random() * eigene.length)];
   if (g && random() < 0.05) out.push({ type: "verkauf", move: "start", startupId: g.id } as never);
   // Börse, Hype, Anteile in Teilen, Vorstand: alles, was eine Firma verändert und sie behält.
-  const eins = <T,>(xs: readonly T[]): T => xs[Math.floor(random() * xs.length) % xs.length]!;
+  const eins = eins0;
   for (const x of eigene) {
     if (x.gang && x.gang.ab <= s.month) {
       const step = nextStep(x.gang);

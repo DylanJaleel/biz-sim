@@ -293,14 +293,17 @@ export function familyTrend(monthly: number): { annual: number; annualText: stri
  * One new company. The stage follows what the player can afford; sectors,
  * people and numbers come from the seed, so a game replays identically.
  */
-export function generateDeal(r: () => number, stage: DealStage, id: string, month: number, taken: Set<string>): StartupDefinition {
-  const sec = pick(r, SECTORS);
+export function generateDeal(r: () => number, stage: DealStage, id: string, month: number, taken: Set<string>, sector?: string): StartupDefinition {
+  const draw = pick(r, SECTORS);
+  // A search order names the sector; the draw still happens so the rest stays the same.
+  const wanted = sector ? SECTORS.find((x) => x.sector === sector) : undefined;
+  const sec = wanted ?? draw;
   const s = STAGES[stage];
   const buyout = stage === "buyout";
   let idea = pick(r, buyout ? sec.mittelstand : sec.ideas);
   let name = idea.name.join("");
   for (let i = 0; i < 6 && taken.has(name); i++) {
-    const other = pick(r, SECTORS);
+    const other = wanted ?? pick(r, SECTORS);
     idea = pick(r, buyout ? other.mittelstand : other.ideas);
     name = buyout ? `${idea.name[0]}${pick(r, LAST)}` : `${idea.name[0]}${pick(r, ["werk", "wise", "kraft", "netz", "punkt", "haus"])}`;
   }

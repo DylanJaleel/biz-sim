@@ -118,7 +118,7 @@ describe("Zukäufe der Plattform", () => {
       return p.capTable.find((h) => h.kind === "fund")!.pct / p.stake;
     };
     const before = ratio(state);
-    state = act({ ...state, daysUsed: 0 }, { type: "platform", startupId: id, move: "make" });
+    state = act({ ...state, daysUsed: 0 }, { type: "zielsuche", startupId: id, art: "wettbewerber", groesse: "klein" });
     for (let i = 0; i < 12 && !mnaOf(state).addons.some((a) => a.status === "open"); i++) {
       state = structuredClone(state);
       closeMonth(state);

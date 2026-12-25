@@ -195,7 +195,7 @@ export function saleFee(s: Startup): number {
 /** Why you cannot put this company up for sale now, or null. */
 export function saleBlocker(state: GameState, s: Startup): string | null {
   if (s.status !== "active" || s.corporate) return "Diese Firma kannst du nicht verkaufen.";
-  if (s.platform) return "Eine Plattform verkaufst du auf ihrer eigenen Seite.";
+  if (s.platform && s.lbo) return "Eine Gruppe verkaufst du auf ihrer eigenen Seite.";
   if (s.verkauf) return "Der Verkauf läuft schon.";
   if (s.notiert) return "Die Firma ist an der Börse. Deine Aktien verkaufst du dort in Teilen.";
   if (s.gang) return "Die Firma bereitet gerade den Börsengang vor.";

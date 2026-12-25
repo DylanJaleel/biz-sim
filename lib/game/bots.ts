@@ -16,7 +16,7 @@ import { ddCost, mnaRead } from "./mna-core";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { activeSearch, searchBlocker, searchCandidates, structureDeal } from "./lbo";
 import { annualEbitda, sizeMultiple } from "./ebitda";
-import { platformBlocker, platformOf } from "./platform";
+import { zukaufSperre, platformOf } from "./platform";
 import { networkActions } from "./network-bots";
 import { roundActions, ventureActions } from "./venture-bots";
 import { companyValue } from "./venture";
@@ -548,8 +548,8 @@ export function mnaActions(s: GameState, style: keyof typeof STYLE): GameAction[
   }
   const platform = platformOf(s);
   if (!platform) {
-    const base = owned.filter((x) => platformBlocker(s, x) === null).sort((a, b) => annualEbitda(b.metrics) - annualEbitda(a.metrics))[0];
-    if (base) out.push({ type: "platform", startupId: base.id, move: "make" });
+    const base = owned.filter((x) => zukaufSperre(s, x) === null).sort((a, b) => annualEbitda(b.metrics) - annualEbitda(a.metrics))[0];
+    if (base) out.push({ type: "zielsuche", startupId: base.id, art: "wettbewerber", groesse: "klein" });
     return out;
   }
   const p = platform.platform!;

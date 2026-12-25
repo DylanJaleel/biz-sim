@@ -36,6 +36,8 @@ import { FUSION, fusionView } from "@/lib/game/fusion";
 import { RIVALE, rivalView } from "@/lib/game/rivalen";
 import { FusionPanel } from "./FusionPanel";
 import { RivalPanel } from "./RivalPanel";
+import { Zukaeufe } from "@/components/mna/Zukaeufe";
+import { zukaufView } from "@/lib/game/ma-view";
 import { Teilverkauf } from "./Hype";
 import { IpoPanel } from "./IpoPanel";
 import { Notiert } from "./Notiert";
@@ -83,6 +85,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const fusion = fusionView(state, s);
   const vorJahr = s.history.find((h) => h.month === state.month - 12)?.revenue;
   const rivalen = rivalView(state, s);
+  const zukauf = zukaufView(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
   // Family businesses valued on EBITDA: value drivers, trend and the owner's levers.
@@ -95,6 +98,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
     { id: "agenda", label: board, count: open },
     { id: "zahlen", label: "Zahlen" },
     ...(ventureEligible(s) && (active || s.venture) ? [{ id: "wachstum", label: "Wachstum" }] : []),
+    ...(active && (zukauf || rivalen || fusion) ? [{ id: "zukaeufe", label: "Zukäufe", count: zukauf?.kandidaten.filter((k) => !k.pruefung).length }] : []),
     ...(!corporate ? [{ id: "anteile", label: "Gesellschafter", count: owners }] : []),
   ];
 
@@ -169,7 +173,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
               : s.lbo.vendors.length > 0
                 ? "Der Bankkredit ist abbezahlt, offen ist noch das Darlehen des Verkäufers. Was über drei Monatskosten in der Kasse liegt, wird jedes Quartal ausgeschüttet."
                 : "Schuldenfrei: Alle Kredite aus dem Kauf sind abbezahlt. Was über drei Monatskosten in der Kasse liegt, wird jedes Quartal ausgeschüttet."}{" "}
-            <Link href={`/plattform/${s.id}`}>{s.platform ? "Zur Plattform" : s.lbo.bank > 0 || s.lbo.vendors.length > 0 ? "Schulden, Covenant und Buy-and-Build (Plattform ausrufen)" : "Andere Firmen dazukaufen (Plattform ausrufen)"}</Link>
+            <Link href={`/plattform/${s.id}`}>{s.lbo.bank > 0 || s.lbo.vendors.length > 0 ? "Schulden und Bank ansehen" : "Kaufpreis und Kennzahlen"}</Link>
           </p>
         )}
         {corporate && (
@@ -457,6 +461,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
 
             {ventureEligible(s) && (active || s.venture) && <VenturePane state={state} s={s} revision={revision} />}
 
+            {zukauf && <Zukaeufe view={zukauf} id={s.id} name={s.name} revision={revision} stand={state.month} />}
             {rivalen && (
               <RivalPanel view={rivalen} startupId={s.id} name={s.name} stake={s.stake} buyers={shareBuyers(state, s.id)} revision={revision} daysLeft={view.daysLeft} days={RIVALE.days} zeigt={RIVALE.zeigt} />
             )}
@@ -555,7 +560,17 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
 
             {fusion && <FusionPanel view={fusion} startupId={s.id} name={s.name} stake={s.stake} revision={revision} daysLeft={view.daysLeft} days={FUSION.days} />}
 
-            {active && !corporate && !s.platform && !s.notiert && (
+            {active && s.platform && s.lbo && !s.notiert && (
+              <section className="panel" aria-labelledby="gruppe-title" data-pane="anteile">
+                <h2 id="gruppe-title" className="panel__title">
+                  Die ganze Gruppe verkaufen
+                </h2>
+                <p className="muted">
+                  {s.name} hat andere Firmen im Bauch. Käufer zahlen den Preis einer Gruppe, laufende Integrationen drücken ihn. <Link href={`/plattform/${s.id}`}>{s.platform.sale ? "Der Verkauf läuft" : "Verkauf vorbereiten"}</Link>
+                </p>
+              </section>
+            )}
+            {active && !corporate && !(s.platform && s.lbo) && !s.notiert && (
               <section className="panel" aria-labelledby="sell-title" data-pane="anteile">
                 <Disclosure as="h2" headingId="sell-title" headingClass="panel__title" title={`${s.name} verkaufen`} hint={s.verkauf ? "läuft" : undefined} defaultOpen={Boolean(s.verkauf)}>
                   {s.verkauf ? (

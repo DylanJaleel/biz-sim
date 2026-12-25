@@ -5,12 +5,11 @@ import { bigFee } from "./mandate-big";
 import { annualEbitda, enterpriseValue, fairMultiple, sizeMultiple } from "./ebitda";
 import { daysLeft, netWorth } from "./engine";
 import { addonEv, activeSearch, buyoutKeep, lboAllowsDividends, LOW_BID_INFO, netLeverage, searchBlocker, searchCandidates, type PreviewInput } from "./lbo";
+import type { TargetSource } from "./lbo";
 import { coInvestOfferRead, type CoInvestOffer } from "./funds";
 import { activeMandates, mandateCapacity, mandateFee, MULTIPLE_CHOICES } from "./mna";
 import {
   ACQUIRE_DAYS,
-  ADDON_MIN_EBITDA,
-  PLATFORM_MIN_EBITDA,
   ADDON_MAX_LEVERAGE,
   BANK_MAX_LEVERAGE,
   BANK_MAX_SHARE,
@@ -24,8 +23,6 @@ import {
   MANDATE_DAYS,
   MANDATE_REPUTATION,
   MIN_EQUITY,
-  PLATFORM_COST,
-  PLATFORM_DAYS,
   PLATFORM_SALE,
   PLATFORM_SALE_DAYS,
   PLATFORM_VALUE_ADDONS,
@@ -43,10 +40,10 @@ import {
   FRAUD,
   type DdModule,
 } from "./mna-config";
-import { DD_LABEL, ddCost, mio, mnaRead, openRisk, redFlags } from "./mna-core";
-import { platformBlocker, platformsOf, searchTargetBlocker, SUCHE } from "./platform";
+import { DD_LABEL, ddCost, mnaRead, openRisk, redFlags } from "./mna-core";
+import { zukaufSperre, platformsOf } from "./platform";
 import { valuation } from "./sim";
-import type { AddonArt, AddonSize, GameState, Integration, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
+import type { GameState, LboState, Mandate, MandateBid, MnaRecord, PlatformState, Startup } from "./types";
 import { rang } from "./ruf";
 
 // Was die Seiten für Mandate, Nachfolge-Programm und Plattform brauchen. Was
@@ -195,7 +192,7 @@ export interface TargetLine {
   name: string;
   tagline: string;
   sector: string;
-  source: "market" | "search" | "referral";
+  source: TargetSource;
   ev: number;
   multiple: number;
   ebitda: number;
@@ -323,7 +320,7 @@ export interface AcquisitionView {
   text: string;
   sector: string;
   owner: string;
-  source?: "market" | "search" | "referral";
+  source?: TargetSource;
   revenue: number;
   ebitdaReported: number;
   ebitdaAdjusted: number;
@@ -470,10 +467,7 @@ export function acquisitionView(state: GameState, id: string): AcquisitionView |
   const reported = (a.revenue * a.grossMargin - a.opex) * 12;
   const ep = annualEbitda(p.metrics);
   const bank = p.lbo?.bank ?? 0;
-  let blocker: string | null = null;
-  if (p.status !== "active" || !p.platform) blocker = "Die Plattform gibt es nicht mehr.";
-  else if (p.platform.sale) blocker = "Während des Verkaufs der Plattform kaufst du nichts dazu.";
-  else if (p.lbo && p.lbo.status !== "ok") blocker = "Zukaufstopp: Die Bank erlaubt keine Zukäufe, solange der Covenant gebrochen ist.";
+  const blocker = zukaufSperre(state, p);
   return {
     ...base,
     kind: "addon",
@@ -548,7 +542,7 @@ export function acquisitionRedirect(state: GameState, id: string): string | null
   }
   const addon = mnaRead(state).addons.find((a) => a.id === id);
   if (addon?.status === "open") return null;
-  if (addon) return state.startups.some((x) => x.id === addon.platformId && x.status === "active") ? `/plattform/${addon.platformId}` : `/firma/${addon.platformId}`;
+  if (addon) return state.startups.some((x) => x.id === addon.platformId && x.status === "active") ? `/firma/${addon.platformId}#zukaeufe` : `/firma/${addon.platformId}`;
   return null;
 }
 
@@ -584,9 +578,6 @@ export interface PlatformView {
   sector: string;
   stake: number;
   platform?: PlatformState;
-  makeBlocker: string | null;
-  makeCost: number;
-  makeDays: number;
   revenue: number;
   ebitda: number;
   margin: number;
@@ -604,11 +595,6 @@ export interface PlatformView {
   moic: number;
   /** Career goal Plattform-Investor without a sale: add-ons and value multiple needed, reached already. */
   investorGoal: { addons: number; multiple: number; done: boolean };
-  integrations: (Integration & { left: number })[];
-  capacity: number;
-  targets: { id: string; name: string; ebitda: number; ev: number; multiple: number; expires: number; dd: number; status: string; fit?: AddonFitLevel; art?: AddonArt }[];
-  /** Your own search for targets. */
-  search: { blocker: string | null; arten: { id: AddonArt; label: string; text: string }[]; groessen: { id: AddonSize; label: string; text: string; cost: number; price: string }[] };
   /** Operating partner looking after the company. */
   lead?: string;
   holdco?: string;
@@ -636,9 +622,6 @@ export function platformView(state: GameState, id: string): PlatformView | null 
     sector: s.sector,
     stake: s.stake,
     platform: s.platform,
-    makeBlocker: s.platform ? null : platformBlocker(state, s),
-    makeCost: PLATFORM_COST,
-    makeDays: PLATFORM_DAYS,
     revenue: s.metrics.revenue,
     ebitda: e,
     margin: e / Math.max(1, s.metrics.revenue * 12),
@@ -656,31 +639,6 @@ export function platformView(state: GameState, id: string): PlatformView | null 
     entryMultiple: lbo.entryEv / Math.max(1, lbo.entryEbitda),
     moic: myValue / Math.max(1, lbo.equity),
     investorGoal: { addons: PLATFORM_VALUE_ADDONS, multiple: PLATFORM_VALUE_MULTIPLE, done: mnaRead(state).record.platformDoubled !== undefined },
-    integrations: (s.platform?.integrations ?? []).map((i) => ({ ...i, left: Math.max(0, i.due - state.month + 1) })),
-    capacity: integrationCapacity(state, s),
-    targets: mnaRead(state)
-      .addons.filter((a) => a.platformId === s.id && (a.status === "open" || a.status === "review"))
-      .map((a) => ({
-        id: a.id,
-        name: a.name,
-        ebitda: (a.revenue * a.grossMargin - a.opex) * 12,
-        ev: addonEv(a),
-        multiple: a.multiple,
-        expires: a.expires,
-        dd: a.dd.length,
-        status: a.status,
-        fit: fitKnown(state, a) ? addonFit(state, a).level : undefined,
-        art: a.art,
-      })),
-    search: {
-      blocker: searchTargetBlocker(state, s),
-      arten: (Object.keys(SUCHE.art) as AddonArt[]).map((id) => ({ id, label: SUCHE.art[id].label, text: SUCHE.art[id].kurz })),
-      groessen: (Object.keys(SUCHE.groesse) as AddonSize[]).map((id) => {
-        const g = SUCHE.groesse[id];
-        const [low, high] = g.size.map((x) => Math.max(ADDON_MIN_EBITDA, Math.max(PLATFORM_MIN_EBITDA, e) * x));
-        return { id, label: g.label, text: g.text, cost: g.cost, price: `${mio(low! * sizeMultiple(low!))} bis ${mio(high! * sizeMultiple(high!) * 1.1)}` };
-      }),
-    },
     lead: leadOf(state, s)?.member.name,
     holdco: state.holdco?.name,
     holdout: holdoutDiscount(state, s),
@@ -728,9 +686,9 @@ export function mnaTasks(state: GameState): MnaTask[] {
   for (const s of state.startups.filter((x) => x.status === "offered" && x.offer?.ev && x.offer.source === "search")) {
     out.push({ text: `Deine Suchende hat ${s.name} gefunden. Prüfen und strukturieren.`, href: `/uebernahme/${s.id}`, tone: "normal" });
   }
-  for (const p of platformsOf(state)) {
+  for (const p of state.startups.filter((x) => x.status === "active")) {
     const open = mnaRead(state).addons.filter((a) => a.platformId === p.id && a.status === "open").length;
-    if (open > 0) out.push({ text: `${p.name}: ${open === 1 ? "ein Zukauf" : `${open} Zukäufe`} möglich.`, href: `/plattform/${p.id}`, tone: "normal" });
+    if (open > 0) out.push({ text: `${p.name}: ${open === 1 ? "ein Zukauf" : `${open} Zukäufe`} möglich.`, href: `/firma/${p.id}#zukaeufe`, tone: "normal" });
   }
   return out;
 }

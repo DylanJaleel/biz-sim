@@ -63,6 +63,9 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Zwei Testläufe gleichzeitig löschten sich die Ergebnisse | Zweiten gestartet, bevor der erste fertig war | Vor dem Start prüfen, ob noch einer läuft |
 | Milliarden-Startup zählte nur 5 Mio. € | Alte Bremse im Vermögen, nirgends angezeigt | Jede feste Obergrenze im Code suchen und fragen, ob sie bei 500 Mio. € Vermögen noch stimmt |
 | Börsengang ohne erkennbaren Nutzen und ohne Danach | Ziel gebaut, Leben danach vergessen | Zu jedem großen Schritt gehört: Was bringt er mir, was ändert sich jeden Monat danach |
+| „Gekaufte Firmen: 0“ neben einer gekauften Firma | Zähler im Protokoll statt Blick in den Bestand | Zahlen, die der Spieler nachzählen kann, immer aus dem Bestand rechnen |
+| Zukäufe gab es erst nach einer versteckten Erklärung zur Plattform | Spielregel als Knopf gebaut statt als Zustand | Was eine Firma darf, folgt aus ihren Zahlen. Kein Vorab-Knopf ohne Entscheidung |
+| Bezahlte Suche brachte nur unpassende Firmen | Passung hing an der Kennung, geprüft wurde eine Probe mit anderer Kennung | Filter immer am echten Objekt prüfen, das danach verwendet wird |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

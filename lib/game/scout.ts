@@ -89,9 +89,9 @@ export function scoutBlocker(state: GameState): string | null {
 
 const kandidaten = (state: GameState): TeamMember[] => state.team ?? [];
 
-const kasse = (state: GameState, von: string) => (von === "p" ? state.cash : (holdingsOf(state).find((h) => h.id === von)?.cash ?? 0));
+export const kasseVon = (state: GameState, von: string) => (von === "p" ? state.cash : (holdingsOf(state).find((h) => h.id === von)?.cash ?? 0));
 
-function zahle(state: GameState, von: string, amount: number): void {
+export function zahleAus(state: GameState, von: string, amount: number): void {
   if (von === "p") state.cash += amount;
   else {
     const h = holdingList(state).find((x) => x.id === von);
@@ -109,7 +109,7 @@ function abrechnen(state: GameState, x: ScoutStake, erloes: number): void {
     book(state, h.id, "h8b", gain, gain > 0 ? TAX.taxable8b : 0);
     h.profit = Math.round(h.profit + gain - tax);
   } else book(state, "p", "stake", gain, TAX.partial);
-  if (erloes > 0) zahle(state, h ? x.von : "p", erloes);
+  if (erloes > 0) zahleAus(state, h ? x.von : "p", erloes);
 }
 
 export function playScout(ctx: Ctx, a: ScoutAction): void {
@@ -209,12 +209,12 @@ export function scoutMonth(ctx: Ctx, month: number, notes: string[]): void {
     const neu: string[] = [];
     const offen = sc.stakes.filter((x) => x.status === "laeuft").length;
     for (let i = 0; i < b.tickets && offen + i < SCOUT.offen; i++) {
-      if (kasse(state, sc.zahlt) < b.ticket) {
+      if (kasseVon(state, sc.zahlt) < b.ticket) {
         notes.push(`Frühprogramm: ${sc.zahlt === "p" ? "Auf deinem Konto" : "In der Holding"} fehlt das Geld für neue Beteiligungen. ${wer.name} wartet.`);
         break;
       }
       const x = finden(state, sc, `sc${state.seed}-${month}-${i}`, month, b.ticket, strengthOf(wer, "startup"));
-      zahle(state, sc.zahlt, -b.ticket);
+      zahleAus(state, sc.zahlt, -b.ticket);
       sc.stakes.push(x);
       sc.summe.n += 1;
       sc.summe.einsatz += b.ticket;

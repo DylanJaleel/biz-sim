@@ -19,7 +19,7 @@ export function FusionPanel({ view: v, startupId, name, stake, revision, daysLef
   const m = p?.modi.find((x) => x.id === modus);
   const chef = p?.chefs.find((x) => x.id === leitung);
   return (
-    <section className="panel" aria-labelledby="fusion-title" data-pane="anteile">
+    <section className="panel" aria-labelledby="fusion-title" data-pane="zukaeufe">
       <Disclosure as="h2" headingId="fusion-title" headingClass="panel__title" title="Mit einer deiner Firmen zusammenlegen" hint={v.laeuft ? "läuft" : undefined} defaultOpen={Boolean(v.laeuft)}>
         {v.laeuft ? (
           <p>

@@ -24,6 +24,7 @@ import { between, eur, generateFindings, mio, mnaOf, pickOf, roundTo, times, typ
 import { BOUTIQUE_MANDATE_BONUS } from "./network-config";
 import { leagueBonus, LEAGUE_TOP, leagueRank, recordLeague, yearOf } from "./league";
 import { shunned } from "./grauzone";
+import { einsteigen } from "./consortium";
 import {
   bestBig,
   BIG_DAYS,
@@ -68,7 +69,7 @@ function sizeRange(state: GameState): [number, number] {
 }
 
 /** Month start: now and then a family business or a buyer asks for advice. */
-export function planMandates(ctx: Ctx): void {
+export function planMandates(ctx: Ctx, notes: string[] = []): void {
   const state = ctx.state;
   const m = mnaOf(state);
   for (const x of m.mandates.filter((y) => y.status === "offered" && y.expires < state.month)) x.status = "expired";
@@ -85,7 +86,26 @@ export function planMandates(ctx: Ctx): void {
   const warm = state.contacts.some((c) => c.id === "bank" && c.met && c.warmth >= 40);
   const boutique = state.contacts.some((c) => c.id === "boutique" && c.met && c.warmth >= 40);
   if (r() > MANDATE_CHANCE + (warm ? MANDATE_WARM_BONUS : 0) + (boutique ? BOUTIQUE_MANDATE_BONUS : 0) + leagueBonus(state)) return;
-  m.mandates.push(drawMandate(ctx, r));
+  const md = drawMandate(ctx, r);
+  if (kleinFuerDich(ctx, md)) return teamMandat(ctx, md, notes);
+  m.mandates.push(md);
+}
+
+/** From this wealth your team handles advisory work that is small for you. */
+export const TEAM_MANDAT = { ab: 25_000_000, anteil: 0.6 } as const;
+
+function kleinFuerDich(ctx: Ctx, md: Mandate): boolean {
+  return !md.big && (ctx.state.team ?? []).length > 0 && ctx.worth() >= TEAM_MANDAT.ab;
+}
+
+/** Your team runs a small mandate from start to end: part of the fee stays with you, no days. */
+function teamMandat(ctx: Ctx, md: Mandate, notes: string[]): void {
+  const fee = roundTo(mandateFee(md.ebitda * md.fair) * TEAM_MANDAT.anteil, 1000);
+  ctx.state.cash += fee;
+  const rec = mnaOf(ctx.state).record;
+  rec.mandatesDone += 1;
+  rec.mandateFees += fee;
+  notes.push(`Dein Team hat ${md.side === "sell" ? "den Verkauf" : "den Kauf"} von ${md.company} begleitet. Honorar für dich: ${eur(fee)}, ohne deine Zeit.`);
 }
 
 /** A mandate offered through the network (M&A boutique, a conference): at once, if none is waiting. */
@@ -490,6 +510,8 @@ function close(ctx: Ctx, md: Mandate, notes: string[], income: IncomeLines): voi
   notes.push(text);
   ctx.mail({ kind: "system", from: md.client, subject: `${md.company}: Abschluss`, body: md.outcome.text });
   if (mood === "happy" && r() < REFERRAL_CHANCE) referral(ctx, md);
+  // You know the division better than anybody: a happy group lets you into the buying side.
+  if (md.big && mood !== "unhappy") einsteigen(ctx, md, ev);
 }
 
 function fail(ctx: Ctx, md: Mandate, why: string): void {

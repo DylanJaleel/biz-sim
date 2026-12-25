@@ -251,7 +251,7 @@ export interface Startup {
     /** Found by a searcher of the succession programme. */
     searchId?: string;
     /** Where the target came from: open market (adviser), searcher, referral. */
-    source?: "market" | "search" | "referral";
+    source?: "market" | "search" | "referral" | "team";
     /** The owner pushes for a quick close (a red flag for the review). */
     rush?: boolean;
     /** Modules of the due diligence already done. */
@@ -1313,6 +1313,10 @@ export interface GameState {
   studio?: StudioState;
   /** Early-stage programme run by an operating partner (scout.ts; missing until started). */
   scout?: import("./scout").ScoutState;
+  /** What your deal team is looking for (suchauftrag.ts). */
+  suchauftrag?: import("./suchauftrag").Suchauftrag;
+  /** Your standing rule for how much the fund puts into new companies (funds.ts). */
+  fondsregel?: import("./funds").Fondsregel;
   /** Intermediate holding for the bought companies (holdco.ts); missing = none. */
   holdco?: { since: number; name: string };
   /** Holdings (GmbH) of the player and the companies under them (tax.ts, holdco.ts); missing = none or only `holdco`. */
@@ -1582,11 +1586,13 @@ export type GameAction =
       /** Beim Notar nachgefragte Absätze (urkunde.ts); fehlt, wenn der Vertrag per Post kam. */
       gefragt?: import("./urkunde-regeln").KlauselId[];
     }
-  | { type: "platform"; startupId: string; move: "make" | "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
+  | { type: "platform"; startupId: string; move: "sell" | "cure" | "stopSale"; process?: ProcessKind; buyers?: "strategic" | "financial" }
   | { type: "zielsuche"; startupId: string; art: AddonArt; groesse: AddonSize }
   | { type: "boersengang"; startupId: string; move: "start" | "wahl" | "stop" | "teil"; wahl?: string }
   | { type: "konzernhilfe"; startupId: string; art: HelpKind; von: string }
   | import("./scout").ScoutAction
+  | import("./suchauftrag").SuchauftragAction
+  | { type: "fondsregel"; familie: number; startup: number }
   | { type: "fusion"; startupId: string; mit: string; modus: FusionModus; leitung: FusionLeitung }
   | { type: "rivale"; startupId: string; rivalId: string; pay: RivalPay; payer?: string }
   | { type: "verkauf"; startupId: string; move: "start" | "stop"; process?: ProcessKind; buyers?: "strategic" | "financial" }

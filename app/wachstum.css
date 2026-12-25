@@ -169,3 +169,195 @@
 .panel > .teil > h3:first-child {
   margin-top: 0;
 }
+
+/* Käufe und Verkäufe, Suchauftrag, Zukäufe auf der Firmenseite. */
+.zuk__liste,
+.ma-liste ul,
+.ma-firmen {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.zuk__liste {
+  display: grid;
+  gap: 12px;
+}
+.zuk__liste > li {
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.zuk__kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zuk__kopf h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.zuk__werte,
+.auftrag dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.zuk__werte dt,
+.auftrag dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.zuk__werte dd,
+.auftrag dd {
+  margin: 2px 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.zuk__werte dd small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.zuk__fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.auftrag__satz {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+.auftrag__knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.auftrag__form {
+  margin-top: 16px;
+}
+.auftrag__felder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.auftrag__felder label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.auftrag__felder label > span {
+  font-weight: 650;
+}
+.auftrag__felder select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.ma-suchend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ma-suchend p {
+  flex: 1 1 340px;
+  margin: 0;
+}
+.ma-selbst {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ma-selbst summary {
+  padding-top: 14px;
+}
+.ma-zwei {
+  display: grid;
+  margin: 16px 0;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+}
+.ma .ma-zwei > .panel,
+.ma .ma-zwei > .panel + .panel {
+  margin: 0;
+}
+.ma-liste li + li {
+  border-top: 1px solid var(--line);
+}
+.ma-liste a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.ma-liste a > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ma-liste a > span > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ma-liste__schritt {
+  text-align: right;
+}
+.ma-liste__schritt b {
+  color: var(--muted);
+}
+.ma-liste__schritt.is-du b {
+  color: var(--accent);
+}
+.ma-liste a:hover .ma-liste__wer b {
+  text-decoration: underline;
+}
+.ma-firmen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.ma-firmen a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.ma-firmen a:hover {
+  border-color: var(--accent);
+}
+.ma-firmen span {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .zuk__werte,
+  .auftrag dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ma-zwei {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
