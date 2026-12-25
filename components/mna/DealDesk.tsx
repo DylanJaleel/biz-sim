@@ -266,7 +266,7 @@ export function DealDesk(p: DealDeskProps) {
           </tbody>
         </table>
         {p.fund && <FundCoInvest fund={p.fund} need={s.fromPlayer} value={fundWahl} onChange={setFundWahl} addon={p.kind === "addon"} />}
-        <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={fromPlayer} />
+        <BuyerSelect revision={p.revision} buyers={p.buyers} value={payer} onChange={setPayer} amount={fromPlayer} />
         {tight && <p className="notice notice--warn">Wenig Luft bis zum Covenant. Ein schwaches Quartal, ein verlorener Kunde, und die Bank greift ein.</p>}
         {short && <p className="notice notice--bad">Dafür fehlen {eur(fromPlayer - funds)}.</p>}
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}

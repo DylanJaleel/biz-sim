@@ -3830,6 +3830,7 @@ a.desk__item:focus-visible {
   }
 
   .ntabs[data-active="karte"] [data-npane]:not([data-npane="karte"]),
+  .ntabs[data-active="kreise"] [data-npane]:not([data-npane="kreise"]),
   .ntabs[data-active="bitten"] [data-npane]:not([data-npane="bitten"]),
   .ntabs[data-active="termine"] [data-npane]:not([data-npane="termine"]) {
     display: none;

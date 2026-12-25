@@ -54,6 +54,10 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const f = state.startups.find((x) => x.id === m.startupId && x.status === "active")?.studio?.frage;
     return f && m.month >= f.bis - 1 ? { until: f.bis } : null;
   }
+  if (m.action === "kreis") {
+    const k = m.kreisPerson ? networkRead(state).kreise?.leute[m.kreisPerson]?.krise : undefined;
+    return k && m.month >= k.bis - 2 ? { until: k.bis } : null;
+  }
   if (m.action === "event") {
     const e = networkRead(state).events.find((x) => x.id === m.eventId && x.status === "invited" && x.month >= state.month);
     return e ? { until: e.month } : null;

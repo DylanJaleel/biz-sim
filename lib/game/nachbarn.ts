@@ -1,8 +1,10 @@
+import { kalenderMonat } from "./config";
 import { withReason } from "./grossdeals";
 import { mnaRandom, targetDeal, targetEv } from "./lbo";
 import { mio, roundTo, type Ctx } from "./mna-core";
-import { NACHBARN, SAISON, type Folge, type NachbarAbend, type NachbarDef } from "./nachbarn-texte";
+import { NACHBARN, SAISON, type Folge, type Gabe, type NachbarAbend, type NachbarDef } from "./nachbarn-texte";
 import { CONTACTS, contactOf, contactRead, personOf } from "./network";
+import { earlyDeal } from "./network-life";
 import { applyDelta } from "./sim";
 import { landOf, type LandId } from "./standort-regeln";
 import { standortRead } from "./standorte";
@@ -36,11 +38,10 @@ const GABE_PAUSE = 12;
 const LAND: Partial<Record<HausId, LandId>> = { provence: "fr", toskana: "it", modern: "es" };
 
 const klemm = (v: number) => Math.max(0, Math.min(100, v));
-const kalender = (month: number) => ((month - 1) % 12) + 1;
 
 export const nachbarOf = (id: string): NachbarDef | undefined => NACHBARN.find((n) => n.id === id);
 export const bekanntRead = (state: Pick<GameState, "lifestyle">, id: string): Bekannt | undefined => wohnRead(state).nachbarn?.[id];
-export const istSaison = (haus: HausId, month: number) => SAISON[haus].monate.includes(kalender(month));
+export const istSaison = (haus: HausId, month: number) => SAISON[haus].monate.includes(kalenderMonat(month));
 export const nachbarnVon = (haus: HausId) => NACHBARN.filter((n) => n.haus === haus);
 
 /** Der nächste Abend mit dieser Person, oder null, wenn ihr euch schon gut kennt. */
@@ -90,7 +91,7 @@ function begehrt(state: GameState): Startup | undefined {
 }
 
 /** Was die Person heute für dich tun kann, passend zu deinem Spielstand; false, wenn gerade nichts passt. */
-function schenke(ctx: Ctx, def: NachbarDef, art = def.gabe): boolean {
+export function schenke(ctx: Ctx, def: { id: string; name: string; haus?: HausId }, art: Gabe): boolean {
   const { state } = ctx;
   const r = mnaRandom(state, `gabe|${def.id}|${state.month}`);
   const mail = (subject: string, body: string) => ctx.mail({ kind: "news", from: def.name, subject, body });
@@ -122,7 +123,7 @@ function schenke(ctx: Ctx, def: NachbarDef, art = def.gabe): boolean {
       return true;
     }
     case "standort": {
-      const land = LAND[def.haus];
+      const land = def.haus && LAND[def.haus];
       const da = standortRead(state).liste.filter((x) => x.land === land && x.status !== "zu");
       if (!land || da.length === 0) return schenke(ctx, def, "kontakt");
       for (const x of da) {
@@ -131,6 +132,32 @@ function schenke(ctx: Ctx, def: NachbarDef, art = def.gabe): boolean {
       }
       const firmen = da.map((x) => state.startups.find((s) => s.id === x.startupId)?.name ?? x.stadt).join(", ");
       mail(`Ein paar Anrufe für ${firmen}`, `Ich habe mit der Behörde gesprochen und mit zwei Leuten, die hier etwas zu sagen haben. ${firmen} sollte es in ${landOf(land).name} ab jetzt leichter haben. (Güte des Standorts: +12.)`);
+      return true;
+    }
+    case "junge": {
+      if (state.startups.filter((s) => s.status === "offered").length >= 4) return false;
+      const name = earlyDeal(ctx, r, "seed");
+      mail(`${name}, bevor es andere wissen`, `Die Runde von ${name} ist noch nicht offen. Ich habe dort gesagt, dass man zuerst mit Ihnen reden soll. Das Angebot liegt in Ihrer Post.`);
+      return true;
+    }
+    case "grosskunde":
+    case "technik":
+    case "leute": {
+      const meine = state.startups.filter((x) => x.status === "active" && !x.corporate && x.stake > 0 && x.metrics.revenue > 0);
+      const nach = (f: (s: Startup) => number) => [...meine].sort((a, b) => f(a) - f(b))[0];
+      const s = art === "grosskunde" ? nach((x) => -x.metrics.revenue) : art === "technik" ? nach((x) => x.metrics.axes.product) : nach((x) => x.metrics.axes.management);
+      if (!s) return schenke(ctx, def, "firma");
+      if (art === "grosskunde") {
+        const plus = Math.min(0.05, 300_000 / s.metrics.revenue);
+        ctx.replace(applyDelta(s, { revenuePct: plus, trust: 2 }));
+        mail(`Ein Rahmenvertrag für ${s.name}`, `${s.name} steht ab sofort auf unserer Liste. Der erste Abruf ist unterschrieben. (Umsatz von ${s.name}: +${(plus * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %, das sind ${Math.round((s.metrics.revenue * plus) / 1000).toLocaleString("de-DE")}.000 € im Monat.)`);
+      } else if (art === "technik") {
+        ctx.replace(applyDelta(s, { axes: { product: 8 } }));
+        mail(`Technik für ${s.name}`, `Wir geben ${s.name} Zugang zu dem, was wir selbst nutzen. Die ersten Leute sitzen schon zusammen. (Produkt von ${s.name}: +8.)`);
+      } else {
+        ctx.replace(applyDelta(s, { axes: { management: 10 }, morale: 4 }));
+        mail(`Jemand für ${s.name}`, `Ich habe jemanden, der zu ${s.name} passt, und das Gespräch ist gut gelaufen. Arbeitsbeginn ist der Erste. (Führung von ${s.name}: +10, Stimmung +4.)`);
+      }
       return true;
     }
     case "kunde": {
@@ -171,7 +198,7 @@ export function nachbarMonat(ctx: Ctx, income: IncomeLines, notes: string[]): vo
     .filter((x): x is { def: NachbarDef; b: Bekannt } => x.b !== undefined && x.b.wahl.length >= x.def.abende.length && x.b.naehe >= VERTRAUT && state.month > x.b.zuletzt && state.month - (x.b.gabe ?? -GABE_PAUSE) >= GABE_PAUSE)
     .sort((a, b) => (a.b.gabe ?? 0) - (b.b.gabe ?? 0));
   for (const { def, b } of bereit) {
-    if (!schenke(ctx, def)) continue;
+    if (!schenke(ctx, def, def.gabe)) continue;
     b.gabe = state.month;
     notes.push(`${def.name} hat etwas für dich getan. Die Nachricht liegt in der Post.`);
     return;

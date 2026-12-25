@@ -254,3 +254,6 @@ export const REPUTATION_GAIN_STEPS = [
 ] as const;
 /** At the very top fame fades: above this, a month without any gain costs one point. */
 export const REPUTATION_FADE_FROM = 90;
+
+/** Kalendermonat 1 bis 12. Das Spiel beginnt im Oktober: Nie selbst mit % 12 rechnen. */
+export const kalenderMonat = (month: number) => ((START_MONTH_INDEX + month - 1) % 12) + 1;

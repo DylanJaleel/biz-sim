@@ -252,7 +252,7 @@ export const LESSONS: Lesson[] = [
       "Konferenzen, Galas und Empfänge sind teuer und kosten Zeit, aber man trifft viele auf einmal und lernt neue Leute kennen. Wer auf der Bühne steht, wird angesprochen, statt selbst ansprechen zu müssen.",
     rule: "Ein Abend mit fünf Bekannten ersetzt fünf Einzeltermine, aber nur, wenn die Richtigen da sind.",
     example: "Auf der M&A-Konferenz triffst du die Wirtschaftsprüferin, den Anwalt und die Bankerin, und in der Kaffeepause fragt jemand nach einem Mandat.",
-    inGame: "Einladungen kommen einen Monat vorher in die Post. Wer zusagt, steht im Kalender. Manche Termine gibt es erst ab einem gewissen Ruf, Vorträge bringen Ruf.",
+    inGame: "Einladungen kommen einen Monat vorher in die Post. Wer zusagt, steht im Kalender. Manche Termine gibt es erst ab einem gewissen Ruf, Vorträge bringen Ruf. In den Kreisen lernst du Leute an festen Orten kennen und bringst sie zusammen.",
   },
   {
     id: "liquiditaet",

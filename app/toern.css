@@ -56,3 +56,62 @@
   .deckbuch p { font-size: 13px; }
   .deckbuch h2 { font-size: 15px; }
 }
+
+/* Kreise im Netzwerk */
+.kreise { display: grid; gap: 18px; margin: 26px 0; }
+.kreise__kopf p { margin: 4px 0 0; }
+.kreise__karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (min-width: 1360px) { .kreise__karten { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kreis { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.kreis__bild { display: flex; flex-direction: column; justify-content: end; aspect-ratio: 16 / 7; padding: 14px 18px; background-position: 50% 45%; background-size: cover; color: #fff; box-shadow: inset 0 -90px 70px -40px rgb(8 14 18 / 0.85); }
+.kreis.is-zu .kreis__bild { filter: saturate(0.35) brightness(0.8); }
+.kreis__bild h3 { margin: 0; font-size: 20px; line-height: 1.2; }
+.kreis__bild span { font-size: 14px; }
+.kreis__text { display: flex; flex: 1; flex-direction: column; gap: 12px; padding: 16px 18px 18px; }
+.kreis__text p { margin: 0; font-size: 15px; }
+.kreis__bringt b { display: block; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+.kreis__leute { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.kreis__leute li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 54px; align-items: center; gap: 12px; }
+.kreis__leute b, .kreis__leute small { display: block; }
+.kreis__leute b { font-size: 15px; }
+.kreis__leute small { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
+.kreis__leute small.is-warn { color: var(--warn); }
+.kreis__leute i { height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.kreis__leute u { display: block; height: 100%; border-radius: 9px; background: var(--ink-2); }
+.kreis__leute i.is-gut u { background: var(--accent); }
+.kreis__hin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: auto; padding-top: 4px; }
+.kreis__tueren { margin-top: auto; font-size: 14px; }
+.kreis__tueren ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 18px; }
+.kreis-ruf { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border: 1px solid var(--warn); border-radius: 20px; background: var(--surface); }
+.kreis-ruf h3, .kreis-ruf p { margin: 0; }
+.kreis-ruf > div { display: grid; gap: 10px; }
+.kreis-ruf__wahl { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.verbinden h3 { margin: 0; font-size: 18px; }
+.verbinden > p { margin: 6px 0 14px; }
+.verbinden__raster { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 22px; }
+.verbinden__leute { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-content: start; gap: 10px; max-height: 420px; margin: 0; padding: 3px; overflow: auto; list-style: none; }
+.verbinden__leute button { display: grid; gap: 3px; align-content: start; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.verbinden__leute button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.verbinden__leute small { margin-bottom: 4px; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.verbinden__leute span { color: var(--ink-2); font-size: 13px; }
+.verbinden__leute em { color: var(--ink); font-style: normal; font-weight: 600; }
+.verbinden__paar { display: grid; align-content: start; gap: 10px; }
+.verbinden__paar :is(h4, p) { margin: 0; }
+.verbinden__wort { font-size: 20px; font-weight: 600; }
+.verbinden__wort.is-gut { color: var(--accent); }
+.verbinden__wort.is-schlecht { color: var(--warn); }
+.verbinden__bisher { display: grid; gap: 8px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.verbinden__bisher h4 small { color: var(--ink-2); font-weight: 400; }
+.verbinden__bisher ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.verbinden__bisher :is(b, li small) { display: block; font-size: 14px; }
+.verbinden__bisher li small { color: var(--ink-2); font-size: 13px; }
+.verbinden__bisher li.is-schlecht small { color: var(--warn); }
+@media (max-width: 620px) { .kreise__karten { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .verbinden__raster { grid-template-columns: minmax(0, 1fr); } }
+.ls-ph--bild { background-position: 50% 45%; background-size: cover; }
+.deckbuch .tischrede__wahl button:disabled { opacity: 0.55; cursor: default; }
+/* Als Reiter steht „Kreise“ schon oben, und die Zeile läge auf dem dunklen Kopf. */
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) { .kreise { margin-top: 0; } .kreise__kopf { display: none; } }
+.leihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.leihe span { flex: 1 1 220px; }

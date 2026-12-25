@@ -1,3 +1,4 @@
+import { kreisPerson } from "./kreise";
 import { familyIntroDelta, familyNeed } from "./family";
 import { sellers } from "./captable";
 import { monthLabel, monthName, MONTH_NAMES, RING_REPUTATION, WARMTH_INTRO_MIN, WARMTH_MEET, WARMTH_MEET_FIRST } from "./config";
@@ -610,6 +611,10 @@ export function networkTasks(state: GameState): NetworkTask[] {
       tone: card.urgent ? "urgent" : "normal",
       hurry: true,
     });
+  }
+  for (const [id, k] of Object.entries(net.kreise?.leute ?? {})) {
+    if (!k.krise) continue;
+    out.push({ text: `${kreisPerson(id)!.name} braucht dich: ${kreisPerson(id)!.sturz}. Antwort bis Ende ${monthName(k.krise.bis)}.`, href: "/netzwerk#kreise", tone: k.krise.bis === state.month ? "urgent" : "normal", hurry: true });
   }
   for (const e of net.events.filter((x) => x.status === "invited" && x.month >= state.month)) {
     const def = eventDef(e.def)!;

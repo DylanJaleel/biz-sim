@@ -1,3 +1,4 @@
+import { buyersOf } from "../lib/game/holdco";
 import { describe, expect, it } from "vitest";
 import { aktieView, kurstafel, thesen, wartet } from "../lib/boerse-view";
 import { beurteile, buchVon, wertJeAktie } from "../lib/game/boerse";
@@ -215,5 +216,20 @@ describe("Eingaben", () => {
     expect(parseAction({ type: "gebot", move: "alles" })).toBeNull();
     expect(parseAction({ type: "stake", move: "buy", listedId: "linden", amount: 5000, these: "quatsch" })).toBeNull();
     expect(parseAction({ type: "stake", move: "erhoehen", listedId: "linden", preis: 31.5 })).toEqual({ type: "stake", move: "erhoehen", listedId: "linden", preis: 31.5 });
+  });
+});
+
+describe("Kauf mit Geld aus dem Depot", () => {
+  it("wer Wertpapiere hat, sieht beim Kauf, was die Bank leiht, und das Geld ist danach wirklich da", () => {
+    const s = { ...newGame(4), cash: 2_000_000 };
+    expect(buyersOf(s).list[0]!.depot).toBeUndefined();
+    const mit = applyAction(s, { type: "trade", assetId: "dividenden", amount: 1_800_000 }).state;
+    const d = buyersOf(mit).list[0]!.depot!;
+    expect(d.frei).toBeGreaterThan(700_000);
+    const nach = applyAction(mit, { type: "depot", move: "kredit", owner: "p", betrag: d.frei }).state;
+    expect(nach.cash).toBe(mit.cash + d.frei);
+    // Bis zur Nachfrage der Bank bleibt Luft: mindestens ein Viertel Kursverlust.
+    expect(1 - d.frei / d.grenze).toBeGreaterThan(0.25);
+    expect(buyersOf(nach).list[0]!.depot).toBeUndefined();
   });
 });

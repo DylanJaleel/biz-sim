@@ -9,7 +9,7 @@ import { abroadOf, addEinlage, book, distributable, distribute, holdingList, hol
 import { estateRead, propertyValue } from "./estate";
 import { altTotals } from "./alternatives";
 import type { HoldingCo } from "./tax-types";
-import { ausgleich } from "./depotbank";
+import { ausgleich, BANK, kreditRahmen } from "./depotbank";
 import { ASSETS, stakesValue } from "./market";
 import { TRADE_FEE } from "./config";
 import type { AddonTarget, AssetId, GameAction, GameState, Holder, Startup } from "./types";
@@ -708,11 +708,19 @@ export function payingHolding(state: GameState, action: GameAction): { id: strin
   return buyer ? { id: buyer.id, startupId: target, fresh: true } : null;
 }
 
+/** What the bank would still lend on this owner's depot, up to four fifths of the limit: beyond that a small dip already triggers a call. */
+function depotFuer(state: GameState, owner: string): Pick<Buyers["list"][number], "depot"> {
+  const rahmen = kreditRahmen(state, owner);
+  const kredit = Math.round(state.market.kredit?.[owner]?.balance ?? 0);
+  const frei = Math.floor(rahmen * 0.8 - kredit);
+  return frei >= 1_000 ? { depot: { frei, kredit, grenze: Math.floor(rahmen * BANK.nachschuss), zins: BANK.zins[state.market.regime] } } : {};
+}
+
 /** Who can buy a new company: you or one of your holdings, and who does unless you choose. */
 export function buyersOf(state: GameState): Buyers {
   const holdings = holdingsOf(state);
   return {
-    list: [{ id: "p", name: "Du privat", cash: Math.floor(state.cash) }, ...holdings.map((h) => ({ id: h.id, name: h.name, cash: Math.floor(h.cash) }))],
+    list: [{ id: "p", name: "Du privat", cash: Math.floor(state.cash), ...depotFuer(state, "p") }, ...holdings.map((h) => ({ id: h.id, name: h.name, cash: Math.floor(h.cash), ...depotFuer(state, h.id) }))],
     start: holdings.find((h) => h.buyer)?.id ?? "p",
   };
 }
@@ -753,7 +761,7 @@ export function bringIn(state: GameState, action: GameAction, holdingId: string)
 }
 
 export interface Buyers {
-  list: { id: string; name: string; cash: number }[];
+  list: { id: string; name: string; cash: number; depot?: { frei: number; kredit: number; /** Kreditsumme, ab der die Bank Geld nachverlangt. */ grenze: number; zins: number } }[];
   start: string;
   fixed?: boolean;
 }

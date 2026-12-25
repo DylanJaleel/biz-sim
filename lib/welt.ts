@@ -70,6 +70,9 @@ export const WELT = {
   betrieb: { img: "/welt/raum-betrieb.webp", wand: [36.64, 18.28, 26.72, 26.75], beamer: true, alt: "Besprechungszimmer im Betrieb, der Beamer wirft den Termin auf die Betonwand" },
   kanzlei: { img: "/welt/raum-kanzlei.webp", wand: [35.44, 15.15, 29.12, 29.16], glanz: "/welt/glanz-kanzlei.webp", alt: "Kanzlei mit dunklem Holz, Lichtdecke und Bücherwand, vier Leute am Steintisch" },
   halle: { img: "/welt/halle.webp", alt: "In der Werkhalle zwischen den Maschinen" },
+  weinkeller: { img: "/welt/weinkeller.webp", alt: "Gewölbekeller des Weinguts: Eichenfässer links und rechts, in der Mitte ein langer Tisch mit Kerzen" },
+  bibliothek: { img: "/welt/bibliothek.webp", alt: "Bibliothek mit beleuchteten Bücherwänden und einem großen Holztisch" },
+  "loft-leer": { img: "/welt/loft-leer.webp", alt: "Loft in Berlin mit weißem Ziegel und Glasdach" },
   cafe: { img: "/welt/cafe.webp", alt: "Am Tisch im Café" },
   notar: { img: "/welt/notar.webp", alt: "Am Tisch beim Notar: drei Leute, die Urkunde mit Siegel liegt vor dir" },
   // Zahlentag und Presse: sobald public/welt/<name>.webp da ist, hier eintragen.

@@ -5,6 +5,9 @@ import { EventItem, YearGrid } from "./EventParts";
 import { FavorItem } from "./FavorParts";
 import { NetworkRings } from "./NetworkRings";
 import { NetworkTabs } from "./NetworkTabs";
+import { kreiseView } from "@/lib/kreise-view";
+import { Kreise } from "./Kreise";
+import { KreisAbend } from "./KreisAbend";
 
 // Das Netzwerk: die Karte der Kontakte mit ihren Beziehungen, offene Bitten,
 // Einladungen und der Jahreskalender der Veranstaltungen. Auf kleinen
@@ -14,6 +17,7 @@ export async function Network({ searchParams }: { searchParams: Promise<Record<s
   const params = await searchParams;
   const { state, revision } = await currentGame();
   const view = networkPage(state);
+  const kreise = kreiseView(state);
   const wanted = typeof params.kontakt === "string" ? params.kontakt : undefined;
   const initial = view.contacts.find((c) => c.id === wanted)?.id ?? view.contacts.find((c) => c.favors.length > 0)?.id ?? view.contacts[0]?.id ?? "";
   const known = view.contacts.filter((c) => c.met).length;
@@ -53,12 +57,17 @@ export async function Network({ searchParams }: { searchParams: Promise<Record<s
       <NetworkTabs
         panes={[
           { id: "karte", label: "Karte" },
+          { id: "kreise", label: "Kreise", count: kreise.krise ? 1 : 0 },
           { id: "bitten", label: "Bitten", count: view.favors.length },
           { id: "termine", label: "Termine", count: invites },
         ]}
       >
         <div data-npane="karte">
           <NetworkRings key={initial} view={view} revision={revision} initial={initial} />
+        </div>
+
+        <div data-npane="kreise" id="kreise">
+          <Kreise view={kreise} revision={revision} />
         </div>
 
         <div className="net-lower">
@@ -98,6 +107,7 @@ export async function Network({ searchParams }: { searchParams: Promise<Record<s
           </section>
         </div>
       </NetworkTabs>
+      {kreise.abend && <KreisAbend abend={kreise.abend} revision={revision} />}
     </div>
   );
 }

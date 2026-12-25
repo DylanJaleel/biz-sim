@@ -1,3 +1,5 @@
+import { abendSperre, bitteSperre, kreiseRead, verbindenSperre, vorstellbar } from "../../lib/game/kreise";
+import { KREISE } from "../../lib/game/kreise-texte";
 import { offeneFrage, studioBlocker, studioRead } from "../../lib/game/studio";
 import { IPO_OPTIONS, ipoBlocker, nextStep } from "../../lib/game/boersengang";
 import { netWorth } from "../../lib/game/engine";
@@ -109,6 +111,20 @@ export function wildeZuege(s: GameState, random: () => number): GameAction[] {
   const out: GameAction[] = [];
   const eins0 = <T,>(xs: readonly T[]): T => xs[Math.floor(random() * xs.length) % xs.length]!;
   const eigene = s.startups.filter((x) => x.status === "active" && !x.corporate);
+  const ks = kreiseRead(s);
+  if (ks.abend && ks.abend.zeit > 0) {
+    const [a, b] = ks.abend.gaeste;
+    out.push(random() < 0.4 && a && b && verbindenSperre(s, a, b, true) === null ? { type: "kreis", move: "vorstellen", a, b } : { type: "kreis", move: random() < 0.4 && bitteSperre(s, a!) === null ? "bitten" : "hoeren", person: a! });
+  } else if (random() < 0.3) {
+    const k = KREISE.find((x) => abendSperre(s, x.id) === null);
+    if (k) out.push({ type: "kreis", move: "hin", kreis: k.id });
+  }
+  for (const [id, k] of Object.entries(ks.leute)) if (k.krise && random() < 0.6) out.push({ type: "kreis", move: "helfen", person: id, wie: (["geld", "tag", "nein"] as const)[Math.floor(random() * 3)]! });
+  if (random() < 0.2) {
+    const m = vorstellbar(s);
+    const [a, b] = [m[Math.floor(random() * m.length)], m[Math.floor(random() * m.length)]];
+    if (a && b && verbindenSperre(s, a.id, b.id) === null) out.push({ type: "kreis", move: "verbinden", a: a.id, b: b.id });
+  }
   if (random() < 0.15) {
     const paare = eigene.flatMap((a) => eigene.filter((b) => b !== a && fusionBlocker(s, a, b) === null).map((b) => [a, b] as const));
     const p = paare[Math.floor(random() * paare.length)];

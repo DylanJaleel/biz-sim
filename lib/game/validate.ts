@@ -1,3 +1,4 @@
+import type { KreisAction } from "./kreise";
 import type { AktivistWahl } from "./notiert";
 import { GEHALT_MAX, STILE } from "./privat-regeln";
 import { KLAUSELN, NACHFRAGEN } from "./urkunde-regeln";
@@ -242,6 +243,8 @@ export function parseAction(input: unknown): GameAction | null {
       return id(a.contactId) ? { type: "meetContact", contactId: a.contactId } : null;
     case "introContact":
       return id(a.contactId) && id(a.startupId) ? { type: "introContact", contactId: a.contactId, startupId: a.startupId } : null;
+    case "kreis":
+      return parseKreis(a);
     case "favor":
       return id(a.favorId) && typeof a.accept === "boolean" ? { type: "favor", favorId: a.favorId, accept: a.accept } : null;
     case "event":
@@ -715,6 +718,25 @@ function parseRunde(a: Record<string, unknown>): RundeAction | null {
 }
 
 /** Wochenende an Bord (toern.ts). */
+function parseKreis(a: Record<string, unknown>): KreisAction | null {
+  const type = "kreis" as const;
+  switch (a.move) {
+    case "hin":
+      return oneOf(["luxemburg", "berlin", "mosel", "ring"] as const, a.kreis) ? { type, move: "hin", kreis: a.kreis } : null;
+    case "hoeren":
+    case "bitten":
+      return id(a.person) ? { type, move: a.move, person: a.person } : null;
+    case "vorstellen":
+    case "verbinden":
+      return id(a.a) && id(a.b) ? { type, move: a.move, a: a.a, b: a.b } : null;
+    case "gehen":
+      return { type, move: "gehen" };
+    case "helfen":
+      return id(a.person) && oneOf(["geld", "tag", "nein"] as const, a.wie) ? { type, move: "helfen", person: a.person, wie: a.wie } : null;
+  }
+  return null;
+}
+
 function parseToern(a: Record<string, unknown>): ToernAction | null {
   const type = "toern" as const;
   const wahl = a.wahl;

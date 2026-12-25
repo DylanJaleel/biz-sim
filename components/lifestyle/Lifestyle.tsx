@@ -26,6 +26,7 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { WealthTabs } from "@/components/wealth/WealthTabs";
+import { WELT, type WeltBild } from "@/lib/welt";
 import { HostForm } from "./HostForm";
 
 // Lebensstil: Geld ausgeben, das etwas bewirkt. Jedes Stück hat einen Nutzen
@@ -37,7 +38,8 @@ const ICONS: Record<string, string> = {
   racing: "M8 44l6-14 12-8h18l10 10 4 12zM18 48a6 6 0 100 .1M46 48a6 6 0 100 .1M26 22l-4 8M36 22v8",
 };
 
-function Pic({ kind, label }: { kind: keyof typeof ICONS; label?: string }) {
+function Pic({ kind, label, bild }: { kind: keyof typeof ICONS; label?: string; bild?: WeltBild }) {
+  if (bild) return <div className="ls-ph ls-ph--bild" role="img" aria-label={bild.alt} style={{ backgroundImage: `url(${bild.img})` }} />;
   return (
     <div className="ls-ph" role="img" aria-label={label ?? "Platzhalter für ein Bild"}>
       <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -246,10 +248,12 @@ export async function Lifestyle() {
         </section>
 
         <section aria-label="Weingut und Rennstall">
-          <h2 className="panel__title">Weingut</h2>
+          <h2 className="panel__title" style={{ color: "#fff" }}>
+            Weingut
+          </h2>
           <div className="ocards">
             <article className={`card ocard${ls.winery ? " is-owned" : ""}`}>
-              <Pic kind="wine" />
+              <Pic kind="wine" bild={WELT.weinkeller} />
               <div className="bd">
                 <div className="ch" style={{ margin: 0 }}>
                   <h3>{WINERY.name}</h3>
@@ -267,14 +271,22 @@ export async function Lifestyle() {
                     Lese im Oktober <b>um {eur(WINERY.harvest)}</b>
                   </span>
                   <span>
-                    Events <b>+3 Wärme</b>
+                    Kreis <b>Unternehmerfamilien</b>
+                  </span>
+                  <span>
+                    Kellerabend <b>bei dir, alle kommen</b>
                   </span>
                 </div>
                 <div className="row">
                   {ls.winery ? (
+                    <>
+                    <Link className="btn btn--primary btn--sm" href="/netzwerk#kreise">
+                      Zum Kellerabend einladen
+                    </Link>
                     <ActionButton action={{ type: "lifestyle", move: "sell", item: "winery" }} revision={revision} size="sm" variant="ghost">
                       Verkaufen für {eur(ls.winery.value)}
                     </ActionButton>
+                    </>
                   ) : (
                     <>
                       {buyBtn({ type: "lifestyle", move: "buy", item: "winery" }, "luxury", WINERY.price, "Kaufen", buy("winery"))}
@@ -285,15 +297,15 @@ export async function Lifestyle() {
               </div>
             </article>
             {ls.winery && (
-            <article className="card ocard" style={{ gridColumn: "span 2" }}>
-              <div className="bd">
+            <article className="card ocard" style={{ gridColumn: "span 2", alignSelf: "start" }}>
+              <div className="bd" style={{ alignContent: "start", gap: 14 }}>
                 <h3>Jahrgänge und Weinproben</h3>
                     <p className="muted small" style={{ margin: 0 }}>
                       Jeden Oktober kommt die Lese: {Object.values(VINTAGES).map((v) => `${v.label} (${Math.round(v.chance * 100)} %)`).join(", ")}. Ein Jahrhundertjahrgang bringt Ruf, ein schwacher
                       kostet Wert.
                     </p>
                     <p className="small" style={{ margin: 0 }}>
-                      {ls.winery.vintages} Lesen bisher, {ls.winery.tops} Spitzenjahrgänge.
+                      {ls.winery.vintages === 1 ? "Eine Lese" : `${ls.winery.vintages} Lesen`} bisher, {ls.winery.tops === 1 ? "ein Spitzenjahrgang" : `${ls.winery.tops} Spitzenjahrgänge`}.
                       {ls.winery.last && ` Zuletzt: ${VINTAGES[ls.winery.last.quality].label}, ${eur(ls.winery.last.revenue)}.`}
                     </p>
                     <HostForm place="winery" guests={guests} revision={revision} label={`Weinprobe (${eur(3500)})`} blocked={ls.winery.tasting === state.month ? "In diesem Monat schon eingeladen." : null} />
@@ -312,7 +324,7 @@ export async function Lifestyle() {
               const why = buy(item);
               return (
                 <article key={r.tier} className={`card ocard${has ? " is-owned" : ""}`}>
-                  <Pic kind="racing" />
+                  <Pic kind="racing" bild={WELT.garage} />
                   <div className="bd">
                     <div className="ch" style={{ margin: 0 }}>
                       <h3>{r.name}</h3>
@@ -330,6 +342,9 @@ export async function Lifestyle() {
                       </span>
                       <span>
                         Titel <b>{r.title} Siege</b>
+                      </span>
+                      <span>
+                        Kreis <b>Industrievorstände</b>
                       </span>
                     </div>
                     {has && ls.racing && (

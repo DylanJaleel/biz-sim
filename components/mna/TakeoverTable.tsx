@@ -204,7 +204,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
             </label>
           )}
           {p.fund && <FundCoInvest fund={p.fund} need={need} value={fundWahl} onChange={setFundWahl} />}
-          <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={mine} />
+          <BuyerSelect revision={p.revision} buyers={p.buyers} value={payer} onChange={setPayer} amount={mine} />
           {error && <p className="notice notice--bad">{error}</p>}
           {p.blocker && agreed && <p className="notice notice--warn">{p.blocker}</p>}
           {short && <p className="notice notice--bad">Dafür fehlen {eur(mine - funds)} Eigenkapital.</p>}

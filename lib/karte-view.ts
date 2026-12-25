@@ -1,3 +1,4 @@
+import { kalenderMonat } from "./game/config";
 import { cockpitRows } from "@/lib/game/cockpit";
 import { daysLeft } from "@/lib/game/engine";
 import { monthLabel } from "@/lib/game/config";
@@ -156,7 +157,7 @@ export function karteView(state: GameState): KarteView {
   const flugzeug = ["g700", "jet", "jetkarte"].filter((id) => state.garage.includes(id)).map((id) => vehicleOf(id)!)[0];
   const yacht = state.lifestyle?.yacht;
   const t = toernRead(state);
-  const monat = ((state.month - 1) % 12) + 1;
+  const monat = kalenderMonat(state.month);
   const liegt = t.fahrt && t.fahrt.route !== "mallorca" ? (t.fahrt.route === "monaco" ? "Monaco" : "Porto Cervo") : "Palma";
   const regionKm = w.lives ? HAUS_ORT[w.lives].region : 60;
   return {

@@ -1,3 +1,4 @@
+import { kalenderMonat } from "./config";
 import { reisekosten } from "./fluss";
 import { withReason } from "./grossdeals";
 import { GEGENTEIL, THEMEN } from "./home-life";
@@ -90,7 +91,6 @@ export type ToernAction =
   | { type: "toern"; move: "ende" };
 
 const klemm = (v: number) => Math.max(0, Math.min(100, v));
-const kalender = (m: number) => ((m - 1) % 12) + 1;
 export const toernRead = (state: Pick<GameState, "toern">): ToernState => state.toern ?? { zahl: 0 };
 const toernOf = (state: GameState): ToernState => (state.toern ??= { zahl: 0 });
 export const routeOf = (id: string) => ROUTEN.find((r) => r.id === id);
@@ -104,7 +104,7 @@ export function toernSperre(state: GameState): string | null {
   if (!state.lifestyle?.yacht) return "Dafür brauchst du eine Yacht.";
   const t = toernRead(state);
   if (t.fahrt) return "Ihr seid schon auf See.";
-  if (!(TOERN.saison as readonly number[]).includes(kalender(state.month))) return "Von November bis März liegt die Yacht im Winterlager.";
+  if (!(TOERN.saison as readonly number[]).includes(kalenderMonat(state.month))) return "Von November bis März liegt die Yacht im Winterlager.";
   if (t.zuletzt !== undefined && state.month - t.zuletzt < TOERN.pause) {
     const n = TOERN.pause - (state.month - t.zuletzt);
     return `Crew und Gäste brauchen eine Pause: wieder in ${n === 1 ? "einem Monat" : `${n} Monaten`}.`;

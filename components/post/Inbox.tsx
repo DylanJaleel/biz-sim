@@ -253,6 +253,11 @@ export function Inbox({
               {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
             </Link>
           )}
+          {mail.action === "kreis" && (
+            <Link className="btn btn--primary" href="/netzwerk#kreise">
+              Antworten
+            </Link>
+          )}
           {mail.consortiumId && (
             <Link className="btn btn--primary" href={`/konsortium/${mail.consortiumId}`}>
               Zum Konsortium
@@ -386,7 +391,7 @@ function Deal({ deal, revision, buyers }: { deal: DealView; revision: number; bu
         </p>
       )}
       {deal.fundMatch > 0 && <p className="notice">Dein Fonds investiert bis zu {eur(deal.fundMatch)} mit, zum selben Preis wie du.</p>}
-      {!deal.structured && <BuyerSelect buyers={buyers} value={payer} onChange={setPayer} amount={deal.ticket - (deal.buyout ? deal.loan : 0)} />}
+      {!deal.structured && <BuyerSelect revision={revision} buyers={buyers} value={payer} onChange={setPayer} amount={deal.ticket - (deal.buyout ? deal.loan : 0)} />}
 
       <div className="deal__actions">
         {!deal.ddDone && !deal.structured && (

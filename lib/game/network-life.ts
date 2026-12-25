@@ -346,7 +346,7 @@ export function playFavor(ctx: Ctx, favorId: string, accept: boolean): void {
 }
 
 /** A startup offered through the network. */
-function earlyDeal(ctx: Ctx, r: () => number, stage: "preseed" | "seed"): string {
+export function earlyDeal(ctx: Ctx, r: () => number, stage: "preseed" | "seed"): string {
   const state = ctx.state;
   const def = generateDeal(r, stage, ctx.id("d"), state.month, new Set(state.startups.map((s) => s.name)));
   ctx.addDeal(def);

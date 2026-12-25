@@ -1,3 +1,4 @@
+import { kalenderMonat } from "./config";
 import { luftlinie, ortVon } from "./orte";
 import type { GameState } from "./types";
 
@@ -169,4 +170,4 @@ export function stehtDa(w: WohnState, platz: Platz): MoebelDef {
 /** Eigene Landebahn vor der Tür: Faktor auf die Flugkosten des Jets. */
 export const jetFaktor = (state: Pick<GameState, "lifestyle">) => (wohnRead(state).lives === "toskana" ? LANDEBAHN : 1);
 
-export const istFest = (month: number) => ((month - 1) % 12) + 1 === FEST_MONAT;
+export const istFest = (month: number) => kalenderMonat(month) === FEST_MONAT;

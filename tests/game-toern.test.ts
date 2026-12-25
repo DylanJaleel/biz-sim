@@ -8,7 +8,7 @@ import { parseAction } from "../lib/game/validate";
 const act = (s: GameState, a: object) => applyAction(s, a as never).state;
 const zug = (s: GameState, a: Omit<ToernAction, "type"> | object) => act(s, { type: "toern", ...a });
 
-function kapitaen(seed: number, yacht: "motor" | "super" = "super", monat = 6): GameState {
+function kapitaen(seed: number, yacht: "motor" | "super" = "super", monat = 9): GameState {
   const s = newGame(seed);
   Object.assign(s, { cash: 5_000_000, reputation: 75, month: monat });
   s.lifestyle = { lux: [], ...s.lifestyle, yacht: { id: yacht, bought: 1 } };
@@ -45,7 +45,7 @@ function klug(start: GameState): GameState {
 describe("Wochenende an Bord", () => {
   it("braucht Yacht, Saison, passende Gäste und zwei Tage", () => {
     expect(toernSperre(newGame(3))).toMatch(/Yacht/);
-    expect(toernSperre(kapitaen(3, "super", 12))).toMatch(/Winterlager/);
+    expect(toernSperre(kapitaen(3, "super", 3))).toMatch(/Winterlager/);
     const s = kapitaen(3, "motor");
     expect(() => los(s, 4)).toThrow(/drei Gäste/);
     expect(() => los(s, 2)).toThrow();

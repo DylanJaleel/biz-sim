@@ -69,6 +69,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Der Quartalsbericht verriet, welche Firma sicher gewinnt | Text las das vorgezogene Ergebnis statt der Zeichen | Was der Spieler liest, darf nur auf sichtbaren Zeichen beruhen, nie auf dem Ausgang |
 | Gutes und schwaches Team endeten gleich | Stärken wirkten nur am ersten Tag | Jede Auswahl über mehrere Partien messen: Der Unterschied muss im Ergebnis stehen |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
+| Yacht, Nachbarn und Fest in der falschen Jahreszeit | Monat mit `% 12` selbst gerechnet, das Spiel beginnt aber im Oktober | Immer `kalenderMonat` aus `config.ts`, nie selbst rechnen. Tests nennen den Monat beim Namen |
 
 ## Aussehen
 

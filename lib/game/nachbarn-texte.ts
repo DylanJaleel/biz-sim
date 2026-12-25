@@ -4,7 +4,7 @@ import type { HausId } from "./wohnen";
 // die Regeln stehen in nachbarn.ts. Am zweiten Abend wissen sie noch, was du am ersten getan hast.
 
 /** Was jemand für dich tut, wenn ihr euch gut kennt. */
-export type Gabe = "firma" | "kaeufer" | "kontakt" | "standort" | "kunde";
+export type Gabe = "firma" | "kaeufer" | "kontakt" | "standort" | "kunde" | "grosskunde" | "junge" | "technik" | "leute";
 
 export interface Folge {
   /** Monate, bis sie eintritt. */

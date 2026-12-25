@@ -70,7 +70,7 @@ export function RivalPanel({ view: v, startupId, name, stake, buyers, revision, 
                 </div>
               </fieldset>
               {pay === "anteile" && stake > 50 && k.stakeTausch <= 50 && <p className="notice notice--warn">Damit verlierst du die Mehrheit an {name}.</p>}
-              {pay === "du" && <BuyerSelect buyers={buyers} value={payer} onChange={setPayer} amount={k.preis} moves />}
+              {pay === "du" && <BuyerSelect revision={revision} buyers={buyers} value={payer} onChange={setPayer} amount={k.preis} moves />}
               {fehlt > 0 && <p className="notice notice--warn">Dafür fehlen {eur(fehlt)}.</p>}
               <p>
                 Chance, dass es passt: <b>{pct(k.chance, 0)}</b>. <span className="muted">{k.risiko}</span>

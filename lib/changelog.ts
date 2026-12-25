@@ -58,6 +58,55 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-03-kreise",
+    date: "2027-03-03",
+    title: "Vier Kreise und die Leute darin",
+    items: [
+      {
+        title: "Abende in Luxemburg, Berlin, an der Mosel und am Ring",
+        text: "Vier Kreise mit eigenen Leuten. Hinein kommst du über deinen Ruf, einen Bekannten oder weil dir der Ort gehört. Du hörst zu, bittest um etwas oder stellst zwei einander vor.",
+        href: "/netzwerk",
+        where: "Menü › Netzwerk und Öffentlichkeit › Netzwerk",
+        isNew: true,
+      },
+      {
+        title: "Zwei Leute zusammenbringen",
+        text: "Du siehst, wer was hat und was sucht. Passt es, folgt nach zwei bis vier Monaten ein Geschäft mit Honorar für dich und Kunden, Technik oder Führung für deine Firmen. Passt es nicht, gibt es Streit.",
+        href: "/netzwerk",
+        where: "Menü › Netzwerk und Öffentlichkeit › Netzwerk",
+        isNew: true,
+      },
+      {
+        title: "Aufstieg und Sturz",
+        text: "Leute aus den Kreisen verlieren ihren Posten und fragen dich um Hilfe. Wem du hilfst, der sitzt später vielleicht bei einem Käufer deiner Firma. Wer keine Antwort bekam, vergisst das zwei Jahre lang nicht.",
+        href: "/netzwerk",
+        where: "Kommt per Post, sobald du die Leute kennst",
+        isNew: true,
+      },
+      {
+        title: "Weingut und Rennstall haben einen Zweck",
+        text: "Gehört dir der Ort, finden die Abende bei dir statt: Alle vier kommen, ihr habt ein Gespräch mehr, und die Nähe wächst schneller. Den Keller des Weinguts kannst du jetzt betreten.",
+        href: "/lebensstil",
+        where: "Menü › Privat › Lebensstil",
+        isNew: false,
+      },
+      {
+        title: "Fehlendes Geld aufs Depot leihen",
+        text: "Reicht das Geld beim Kauf einer Firma oder neuer Anteile nicht, leihst du den Rest direkt dort auf dein Depot, ohne Aktien zu verkaufen. Daneben stehen Zinsen und der Kursverlust, ab dem die Bank sich meldet.",
+        href: "/nachfolge",
+        where: "Bei jedem Kauf, wenn Geld fehlt",
+        isNew: true,
+      },
+      {
+        title: "Jahreszeiten stimmen wieder",
+        text: "Yacht, Nachbarn und Sommerfest rechneten mit dem falschen Monat. Die Yacht fährt jetzt wirklich von April bis Oktober.",
+        href: "/lebensstil",
+        where: "Menü › Privat › Lebensstil",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-02-studio",
     date: "2027-03-02",
     title: "Junge Firmen: Gründerteam und Vorstellungstag",

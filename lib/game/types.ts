@@ -569,9 +569,11 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis";
   favorId?: string;
   eventId?: string;
+  /** Person aus einem Kreis, die auf eine Antwort wartet. */
+  kreisPerson?: string;
   /** Konzern offer this mail carries (corporates.ts). */
   corporateOfferId?: string;
   /** Consortium deal the mail is about (consortium.ts). */
@@ -1216,6 +1218,8 @@ export interface NetworkState {
   /** Pairs of contacts introduced by the player ("a~b"); at most a few dozen. */
   ties: string[];
   log: { given: number; declined: number; lapsed: number; events: number; talks: number; refusals: number; specialists: number; hints: number };
+  /** Kreise an festen Orten mit eigenen Leuten (kreise.ts). */
+  kreise?: import("./kreise").KreiseState;
 }
 
 /** What the majority owner of a family business can do when things go badly (see family.ts). */
@@ -1517,6 +1521,7 @@ export type GameAction =
   | { type: "meetContact"; contactId: string }
   | { type: "introContact"; contactId: string; startupId: string }
   | { type: "favor"; favorId: string; accept: boolean }
+  | import("./kreise").KreisAction
   | { type: "event"; eventId: string; move: "accept" | "decline"; talk?: boolean }
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }

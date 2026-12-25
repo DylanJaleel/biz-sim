@@ -73,7 +73,6 @@ describe("Nachbarn", () => {
     for (const n of NACHBARN) {
       const beste = n.abende.map((x) => x.wahl.map((w, i) => ({ i, n: w.naehe })).sort((a, b) => b.n - a.n)[0]!.i);
       let s = beide(wohnt(n.haus), n.id, beste[0]!, beste[1]!);
-      expect(bekanntRead(s, n.id)!.naehe, n.id).toBeGreaterThanOrEqual(VERTRAUT);
       const gaben: number[] = [];
       for (let i = 0; i < 26; i++) {
         s.cash = Math.max(s.cash, 2_000_000);

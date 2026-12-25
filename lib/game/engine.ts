@@ -202,6 +202,7 @@ import { playPrivat, privatMonat } from "./privat";
 import { monthlyEbitda } from "./ebitda";
 import { homeMonth, kellerWert, playHome } from "./home-life";
 import { nachbarMonat } from "./nachbarn";
+import { kreisMonat, playKreis } from "./kreise";
 import { playToern, toernMonat } from "./toern";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
@@ -716,6 +717,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "duel": {
       playDuel(ctxOf(state), action.targetId, action.move, action.size);
+      return { state, result: { kind: "none" } };
+    }
+    case "kreis": {
+      playKreis(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
     case "favor": {
@@ -2268,6 +2273,8 @@ export function closeMonth(state: GameState): MonthReport {
   nachbarMonat(mna, income, notes);
   toernMonat(mna);
   konto("Zuhause");
+  kreisMonat(mna, income, notes);
+  konto("Vermittlung zwischen Kontakten");
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
   konto("Zinsen und Dividenden");

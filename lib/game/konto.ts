@@ -120,6 +120,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   zielsuche: "Suche nach Zukäufen",
   home: "Zuhause",
   toern: "Yacht",
+  kreis: "Abend in einem Kreis",
   tax: "Steuern und Kanzlei",
   hire: "Einstellung",
   fire: "Trennung",

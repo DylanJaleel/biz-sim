@@ -25,7 +25,7 @@ export function ShareOfferRow({ offer: o, buyers, revision }: { offer: ShareOffe
           Kaufen
         </ActionButton>
       </div>
-      <BuyerSelect buyers={buyers} value={payer} onChange={setPayer} amount={o.price} moves />
+      <BuyerSelect revision={revision} buyers={buyers} value={payer} onChange={setPayer} amount={o.price} moves />
     </>
   );
 }

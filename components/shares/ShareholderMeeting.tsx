@@ -114,7 +114,7 @@ export function ShareholderMeeting({ view, revision, anreise }: { view: RoundVie
               <h2 id="gv-choice" className="panel__title">
                 Ziehst du mit?
               </h2>
-              <BuyerSelect buyers={view.buyers} value={payer} onChange={setPayer} amount={choice.amount} moves />
+              <BuyerSelect revision={revision} buyers={view.buyers} value={payer} onChange={setPayer} amount={choice.amount} moves />
               <div className="choice__list" role="radiogroup" aria-label="Beteiligung an der Runde">
                 {view.options.map((o) => (
                   <button
