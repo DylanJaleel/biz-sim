@@ -107,3 +107,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Eine Seite mit eigener Handy-Anordnung (feste Höhe, feste Spalten) bricht, sobald neue Blöcke dazukommen: jeden Schritt der Seite einzeln quer am Handy ansehen.
 - Was man in Mengen besitzen kann (Autos, Häuser, Möbel), braucht je Stück einen eigenen Grund. Vor dem Einbau zwei Stücke nebeneinanderlegen: Wirken sie an irgendeiner Stelle verschieden?
 - Eine Wahl „nur für diesen Termin“ darf keine Dauereinstellung ändern.
+- Modelle einer Reihe (Autos, Häuser, Jets) alle nebeneinanderlegen und das schwächste austauschen: eigene Lampen, Grill, Felgen, Fugen? Ein Wagen, der wie ein Block aussieht, fällt neben einem guten sofort auf.
+- Lack ist kein Chrom: wenig Metall, und keine große Lichtfläche als weiße Platte in der Frontscheibe.
+- Ist ein Platz leer, dessen Name darüber steht, muss dabeistehen, wo das Stück gerade ist.
+- Jede neue Leiste zuerst auf dem dunklen Seitenkopf und auf Weiß ansehen: Ist der Text lesbar?

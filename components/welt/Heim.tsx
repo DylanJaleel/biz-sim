@@ -95,7 +95,8 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const startIn = (r: RaumId) => ({ ...raumIn(haus, r).start, ...(r === "arbeiten" && schirme.length > 2 ? { lat: 1 } : {}) });
   const letzterPlatz = useRef<number | null>(null);
   const plaetze = view.wagen.slice(0, STELLPLAETZE.length);
-  const ersterPlatz = Math.max(0, plaetze.findIndex((w) => w.wahl) >= 0 ? plaetze.findIndex((w) => w.wahl) : plaetze.findIndex((w) => w.deins));
+  // Zuerst der Wagen, mit dem du fährst, sonst einer, der wirklich hier steht.
+  const ersterPlatz = Math.max(0, [(w: WagenView) => w.wahl && w.stehtDa, (w: WagenView) => w.deins && w.stehtDa].map((f) => plaetze.findIndex(f)).find((i) => i >= 0) ?? 0);
   const meine = view.wagen.filter((w) => w.deins);
 
   // Die Kopfleiste zeigt hier nur Monat und Zahlen. Next hält Seiten im Hintergrund, deshalb über das Dokument statt :has().
@@ -343,7 +344,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
           <button
             key={`${raum}-${d.name}`}
             type="button"
-            className={"geh" in d.griff ? "pin pin--tuer" : wagenVon(d)?.deins === false ? "pin pin--frei" : "pin"}
+            className={"geh" in d.griff ? "pin pin--tuer" : wagenVon(d) && (!wagenVon(d)!.deins || wagenVon(d)!.woanders) ? "pin pin--frei" : "pin"}
             ref={(el) => {
               if (el) pins.current.set(d.name, el);
               else pins.current.delete(d.name);
@@ -353,6 +354,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
             {wagenVon(d)?.name ?? d.name}
             {wagenVon(d)?.deins === false && <span className="sr-only"> (freier Stellplatz)</span>}
             {wagenVon(d)?.wahl && <span className="pin__wahl">unterwegs</span>}
+            {wagenVon(d)?.deins && wagenVon(d)?.woanders && <span className="pin__weg">{wagenVon(d)!.woanders}</span>}
             {zahl(d) > 0 && <span className="pin__zahl">{zahl(d)}</span>}
           </button>
         ))}
@@ -406,6 +408,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
               {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
               <img src={`/boardroom/${w.bild}.webp`} alt="" loading="lazy" />
               <span>{w.name}</span>
+              {w.woanders && <small>{w.woanders}</small>}
             </button>
           ))}
         </nav>

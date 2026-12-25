@@ -265,6 +265,16 @@
   font-size: 12px;
 }
 
+.pin__weg {
+  opacity: 0.8;
+  font-size: 13px;
+}
+.heim__meine small {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 /* Garage mit Ziel: wohin es geht, bis du einen Wagen antippst. */
 .heim__fahrt {
   position: absolute;
@@ -320,6 +330,7 @@
 
 .heim__meine button {
   display: grid;
+  align-content: start;
   flex: none;
   gap: 4px;
   width: 116px;
@@ -354,6 +365,9 @@
 }
 
 @media (max-height: 500px) {
+  .heim__meine small {
+    display: none;
+  }
   .heim__meine {
     bottom: calc(68px + env(safe-area-inset-bottom));
     gap: 4px;
