@@ -3,6 +3,7 @@ import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { netWorth } from "@/lib/game/engine";
 import { structureView } from "@/lib/game/holdco";
+import { auszuegeVon, kontoLage } from "@/lib/game/konto";
 import { dateText } from "@/lib/game/tax";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -36,6 +37,13 @@ export async function StructurePage() {
           Wem was gehört: du, deine Holdings und ihre Beteiligungen, wer mit am Tisch sitzt und welche Bank am Darlehen hängt. Tippe eine Firma an, um zu ihr zu springen.
         </p>
         {v.founded && <HoldingTabs current="/holding/struktur" />}
+        {v.holdings.length > 0 && (
+          <p>
+            <a href={`#geld-${v.holdings[0]!.id}`} className="btn btn--sm">
+              Wohin das Geld deiner Holdings geht
+            </a>
+          </p>
+        )}
       </header>
 
       <section className="panel hg-panel" aria-labelledby="hg-title">
@@ -46,7 +54,12 @@ export async function StructurePage() {
           Die Linien zeigen, wer wie viel hält. Verkauft eine Holding eine Beteiligung, sind 95 % des Gewinns steuerfrei (§ 8b KStG), effektiv rund 1,5 % statt rund 28 % privat.
           Das Geld bleibt in der Holding und arbeitet weiter; erst eine Ausschüttung an dich kostet Abgeltungsteuer.
         </p>
-        <RegisterGraph v={v} revision={revision} month={state.month} />
+        <RegisterGraph
+          v={v}
+          revision={revision}
+          month={state.month}
+          geld={Object.fromEntries(holdingsOf(state).map((h) => [h.id, { auszuege: auszuegeVon(state, h.id), lage: kontoLage(state, h) }]))}
+        />
         <Disclosure as="h3" headingId="hg-list" headingClass="hg-list__title" title="Als Liste anzeigen">
           <table className="st-table hg-list">
             <caption className="sr-only">Alle Beteiligungen mit Eigentümer</caption>

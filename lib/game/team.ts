@@ -1,3 +1,4 @@
+import { zahleLohn } from "./lohn";
 import { mnaRandom } from "./lbo";
 import { eur, type Ctx } from "./mna-core";
 import { valuation } from "./sim";
@@ -782,8 +783,9 @@ export function teamMonth(state: GameState, month: number, income: IncomeLines, 
     lines.push(`${m.name} ${eur(mine)}`);
   }
   if (paid <= 0) return;
-  state.cash -= paid;
-  income.salaries = (income.salaries ?? 0) - paid;
+  const privat = zahleLohn(state, paid, notes);
+  income.salaries = (income.salaries ?? 0) - privat;
+  if (paid > privat) income.teamHolding = (income.teamHolding ?? 0) - (paid - privat);
   notes.push(`Erfolgsbeteiligung des Teams für das Quartal: ${lines.join(", ")} (laufender Anteil am Wertzuwachs deiner Firmen).`);
 }
 

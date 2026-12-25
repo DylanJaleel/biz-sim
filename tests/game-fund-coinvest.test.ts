@@ -48,6 +48,16 @@ describe("Fonds investiert bei Übernahmen mit", () => {
     expect(committeeView(next).month.map((d) => d.startupId)).toContain(id);
   });
 
+  it("zahlt genau den Betrag, den du wählst, aber nie mehr als erlaubt", () => {
+    const { state, id } = withFundAndTarget();
+    const cost = (fundAmount: number) => act(state, { type: "acquire", targetId: id, ...TERMS, fundAmount }).startups.find((x) => x.id === id)!.capTable.find((h) => h.kind === "fund")?.cost ?? 0;
+    expect(cost(120_000)).toBe(120_000);
+    expect(cost(0)).toBe(0);
+    expect(cost(90_000_000)).toBeLessThanOrEqual(6_000_000);
+    expect(cost(90_000_000)).toBeGreaterThan(120_000);
+    expect(parseAction({ type: "acquire", targetId: "d1", bid: "ask", bank: 0.4, vendor: 0, earnout: 0, fundAmount: 5000 })).toMatchObject({ fundAmount: 5000 });
+  });
+
   it("lässt sich für einen Deal abwählen", () => {
     const { state, id } = withFundAndTarget();
     const next = act(state, { type: "acquire", targetId: id, ...TERMS, noFund: true });

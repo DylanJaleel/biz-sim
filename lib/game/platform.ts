@@ -329,7 +329,7 @@ export function acquire(ctx: Ctx, targetId: string, terms: Terms, integration: I
   const plan = planAddon(state, s!, a!, terms);
   // A fund that holds the platform pays its pro-rata part of the new equity.
   const co = terms.fund === false ? null : coInvestOfferLive(state, { stake: s!.stake, platform: s! });
-  const fromFund = co ? coInvestAmount(co.offer, plan.fromPlayer) : 0;
+  const fromFund = co ? coInvestAmount(co.offer, plan.fromPlayer, false, terms.fund) : 0;
   const fromPlayer = plan.fromPlayer - fromFund;
   if (state.cash < fromPlayer) ctx.fail(`Dafür fehlen dir ${eur(fromPlayer - state.cash)} Eigenkapital.`);
   ctx.spend("acquire", `Zukauf ${a!.name}`, ACQUIRE_DAYS - platformPrep(state, s!).days);

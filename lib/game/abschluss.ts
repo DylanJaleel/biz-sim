@@ -185,6 +185,7 @@ export function gruende(
   add({ id: "anlagen", text: "Infrastruktur und Private Credit", betrag: nachher.anlagen - x.vorher.anlagen + (income.anlagen ?? 0), href: "/anlagen" });
   add({ id: "honorare", text: "Honorare", was: "Beratung, Beiräte und M&A-Mandate", betrag: income.consulting + income.boardFees + (income.mandates ?? 0) });
   add({ id: "fonds", text: "Fondsgebühren", betrag: income.fundFee ?? 0, href: "/fonds" });
+  add({ id: "team", text: "Dein Team", was: "Gehälter und Beteiligungen, bezahlt von deiner Holding", betrag: income.teamHolding ?? 0, href: "/gehaelter" });
   add({
     id: "leben",
     text: "Leben und Personal",

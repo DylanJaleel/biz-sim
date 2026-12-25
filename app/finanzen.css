@@ -710,3 +710,174 @@
     gap: 10px;
   }
 }
+
+/* Kontoauszug und Kontolage */
+.hg-geld__blick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.hg-geld__blick > section {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.auszug > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.auszug h3,
+.lage h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.auszug__monate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.auszug__monate button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.auszug__monate button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.auszug dl {
+  margin: 0;
+}
+.auszug dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.auszug dl > div:last-child {
+  border-bottom: 0;
+}
+.auszug dt small {
+  display: block;
+  color: var(--muted);
+}
+.auszug dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.auszug__stand,
+.auszug__depot {
+  font-weight: 600;
+}
+.auszug__depot {
+  margin-top: 10px;
+}
+.lage__balken {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin: 14px 0 12px;
+}
+.lage__balken i {
+  min-width: 6px;
+  border-radius: 5px;
+}
+.lage [data-t] {
+  --t: var(--line-strong);
+}
+.lage [data-t="einlage"] {
+  --t: var(--agree);
+}
+.lage [data-t="gewinn"] {
+  --t: var(--accent);
+}
+.lage__balken i {
+  background: var(--t);
+}
+.lage ul {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.lage li {
+  padding-left: 14px;
+  border-left: 4px solid var(--t);
+}
+.lage li b {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lage li small {
+  color: var(--muted);
+}
+.lage__rat {
+  margin: 12px 0 0;
+}
+.lohn__wahl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.lohn__wahl button {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lohn__wahl button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.lohn__wahl small {
+  color: var(--muted);
+}
+.mna-fund label {
+  display: block;
+}
+.mna-fund input[type="range"] {
+  width: 100%;
+  margin: 10px 0;
+  accent-color: var(--accent);
+}
+.mna-fund__stufen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mna-fund__stufen button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.lage a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

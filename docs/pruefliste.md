@@ -57,6 +57,10 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Wertrechnung in der Tabelle ergab nicht die Summe darunter | Neuer Faktor im Modell, nicht in der Anzeige | Jede Tabelle mit Summe nachrechnen, `tests/helpers/pruefung.ts` |
 | „Gekauft mit Bankkredit“ bei einer schuldenfreien Firma | Text hing am Kauf, nicht am heutigen Stand | Jeden Zustandstext nach dem Ende des Zustands lesen |
 | Derselbe Fehler steckte an mehreren Stellen | Nur die gemeldete Stelle repariert | Jeder Fund wird eine Regel in der Systemprüfung und läuft über viele simulierte Spiele |
+| Holding verlor Geld, ohne dass jemand wusste wofür | Zinsen, Frühprogramm und Kurse liefen still über das Konto | Jedes Konto hat einen Auszug, Kurse stehen getrennt vom Geld (`lib/game/konto.ts`), neue Kosten bekommen einen eigenen Namen |
+| Gehälter für die Firmen zahlte immer das Privatkonto | Vorgabe nie hinterfragt | Bei jeder Ausgabe fragen, wer sie zahlt, und die Wahl anbieten |
+| Der nächste Fonds blieb für immer gesperrt | Bedingung konnte nach fünf Jahren nicht mehr eintreten | Jede Sperre braucht einen Weg, der immer offen bleibt |
+| Zwei Testläufe gleichzeitig löschten sich die Ergebnisse | Zweiten gestartet, bevor der erste fertig war | Vor dem Start prüfen, ob noch einer läuft |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

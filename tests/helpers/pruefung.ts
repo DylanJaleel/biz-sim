@@ -47,6 +47,15 @@ export function widersprueche(s: GameState): string[] {
     if (x.fusion && !x.fusionen?.length) f("Fusion", x.name);
   }
 
+  // Jedes Konto erklärt jede Bewegung und schließt an den Vormonat an.
+  for (const z of s.auszuege ?? []) {
+    if (z.month !== s.month - 1) continue;
+    const wer = z.id === "p" ? "Privat" : (s.holdings?.find((h) => h.id === z.id)?.name ?? z.id);
+    if (Math.abs(z.geld[1] - z.geld[0] - summeBuch(z.buch)) > 25) f("Kontoauszug", `${wer}: ${z.geld[1] - z.geld[0] - summeBuch(z.buch)} ohne Grund`);
+    const vor = s.auszuege!.find((x) => x.id === z.id && x.month === z.month - 1);
+    if (vor && Math.abs(vor.geld[1] - z.geld[0]) > 25) f("Kontoauszug", `${wer}: Der Monat beginnt mit ${z.geld[0]}, der letzte endete mit ${vor.geld[1]}`);
+  }
+
   // Wer weg ist, taucht nirgends mehr als lebendig auf.
   const weg = (wo: string, id: string | undefined) => id && !aktiv.has(id) && f("Verweis", `${wo}: ${name(id)}`);
   for (const i of s.items) if (i.status === "open") weg("offene Vorlage", i.startupId);

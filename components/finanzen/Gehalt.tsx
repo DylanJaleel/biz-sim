@@ -7,7 +7,7 @@ import { GEHALT_MAX, GEHALT_SCHRITT, gehaltRechnung } from "@/lib/game/privat-re
 
 interface GehaltProps {
   revision: number;
-  jetzt: { holding: string; betrag: number } | null;
+  jetzt: { holding: string; betrag: number }[];
   kosten: number;
   satzAusschuettung: number;
   holdings: { id: string; name: string; geld: number; satz: number; steuer: number }[];
@@ -17,11 +17,18 @@ interface GehaltProps {
 export function Gehalt({ revision, jetzt, kosten, satzAusschuettung, holdings }: GehaltProps) {
   const { play, pending, error } = usePlay(revision);
   const reichste = holdings.reduce((a, b) => (b.geld > a.geld ? b : a));
-  const [wer, setWer] = useState(holdings.some((h) => h.id === jetzt?.holding) ? jetzt!.holding : reichste.id);
-  const [betrag, setBetrag] = useState(jetzt?.betrag ?? 0);
+  const zahlt = (id: string) => jetzt.find((g) => g.holding === id)?.betrag ?? 0;
+  const [wer, setWer] = useState(holdings.find((h) => zahlt(h.id) > 0)?.id ?? reichste.id);
+  const [betrag, setBetrag] = useState(zahlt(wer));
   const h = holdings.find((x) => x.id === wer)!;
-  const r = gehaltRechnung(betrag, h.satz, satzAusschuettung, h.steuer);
-  const gleich = betrag === (jetzt?.betrag ?? 0) && (betrag === 0 || wer === jetzt?.holding);
+  // Jede Holding darf dir ein Gehalt zahlen; dein Steuersatz richtet sich nach allen zusammen.
+  const andere = jetzt.reduce((n, g) => n + (g.holding === wer || !holdings.some((x) => x.id === g.holding) ? 0 : g.betrag), 0);
+  const gesamt = betrag + andere;
+  const roh = gehaltRechnung(gesamt, h.satz, satzAusschuettung, h.steuer);
+  const teil = gesamt > 0 ? betrag / gesamt : 0;
+  const steuer = Math.round(roh.steuer * teil);
+  const r = { ...gehaltRechnung(betrag, h.satz, satzAusschuettung, h.steuer), steuer, netto: betrag - steuer };
+  const gleich = betrag === zahlt(wer);
   const besser = r.netto + r.spart >= r.alsAusschuettung;
   return (
     <div className="fin-gehalt__zwei">
@@ -29,10 +36,13 @@ export function Gehalt({ revision, jetzt, kosten, satzAusschuettung, holdings }:
         {holdings.length > 1 && (
           <label>
             Wer zahlt
-            <select value={wer} onChange={(e) => setWer(e.target.value)}>
+            <select value={wer} onChange={(e) => {
+                setWer(e.target.value);
+                setBetrag(zahlt(e.target.value));
+              }}>
               {holdings.map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.name} ({eur(x.geld)})
+                  {x.name}{zahlt(x.id) > 0 ? `, zahlt dir ${eur(zahlt(x.id))}` : ""}
                 </option>
               ))}
             </select>
@@ -42,11 +52,12 @@ export function Gehalt({ revision, jetzt, kosten, satzAusschuettung, holdings }:
           <span>
             Im Monat, brutto <b>{eur(betrag)}</b>
           </span>
-          <input type="range" min={0} max={GEHALT_MAX} step={GEHALT_SCHRITT} value={betrag} onChange={(e) => setBetrag(Number(e.target.value))} />
+          <input type="range" min={0} max={GEHALT_MAX - andere} step={GEHALT_SCHRITT} value={betrag} onChange={(e) => setBetrag(Number(e.target.value))} />
         </label>
         <button type="button" className="btn btn--primary" disabled={gleich || pending} onClick={() => play({ type: "privat", move: "gehalt", holdingId: wer, betrag })}>
-          {betrag === 0 ? "Kein Gehalt mehr zahlen" : jetzt ? "Gehalt ändern" : "Gehalt zahlen lassen"}
+          {betrag === 0 ? "Kein Gehalt mehr zahlen" : zahlt(wer) > 0 ? "Gehalt ändern" : "Gehalt zahlen lassen"}
         </button>
+        {andere > 0 && <p className="muted small">Deine anderen Holdings zahlen dir schon {eur(andere)}. Zusammen gehen höchstens {eur(GEHALT_MAX)} im Monat.</p>}
         {error && (
           <p className="action__error" role="alert">
             {error}
@@ -88,7 +99,7 @@ export function Gehalt({ revision, jetzt, kosten, satzAusschuettung, holdings }:
                 : r.spart > 0
                   ? "Hier wäre eine Ausschüttung günstiger, weil dein Steuersatz mit dem Gehalt steigt."
                   : "Eine Ausschüttung wäre günstiger: Die Holding hat dieses Jahr keinen steuerpflichtigen Gewinn, den das Gehalt senken könnte."}{" "}
-              {r.netto >= kosten ? "Es deckt deine laufenden Kosten." : `Zu deinen laufenden Kosten fehlen noch ${eur(kosten - r.netto)}.`}
+              {roh.netto >= kosten ? "Es deckt deine laufenden Kosten." : `Zu deinen laufenden Kosten fehlen noch ${eur(kosten - roh.netto)}.`}
               {h.geld < betrag * 12 && ` Auf dem Konto der ${h.name} liegt Geld für ${Math.floor(h.geld / betrag)} Monate.`}
             </p>
           </>

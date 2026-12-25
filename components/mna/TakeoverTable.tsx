@@ -8,10 +8,10 @@ import type { TakeoverView } from "@/lib/game/takeover";
 import { NegotiationDesk } from "@/components/scene/NegotiationDesk";
 import { usePlay } from "@/components/game/usePlay";
 import { eur, pct } from "@/components/game/format";
-import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import type { CoInvestOffer } from "@/lib/game/funds";
 import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
-import { FundCoInvest, type FundMode } from "./FundCoInvest";
+import { FundCoInvest, fundPart } from "./FundCoInvest";
 import type { Absatz } from "@/lib/game/urkunde-regeln";
 import { SignButton } from "@/components/welt/SignButton";
 import type { Anreise } from "@/lib/reise";
@@ -70,7 +70,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const [pledge, setPledge] = useState(start.pledge);
   const [warranty, setWarranty] = useState(Boolean(start.warranty));
   const [wi, setWi] = useState(false);
-  const [fundMode, setFundMode] = useState<FundMode>("mit");
+  const [fundWahl, setFundWahl] = useState<number | null>(null);
   const [payer, setPayer] = useState(p.buyers.start);
   const funds = buyerFunds(p.buyers, payer);
   const { play, pending, error } = usePlay(p.revision);
@@ -79,7 +79,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
   const st = structureDeal(price, ebitda, terms, p.preview.regime, p.preview.stake);
   const premium = agreed && !agreed.warranty && wi && p.cover ? Math.round((price * p.cover.wiPremium) / 1000) * 1000 : 0;
   const need = st.equity + st.fees + premium;
-  const fromFund = fundMode === "raus" ? 0 : coInvestAmount(p.fund, need, fundMode === "mehrheit");
+  const fromFund = fundPart(p.fund, need, fundWahl);
   const mine = need - fromFund;
   const uses = price + st.fees + premium;
   const lev = st.bank / ebitda;
@@ -203,7 +203,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
               </span>
             </label>
           )}
-          {p.fund && <FundCoInvest fund={p.fund} need={need} mode={fundMode} onChange={setFundMode} />}
+          {p.fund && <FundCoInvest fund={p.fund} need={need} value={fundWahl} onChange={setFundWahl} />}
           <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={mine} />
           {error && <p className="notice notice--bad">{error}</p>}
           {p.blocker && agreed && <p className="notice notice--warn">{p.blocker}</p>}
@@ -238,7 +238,7 @@ export function TakeoverTable(p: TakeoverTableProps) {
                   bank,
                   vendor: agreed.vendor,
                   earnout: agreed.earnout,
-                  ...(p.fund && fundMode === "raus" ? { noFund: true } : p.fund && fundMode === "mehrheit" ? { fundLead: true } : {}),
+                  ...(p.fund && fundWahl !== null ? (fromFund > 0 ? { fundAmount: fromFund } : { noFund: true }) : {}),
                   ...(premium > 0 ? { cover: "wi" as const } : {}),
                   payer,
                 }}

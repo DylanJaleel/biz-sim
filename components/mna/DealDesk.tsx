@@ -8,10 +8,10 @@ import type { IntegrationKind } from "@/lib/game/types";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur, pct } from "@/components/game/format";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
+import type { CoInvestOffer } from "@/lib/game/funds";
 import type { Buyers } from "@/lib/game/holdco";
 import { BuyerSelect, buyerFunds } from "./BuyerSelect";
-import { FundCoInvest, type FundMode } from "./FundCoInvest";
+import { FundCoInvest, fundPart } from "./FundCoInvest";
 import type { Absatz } from "@/lib/game/urkunde-regeln";
 import { SignButton } from "@/components/welt/SignButton";
 import type { Anreise } from "@/lib/reise";
@@ -67,13 +67,13 @@ export function DealDesk(p: DealDeskProps) {
   const [vendor, setVendor] = useState(0.1);
   const [earnout, setEarnout] = useState(0);
   const [integration, setIntegration] = useState<IntegrationKind>("careful");
-  const [fundMode, setFundMode] = useState<FundMode>("mit");
+  const [fundWahl, setFundWahl] = useState<number | null>(null);
   const [cover, setCover] = useState<CoverKind | "none">("none");
   const [payer, setPayer] = useState(p.buyers.start);
   const funds = buyerFunds(p.buyers, payer);
   const terms = { bid, bank, vendor, earnout, ...(cover !== "none" && p.cover ? { cover } : {}) };
   const s = previewStructure(p.preview, terms);
-  const fromFund = fundMode === "raus" ? 0 : coInvestAmount(p.fund, s.fromPlayer, fundMode === "mehrheit");
+  const fromFund = fundPart(p.fund, s.fromPlayer, fundWahl, p.kind === "addon");
   const fromPlayer = s.fromPlayer - fromFund;
   const ddTodo = p.dd.filter((d) => !d.done && checks.includes(d.module));
   const ddCost = ddTodo.reduce((sum, d) => sum + d.cost, 0);
@@ -265,14 +265,14 @@ export function DealDesk(p: DealDeskProps) {
             </tr>
           </tbody>
         </table>
-        {p.fund && <FundCoInvest fund={p.fund} need={s.fromPlayer} mode={fundMode} onChange={setFundMode} addon={p.kind === "addon"} />}
+        {p.fund && <FundCoInvest fund={p.fund} need={s.fromPlayer} value={fundWahl} onChange={setFundWahl} addon={p.kind === "addon"} />}
         <BuyerSelect buyers={p.buyers} value={payer} onChange={setPayer} amount={fromPlayer} />
         {tight && <p className="notice notice--warn">Wenig Luft bis zum Covenant. Ein schwaches Quartal, ein verlorener Kunde, und die Bank greift ein.</p>}
         {short && <p className="notice notice--bad">Dafür fehlen {eur(fromPlayer - funds)}.</p>}
         {p.blocker && <p className="notice notice--warn">{p.blocker}</p>}
         <div className="mna-bar">
           <SignButton
-            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && fundMode === "raus" ? { noFund: true } : p.fund && fundMode === "mehrheit" ? { fundLead: true } : {}), ...(terms.cover ? { cover: terms.cover } : {}), payer }}
+            action={{ type: "acquire", targetId: p.id, bid, bank, vendor, earnout, ...(p.kind === "addon" ? { integration } : {}), ...(p.fund && fundWahl !== null ? (fromFund > 0 ? { fundAmount: fromFund } : { noFund: true }) : {}), ...(terms.cover ? { cover: terms.cover } : {}), payer }}
             revision={p.revision}
             days={p.acquireDays}
             weg={p.weg}

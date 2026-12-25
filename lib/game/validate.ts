@@ -329,6 +329,7 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.integration !== undefined ? { integration: a.integration as "fast" | "careful" } : {}),
         ...(a.noFund === true ? { noFund: true } : {}),
         ...(a.fundLead === true ? { fundLead: true } : {}),
+        ...(typeof a.fundAmount === "number" && Number.isInteger(a.fundAmount) && a.fundAmount >= 0 ? { fundAmount: a.fundAmount } : {}),
         ...(a.cover === "warranty" || a.cover === "wi" ? { cover: a.cover } : {}),
         ...(a.payer !== undefined ? { payer: a.payer as string } : {}),
         ...(Array.isArray(a.gefragt) ? { gefragt: KLAUSELN.filter((k) => (a.gefragt as unknown[]).includes(k)).slice(0, NACHFRAGEN) } : {}),
@@ -412,6 +413,7 @@ export function parseAction(input: unknown): GameAction | null {
     case "privat": {
       const stil = STILE.find((x) => x.id === a.stil)?.id;
       if (a.move === "stil") return stil ? { type: "privat", move: "stil", stil } : null;
+      if (a.move === "lohn") return id(a.holdingId) ? { type: "privat", move: "lohn", holdingId: a.holdingId } : null;
       const betrag = Number(a.betrag);
       return a.move === "gehalt" && id(a.holdingId) && Number.isInteger(betrag) && betrag >= 0 && betrag <= GEHALT_MAX ? { type: "privat", move: "gehalt", holdingId: a.holdingId, betrag } : null;
     }

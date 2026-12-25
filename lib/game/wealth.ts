@@ -46,11 +46,15 @@ export function playWealth(ctx: Ctx, action: WealthAction): void {
 }
 
 /** Property, infrastructure and private credit, foundation, family and the legacy chart: once per month close, before the stock market moves. */
-export function wealthMonth(ctx: Ctx, month: number, income: IncomeLines, notes: string[]): void {
+export function wealthMonth(ctx: Ctx, month: number, income: IncomeLines, notes: string[], konto?: (was: string) => void): void {
   estateMonth(ctx, month, income, notes);
+  konto?.("Immobilien: Miete, Zinsen und Tilgung");
   altMonth(ctx, month, income, notes);
+  konto?.("Infrastruktur und Private Credit");
   foundationMonth(ctx, month, income, notes);
+  konto?.("Stiftung");
   dynastyMonth(ctx, month, income, notes);
+  konto?.("Nachfolge");
   const worth = ctx.worth();
   recordLegacy(ctx.state, month + 1, worth);
   const aum = managedAssets(ctx.state, worth).total;

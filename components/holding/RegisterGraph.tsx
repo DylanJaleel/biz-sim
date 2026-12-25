@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { monthLabel } from "@/lib/game/config";
 import { otherHoldings, type StructureCompany, type StructureHolding, type StructureView } from "@/lib/game/holdco";
+import type { AuszugView, KontoLage } from "@/lib/game/konto";
 import { dateText } from "@/lib/game/tax";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -52,6 +53,7 @@ interface GraphProps {
   v: StructureView;
   revision: number;
   month: number;
+  geld: Record<string, { auszuege: AuszugView[]; lage: KontoLage }>;
 }
 
 function kindLabel(h: StructureHolding): string {
@@ -60,7 +62,7 @@ function kindLabel(h: StructureHolding): string {
   return h.zwischen ? "Zwischenholding" : "Beteiligungsholding";
 }
 
-function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & GraphProps) {
+function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Omit<GraphProps, "geld">) {
   const subs = v.holdings.filter((x) => x.parent?.id === h.id);
   const empty = h.companies.length === 0 && subs.length === 0;
   return (
@@ -110,7 +112,7 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
           </ActionButton>
         )}
         <a href={`#geld-${h.id}`} className="btn btn--sm">
-          Geld bewegen
+          Konto und Geld
         </a>
       </div>
       {!empty ? (
@@ -129,7 +131,7 @@ function HoldingBranch({ h, v, revision, month }: { h: StructureHolding } & Grap
   );
 }
 
-export function RegisterGraph({ v, revision, month }: GraphProps) {
+export function RegisterGraph({ v, revision, month, geld }: GraphProps) {
   const branches = v.holdings.filter((h) => !h.parent).length + (v.privat.length > 0 ? 1 : 0) + (v.fund ? 1 : 0) + (v.corporate ? 1 : 0) + 1;
   return (
     <div className={`hg hg--n${branches > 5 ? "many" : branches}`}>
@@ -229,6 +231,9 @@ export function RegisterGraph({ v, revision, month }: GraphProps) {
         <MoneyDesk
           revision={revision}
           items={v.holdings.map((h) => ({
+            ...geld[h.id]!,
+            geliehen: h.owed,
+            verliehen: h.lent,
             others: otherHoldings(v.holdings, h.id),
             holdingId: h.id,
             holdingName: h.name,

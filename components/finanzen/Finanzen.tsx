@@ -7,6 +7,11 @@ import { netWorth } from "@/lib/game/engine";
 import { kostenBloecke, nachschub, POLSTER_MONATE, reichweite, stilOf, stilSperre } from "@/lib/game/privat";
 import { STILE } from "@/lib/game/privat-regeln";
 import { holdingsOf, rateIn, rawTax, taxRead, taxYearOf } from "@/lib/game/tax";
+import { auszuegeVon } from "@/lib/game/konto";
+import { Kontoauszug } from "@/components/holding/Kontoauszug";
+import { Lohnzahler } from "./Lohnzahler";
+import { gehaltsliste } from "@/lib/game/assistenz";
+import { gehaelterOf } from "@/lib/game/privat";
 import { Gehalt } from "./Gehalt";
 
 // Privatfinanzen: Wie lange reicht das Geld, was kostet dein Leben im Jahr, was zahlt dir
@@ -29,6 +34,8 @@ export async function Finanzen() {
   const wer = assistenzName(state);
   const stil = stilOf(state);
   const holdings = holdingsOf(state);
+  const gehaelter = gehaelterOf(state);
+  const teamKosten = gehaltsliste(state, worth).reduce((n, z) => n + (z.vonHolding ? z.betrag : 0), 0);
   const jahr = taxRead(state).years.find((y) => y.year === taxYearOf(state.month));
   return (
     <div className="page finanzen">
@@ -77,6 +84,19 @@ export async function Finanzen() {
         )}
       </section>
 
+      <section className="panel fin-auszug">
+        <Kontoauszug auszuege={auszuegeVon(state, "p")} titel="Dein Privatkonto im Monat" />
+      </section>
+
+      {teamKosten > 0 && holdings.length > 0 && (
+        <section className="panel" aria-labelledby="fin-lohn">
+          <h2 id="fin-lohn" className="panel__title">
+            Wer bezahlt dein Team?
+          </h2>
+          <Lohnzahler revision={revision} jetzt={state.privat?.lohn ?? "p"} kosten={teamKosten} privat={state.cash} holdings={holdings.map((h) => ({ id: h.id, name: h.name, geld: Math.max(0, h.cash) }))} />
+        </section>
+      )}
+
       <section className="panel fin-kosten" aria-labelledby="fin-kosten">
         <header className="fin-kopf">
           <h2 id="fin-kosten">Was dein Leben im Jahr kostet</h2>
@@ -116,7 +136,7 @@ export async function Finanzen() {
 
       <section className="panel fin-gehalt" aria-labelledby="fin-gehalt">
         <h2 id="fin-gehalt" className="panel__title">
-          Dein Gehalt aus der Holding
+          Dein Gehalt aus deinen Holdings
         </h2>
         {holdings.length === 0 ? (
           <p className="muted">
@@ -124,9 +144,9 @@ export async function Finanzen() {
           </p>
         ) : (
           <Gehalt
-            key={`${state.privat?.gehalt?.holding}-${state.privat?.gehalt?.betrag}`}
+            key={gehaelter.map((g) => `${g.holding}-${g.betrag}`).join("|")}
             revision={revision}
-            jetzt={state.privat?.gehalt ?? null}
+            jetzt={gehaelter}
             kosten={r.kosten}
             satzAusschuettung={rateIn(state, "p", "payout")}
             holdings={holdings.map((h) => ({ id: h.id, name: h.name, geld: Math.max(0, h.cash), satz: rateIn(state, h.id, "hcost"), steuer: jahr ? rawTax(jahr, h.id) : 0 }))}

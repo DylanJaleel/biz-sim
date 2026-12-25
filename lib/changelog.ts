@@ -58,6 +58,41 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-02-27-konto",
+    date: "2027-02-27",
+    title: "Du siehst, wohin das Geld deiner Holdings geht",
+    items: [
+      {
+        title: "Kontoauszug für dich und jede Holding",
+        text: "Jede Bewegung im Monat steht mit ihrem Grund da. Kurse im Depot stehen getrennt: Fallen sie, ist kein Geld vom Konto geflossen.",
+        where: "Auf der Seite Holding unter „Struktur“, ganz oben der Knopf",
+        href: "/holding/struktur",
+        isNew: true,
+      },
+      {
+        title: "Gewinnrücklage und Einlagen verständlich",
+        text: "Du siehst, was du steuerfrei zurückholen kannst, worauf Steuer anfällt, was gebunden ist und wie viel Geld ungenutzt herumliegt.",
+        where: "Auf der Seite Holding unter „Struktur“, ganz oben der Knopf",
+        href: "/holding/struktur",
+        isNew: true,
+      },
+      {
+        title: "Die Holding bezahlt dein Team",
+        text: "Operating Partner, Assistenz und Pressestelle gingen bisher immer von deinem Privatgeld ab. Jetzt wählst du, welche Holding sie bezahlt. Dein eigenes Gehalt kann aus mehreren Holdings kommen.",
+        where: "Menü › Privat › Privatfinanzen",
+        href: "/finanzen",
+        isNew: true,
+      },
+      {
+        title: "Wie viel dein Fonds mitzahlt, entscheidest du",
+        text: "Beim Kauf einer Firma schiebst du den Betrag deines Fonds selbst. Der nächste Fonds geht jetzt spätestens nach fünf Jahren, auch wenn der alte nicht voll investiert ist.",
+        where: "Beim Kauf einer Firma unter „Dein Fonds“",
+        href: "/fonds",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-02-26-kassenbuch",
     date: "2027-02-26",
     title: "Jede Zahl hat jetzt einen Grund",

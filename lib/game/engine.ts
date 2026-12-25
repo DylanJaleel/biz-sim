@@ -1,4 +1,6 @@
 import { aufraeumen } from "./aufraeumen";
+import { auszugSchliessen, depotStand, kontenBuchen, kontenstand, kontoGrund } from "./konto";
+import { zahleLohn } from "./lohn";
 import { grundDer, kassensturz, kassenstand, nachbuchen } from "./kasse";
 import {
   ACTION_DAYS,
@@ -575,8 +577,12 @@ export function applyAction(current: GameState, action: GameAction): { state: Ga
   }
   const payer = payingHolding(current, action);
   const kassenVorher = kassenstand(current);
+  const kontenVorher = kontenstand(current);
   const out = payer ? playWithHolding(current, payer, (s) => playAction(s, action)) : playAction(current, action);
-  if (action.type !== "closeMonth") nachbuchen(out.state, kassenVorher, grundDer(action));
+  if (action.type !== "closeMonth") {
+    nachbuchen(out.state, kassenVorher, grundDer(action));
+    kontenBuchen(out.state, kontenVorher, kontoGrund(action));
+  }
   attachBought(out.state);
   aufraeumen(out.state);
   out.state.rang = rang(out.state);
@@ -693,7 +699,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       acquire(
         ctxOf(state),
         action.targetId,
-        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : action.fundLead ? { fund: "mehrheit" as const } : {}), ...(action.cover ? { cover: action.cover } : {}) },
+        { bid: action.bid, bank: action.bank, vendor: action.vendor, earnout: action.earnout, ...(action.noFund ? { fund: false } : action.fundAmount !== undefined ? { fund: action.fundAmount } : action.fundLead ? { fund: "mehrheit" as const } : {}), ...(action.cover ? { cover: action.cover } : {}) },
         action.integration,
       );
       afterAcquire(state, action.targetId);
@@ -2115,6 +2121,13 @@ export function closeMonth(state: GameState): MonthReport {
     kassen = kassenstand(state);
   };
 
+  // Dasselbe für dein Privatkonto und die Holdings.
+  let stand = kontenstand(state);
+  const konto = (was: string) => {
+    kontenBuchen(state, stand, was);
+    stand = kontenstand(state);
+  };
+
   // Rounds the player let run: the meeting votes without them.
   for (const round of state.rounds.filter((r) => r.status === "open")) {
     if (startupOf(state, round.startupId).status === "active") settleRound(state, round, "none", "abstain", notes);
@@ -2133,6 +2146,7 @@ export function closeMonth(state: GameState): MonthReport {
   const momentLines = momentsMonth(ctxOf(state), month);
   const lines = new Map<string, string[]>();
   buche("Runden, Verkäufe und offene Beschlüsse");
+  konto("Runden und Verkäufe");
   resolveEffects(state, month + 1, lines);
   buche("Folgen früherer Entscheidungen");
   const income: IncomeLines = { consulting: 0, boardFees: 0, payouts: 0, living: 0, interest: 0, rent: 0, salaries: 0, fundFee: 0, dividends: 0, loans: 0, lockups: 0 };
@@ -2184,60 +2198,80 @@ export function closeMonth(state: GameState): MonthReport {
   }
 
   buche("Laufendes Geschäft");
+  konto("Honorare und Beiratsvergütung");
   // Succession programme and buy-and-build: business cycle, debt, covenants, integrations, mandates.
   const mna = ctxOf(state);
   lboMonth(mna, month, notes, lines);
   buche("Bank und Übergabe");
+  konto("Nachschuss für eine Firma");
   consortiumMonth(mna, month, notes, income);
+  konto("Konsortien");
   platformMonth(mna, month, notes, lines);
   mandatesMonth(mna, month, notes, income);
   duelsMonth(mna, month, notes);
   searchMonth(mna, month, notes, income);
 
   buche("Zukäufe und Eingliederung");
+  konto("M&A-Mandate und Suche");
   if (month >= NEWS_FROM_MONTH) publishNews(state, month, lines, notes);
   buche("Ereignisse am Markt");
 
   // Private side: living costs, rent, the stock market, the overdraft.
   routeMonat(ctxOf(state), notes);
+  konto("Reisen");
   privatMonat(state, month, income, notes);
+  konto("Lebenshaltung");
   const rent = officeRent(state);
   state.cash -= rent;
   income.rent = -rent;
+  konto("Büromiete");
   const upkeep = garageUpkeep(state);
   state.cash -= upkeep;
   income.vehicles = -upkeep;
-  holdingMonth(state, month, income, notes, payouts);
+  konto("Fahrzeuge, Fahrer und Jet");
+  holdingMonth(state, month, income, notes, konto, payouts);
   buche("Ausschüttung an die Gesellschafter");
-  wealthMonth(mna, month, income, notes);
+  wealthMonth(mna, month, income, notes, konto);
   lifestyleMonth(mna, month, income, notes);
+  konto("Yacht, Häuser und Hobbys");
   homeMonth(mna, income, notes);
   nachbarMonat(mna, income, notes);
   toernMonat(mna);
+  konto("Zuhause");
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);
+  konto("Zinsen und Dividenden");
   // Strategic stakes: general meetings, takeover offers, board fees, before the prices move.
   stakesMonth(mna, month, income, notes);
   gebotMonat(mna, month, notes);
   const geschaeft = boerseMonat(mna, month);
+  konto("Dividenden, Sitzungsgelder und Angebote");
   const depotsVorher = alleDepots(state);
+  const jeDepot = depotStand(state);
   const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), summe(geschaeft, stakePush(state)));
   state.market = market.market;
   // While somebody bids, the price sticks to the offer.
   const fest = state.market.gebot ? { id: state.market.gebot.listedId, preis: state.market.gebot.preis * 0.98 } : state.market.tender?.gegen ? { id: state.market.tender.listedId, preis: Math.max(state.market.tender.price, state.market.tender.gegen.preis) * 0.99 } : null;
   if (fest) state.market.listed = { ...state.market.listed, [fest.id]: Math.round(fest.preis * 100) / 100 };
   const kurse = alleDepots(state) - depotsVorher;
+  const jeKurs = new Map([...depotStand(state)].map(([id, wert]) => [id, wert - (jeDepot.get(id) ?? 0)]));
   thesenMonat(mna);
   depotbankMonat(mna, month, income, notes, (owner, betrag) => notverkauf(mna, owner, betrag));
+  konto("Zinsen für den Depotkredit");
   // Interest and dividends in the depot: Abgeltungsteuer withheld by the bank.
   const payoutTax = withhold(state, "yield", market.payout);
   state.cash += market.payout - payoutTax;
   income.payouts = market.payout - payoutTax;
+  konto("Zinsen und Dividenden");
   // Holdings close their books in December; then the tax office's month: prepayments, assessments, surcharges.
   holdingsMonth(state, calIndex(month), notes);
+  konto("Buchhaltung und Jahresabschluss");
   perksMonth(mna, month, notes);
+  konto("Dienstwagen und Konsum über die Holding");
   abroadMonth(mna, month, notes);
+  konto("Büro in Luxemburg");
   taxMonth(mna, month, income, notes);
+  konto("Steuern");
   if (market.market.regime !== regimeBefore || month % 3 === 0) notes.push(`Börse: ${market.market.headline}.`);
   if (state.cash < 0) {
     const interest = -state.cash * OVERDRAFT_RATE;
@@ -2245,7 +2279,9 @@ export function closeMonth(state: GameState): MonthReport {
     income.interest = -interest;
     notes.push(`Dein Konto ist im Minus. Die Bank berechnet ${Math.round(interest).toLocaleString("de-DE")} € Dispozinsen.`);
   }
+  konto("Dispozinsen");
   if (state.cash < -OVERDRAFT_LIMIT) forceLiquidity(state, notes);
+  konto("Notverkauf");
 
   // Deal flow: expired offers, new offers, and a fallback when nothing is left.
   state.month = month + 1;
@@ -2274,6 +2310,7 @@ export function closeMonth(state: GameState): MonthReport {
     }
   }
   buche("Sonstiges");
+  konto("Netzwerk");
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
@@ -2281,18 +2318,22 @@ export function closeMonth(state: GameState): MonthReport {
   studioMonth(mna, notes);
   planRounds(state);
   buche("Finanzierungsrunde");
+  konto("Runden, Fonds und Venture Studio");
   planExits(state);
   saleMonth(mna, notes);
   ipoMonth(mna, notes);
   helpMonth(mna, notes);
   fusionMonth(mna, notes);
+  konto("Verkäufe und Hilfe für Firmen");
   scoutMonth(mna, month, notes);
   // Fame fades a little at the very top: a big name needs to keep delivering.
   if (state.reputation > REPUTATION_FADE_FROM && !(state.reputationMonth?.month === month && state.reputationMonth.gained > 0)) state.reputation -= 1;
   buche("Umbau und Hilfe zwischen deinen Firmen");
+  konto("Frühprogramm");
   corporatesMonth(mna, notes);
   diligenceMonth(mna, notes);
   buche("Nachforderungen nach einer Prüfung");
+  konto("Nachforderungen nach einer Prüfung");
   announceNextStep(state);
   pruneDeals(state);
   planDeals(state);
@@ -2311,6 +2352,7 @@ export function closeMonth(state: GameState): MonthReport {
   standortMonat(mna, notes);
   luxMonat(mna, notes);
   buche("Standorte im Ausland");
+  konto("Folgen früherer Termine");
 
   state.daysUsed = 0;
   state.calendar = [];
@@ -2323,11 +2365,14 @@ export function closeMonth(state: GameState): MonthReport {
   investorMonth(mna);
   planAgenda(state);
   planMoments(mna);
+  konto("Netzwerk und Termine");
   // The grey zone last: verdicts, traces, detection and new offers on this month's agenda and sales.
   grayMonth(mna, month, income, notes);
+  konto("Akte: Strafen und Anwälte");
   // Results days settle first: a missed forecast is what the press writes about.
   resultsMonth(mna, month, notes);
   pressMonth(mna, month, notes);
+  konto("Presse und Zahlentag");
   // Die Ziele der letzten Runde, bevor die neue sie abhakt.
   const ziele = month % 3 === 0 ? zielstand(state) : [];
   aufraeumen(state);
@@ -2335,6 +2380,8 @@ export function closeMonth(state: GameState): MonthReport {
   rundeMonat(mna, notes);
 
   buche("Beschlüsse der Quartalsrunde");
+  konto("Beschlüsse der Quartalsrunde");
+  auszugSchliessen(state, month, jeKurs);
   kassensturz(state, (s) => valuation(s.metrics));
   // Family businesses: one line on why the value moved, so a drop is never a riddle.
   const whyOf = new Map<string, string>();
@@ -2632,11 +2679,14 @@ function heirItems(state: GameState, notes: string[]): void {
  * The private holding's month: team salaries, fund fee, loan instalments,
  * shares coming out of lockup, quarterly dividends, the yearly balance.
  */
-function holdingMonth(state: GameState, month: number, income: IncomeLines, notes: string[], payouts?: Map<string, number>): void {
+function holdingMonth(state: GameState, month: number, income: IncomeLines, notes: string[], konto: (was: string) => void, payouts?: Map<string, number>): void {
   const salaries = state.team.reduce((sum, m) => sum + m.salary, 0) + chiefSalary(state) + assistenzGehalt(state);
-  state.cash -= salaries;
-  income.salaries = -salaries;
+  const privat = zahleLohn(state, salaries, notes);
+  income.salaries = -privat;
+  if (salaries > privat) income.teamHolding = privat - salaries;
+  konto("Gehälter deines Teams");
   teamMonth(state, month, income, notes);
+  konto("Erfolgsbeteiligung deines Teams");
   // Fees of all funds, minus their running costs; the hurdle accrues (see funds.ts).
   fundsFees(state, income);
   for (const loan of state.loans) {
@@ -2647,6 +2697,7 @@ function holdingMonth(state: GameState, month: number, income: IncomeLines, note
     income.loans = (income.loans ?? 0) - pay;
   }
   state.loans = state.loans.filter((l) => l.balance > 1);
+  konto("Kreditraten");
   for (const lock of state.lockups.filter((l) => l.due <= month + 1)) {
     const amount = lock.amount * (state.market.prices.tech / lock.index);
     const h = lock.holding ? state.holdings?.find((x) => x.id === lock.holding) : undefined;
@@ -2660,8 +2711,11 @@ function holdingMonth(state: GameState, month: number, income: IncomeLines, note
     notes.push(`${lock.name}: Die Sperrfrist ist vorbei. Deine restlichen Aktien bringen ${Math.round(amount).toLocaleString("de-DE")} €.`);
   }
   state.lockups = state.lockups.filter((l) => l.due > month + 1);
+  konto("Aktien nach der Sperrfrist");
   if (month % 3 === 0) payDividends(state, income, notes, payouts);
+  konto("Ausschüttungen und Carry");
   if (month % 12 === 0) yearBalance(state, month);
+  konto("Beteiligung deiner Assistenz");
 }
 
 /** Majority-owned companies that earn money pay out what they do not need. */

@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { usePlay } from "@/components/game/usePlay";
 import { eur } from "@/components/game/format";
 import type { GameAction } from "@/lib/game/types";
+import type { AuszugView, KontoLage } from "@/lib/game/konto";
+import { Kontoauszug, Kontolage } from "./Kontoauszug";
 
 // Bedienung einer Holding im Register-Graph: Firma zuordnen, Geld rein und raus, Depot.
 
@@ -270,7 +272,14 @@ export function HoldingMoney({ others, holdingId, holdingName, cash, depot, priv
 }
 
 /** Überweisen, einlegen und ausschütten an einem Ort unter dem Graphen; „Geld bewegen“ an einer Holding wählt sie hier aus. */
-export function MoneyDesk({ items, revision }: { items: Omit<MoneyProps, "revision" | "compact">[]; revision: number }) {
+export interface DeskItem extends Omit<MoneyProps, "revision" | "compact"> {
+  auszuege: AuszugView[];
+  lage: KontoLage;
+  geliehen: number;
+  verliehen: number;
+}
+
+export function MoneyDesk({ items, revision }: { items: DeskItem[]; revision: number }) {
   const [pick, setPick] = useState(items[0]?.holdingId ?? "");
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -289,7 +298,7 @@ export function MoneyDesk({ items, revision }: { items: Omit<MoneyProps, "revisi
   return (
     <section ref={box} className="hg-geld" aria-labelledby="hg-geld">
       <div className="hg-geld__kopf">
-        <h2 id="hg-geld">Geld bewegen</h2>
+        <h2 id="hg-geld">Geld deiner Holdings</h2>
         {items.length > 1 && (
           <div className="hg-geld__wahl" role="group" aria-label="Holding">
             {items.map((x) => (
@@ -309,8 +318,31 @@ export function MoneyDesk({ items, revision }: { items: Omit<MoneyProps, "revisi
           </div>
         )}
       </div>
+      <div className="hg-geld__blick">
+        <Kontolage
+          l={on.lage}
+          geld={on.cash}
+          geliehen={on.geliehen}
+          verliehen={on.verliehen}
+          luft={on.payout.parent ? `an die ${on.payout.to} fast steuerfrei` : on.payout.rate > 0 ? `davon gehen ${pctText(on.payout.rate)} Steuer ab` : "ohne Steuer"}
+        />
+        <Kontoauszug key={on.holdingId} auszuege={on.auszuege} titel="Was sich bewegt hat" />
+      </div>
       <div className="hg-geld__felder">
-        <HoldingMoney key={on.holdingId} {...on} revision={revision} />
+        <HoldingMoney
+          key={on.holdingId}
+          others={on.others}
+          holdingId={on.holdingId}
+          holdingName={on.holdingName}
+          cash={on.cash}
+          depot={on.depot}
+          privateCash={on.privateCash}
+          distributable={on.distributable}
+          profit={on.profit}
+          einlage={on.einlage}
+          payout={on.payout}
+          revision={revision}
+        />
       </div>
     </section>
   );

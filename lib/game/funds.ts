@@ -169,10 +169,11 @@ export interface CoInvestOffer {
 }
 
 /** The fund's money for a given equity need: same price as the player, rounded to 1.000 €, nothing below the minimum. */
-export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number, lead = false): number {
+export function coInvestAmount(o: CoInvestOffer | null | undefined, need: number, lead = false, wunsch?: unknown): number {
   if (!o || need <= 0) return 0;
   const part = lead && o.lead ? o.lead : o;
-  const amount = Math.floor(Math.min(part.cap, need * part.share) / 1000) * 1000;
+  // You may choose less than the fund could give, never more.
+  const amount = Math.floor(Math.min(part.cap, need * part.share, typeof wunsch === "number" ? wunsch : Infinity) / 1000) * 1000;
   return amount >= FUND_COINVEST_MIN ? amount : 0;
 }
 
@@ -878,8 +879,9 @@ export function nextFundBlocker(state: GameState): string | null {
   if (funds.length >= FUND_FAMILY_MAX) return "Fünf Fonds sind genug für eine Fondsfamilie.";
   const latest = funds[funds.length - 1]!;
   const share = latest.size > 0 ? latest.invested / latest.size : 0;
-  if (share < FUND_NEXT_INVESTED)
-    return `${latest.name} ist erst zu ${Math.round(share * 100)} % investiert. Ab ${Math.round(FUND_NEXT_INVESTED * 100)} % kannst du Fonds ${ROMAN[funds.length + 1]} auflegen.`;
+  // After five years the fund buys nothing new any more: then the next one must be possible.
+  if (share < FUND_NEXT_INVESTED && investing(state, latest))
+    return `${latest.name} ist erst zu ${Math.round(share * 100)} % investiert. Ab ${Math.round(FUND_NEXT_INVESTED * 100)} % kannst du Fonds ${ROMAN[funds.length + 1]} auflegen, spätestens in ${latest.raised + FUND_INVEST_MONTHS - state.month} Monaten. Es zählt, was der Fonds selbst in Käufe und Runden steckt.`;
   return null;
 }
 

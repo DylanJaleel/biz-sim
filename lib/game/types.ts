@@ -688,6 +688,8 @@ export interface IncomeLines {
   rent?: number;
   /** Dein Gehalt aus einer Holding, nach Lohnsteuer. */
   gehalt?: number;
+  /** Gehälter deines Teams, die eine Holding bezahlt hat. */
+  teamHolding?: number;
   /** Phase 4: team salaries, fund fee, dividends, loan payments. */
   salaries?: number;
   fundFee?: number;
@@ -1261,6 +1263,9 @@ export interface GameState {
   route?: import("./route-regeln").RouteState;
   /** Der Stand nach dem letzten Abschluss (abschluss.ts). */
   stand?: import("./abschluss").Stand;
+  /** Kontoauszug des laufenden Monats je Konto, und die letzten sechs Monate (konto.ts). */
+  auszug?: Record<string, import("./kasse").Buchung[]>;
+  auszuege?: import("./konto").Auszug[];
   /** Geld zwischen deinen Konten in diesem Monat (fluss.ts). */
   fluesse?: import("./fluss").Fluss[];
   /** Reisekosten vom Privatkonto je Monat, zwölf Monate zurück. */
@@ -1492,6 +1497,8 @@ export type GameAction =
       noFund?: boolean;
       /** The fund buys the majority itself. */
       fundLead?: boolean;
+      /** What the fund puts in, in euros; at most what it may. */
+      fundAmount?: number;
       cover?: import("./mna-config").CoverKind;
       payer?: string;
       /** Beim Notar nachgefragte Absätze (urkunde.ts); fehlt, wenn der Vertrag per Post kam. */

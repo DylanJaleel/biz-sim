@@ -10,6 +10,7 @@ import { book, distributable, holdingList, holdingsOf } from "./tax";
 import { garageOf } from "./travel";
 import type { GameState, IncomeLines } from "./types";
 import { fluss } from "./fluss";
+import { lohnHolding } from "./lohn";
 
 // Dein Privatgeld: Lebensstil, Gehalt aus einer Holding und was dein Leben im Jahr kostet.
 
@@ -17,10 +18,23 @@ export interface PrivatState {
   stil?: StilId;
   /** Monat der letzten Wahl. */
   seit?: number;
-  gehalt?: { holding: string; betrag: number };
+  /** Früher war es nur eins; gelesen wird über gehaelterOf. */
+  gehalt?: Gehalt;
+  gehaelter?: Gehalt[];
+  /** Diese Holding bezahlt dein Team, sonst du privat. */
+  lohn?: string;
 }
 
-export type PrivatAction = { type: "privat"; move: "stil"; stil: StilId } | { type: "privat"; move: "gehalt"; holdingId: string; betrag: number };
+export interface Gehalt {
+  holding: string;
+  betrag: number;
+}
+
+/** Deine Gehälter, je Holding höchstens eins. */
+export const gehaelterOf = (state: Pick<GameState, "privat">): Gehalt[] => state.privat?.gehaelter ?? (state.privat?.gehalt ? [state.privat.gehalt] : []);
+const brutto = (l: Gehalt[]) => l.reduce((n, g) => n + g.betrag, 0);
+
+export type PrivatAction = { type: "privat"; move: "stil"; stil: StilId } | { type: "privat"; move: "gehalt"; holdingId: string; betrag: number } | { type: "privat"; move: "lohn"; holdingId: string };
 
 export const stilOf = (state: Pick<GameState, "privat">) => stilDef(state.privat?.stil);
 
@@ -48,12 +62,23 @@ export function playPrivat(ctx: Ctx, a: PrivatAction): void {
     state.privat = { ...(state.privat ?? {}), stil: a.stil, seit: state.month };
     return;
   }
+  if (a.move === "lohn" && a.holdingId === "p") {
+    state.privat = { ...(state.privat ?? {}) };
+    delete state.privat.lohn;
+    return;
+  }
   const h = holdingsOf(state).find((x) => x.id === a.holdingId);
   if (!h) ctx.fail("Diese Holding gibt es nicht.");
+  if (a.move === "lohn") {
+    state.privat = { ...(state.privat ?? {}), lohn: h!.id };
+    return;
+  }
   if (a.betrag < 0 || a.betrag > GEHALT_MAX || a.betrag % GEHALT_SCHRITT !== 0) ctx.fail(`Dein Gehalt liegt zwischen 0 und ${GEHALT_MAX.toLocaleString("de-DE")} € im Monat.`);
   const p: PrivatState = { ...(state.privat ?? {}) };
-  if (a.betrag === 0) delete p.gehalt;
-  else p.gehalt = { holding: h!.id, betrag: a.betrag };
+  const andere = gehaelterOf(state).filter((g) => g.holding !== h!.id);
+  if (brutto(andere) + a.betrag > GEHALT_MAX) ctx.fail(`Zusammen zahlen dir deine Holdings höchstens ${GEHALT_MAX.toLocaleString("de-DE")} € im Monat. Von den anderen kommen schon ${brutto(andere).toLocaleString("de-DE")} €.`);
+  delete p.gehalt;
+  p.gehaelter = a.betrag === 0 ? andere : [...andere, { holding: h!.id, betrag: a.betrag }];
   state.privat = p;
 }
 
@@ -62,25 +87,25 @@ export function privatMonat(state: GameState, month: number, income: IncomeLines
   const s = stilOf(state);
   billLifestyle(state, s.kosten, s.sichtbar, month);
   income.living = -s.kosten;
-  const g = state.privat?.gehalt;
-  if (!g) return;
-  const h = holdingList(state).find((x) => x.id === g.holding);
-  if (!h) {
-    delete state.privat!.gehalt;
-    return;
+  // Alle Gehälter zusammen bestimmen deinen Steuersatz, jedes trägt seinen Teil.
+  const zahlbar = gehaelterOf(state).filter((g) => {
+    const h = holdingList(state).find((x) => x.id === g.holding);
+    if (h && h.cash < g.betrag) notes.push(`Dein Gehalt fällt aus: Auf dem Konto der ${h.name} liegen nur ${Math.round(Math.max(0, h.cash)).toLocaleString("de-DE")} €.`);
+    return h && h.cash >= g.betrag;
+  });
+  const gesamt = brutto(zahlbar);
+  const satz = gesamt > 0 ? lohnsteuer(gesamt) / gesamt : 0;
+  for (const g of zahlbar) {
+    const h = holdingList(state).find((x) => x.id === g.holding)!;
+    const steuer = Math.round(g.betrag * satz);
+    h.cash -= g.betrag;
+    h.profit = Math.round(h.profit - g.betrag);
+    book(state, h.id, "hcost", -g.betrag);
+    book(state, "p", "salary", g.betrag, steuer / g.betrag);
+    state.cash += g.betrag - steuer;
+    income.gehalt = (income.gehalt ?? 0) + g.betrag - steuer;
+    fluss(state, h.id, "p", g.betrag, "Dein Gehalt", steuer);
   }
-  if (h.cash < g.betrag) {
-    notes.push(`Dein Gehalt fällt aus: Auf dem Konto der ${h.name} liegen nur ${Math.round(Math.max(0, h.cash)).toLocaleString("de-DE")} €.`);
-    return;
-  }
-  const steuer = lohnsteuer(g.betrag);
-  h.cash -= g.betrag;
-  h.profit = Math.round(h.profit - g.betrag);
-  book(state, h.id, "hcost", -g.betrag);
-  book(state, "p", "salary", g.betrag, steuer / g.betrag);
-  state.cash += g.betrag - steuer;
-  income.gehalt = g.betrag - steuer;
-  fluss(state, h.id, "p", g.betrag, "Dein Gehalt", steuer);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +144,7 @@ export function kostenBloecke(state: GameState, worth: number): KostenBlock[] {
   const personal: KostenPosten[] = [
     // Die Crew steht bei der Yacht, Leute einer Holding in Luxemburg zahlt die Holding, den Steuerberater einmal im Jahr.
     ...gehaltsliste(state, worth)
-      .filter((z) => z.id !== "yacht" && !z.id.startsWith("lux-"))
+      .filter((z) => z.id !== "yacht" && !z.id.startsWith("lux-") && !(lohnHolding(state) && z.vonHolding))
       .map((z) => ({ id: z.id, name: z.name, monat: z.betrag, href: z.href, hinweis: z.rolle })),
     ...(miete > 0 ? [{ id: "buero", name: officeOf(state).name, monat: miete, href: "/", hinweis: "Büromiete" }] : []),
   ];
@@ -140,8 +165,8 @@ export interface Reichweite {
 export function reichweite(state: GameState, worth: number): Reichweite {
   const raten = state.loans.reduce((n, l) => n + l.payment, 0);
   const kosten = kostenBloecke(state, worth).reduce((n, b) => n + b.monat, 0) + raten;
-  const g = state.privat?.gehalt;
-  const gehalt = g ? g.betrag - lohnsteuer(g.betrag) : 0;
+  const g = brutto(gehaelterOf(state).filter((x) => holdingsOf(state).some((h) => h.id === x.holding)));
+  const gehalt = g - lohnsteuer(g);
   const netto = kosten - gehalt;
   return { kosten, gehalt, monate: netto <= 0 ? null : Math.max(0, Math.floor(state.cash / netto)) };
 }

@@ -4,39 +4,54 @@ import { useId } from "react";
 import { coInvestAmount, type CoInvestOffer } from "@/lib/game/funds";
 import { eur } from "@/components/game/format";
 
-// Die Fonds-Zeile auf dem Kaufbildschirm: Der investierende Fonds steigt zum selben Preis mit ein.
-// Oder er kauft die Mehrheit selbst, oder er bleibt draußen.
+// Die Fonds-Zeile auf dem Kaufbildschirm: Du schiebst, wie viel dein Fonds zahlt. Bis zur Hälfte
+// zieht er mit, darüber kauft er die Mehrheit selbst.
 
-export type FundMode = "raus" | "mit" | "mehrheit";
+/** Was der Fonds bei diesem Kauf höchstens zahlen darf. */
+export const fundMax = (fund: CoInvestOffer | null | undefined, need: number, addon?: boolean): number => Math.max(coInvestAmount(fund, need), addon ? 0 : coInvestAmount(fund, need, true));
 
-export function FundCoInvest({ fund, need, mode, onChange, addon }: { fund: CoInvestOffer; need: number; mode: FundMode; onChange: (mode: FundMode) => void; addon?: boolean }) {
-  const name = useId();
+/** Der gewählte Betrag; ohne Wahl zieht der Fonds normal mit. */
+export function fundPart(fund: CoInvestOffer | null | undefined, need: number, wahl: number | null, addon?: boolean): number {
+  if (wahl === null) return coInvestAmount(fund, need);
+  return coInvestAmount(fund, need, !addon, wahl);
+}
+
+export function FundCoInvest({ fund, need, value, onChange, addon }: { fund: CoInvestOffer; need: number; value: number | null; onChange: (betrag: number) => void; addon?: boolean }) {
+  const id = useId();
   const mit = coInvestAmount(fund, need);
-  const lead = !addon && fund.lead ? coInvestAmount(fund, need, true) : 0;
-  const share = (amount: number) => (need > 0 ? Math.round((amount / need) * 100) : 0);
-  const options: { id: FundMode; label: string; text: string }[] = [
-    {
-      id: "mit",
-      label: mit > 0 ? `${fund.name} zahlt ${eur(mit)} mit (${share(mit)} %)` : `${fund.name}: Der Betrag ist zu klein`,
-      text: addon ? "Er hält Anteile an der Plattform und zahlt seinen Teil des neuen Eigenkapitals." : "Zum selben Preis wie du. Die Mehrheit bleibt bei dir.",
-    },
-    ...(lead > mit
-      ? [{ id: "mehrheit" as const, label: `${fund.name} kauft selbst: ${eur(lead)} (${share(lead)} %)`, text: "Du legst nur den Rest dazu und führst die Firma als Manager weiter. Vom Gewinn bekommst du Carry statt des vollen Erlöses." }]
-      : []),
-    { id: "raus", label: "Ohne Fonds", text: "Du zahlst alles selbst, und der ganze Erlös gehört später dir." },
-  ];
+  const max = fundMax(fund, need, addon);
+  const jetzt = fundPart(fund, need, value, addon);
+  const share = need > 0 ? Math.round((jetzt / need) * 100) : 0;
+  const stufen = [...new Set([0, mit, max])];
   return (
     <fieldset className="mna-field">
       <legend>Dein Fonds</legend>
-      <div className="mna-options mna-fund">
-        {options.map((o) => (
-          <label key={o.id} className={mode === o.id ? "is-on" : undefined}>
-            <input type="radio" name={name} checked={mode === o.id} onChange={() => onChange(o.id)} />
-            <b>{o.label}</b>
-            <span>{o.text}</span>
+      {max === 0 ? (
+        <p className="muted small">Der Betrag ist zu klein für {fund.name}.</p>
+      ) : (
+        <div className="mna-fund">
+          <label htmlFor={id}>
+            {fund.name} zahlt <b>{eur(jetzt)}</b> ({share} %), du {eur(need - jetzt)}
           </label>
-        ))}
-      </div>
+          <input id={id} type="range" min={0} max={max} step={1000} value={jetzt} onChange={(e) => onChange(Number(e.target.value))} />
+          <div className="mna-fund__stufen">
+            {stufen.map((s) => (
+              <button key={s} type="button" className="btn btn--sm" aria-pressed={s === jetzt} onClick={() => onChange(s)}>
+                {s === 0 ? "Ohne Fonds" : s === mit ? `Mitziehen: ${eur(s)}` : `So viel er darf: ${eur(s)}`}
+              </button>
+            ))}
+          </div>
+          <p className="muted small">
+            {jetzt === 0
+              ? "Der ganze Erlös gehört später dir."
+              : share > 50
+                ? "Der Fonds hält die Mehrheit, du führst die Firma als Manager weiter. Vom Gewinn bekommst du Carry statt des vollen Erlöses."
+                : addon
+                  ? "Er hält schon Anteile an der Firma und zahlt seinen Teil des neuen Eigenkapitals."
+                  : "Zum selben Preis wie du. Die Mehrheit bleibt bei dir."}
+          </p>
+        </div>
+      )}
     </fieldset>
   );
 }
