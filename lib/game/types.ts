@@ -631,7 +631,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
+  action?: "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1449,6 +1449,8 @@ export interface GameState {
   /** Die ganz Großen (gipfel.ts), das Mondprojekt (mond.ts) und Leute aus dem Team, die gründen (ehemalige.ts). */
   gipfel?: import("./gipfel").GipfelState;
   mond?: import("./mond").MondState;
+  /** Grundstücke und Bauprojekte (bau.ts). */
+  bau?: import("./bau").BauState;
   /** Dein Name als Marke auf Firmen, Häusern und Jet (marke.ts). */
   marke?: import("./marke").MarkeState;
   ehemalige?: import("./ehemalige").EhemaligeState;
@@ -1752,6 +1754,7 @@ export type GameAction =
   | import("./kunden").KundenAction
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
+  | import("./bau").BauAction
   | import("./marke").MarkeAction
   | import("./fuhrpark").FuhrparkAction
   | import("./ehemalige").EhemaligAction

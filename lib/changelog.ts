@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-22-bauen",
+    date: "2027-03-22",
+    title: "Du baust selbst",
+    items: [
+      {
+        title: "Vom Grundstück bis zur Eröffnung",
+        text: "Ab 5 Mio. € Vermögen kaufst du Bauland in acht Städten, holst dir das Baurecht, wählst Architekt und Ausstattung und führst die Baustelle. Das fertige Haus verkaufst oder vermietest du.",
+        where: "Menü › Vermögen anlegen › Bauprojekte",
+        isNew: true,
+        href: "/bauen",
+      },
+      {
+        title: "Höher bauen, als erlaubt ist",
+        text: "In der Bürgeranhörung sagen dir drei Nachbarn, was sie stört. Versprichst du das Richtige, darfst du bis zur Hälfte höher bauen.",
+        where: "Bauprojekte, sobald du mehr Etagen beantragst",
+        isNew: true,
+        href: "/bauen",
+      },
+      {
+        title: "Die Baustelle lebt",
+        text: "Firma pleite, falsche Fenster, ein Künstler will deine Fassade: 18 Ereignisse verlangen eine Entscheidung. Sie ändert Kosten, Bauzeit, Qualität und Wert. Was du am Ausbau sparst, kann Jahre später als Rechnung kommen.",
+        where: "In deiner Post und beim Projekt",
+        isNew: true,
+        href: "/bauen",
+      },
+    ],
+  },
+  {
     id: "2027-03-21-wagen",
     date: "2027-03-21",
     title: "Range Rover, E 63 und Taycan neu",

@@ -1,3 +1,4 @@
+import { VORFAELLE } from "./bau-texte";
 import { monthLabel } from "./config";
 import { clubRead } from "./consortium";
 import { corporatesRead } from "./corporates";
@@ -55,6 +56,13 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const k = state.marke;
     const bis = k?.skandal?.month === m.month ? k.skandal.bis : k?.anfrage?.month === m.month ? k.anfrage.month + 1 : null;
     return bis !== null && bis >= state.month ? { until: bis } : null;
+  }
+  if (m.action === "bau") {
+    const p = state.bau?.projekte.find((x) => m.subject.startsWith(x.name));
+    if (!p || m.month < state.month - 2) return null;
+    if (p.vorfall && m.subject.endsWith(VORFAELLE.find((v) => v.id === p.vorfall!.id)!.titel)) return { until: p.vorfall.bis };
+    if (p.ausbau === "offen" && m.subject.endsWith("Der Rohbau steht")) return { until: p.ausbauBis! };
+    return (p.phase === "anhoerung" && m.subject.includes("Bürgeranhörung")) || (p.phase === "entwurf" && m.subject.endsWith("Genehmigt")) || (p.phase === "fertig" && m.subject.endsWith("ist fertig")) ? { until: state.month + 2 } : null;
   }
   if (m.action === "mond") {
     const o = state.mond?.lauf?.offen;

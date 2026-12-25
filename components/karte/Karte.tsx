@@ -310,6 +310,12 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <span>{s.ort}</span>
                 </button>
               ))}
+              {view.bauten.map((b, i) => (
+                <Link key={b.id} href={`/bauen/${b.id}`} className={`nadel nadel--bau${b.offen ? " ist-ruf" : ""}`} style={{ left: `${b.x + 1.2 + i * 0.8}%`, top: `${b.y - 1.5}%` }} aria-label={`${b.name}: ${b.text}`}>
+                  <i>{b.offen ? "!" : "▲"}</i>
+                  <span>Baustelle</span>
+                </Link>
+              ))}
               {view.yacht && (
                 <button type="button" className={`nadel nadel--yacht${gewaehlt("yacht") ? " ist-an" : ""}`} style={{ left: `${view.yacht.x}%`, top: `${view.yacht.y}%` }} aria-pressed={gewaehlt("yacht")} onClick={() => waehleYacht()}>
                   <i>⚓</i>

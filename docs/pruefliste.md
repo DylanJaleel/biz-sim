@@ -111,3 +111,6 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Lack ist kein Chrom: wenig Metall, und keine große Lichtfläche als weiße Platte in der Frontscheibe.
 - Ist ein Platz leer, dessen Name darüber steht, muss dabeistehen, wo das Stück gerade ist.
 - Jede neue Leiste zuerst auf dem dunklen Seitenkopf und auf Weiß ansehen: Ist der Text lesbar?
+- Angebote mit Ablaufdatum: Läuft alles ab, bevor Neues kommt, steht die Seite leer. Nachschub an die Zahl der Angebote binden, nicht nur an den Kalender.
+- Auf dem Handy kommt die Entscheidung vor Protokoll und Beiwerk.
+- Übergibt ein neues System Dinge an ein altes (Haus, Firma, Kredit): Einheit prüfen (Monat oder Jahr, Anteil oder Prozent) und danach die alte Seite im Browser ansehen.

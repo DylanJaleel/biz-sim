@@ -322,11 +322,18 @@ export const ESTATE_CITIES: EstateCity[] = [
   { id: "luzern", name: "Luzern", costs: 0.045, price: 1.25, yield: 0.9, districts: ["Altstadt", "Tribschen", "Würzenbach", "Seeburg", "Hirschmatt"] },
 ];
 
+/** Hier gibt es nichts zu kaufen, aber du kannst selbst bauen (bau.ts). */
+const AUSLAND: EstateCity[] = [
+  { id: "lissabon", name: "Lissabon", costs: 0.08, price: 0.85, yield: 1.1, districts: [] },
+  { id: "palma", name: "Palma", costs: 0.1, price: 1.25, yield: 1, districts: [] },
+  { id: "newyork", name: "New York", costs: 0.04, price: 2, yield: 1, districts: [] },
+];
+
 /** Bild der Objektart, selbst modelliert: public/boardroom/immo-<art>.webp. */
 export const estateImage = (kind: EstateKind) => `immo-${kind}`;
 
 export function estateCity(id: string): EstateCity {
-  return ESTATE_CITIES.find((c) => c.id === id) ?? ESTATE_CITIES[0]!;
+  return ESTATE_CITIES.find((c) => c.id === id) ?? AUSLAND.find((c) => c.id === id) ?? ESTATE_CITIES[0]!;
 }
 
 const NAMES: Record<EstateKind, string[]> = {
@@ -912,6 +919,9 @@ export interface SaleView {
   gain: number;
 }
 
+/** Anschaffung: Kaufpreis und Nebenkosten, bei selbst gebauten Häusern die Baukosten. */
+const einstand = (p: Property): number => p.basis ?? p.price + p.costs;
+
 export function saleOf(p: Property, month: number): SaleView {
   const value = propertyValue(p, month);
   const costs = Math.round(value * SALE_COSTS * (isPremium(p.kind) ? PREMIUM_COSTS.sale : 1));
@@ -936,14 +946,14 @@ export function sellProperty(ctx: Ctx, propertyId: string): void {
   if (holding) {
     // In a company every sale is taxable, and the depreciation taken comes back as gain.
     holding.cash += sale.proceeds;
-    const gain = sale.value - sale.costs - p.price - p.costs + (p.price * TAX.afa * held) / 12;
+    const gain = sale.value - sale.costs - einstand(p) + (p.price * TAX.afa * held) / 12;
     tax = book(state, holding.id, "hestate", gain);
     holding.profit = Math.round(holding.profit + gain - tax);
     if (holding.perks) holding.perks = holding.perks.filter((x) => x.id !== p.id || x.vga > 0).map((x) => (x.id === p.id ? { ...x, price: 0 } : x));
   } else {
     state.cash += sale.proceeds;
     // § 23 EStG: within ten years the gain is taxed at your personal rate, unless you lived there.
-    tax = bookEstateSale(state, sale.value - sale.costs - p.price - p.costs, held, p.kind === "penthouse");
+    tax = bookEstateSale(state, sale.value - sale.costs - einstand(p), held, p.kind === "penthouse");
   }
   estate.owned = estate.owned.filter((x) => x.id !== p.id);
   estate.record.sold += 1;

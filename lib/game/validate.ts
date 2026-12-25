@@ -1,3 +1,5 @@
+import { AUSBAU, type Ausbau } from "./bau";
+import { ARCHITEKTEN, KLASSE, NUTZUNG, ZUSAGEN, type ArchitektId, type Klasse, type Nutzung, type Zusage } from "./bau-texte";
 import { GIPFEL } from "./gipfel-texte";
 import { PE } from "./pe";
 import { CHEFS, MONDE } from "./mond-texte";
@@ -545,6 +547,25 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "antwort") return [0, 1, 2].includes(a.wahl as number) ? { type: "mond", move: "antwort", wahl: a.wahl as 0 } : null;
       if (a.move === "verkaufen") return [25, 50, 100].includes(a.teil as number) ? { type: "mond", move: "verkaufen", teil: a.teil as 25 } : null;
       return a.move === "nochmal" || a.move === "aufhoeren" ? { type: "mond", move: a.move } : null;
+    case "bau": {
+      if (!id(a.id)) return null;
+      const move = a.move;
+      if (move === "pruefen") return id(a.payer) ? { type: "bau", move, id: a.id, payer: a.payer } : null;
+      if (move === "kaufen") return id(a.payer) && typeof a.mehr === "boolean" ? { type: "bau", move, id: a.id, payer: a.payer, mehr: a.mehr } : null;
+      if (move === "antrag") return Number.isInteger(a.etagen) && (a.etagen as number) > 0 && (a.etagen as number) < 200 ? { type: "bau", move, id: a.id, etagen: a.etagen as number } : null;
+      if (move === "anhoerung") return Array.isArray(a.zusagen) && a.zusagen.length <= 2 && a.zusagen.every((x) => typeof x === "string" && Object.hasOwn(ZUSAGEN, x)) ? { type: "bau", move, id: a.id, zusagen: a.zusagen as Zusage[] } : null;
+      if (move === "starten")
+        return Object.hasOwn(NUTZUNG, String(a.nutzung)) && Object.hasOwn(KLASSE, String(a.klasse)) && ARCHITEKTEN.some((x) => x.id === a.architekt) && [0, 30, 60].includes(a.vorverkauf as number) && (a.firma === undefined || id(a.firma))
+          ? { type: "bau", move, id: a.id, nutzung: a.nutzung as Nutzung, klasse: a.klasse as Klasse, architekt: a.architekt as ArchitektId, vorverkauf: a.vorverkauf as 0, ...(id(a.firma) ? { firma: a.firma } : {}) }
+          : null;
+      if (move === "vorfall") return [0, 1, 2].includes(a.wahl as number) ? { type: "bau", move, id: a.id, wahl: a.wahl as 0 } : null;
+      if (move === "ausbau") return Object.hasOwn(AUSBAU, String(a.wahl)) ? { type: "bau", move, id: a.id, wahl: a.wahl as Ausbau } : null;
+      if (move === "abschluss") {
+        const name = typeof a.name === "string" ? a.name.trim().slice(0, 40) : "";
+        return ["einzeln", "investor", "behalten"].includes(a.wie as string) ? { type: "bau", move, id: a.id, wie: a.wie as "einzeln", ...(name ? { name } : {}) } : null;
+      }
+      return move === "erlaubt" || move === "aufgeben" ? { type: "bau", move, id: a.id } : null;
+    }
     case "pe":
       if (a.move === "anfragen") return id(a.haus) && id(a.firma) ? { type: "pe", move: "anfragen", haus: a.haus, firma: a.firma } : null;
       if (a.move === "treffen") return id(a.haus) ? { type: "pe", move: "treffen", haus: a.haus } : null;

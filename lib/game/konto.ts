@@ -115,6 +115,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   talent: "Junge Talente",
   gipfel: "Mit den ganz Großen",
   mond: "Mondprojekt",
+  bau: "Bauprojekte",
   marke: "Deine Marke",
   fuhrpark: "Fuhrpark",
   ehemalig: "Einstieg bei früheren Mitarbeitern",

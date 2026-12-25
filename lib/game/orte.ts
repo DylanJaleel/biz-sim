@@ -16,7 +16,7 @@ export const ORTE_LISTE: Ort[] = [
   O("Rosenheim", 12.13, 47.86), O("Karlsruhe", 8.4, 49.01), O("Mannheim", 8.47, 49.49), O("Stuttgart", 9.18, 48.78), O("Freiburg", 7.85, 48.0), O("Siegen", 8.02, 50.87),
   O("Wien", 16.37, 48.21), O("Graz", 15.44, 47.07), O("Zürich", 8.54, 47.38), O("Luzern", 8.31, 47.05), O("Basel", 7.59, 47.56),
   O("Amsterdam", 4.9, 52.37), O("Rotterdam", 4.48, 51.92), O("Paris", 2.35, 48.86), O("Lyon", 4.84, 45.76), O("Mailand", 9.19, 45.46), O("Bologna", 11.34, 44.49),
-  O("Madrid", -3.7, 40.42), O("Barcelona", 2.17, 41.39), O("Warschau", 21.01, 52.23), O("Breslau", 17.04, 51.11), O("Prag", 14.42, 50.08), O("Brünn", 16.61, 49.2),
+  O("Madrid", -3.7, 40.42), O("Lissabon", -9.14, 38.72), O("Barcelona", 2.17, 41.39), O("Warschau", 21.01, 52.23), O("Breslau", 17.04, 51.11), O("Prag", 14.42, 50.08), O("Brünn", 16.61, 49.2),
   O("Kopenhagen", 12.57, 55.68), O("Aarhus", 10.2, 56.16), O("London", -0.13, 51.51), O("Manchester", -2.24, 53.48),
   O("Gordes", 5.2, 43.91), O("Marbella", -4.89, 36.51), O("Val d’Orcia", 11.55, 43.07), O("Bergisches Land", 7.3, 51.0), O("Monaco", 7.42, 43.74), O("Palma", 2.65, 39.57), O("Porto Cervo", 9.54, 41.14), O("Luxemburg", 6.13, 49.61), O("Davos", 9.84, 46.8), O("Winningen", 7.51, 50.32), O("Nürburgring", 6.94, 50.34),
 ];

@@ -69,6 +69,9 @@ export interface Mortgage {
 }
 
 export interface Property {
+  /** Selbst gebaut (bau.ts): was es dich gekostet hat und wer es entworfen hat. */
+  basis?: number;
+  gebaut?: { etagen: number; architekt: string };
   id: string;
   kind: EstateKind;
   name: string;

@@ -1,0 +1,108 @@
+/* Bauprojekte: Grundstücke, Zeichnung, Baustelle, Eröffnung. */
+.bau > section, .bau > .bau__buehne { margin-bottom: 28px; }
+.bau p { margin: 0; }
+.bau__h { margin: 0 0 14px; font-size: 1.35rem; }
+.page__head + section > .bau__h, .page__head + section .bau__h { color: var(--hero-ink); }
+.page__head + section .bau__kopf .muted { color: rgba(255, 255, 255, 0.82); }
+.bau__kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; }
+.bau__hinweis { margin-bottom: 14px !important; padding: 12px 16px; border-radius: 12px; background: var(--maybe-soft); }
+.bau .is-schlecht { color: #a8322d; }
+.bau .is-gut { color: #14704a; }
+.bau__blatt { display: block; border-radius: 16px; background: linear-gradient(170deg, #0b3d48, #14596a); overflow: hidden; }
+.bauz { display: block; width: 100%; height: 100%; }
+.bau__projekte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.bau__projekte a { display: grid; gap: 14px; height: 100%; padding: 14px; border-radius: var(--radius); background: var(--surface); color: inherit; text-decoration: none; box-shadow: var(--shadow); }
+.bau__projekte .bau__blatt { height: 190px; padding: 10px; }
+.bau__karte { display: grid; gap: 4px; padding: 0 6px 6px; align-content: start; }
+.bau__karte b { font-size: 1.1rem; }
+.bau__karte small, .bau__liste small, .bau__fertig small { color: var(--muted); }
+.bau__offen { color: var(--accent); font-weight: 600; }
+.bau__markt { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
+.bau__liste { display: grid; gap: 10px; }
+.bau__liste button { display: flex; justify-content: space-between; gap: 14px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bau__liste button > span { display: grid; gap: 2px; }
+.bau__liste button > span + span { text-align: right; white-space: nowrap; }
+.bau__liste [aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.bau__angebot { align-items: start; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; }
+.bau__angebot .bau__blatt { padding: 12px; }
+.bau__angebot .bauz { height: auto; max-height: 520px; }
+.bau__text, .bau__tun { display: grid; gap: 16px; align-content: start; }
+.bau__text h3 { margin: 0; font-size: 1.3rem; }
+.bau__zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 20px; margin: 0; }
+.bau__zahlen div { display: grid; gap: 2px; align-content: start; }
+.bau__zahlen dt { color: var(--muted); font-size: 0.86rem; }
+.bau__zahlen dd { margin: 0; font-weight: 650; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.bau__boden { padding: 12px 16px; border-radius: 12px; background: var(--surface-2); }
+.bau__knoepfe { display: flex; flex-wrap: wrap; gap: 12px; }
+.bau__summe { font-size: 1.05rem; }
+.bau__fertig { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+.bau__fertig li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.bau__fertig li > span { display: grid; gap: 2px; }
+.bau__schritte { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; font-size: 0.92rem; }
+.bau__schritte li { padding-top: 10px; border-top: 5px solid rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.82); }
+.bau__schritte .is-fertig { border-color: #9fd3de; }
+.bau__schritte .is-jetzt { border-color: #fff; color: #fff; font-weight: 650; }
+.bau__buehne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
+.bau__links { display: grid; gap: 20px; }
+.bau__blatt--gross { display: grid; padding: 16px; color: #e8f3f5; }
+.bau__blatt--gross .bauz { height: auto; max-height: 520px; }
+.bau .bau__tun > .panel__title { margin: 0; }
+.bau__blatt--gross > p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 6px 0; }
+.bau__blatt--gross small { color: #ffc69c; }
+.bau__tun h3 { margin: 4px 0 0; font-size: 1.05rem; }
+.bau__regler { display: grid; gap: 8px; }
+.bau__regler b { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.bau__regler input { width: 100%; height: 44px; accent-color: var(--accent); }
+.bau__nachbarn { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.bau__nachbarn li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.bau__nachbarn li.is-gut { border-color: var(--agree); background: var(--agree-soft); color: inherit; }
+.bau__nachbarn small { color: var(--muted); }
+.bau__nachbarn p { margin-top: 4px; line-height: 1.45; }
+.bau__zusagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.bau__zusagen button, .bau__wahl button { display: grid; gap: 4px; align-content: start; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bau__zusagen button:disabled { opacity: 0.5; cursor: default; }
+.bau__zusagen small, .bau__wahl small, .bau__optionen small { color: var(--muted); line-height: 1.4; }
+.bau [aria-pressed="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+.bau__balken { display: grid; gap: 6px; }
+.bau__balken > span { display: block; height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+.bau__balken i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 0.3s; }
+.bau__balken small { color: var(--ink-2); }
+.bau__wahl { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bau__wahl legend { padding: 0 0 8px; font-weight: 650; }
+.bau__wahl > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bau__firma, .bau__name { display: grid; gap: 6px; font-weight: 650; }
+.bau__firma select, .bau__name input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; }
+.bau__rechnung { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bau__rechnung th, .bau__rechnung td { padding: 8px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.bau__rechnung td { padding-left: 16px; text-align: right; white-space: nowrap; }
+.bau__rechnung .is-summe > * { font-weight: 700; }
+.bau__optionen { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.bau__optionen li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.bau__optionen li > div { display: grid; gap: 4px; }
+.bau__optionen li > small { grid-column: 1 / -1; }
+.bau__namen { display: flex; flex-wrap: wrap; gap: 8px; }
+.bau__namen button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.bau__log { margin: 12px 0 16px; }
+.bau__raus { margin-bottom: 14px; }
+.bau__raus summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.bau__raus p { margin-bottom: 10px; }
+
+@media (min-width: 901px) and (min-height: 700px) {
+  .bau__buehne > .bau__links { position: sticky; top: calc(var(--topbar) + 16px); }
+}
+@media (max-width: 1080px) {
+  .bau__markt { grid-template-columns: minmax(0, 1fr); }
+  .bau__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .bau__buehne, .bau__angebot { grid-template-columns: minmax(0, 1fr); }
+  .bau__buehne > .bau__links { display: contents; }
+  .bau__buehne > .bau__links > .panel { order: 2; }
+  .bau__tun { order: 1; }
+  .bau__blatt--gross .bauz, .bau__angebot .bauz { max-height: 270px; }
+  .bau__schritte { font-size: 0.8rem; }
+}
+@media (max-width: 620px) {
+  .bau__liste, .bau__wahl > div { grid-template-columns: minmax(0, 1fr); }
+  .bau__optionen li { grid-template-columns: minmax(0, 1fr); }
+}

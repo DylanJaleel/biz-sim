@@ -220,6 +220,7 @@ import { gipfelMonat, gipfelWert, playGipfel } from "./gipfel";
 import { markeMonat, playMarke } from "./marke";
 import { bekommt, fuhrparkMonat, gibtAb, playFuhrpark, serviceVonSelbst } from "./fuhrpark";
 import { istVergeben, klasseVon } from "./wagen-regeln";
+import { bauMonat, bauWert, playBau } from "./bau";
 import { mondMonat, mondWert, playMond } from "./mond";
 import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { peMonat, peWert, playPe } from "./pe";
@@ -543,6 +544,7 @@ export function netWorth(state: GameState): number {
     gipfelWert(state) +
     peWert(state) +
     mondWert(state) +
+    bauWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -730,6 +732,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "mond":
       playMond(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "bau":
+      playBau(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "pe":
       playPe(ctxOf(state), action);
@@ -2411,6 +2416,8 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Die ganz Großen");
   mondMonat(mna, notes);
   konto("Mondprojekt");
+  bauMonat(mna, notes);
+  konto("Bauprojekte");
   ehemaligeMonat(mna, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);

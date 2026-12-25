@@ -117,6 +117,7 @@ export interface OfferView extends EstateOffer {
 }
 
 export interface PropertyView {
+  gebaut: string | null;
   /** Name der Holding, der das Objekt gehört (sonst dir privat). */
   owner?: string;
   id: string;
@@ -221,7 +222,8 @@ function propertyView(state: GameState, p: Property): PropertyView {
     image: estateImage(p.kind),
     value,
     bought: monthLabel(p.bought),
-    price: p.price,
+    price: p.basis ?? p.price,
+    gebaut: p.gebaut ? `Selbst gebaut, Entwurf ${p.gebaut.architekt}` : null,
     debt: loan?.balance ?? 0,
     ltv: loan ? loan.balance / value : null,
     maxLtv: def.maxLtv,

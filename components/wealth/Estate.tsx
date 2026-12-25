@@ -156,6 +156,7 @@ export async function Estate() {
                         {p.label} · {p.cityName} · seit {p.bought}
                         {p.owner ? ` · gehört der ${p.owner}` : ""}
                       </small>
+                      {p.gebaut && <small>{p.gebaut}</small>}
                       <small>
                         Zustand {p.conditionLabel}
                         {p.kind !== "penthouse" && ` · ${pct(1 - p.occupancy, 0)} Leerstand`}
@@ -187,7 +188,9 @@ export async function Estate() {
                     <div className="wl-cell">
                       <small>Marktwert</small>
                       <b>{eur(p.value)}</b>
-                      <small>Kauf {eur(p.price)}</small>
+                      <small>
+                        {p.gebaut ? "Gebaut für" : "Kauf"} {eur(p.price)}
+                      </small>
                     </div>
                     <div className="wl-cell">
                       <small>Darlehen</small>

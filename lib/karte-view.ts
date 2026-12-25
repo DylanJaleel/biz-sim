@@ -1,4 +1,5 @@
 import { kalenderMonat } from "./game/config";
+import { bauView } from "@/lib/game/bau-view";
 import { cockpitRows } from "@/lib/game/cockpit";
 import { daysLeft } from "@/lib/game/engine";
 import { monthLabel } from "@/lib/game/config";
@@ -120,6 +121,8 @@ export interface KarteView {
   firmen: KarteFirma[];
   standorte: KarteStandort[];
   sitze: KarteSitz[];
+  /** Deine Baustellen in Europa. */
+  bauten: { id: string; name: string; x: number; y: number; km: number; text: string; offen: boolean }[];
   vorschlaege: KarteVorschlag[];
   /** Der Kreis um dein Zuhause, in dem ein Termin keinen Reisetag kostet, als SVG-Punkte (0 bis 1000). */
   region: string;
@@ -221,6 +224,9 @@ export function karteView(state: GameState): KarteView {
         },
       ];
     }),
+    bauten: bauView(state, 0)
+      .projekte.filter((p) => p.stadt !== "New York")
+      .map((p) => ({ id: p.id, name: p.name, ...lage(p.stadt), text: p.text, offen: p.offen })),
     sitze: holdingsOf(state)
       .filter((h) => h.lux)
       .map((h) => {

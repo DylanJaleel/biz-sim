@@ -24,6 +24,7 @@ import { szeneAufgaben } from "@/lib/game/szene";
 import { gipfelAufgaben } from "@/lib/game/gipfel";
 import { ehemaligeAufgaben } from "@/lib/game/ehemalige";
 import { markeAufgaben } from "@/lib/game/marke";
+import { bauAufgaben } from "@/lib/game/bau";
 import { mondAufgaben } from "@/lib/game/mond";
 import { peAufgaben } from "@/lib/game/pe";
 import { talentAufgaben } from "@/lib/game/talente";
@@ -52,6 +53,7 @@ export async function TopBar() {
     reiseTasks: state.grossreise?.reise || state.grossreise?.einladung ? 1 : 0,
     talentTasks: talentAufgaben(state) + gipfelAufgaben(state) + ehemaligeAufgaben(state),
     mondTasks: mondAufgaben(state),
+    bauTasks: bauAufgaben(state),
     markeTasks: markeAufgaben(state),
     peTasks: peAufgaben(state),
     szeneTasks: szeneAufgaben(state, netWorth(state)),

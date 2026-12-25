@@ -46,6 +46,7 @@ export interface NavState {
   talentTasks?: number;
   /** Das Mondprojekt wartet auf eine Entscheidung. */
   mondTasks?: number;
+  bauTasks?: number;
   /** Skandal oder Anfrage rund um deinen Namen. */
   markeTasks?: number;
   /** Fragen von Fonds und aus gekauften Sparten. */
@@ -200,6 +201,15 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { href: "/boerse", label: "Börse", group: "assets", icon: "candles", description: "Aktien, Fonds und große Pakete" },
   { href: "/immobilien", label: "Immobilien", group: "assets", icon: "house", description: "Wohnungen, Häuser und große Objekte" },
+  {
+    href: "/bauen",
+    label: "Bauprojekte",
+    group: "assets",
+    icon: "building",
+    description: "Grundstück kaufen, entwerfen, bauen, eröffnen",
+    badge: (s) => s.bauTasks || null,
+    badgeTone: "accent",
+  },
   { href: "/anlagen", label: "Anlagen", group: "assets", icon: "chart", description: "Wind, Solar, Rechenzentren, Private Credit" },
   {
     href: "/mondprojekt",
