@@ -88,3 +88,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Gesprächsoptionen | Steht die beste Antwort mal oben, mal in der Mitte, mal unten? Reihenfolge mischen und testen. |  |
 | Tafel über der Szene | Verdeckt sie die Person? Steht jemand links, gehört die Tafel nach rechts. Mit echtem Vollbild prüfen, nicht nur die Seite dahinter. |  |
 | Neue Seite lag völlig falsch | Klassenname war schon für etwas anderes vergeben | Vor einer neuen CSS-Datei den Namen in app/*.css suchen |
+| Ein Hilfsskript überschrieb ein Modul gleichen Namens, die Berechnung brach ab | Datei angelegt, ohne nachzusehen | Vor jeder neuen Datei prüfen, ob der Name schon vergeben ist |
