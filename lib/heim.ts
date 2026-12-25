@@ -111,7 +111,7 @@ const HALLE: Raum = {
 
 export type Wohnsitz = HausId | "penthouse";
 /** Häuser mit eigenen Räumen; die übrigen teilen sich die Räume mit Garten. */
-export const EIGENE: HausId[] = [];
+export const EIGENE: HausId[] = ["stadt"];
 /** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten, beides am Tag oder am Abend. */
 const aussicht = (haus: Wohnsitz, abend: boolean) => (abend ? "abend-" : "") + (haus === "penthouse" ? "" : EIGENE.includes(haus) ? `${haus}-` : "garten-");
 

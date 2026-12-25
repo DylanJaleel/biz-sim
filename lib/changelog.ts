@@ -58,6 +58,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-09-stadtvilla",
+    date: "2027-03-09",
+    title: "Deine Stadtvilla",
+    items: [
+      {
+        title: "Eigene Räume in der Stadtvilla",
+        text: "Wohnzimmer, Schlafzimmer und Arbeitszimmer der Stadtvilla sind neu eingerichtet: Sprossenfenster rundum, Kronleuchter, Kamin und ein eigener Garten mit Pool. Wohnst du dort, wachst du ab jetzt in diesen Räumen auf.",
+        where: "Menü › Arbeitsplatz › Zuhause",
+        href: "/schreibtisch",
+        isNew: true,
+      },
+      {
+        title: "Abends leuchtet der Garten",
+        text: "Sind alle Tage des Monats verplant, wird es auch in der Stadtvilla dunkel. Der Pool leuchtet, auf der Terrasse brennen Laternen, und deine gekauften Möbel stehen im Licht des Kamins.",
+        where: "In deinem Zuhause, sobald der Monat verplant ist",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-08-szene",
     date: "2027-03-08",
     title: "Große Startups",
