@@ -502,6 +502,11 @@ export function parseAction(input: unknown): GameAction | null {
       return parseToern(a);
     case "talent":
       return parseTalent(a);
+    case "indizes":
+      if (!id(a.startupId)) return null;
+      if (a.move === "rueckkauf") return { type: "indizes", startupId: a.startupId, move: "rueckkauf" };
+      if (a.move === "tag") return ["wachstum", "gewinn", "sicherheit"].includes(a.botschaft as string) ? { type: "indizes", startupId: a.startupId, move: "tag", botschaft: a.botschaft as "gewinn" } : null;
+      return a.move === "umzug" && (a.weg === "umzug" || a.weg === "zukauf") ? { type: "indizes", startupId: a.startupId, move: "umzug", weg: a.weg } : null;
     case "haus":
       if (!id(a.startupId)) return null;
       if (a.move === "einladen") return id(a.haus) ? { type: "haus", startupId: a.startupId, move: "einladen", haus: a.haus } : null;

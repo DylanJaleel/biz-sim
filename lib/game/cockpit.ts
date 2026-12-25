@@ -205,6 +205,10 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
     actions.push(`${s.vorstand.name} legt dir ein Vorhaben vor`);
     points += NEEDS.round;
   }
+  if (s.notiert?.index?.warn !== undefined) {
+    actions.push("Der Platz im Index wackelt");
+    points += NEEDS.round;
+  }
   if (s.notiert?.aktivist) {
     actions.push("Ein Aktionärsfonds stellt Forderungen");
     points += NEEDS.red;
@@ -241,6 +245,7 @@ function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment
   if (state.items.some((i) => i.status === "open" && i.startupId === s.id)) return { label: "Vorlage entscheiden", hash: "agenda" };
   if (s.vorstand?.arbeit?.vorhaben) return { label: "Vorhaben entscheiden", hash: "zahlen" };
   if (s.notiert?.aktivist) return { label: "Dem Fonds antworten", hash: "anteile" };
+  if (s.notiert?.index?.warn !== undefined) return { label: "Platz im Index sichern", hash: "anteile" };
   if (s.hyper?.frage) return { label: "Entscheidung treffen", hash: "wachstum" };
   if (s.haeuser?.frage || s.haeuser?.yc?.bis !== undefined) return { label: "Investoren antworten", hash: "anteile" };
   if (s.engpass) return { label: "Aufgabe lösen", hash: "wachstum" };

@@ -210,6 +210,7 @@ import { playSzene, szeneMonat, szeneWert } from "./szene";
 import { playTalent, talenteMonat, talenteWert } from "./talente";
 import { engpassMonat, playEngpass } from "./engpass";
 import { haeuserMonat, playHaus } from "./haeuser";
+import { indexMonat, playIndizes } from "./indizes";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -679,6 +680,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "talent":
       playTalent(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "indizes":
+      playIndizes(ctxOf(state), startupOf(state, action.startupId), action);
       return { state, result: { kind: "none" } };
     case "haus":
       playHaus(ctxOf(state), startupOf(state, action.startupId), action);
@@ -2401,6 +2405,7 @@ export function closeMonth(state: GameState): MonthReport {
   planExits(state);
   saleMonth(mna, notes);
   notiertMonat(mna, notes);
+  indexMonat(mna, notes);
   ipoMonth(mna, notes);
   buche("Börsengang, neue Aktien und Kosten der Notierung");
   vorstandMonat(mna, notes);

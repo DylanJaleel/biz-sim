@@ -19,6 +19,8 @@ import { INTEREST_LABEL, PERSONALITY_LABEL, peopleOf } from "@/components/boardr
 import { VOTE_LABEL } from "@/components/boardroom/derive";
 import { CapTableBar } from "@/components/shares/CapTableBar";
 import { Haeuser } from "@/components/shares/Haeuser";
+import { Indizes } from "@/components/shares/Indizes";
+import { indexView } from "@/lib/game/indizes";
 import { gesellschafter, haeuserView } from "@/lib/game/haeuser";
 import { fmtPct } from "@/components/shares/holders";
 import { ShareOfferRow } from "@/components/shares/ShareOfferRow";
@@ -89,6 +91,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const vorJahr = s.history.find((h) => h.month === state.month - 12)?.revenue;
   const rivalen = rivalView(state, s);
   const haeuser = haeuserView(state, s);
+  const indizes = indexView(state, s);
   const zukauf = zukaufView(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
@@ -565,6 +568,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             {haeuser && <Haeuser view={haeuser} startupId={s.id} name={s.name} revision={revision} daysLeft={view.daysLeft} />}
 
             {notiert && <Notiert view={notiert} name={s.name} stake={s.stake} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
+            {indizes && <Indizes view={indizes} name={s.name} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
             {notiert && aktien && (
               <section className="panel" data-pane="anteile">
                 <Teilverkauf view={aktien} startupId={s.id} revision={revision} daysLeft={view.daysLeft} boerse />

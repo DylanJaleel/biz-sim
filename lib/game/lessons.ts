@@ -709,6 +709,14 @@ export const LESSONS: Lesson[] = [
     inGame: "Bei deinen Firmen an der Börse steht unter „Gesellschafter“, welche Fonds dabei sind. Vertrauen sie der Führung, stimmen sie gegen einen Aktivisten mit dir.",
   },
   {
+    id: "index",
+    title: "Was ein Aktienindex bewirkt",
+    summary: "Ein Index wie der DAX ist eine Liste der größten Firmen. Viele Fonds kaufen genau diese Liste nach. Wer aufgenommen wird, bekommt dadurch automatisch neue Käufer, und wer herausfällt, verliert sie.",
+    rule: "Aufnahme: Fonds müssen kaufen. Abstieg: Fonds müssen verkaufen",
+    example: "Als Tesla Ende 2020 in den S&P 500 kam, mussten Indexfonds Aktien für rund 80 Mrd. Dollar kaufen. Der Kurs stieg schon Wochen vorher.",
+    inGame: "Bei deinen Firmen an der Börse steht unter „Gesellschafter“, welcher Index in Reichweite ist. Geprüft wird im März, Juni, September und Dezember, und die Latte steigt jedes Jahr.",
+  },
+  {
     id: "talente",
     title: "Firmen kaufen, um Menschen zu bekommen",
     summary: "Große Firmen übernehmen junge Startups oft vor allem wegen der Person an der Spitze. Damit sie bleibt, kommt ein Teil des Preises erst nach Jahren, und sie leitet einen eigenen Bereich.",
@@ -1341,6 +1349,7 @@ export const CURRICULUM = [
   "talente",
   "grosse_haeuser",
   "streubesitz",
+  "index",
   "blase",
   "vorstand",
   "aktivist",

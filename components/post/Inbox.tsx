@@ -254,9 +254,9 @@ export function Inbox({
               {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
             </Link>
           )}
-          {mail.action === "haus" && mail.startupId && (
+          {(mail.action === "haus" || mail.action === "indizes") && mail.startupId && (
             <Link className="btn btn--primary" href={`/firma/${mail.startupId}#anteile`}>
-              Antworten
+              {mail.action === "haus" ? "Antworten" : "Zum Index"}
             </Link>
           )}
           {mail.action === "engpass" && mail.startupId && (

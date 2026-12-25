@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-12-indizes",
+    date: "2027-03-12",
+    title: "Vom SDAX bis zum S&P 500",
+    items: [
+      {
+        title: "Deine Firma in den großen Indizes",
+        text: "SDAX, MDAX, DAX, EURO STOXX 50: Viermal im Jahr prüft die Börse, wer groß genug ist. Bei der Aufnahme müssen Fonds kaufen, der Kurs springt, und die Zeitungen schreiben darüber.",
+        where: "Auf der Seite einer Firma an der Börse unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Drinbleiben ist die eigentliche Arbeit",
+        text: "Die Latte steigt jedes Jahr. Wird die Firma zu klein, hast du ein Quartal Zeit. Du siehst, wer vor und hinter dir steht, kaufst Aktien zurück oder trittst einen Tag lang vor die großen Fonds.",
+        where: "Auf der Seite einer Firma an der Börse unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Der Weg nach Amerika",
+        text: "Ab 10 Mrd. € Börsenwert kannst du den Sitz in die USA verlegen oder dort zukaufen. Dann ist der S&P 500 offen, dafür verlässt die Firma die deutschen Indizes.",
+        where: "Auf der Seite einer Firma an der Börse unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-11-investoren",
     date: "2027-03-11",
     title: "Die großen Investoren",

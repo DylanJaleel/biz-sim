@@ -1,6 +1,7 @@
 import { controlPct } from "./captable";
 import { fondsFuer, treueStimmen } from "./haeuser";
 import { BANKEN } from "./haeuser-texte";
+import { indexBonus } from "./indizes";
 import { mnaRandom } from "./lbo";
 import { sentimentOf } from "./market";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
@@ -138,7 +139,7 @@ export function notiertMonat(ctx: Ctx, notes: string[]): void {
     const kosten = Math.round(Math.min(NOTIERT.kosten.max, s.metrics.revenue * NOTIERT.kosten.anteil));
     s = { ...s, metrics: { ...s.metrics, cash: s.metrics.cash - kosten } };
     // Der Vertrauensaufschlag läuft langsam auf das Übliche zurück, der Markt zieht mit.
-    let aufschlag = n.aufschlag + (NOTIERT.ruhe + stimmung * 0.15 - n.aufschlag) * 0.02;
+    let aufschlag = n.aufschlag + (NOTIERT.ruhe + indexBonus(n) + stimmung * 0.15 - n.aufschlag) * 0.02;
     if (state.month >= n.zahlen) {
       const soll = sollUmsatz(n);
       const def = AUSBLICK[n.ausblick];

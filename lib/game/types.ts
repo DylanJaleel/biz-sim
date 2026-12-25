@@ -428,6 +428,11 @@ export interface Notierung {
   /** Die Bank, die den Börsengang geführt hat, und die großen Fonds, die dabei sind. */
   bank?: string;
   fonds?: string[];
+  /** Mitglied in diesem Index, Sitz in den USA und die Pausen der Aktionen dazu (indizes.ts). */
+  index?: import("./indizes").IndexStand;
+  sitz?: "usa";
+  tag?: number;
+  rueckkauf?: number;
 }
 export interface IpoPlan {
   started: number;
@@ -581,7 +586,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1661,6 +1666,7 @@ export type GameAction =
   | import("./talente").TalentAction
   | import("./engpass").EngpassAction
   | import("./haeuser").HausAction
+  | import("./indizes").IndexAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction
