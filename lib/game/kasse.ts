@@ -76,6 +76,8 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   engpass: "Engpass im Wachstum",
   talent: "Junges Talent und seine Sparte",
   haus: "Große Investoren",
+  krise: "Krise",
+  kunden: "Antwort an die Kunden",
   indizes: "Aktienrückkauf, Fonds und Umzug",
   studio: "Geld aus dem Studio",
   runde: "Beschlüsse der Quartalsrunde",

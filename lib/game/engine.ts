@@ -211,6 +211,8 @@ import { playTalent, talenteMonat, talenteWert } from "./talente";
 import { engpassMonat, playEngpass } from "./engpass";
 import { haeuserMonat, playHaus } from "./haeuser";
 import { indexMonat, playIndizes } from "./indizes";
+import { kundenMonat, playKunden } from "./kunden";
+import { kriseMonat, krisenRegime, playKrise } from "./krise";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -680,6 +682,12 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "talent":
       playTalent(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "kunden":
+      playKunden(ctxOf(state), state.startups.find((s) => s.id === action.startupId), action.wahl);
+      return { state, result: { kind: "none" } };
+    case "krise":
+      playKrise(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "indizes":
       playIndizes(ctxOf(state), startupOf(state, action.startupId), action);
@@ -2323,7 +2331,7 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Dividenden, Sitzungsgelder und Angebote");
   const depotsVorher = alleDepots(state);
   const jeDepot = depotStand(state);
-  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), summe(geschaeft, stakePush(state)));
+  const market = stepMarket(state.market, month, randomFor(state.seed, `market|${month}`), randomFor(state.seed, `listed|${month}`), summe(geschaeft, stakePush(state)), krisenRegime(state));
   state.market = market.market;
   // While somebody bids, the price sticks to the offer.
   const fest = state.market.gebot ? { id: state.market.gebot.listedId, preis: state.market.gebot.preis * 0.98 } : state.market.tender?.gegen ? { id: state.market.tender.listedId, preis: Math.max(state.market.tender.price, state.market.tender.gegen.preis) * 0.99 } : null;
@@ -2393,6 +2401,9 @@ export function closeMonth(state: GameState): MonthReport {
   talenteMonat(mna, notes);
   buche("Sparte unter jungem Talent");
   konto("Junge Talente");
+  kundenMonat(mna, notes);
+  kriseMonat(mna, notes);
+  buche("Krise");
   haeuserMonat(mna, notes);
   buche("Große Investoren");
   ventureMonth(mna, notes);

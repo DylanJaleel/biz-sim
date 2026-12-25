@@ -11,6 +11,8 @@ import { familyValueView } from "@/lib/game/family";
 import { COVENANT } from "@/lib/game/mna-config";
 import { kassenbuch } from "@/lib/game/kasse";
 import { FamilyValue } from "./FamilyValue";
+import { Kunden } from "./Kunden";
+import { kundenView } from "@/lib/game/kunden";
 import { Kassenbuch } from "./Kassenbuch";
 import { ActionButton } from "@/components/game/ActionButton";
 import { Quartale } from "./Quartale";
@@ -109,6 +111,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
     ...(!corporate ? [{ id: "anteile", label: "Gesellschafter", count: owners }] : []),
   ];
 
+  const kunden = kundenView(state, s);
   const pastRow = (p: (typeof view.past)[number]) => (
                     <li key={p.id}>
                       <Link href={`/sitzung/${p.id}`} className="decision">
@@ -449,6 +452,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
 
             <CovenantPrep view={view} revision={revision} hints={view.agenda.map((i) => hintsFor(state, i.id))} />
 
+            {active && kunden && <Kunden view={kunden} revision={revision} daysLeft={view.daysLeft} bis={kunden.offen ? monthLabel(kunden.offen.bis) : undefined} />}
             {buch && !corporate && <Kassenbuch b={buch} heute={m.cash} />}
             {family && <FamilyValue view={family} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
 

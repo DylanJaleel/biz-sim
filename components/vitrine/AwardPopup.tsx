@@ -11,7 +11,7 @@ import { Tomb } from "@/components/glass/Tomb";
 const SHOW_TITLES = 2;
 
 /** Hier läuft eine Szene: Der Pokal wartet, bis du wieder draußen bist. */
-const SZENEN = ["/auftrag/", "/quartalsrunde", "/zahlentag", "/pulk", "/auftritt", "/moment"];
+const SZENEN = ["/auftrag/", "/quartalsrunde", "/krise", "/zahlentag", "/pulk", "/auftritt", "/moment"];
 
 /** Announces a new tombstone once; afterwards it waits in the cabinet. */
 export function AwardPopup({ ids, details, revision }: { ids: string[]; details: Record<string, string | undefined>; revision: number }) {

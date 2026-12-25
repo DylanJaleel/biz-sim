@@ -163,6 +163,8 @@ export function stepMarket(
   listedRandom?: () => number,
   /** Extra monthly drift per listed company (e.g. after a strategy the board took on). */
   push: Record<string, number> = {},
+  /** In der großen Krise steht die Stimmung fest. */
+  fest: Regime | null = null,
 ): { market: MarketState; payout: number; lines: string[] } {
   const roll = random();
   let acc = 0;
@@ -174,6 +176,7 @@ export function stepMarket(
       break;
     }
   }
+  if (fest) regime = fest;
   const r = REGIME[regime];
   const marketReturn = r.drift + gauss(random) * r.vol;
   const prices = { ...market.prices };

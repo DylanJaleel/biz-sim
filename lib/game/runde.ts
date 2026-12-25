@@ -1,3 +1,4 @@
+import { kundenSatz } from "./kunden";
 import { assistenzDef, assistenzName, STUFEN } from "./assistenz";
 import { monthName } from "./config";
 import { fahrtZu, reiseHin } from "./fahrt";
@@ -295,7 +296,7 @@ function vortragVon(state: GameState, m: TeamMember, wunsch: Vorlage | null, sch
     name: m.name,
     rolle: `${rolleVon(m)}, ${firmen.length === 1 ? "eine Firma" : `${firmen.length} Firmen`}`,
     female: istFrau(p),
-    ...fertig(t, s),
+    ...fertig(t, s, state),
     ...(rueckblick ? { rueckblick } : {}),
     // Wer dir nicht traut, erzählt nur die halbe Wahrheit.
     ...(zweite && trustOf(m) < 45 ? { verschwiegen: `${zweite.s.name}: ${zweite.t.kurz}` } : {}),
@@ -315,14 +316,14 @@ function ruhig(m: TeamMember): Vorlage {
   };
 }
 
-function fertig(t: Vorlage, s?: Startup): Omit<Vortrag, "wer" | "name" | "rolle" | "female"> {
+function fertig(t: Vorlage, s?: Startup, state?: GameState): Omit<Vortrag, "wer" | "name" | "rolle" | "female"> {
   const k = s && t.kennzahl;
   return {
     thema: t.id,
     ...(s ? { startupId: s.id, firma: s.name } : {}),
     titel: t.titel,
     sagt: t.sagt,
-    fragen: t.fragen,
+    fragen: s && state && s.metrics.revenue > 0 && !s.corporate ? [...t.fragen, { frage: "Was sagen die Kunden?", antwort: kundenSatz(state, s) }] : t.fragen,
     gefragt: [],
     ...(k ? { kennzahl: k } : {}),
     wahl: t.wahl.map((w) => ({

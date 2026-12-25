@@ -358,7 +358,7 @@
   margin-bottom: 10px;
 }
 
-.runde__optionen button,
+.runde__optionen :is(button, a),
 .runde__ziele button {
   display: grid;
   gap: 2px;
@@ -370,10 +370,11 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.runde__optionen button:hover:not(:disabled),
+.runde__optionen :is(button:hover:not(:disabled), a:hover),
 .runde__ziele button:hover:not(:disabled) {
   border-color: var(--accent);
   background: rgba(127, 208, 224, 0.14);

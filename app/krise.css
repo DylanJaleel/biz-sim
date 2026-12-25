@@ -1,0 +1,199 @@
+/* Krisenraum: eigene Teile, der Rest kommt aus runde.css. */
+.krise__tafel {
+  align-content: space-between;
+  grid-template-rows: auto auto auto;
+}
+
+.krise__zeilen {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.krise__zeilen li {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 1.5cqh 0;
+  border-top: 1px solid #ffffff2e;
+}
+
+.krise__fragen {
+  display: grid;
+  gap: 8px;
+}
+
+.krise__fragen button,
+.krise__antwort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.krise__fragen button {
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.krise__fragen button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.krise__fragen span {
+  display: grid;
+  line-height: 1.35;
+}
+
+.krise__fragen .gesicht {
+  display: block;
+}
+
+.krise__antwort p {
+  margin: 0;
+}
+
+.krise__fragen b {
+  font-weight: 600;
+}
+
+.krise__verlauf {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.krise__verlauf li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 0 10px;
+}
+
+.krise__verlauf li :is(b, p) {
+  grid-column: 2;
+}
+
+.krise__verlauf li small {
+  grid-row: 1;
+  line-height: 1.7;
+}
+
+.krise__verlauf p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.krise__verlauf .is-gut b {
+  color: var(--agree);
+}
+
+.krise__verlauf .is-schlecht b {
+  color: var(--disagree);
+}
+
+/* Kundenstimmen */
+.kunden__liste {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 28px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kunden__liste li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.kunden__kopf {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.kunden__balken {
+  height: 6px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+.kunden__balken i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.is-schlecht > .kunden__balken i {
+  background: var(--disagree);
+}
+
+.kunden blockquote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.kunden small,
+.kunden__liste p {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.kunden__liste p {
+  margin: 4px 0 0;
+}
+
+.kunden__frage {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.kunden__frage h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.kunden__frage ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.kunden__frage li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.kunden__frage p {
+  margin: 4px 0;
+}
+
+@media (max-width: 960px) {
+  .kunden__liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

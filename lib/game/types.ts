@@ -327,6 +327,8 @@ export interface Startup {
   /** Aufgabe, an der das Wachstum gerade hängt (engpass.ts), und der Monat der letzten. */
   engpass?: import("./engpass").EngpassStand;
   engpassWar?: number;
+  /** Was Kunden denken und welche Antwort offen ist (kunden.ts). */
+  kunden?: import("./kunden").KundenStand;
   /** Die großen Häuser im Gesellschafterkreis (haeuser.ts). */
   haeuser?: import("./haeuser").Haeuser;
   /** Eigene Anteile, die du vor dem Verkauf der ganzen Firma abgegeben hast (teilverkauf.ts). */
@@ -364,7 +366,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | `haus-${string}`;
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -586,7 +588,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1380,6 +1382,8 @@ export interface GameState {
   /** Große Startups, die über Jahre im Spiel leben (szene.ts). */
   szene?: import("./szene").SzeneState;
   /** Junge Leute, die man im Blick haben sollte (talente.ts). */
+  /** Krisensitzungen und die große Krise (krise.ts). */
+  krise?: import("./krise").KriseState;
   talente?: import("./talente").TalenteState;
   /** Die letzten Engpass-Aufgaben, neueste zuerst: Sie kommen so schnell nicht wieder. */
   engpaesse?: string[];
@@ -1667,6 +1671,8 @@ export type GameAction =
   | import("./engpass").EngpassAction
   | import("./haeuser").HausAction
   | import("./indizes").IndexAction
+  | import("./krise").KriseAction
+  | import("./kunden").KundenAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

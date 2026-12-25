@@ -16,6 +16,8 @@ import { fahrtVon } from "@/lib/reise";
 import { wegZumNotar } from "@/lib/game/travel";
 import { urkundeFuer, zumNotar } from "@/lib/game/urkunde";
 import { gruendeFuer, passtZu } from "@/lib/game/suchauftrag";
+import { Kunden } from "@/components/company/Kunden";
+import { kundenView } from "@/lib/game/kunden";
 import { weltAn } from "@/lib/welt-an";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
@@ -49,6 +51,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
   const weg = deal && zumNotar(v.ask) && (await weltAn()) ? fahrtVon(wegZumNotar(state)) : undefined;
   const urkunde = weg && deal ? urkundeFuer(state, deal) : undefined;
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
+  const kunden = deal ? kundenView(state, deal) : null;
   return (
     <div className="page mna mna--acq">
       <header className="page__head">
@@ -108,6 +111,8 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           <p className="notice notice--warn">Auffällig: {v.risk.flags.join("; ")}. Das beweist nichts, macht eine gründliche Prüfung aber wichtiger.</p>
         )}
       </section>
+
+      {kunden && <Kunden view={kunden} />}
 
       {gruende && (gruende.passt.length > 0 || deal!.offer?.source === "team") && (
         <section className="panel" aria-labelledby="gruende-t">

@@ -58,6 +58,31 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-13-krisen",
+    date: "2027-03-13",
+    title: "Krisen und Kundenstimmen",
+    items: [
+      {
+        title: "Krisensitzung",
+        text: "Etwa alle zwei Jahre brennt es bei einer deiner Firmen: Hacker, Rückruf, Streik oder ein Spekulant. Du triffst drei Entscheidungen und darfst vorher je eine Person fragen. Nach drei Monaten kommt etwas nach.",
+        where: "Kommt per Post, dann im Krisenraum",
+        isNew: true,
+      },
+      {
+        title: "Die große Krise",
+        text: "Etwa alle acht Jahre ist ein halbes Jahr lang Geld knapp. Kurse fallen, Umsätze auch, dafür kosten Familienfirmen rund 40 % weniger. Du legst fest, wie deine Firmen durchkommen.",
+        where: "Kommt per Post, dann im Krisenraum",
+        isNew: true,
+      },
+      {
+        title: "Was Kunden sagen",
+        text: "Preis, Qualität, Service und Bekanntheit, jeweils mit einem Satz von draußen und dem Grund dahinter. Kippt etwas, verlierst du Umsatz und wählst eine von drei Antworten.",
+        where: "In jeder Firma unter Zahlen, vor einem Kauf und in der Quartalsrunde",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-12-indizes",
     date: "2027-03-12",
     title: "Vom SDAX bis zum S&P 500",

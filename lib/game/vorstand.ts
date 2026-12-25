@@ -34,7 +34,7 @@ export function vorstandSperre(s: Startup): string | null {
 export function vorstandKandidaten(state: GameState, s: Startup): { art: VorstandArt; name: string; vorher: string }[] {
   const r = mnaRandom(state, `vorstand|${s.id}|${s.vorstand?.seit ?? 0}`);
   const vor = ["Katharina", "Alexander", "Miriam", "Sebastian", "Leyla", "Friedrich", "Annika", "Cem", "Johanna"];
-  const war = ["zehn Jahre bei einem Maschinenbauer im MDAX", "hat zwei Firmen durch den Umbau geführt", "zuletzt Vertriebschefin eines Softwarehauses", "kommt aus der Beratung und kennt die Branche", "hat fünf Zukäufe hintereinander integriert", "leitete das Auslandsgeschäft eines Familienkonzerns"];
+  const war = ["zehn Jahre bei einem Maschinenbauer im MDAX", "hat zwei Firmen durch den Umbau geführt", "leitete zuletzt den Vertrieb eines Softwarehauses", "kommt aus der Beratung und kennt die Branche", "hat fünf Zukäufe hintereinander integriert", "leitete das Auslandsgeschäft eines Familienkonzerns"];
   const i = Math.floor(r() * vor.length);
   const j = Math.floor(r() * war.length);
   return (["wachstum", "ertrag", "zukauf"] as const).map((art, k) => ({ art, name: `${vor[(i + k * 2) % vor.length]!} ${pickOf(r, LAST)}`, vorher: war[(j + k) % war.length]! }));

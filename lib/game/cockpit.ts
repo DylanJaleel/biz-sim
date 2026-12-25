@@ -221,6 +221,14 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
     actions.push(s.haeuser.frage ? "Ein großer Investor will reden" : "Einladung von Y Combinator");
     points += NEEDS.round;
   }
+  if (state.krise?.offen?.firma === s.id && !state.krise.offen.ergebnis) {
+    actions.push("Krisensitzung: alle warten auf dich");
+    points += NEEDS.red;
+  }
+  if (s.kunden?.offen) {
+    actions.push("Kunden gehen: Antwort offen");
+    points += NEEDS.red / 2;
+  }
   if (s.engpass) {
     actions.push("Das Wachstum hängt an einer Aufgabe");
     points += NEEDS.red;
@@ -248,6 +256,8 @@ function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment
   if (s.notiert?.index?.warn !== undefined) return { label: "Platz im Index sichern", hash: "anteile" };
   if (s.hyper?.frage) return { label: "Entscheidung treffen", hash: "wachstum" };
   if (s.haeuser?.frage || s.haeuser?.yc?.bis !== undefined) return { label: "Investoren antworten", hash: "anteile" };
+  if (state.krise?.offen?.firma === s.id && !state.krise.offen.ergebnis) return { label: "In den Krisenraum", hash: "zahlen" };
+  if (s.kunden?.offen) return { label: "Kunden zuhören", hash: "kunden" };
   if (s.engpass) return { label: "Aufgabe lösen", hash: "wachstum" };
   if (s.lbo?.status === "cure") return { label: "Forderung der Bank ansehen", hash: "zahlen" };
   if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return { label: "Runde entscheiden", hash: "anteile" };

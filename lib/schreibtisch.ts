@@ -61,6 +61,13 @@ export function termine(state: GameState): Termin[] {
   const runde: Termin[] = state.runde?.offen
     ? [{ id: "runde", titel: "Quartalsrunde", wo: `Im Sitzungssaal · ${state.runde.offen.begonnen ? "läuft" : "1 Tag"} · ${state.runde.offen.vortraege.length === 1 ? "eine Person berichtet" : `${state.runde.offen.vortraege.length} Leute berichten`}`, href: "/quartalsrunde" }]
     : [];
+  const o = state.krise?.offen;
+  const firma = o && !o.ergebnis ? state.startups.find((s) => s.id === o.firma) : undefined;
+  const krise: Termin[] = firma
+    ? [{ id: "krise", titel: `Krise bei ${firma.name}`, wo: `Im Krisenraum · ${o!.da ? "läuft" : "1 Tag"} · alle warten auf dich`, href: "/krise" }]
+    : state.krise?.tief && !state.krise.tief.plan
+      ? [{ id: "krise", titel: "Plan für die große Krise", wo: "Wie kommen deine Firmen durch das halbe Jahr?", href: "/krise" }]
+      : [];
   const essen: Termin[] = state.home?.dinner
     ? [{ id: "essen", titel: `Abendessen mit ${state.home.dinner.guests.map((g) => personOf(state, contactRead(state, g)).name).join(" und ")}`, wo: "Zuhause am Esstisch, heute Abend", href: "/schreibtisch" }]
     : [];
@@ -74,7 +81,7 @@ export function termine(state: GameState): Termin[] {
       : new Set(weit.map((h) => h.ort)).size > 1
         ? [{ id: "route", titel: "Reise planen", wo: `${weit.length} Termine liegen weiter weg, zusammen teilen sie sich Weg und Tage`, href: "/kalender" }]
         : [];
-  return [...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+  return [...krise, ...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
 }
 
 /** Ein Weg zum Auftrag, so wie ihn die Garage anbietet. */

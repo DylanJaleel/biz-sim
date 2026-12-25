@@ -358,6 +358,8 @@ describe("Große Familienfirmen", () => {
     const { state, id } = ownedGame(20, 4, 9_000_000);
     const x = company(state, id);
     delete x.lbo;
+    // Hier geht es nur um Marge und Kosten, eine Krise würde die Leute mitzählen.
+    state.krise = { naechste: 999, war: [], gross: 999 };
     x.metrics = { ...x.metrics, revenue: 1_600_000, grossMargin: 0.85, opex: 272_000, ebitdaLtm: undefined, cash: 5_000_000, team: 187 };
     let s = state;
     const marge = (g: GameState) => annualEbitda(company(g, id).metrics) / (company(g, id).metrics.revenue * 12);
