@@ -124,6 +124,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   hire: "Einstellung",
   fire: "Trennung",
   studio: "Venture Studio",
+  scout: "Frühprogramm",
   gig: "Reise zu einem Termin",
   route: "Reisen",
   exit: "Verkauf einer Firma",

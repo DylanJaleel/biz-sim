@@ -70,11 +70,10 @@ export const STUDIO_REPUTATION = 75;
 export const SCOUT_REPUTATION = 45;
 export const STUDIO_EXITS = 2;
 /** Studio companies in the building phase at the same time. */
-export const STUDIO_MAX = 2;
+export const STUDIO_MAX = 3;
 /** Working days per month each company in the building phase takes. */
-export const STUDIO_DAYS = 2;
+export const STUDIO_DAYS = 1;
 export const STUDIO_FOUND_DAYS = 2;
-export const STUDIO_TRANCHE_DAYS = 1;
 /** The idea pool is drawn anew every six months. */
 export const STUDIO_POOL_MONTHS = 6;
 /** After this many months the company stands on its own: no more studio days. */
@@ -83,22 +82,24 @@ export const STUDIO_BUILD_MONTHS = 24;
 export const STUDIO_TRANCHES = [
   { label: "Gründung", share: 0.15 },
   { label: "Prototyp", share: 0.2 },
-  { label: "100 Kunden", share: 0.3 },
-  { label: "1 Mio. € ARR", share: 0.35 },
+  { label: "Erste Kunden", share: 0.3 },
+  { label: "Trägt sich im Markt", share: 0.35 },
 ] as const;
 /** Milestones: monthly revenue (or product strength for the prototype). */
 export const STUDIO_MILESTONE = { prototypeProduct: 62, prototypeRevenue: 6_000, customers: 15_000, arr: 83_400 } as const;
 /** Player's starting share: the more they keep, the more they put in. */
 export const STUDIO_KEEP = [60, 70, 80] as const;
 export const STUDIO_ESOP = 10;
-/** Below this share the CEO gets restless. */
-export const STUDIO_CEO_MIN = 12;
-/** Negotiated tranches: money factor and shares moved between player and CEO (percentage points). */
-export const TRANCHE_SIZE = {
-  lean: { money: 0.6, shift: -4, label: "Weniger Geld, mehr Anteil fürs Team" },
-  plan: { money: 1, shift: 0, label: "Wie geplant" },
-  big: { money: 1.4, shift: 4, label: "Mehr Geld, mehr Anteil für dich" },
-} as const;
+/** Below this share for the whole founding team it gets restless from the start. */
+export const STUDIO_TEAM_MIN = 15;
+/** Size of the start: how much money, and from which wealth on. */
+export const STUDIO_UMFANG = [
+  { mal: 1, label: "Klein anfangen", text: "Wenige Leute, wenig Risiko.", ab: 0 },
+  { mal: 3, label: "Mit Rückenwind", text: "Dreimal so viel Geld, Leute und Ziele.", ab: 20_000_000 },
+  { mal: 8, label: "Im großen Stil", text: "Achtmal so viel. Scheitert es, ist auch achtmal so viel weg.", ab: 80_000_000 },
+] as const;
+/** Every so many months the team puts a question to you. */
+export const STUDIO_FRAGE_MONATE = 4;
 
 // ---------------------------------------------------------------------------
 // Wachstumspfad bis zum Unicorn

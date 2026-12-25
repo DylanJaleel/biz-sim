@@ -58,6 +58,41 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-02-studio",
+    date: "2027-03-02",
+    title: "Junge Firmen: Gründerteam und Vorstellungstag",
+    items: [
+      {
+        title: "Gründe mit einem Problem aus deinen Firmen",
+        text: "Im Venture Studio steht, was in deinen Firmen Geld kostet. Löst eine neue Firma das Problem, ist deine Firma ihr erster Kunde und spart jeden Monat, sobald der Prototyp läuft.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: true,
+      },
+      {
+        title: "Du stellst das Gründerteam zusammen",
+        text: "Zwei oder drei Leute mit Stärken und Macken. Manche Paare geraten aneinander. Alle paar Monate wollen sie eine Entscheidung von dir, und manche Folge zeigt sich erst viel später.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: true,
+      },
+      {
+        title: "Vorstellungstag im Frühprogramm",
+        text: "Zweimal im Jahr zeigen sich die besten jungen Firmen. Du siehst gute und schlechte Zeichen und entscheidest: nachlegen, halten oder verkaufen. Fährst du hin, merkst du mehr.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: true,
+      },
+      {
+        title: "Budget nach Vermögen, auch aus dem Fonds",
+        text: "Das Frühprogramm richtet sich jetzt nach deinem Vermögen statt nach festen Beträgen. Dein Fonds kann es bezahlen, dann zählt das Geld dort als investiert. Eine Zeile je Jahrgang zeigt, was daraus wurde.",
+        where: "Menü › Meine Firmen › Venture Studio",
+        href: "/studio",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-01-kaeufe",
     date: "2027-03-01",
     title: "Käufe und Verkäufe auf einer Seite",

@@ -134,7 +134,7 @@ export const UNLOCKS: Unlock[] = [
     id: "studio",
     reputation: STUDIO_REPUTATION,
     title: "Venture Studio",
-    text: `Mit ${STUDIO_EXITS} erfolgreichen Verkäufen gründest du eigene Firmen: Idee, CEO, Geld in Tranchen. Jede Firma im Aufbau kostet Tage.`,
+    text: `Mit ${STUDIO_EXITS} erfolgreichen Verkäufen gründest du eigene Firmen: ein Problem aus deinen Firmen, ein Gründerteam, Geld in Schritten.`,
     href: "/studio",
   },
 ].sort((a, b) => a.reputation - b.reputation);

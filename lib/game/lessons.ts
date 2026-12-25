@@ -644,17 +644,17 @@ export const LESSONS: Lesson[] = [
       "Ganz junge Firmen scheitern meistens, und niemand weiß vorher, welche. Wer früh investiert, verteilt deshalb kleine Beträge auf viele Gründungen. Wenige Treffer bezahlen alle Ausfälle. Das wichtigste Recht ist, bei den Gewinnern in der nächsten Runde wieder dabei zu sein (Pro-rata-Recht).",
     rule: "Viele kleine Einsätze, Geld für die nächste Runde der Gewinner zurückhalten",
     example: "20 Beteiligungen zu je 75.000 €: 12 gehen leer aus, 5 bringen etwa den Einsatz zurück, 3 das Fünf- bis Zehnfache.",
-    inGame: "Im Venture Studio lässt du einen Operating Partner für dich früh investieren. Wer es schafft, landet mit Vorrecht und Preisnachlass in deiner Post.",
+    inGame: "Im Venture Studio lässt du einen Operating Partner für dich früh investieren. Zweimal im Jahr stellen sich die besten vor. Wer es schafft, landet mit Vorrecht und Preisnachlass in deiner Post.",
   },
   {
     id: "venture_studio",
     title: "Venture Studio",
     summary:
-      "Ein Venture Studio gründet Firmen selbst: Es wählt die Idee, holt eine Geschäftsführung und stellt Geld und Leute. Dafür hält es anfangs die Mehrheit. Das Geld kommt in Tranchen, jeweils wenn ein Meilenstein erreicht ist.",
-    rule: "Tranchen begrenzen das Risiko. Der CEO braucht genug Anteil, um dranzubleiben.",
-    example: "Ein Studio gibt 105.000 € zur Gründung, 140.000 € nach dem Prototyp und 210.000 € bei 100 Kunden. Scheitert die Idee früh, ist nur die erste Tranche weg.",
+      "Ein Venture Studio gründet Firmen selbst: Es sucht ein Problem, stellt ein Gründerteam zusammen und gibt Geld. Dafür hält es anfangs die Mehrheit. Das Geld kommt in Schritten, jeweils wenn ein Meilenstein erreicht ist.",
+    rule: "Geld in Schritten begrenzt das Risiko. Das Gründerteam braucht genug Anteil, um dranzubleiben.",
+    example: "Ein Studio gibt 105.000 € zur Gründung, 140.000 € nach dem Prototyp und 210.000 €, wenn die ersten Kunden zahlen. Scheitert die Idee früh, ist nur die erste Tranche weg.",
     inGame:
-      "Ab Ruf 75 und zwei Verkäufen. Bis zu zwei Studio-Firmen gleichzeitig im Aufbau, jede kostet zwei Tage im Monat. Fragst du deinen eigenen Fonds um Geld, muss der LPAC zustimmen.",
+      "Ab Ruf 75 und zwei Verkäufen. Bis zu drei Firmen gleichzeitig im Aufbau, jede kostet einen Tag im Monat. Löst sie ein Problem in einer deiner Firmen, ist diese ihr erster Kunde. Fragst du deinen eigenen Fonds um Geld, muss der LPAC zustimmen.",
   },
   {
     id: "venture_path",

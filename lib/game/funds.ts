@@ -3,6 +3,7 @@ import { CARRY, FUND_FEE, FUND_MATCH, FUND_MAX_DEAL } from "./config";
 import { bookCarry } from "./tax";
 import { mnaRandom } from "./lbo";
 import { applyDelta } from "./sim";
+import { anteilsWert } from "./scout";
 import { companyValue } from "./venture";
 import type { Ctx } from "./mna-core";
 import type { FundDeal, FundFamily, FundRaising, FundState, FundTerms, GameState, IncomeLines, LpacKind, LpacVote, LpConcession, LpKind, LpProspect, Round, Startup } from "./types";
@@ -328,6 +329,8 @@ export function fundNav(state: GameState, f: FundState): number {
     const h = s.capTable.find((x) => x.id === id && x.kind === "fund");
     if (h) nav += (h.pct / 100) * companyValue(s);
   }
+  // Early stakes the fund paid for (scout.ts), at the last price.
+  for (const x of state.scout?.stakes ?? []) if (x.von === id && (x.status === "laeuft" || x.status === "angebot")) nav += anteilsWert(x);
   // Consortium deals the fund went into next to you (consortium.ts keeps the company's equity value).
   for (const d of state.consortium?.deals ?? []) if (d.status === "held" && d.fundId === id) nav += ((d.value ?? 0) * (d.fundShare ?? 0)) / 100;
   return nav;
@@ -853,6 +856,15 @@ function sellRest(state: GameState, f: FundState, factor: number): number {
     h.kind = "investor";
     h.name = "Käufer am Zweitmarkt";
     delete h.cost;
+  }
+  for (const x of state.scout?.stakes ?? []) {
+    if (x.von !== id || (x.status !== "laeuft" && x.status !== "angebot")) continue;
+    const erloes = Math.round(anteilsWert(x) * factor);
+    total += erloes;
+    x.status = "verkauft";
+    x.ende = state.month;
+    x.erloes = erloes;
+    state.scout!.summe.erloes += erloes;
   }
   fundDistribute(state, f, total);
   f.closed = state.month;

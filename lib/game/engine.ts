@@ -166,7 +166,7 @@ import { playScout, scoutBlocker, scoutMonth, scoutWert } from "./scout";
 import { fundFollowOn, fundId, fundProceeds, fundsFees, fundsMonth, fundsOf, fundDistribute, investingFund, logFundDeal, playFondsregel, playFund, playLpac, regelRead } from "./funds";
 import { luxBesuch, luxMonat, playLux } from "./luxemburg";
 import { playStandort, standortBesuch, standortMonat } from "./standorte";
-import { fixedDays, playStudio, studioMonth } from "./studio";
+import { fixedDays, imAufbau, playStudio, studioMonth } from "./studio";
 import { companyValue, creditedValue, saleValue, ventureEligible, ventureMonth, ventureRoundClosed, ventureRoundFailed } from "./venture";
 import { marktMonat, mitRaum } from "./markt";
 import { hyperMonat, playHype } from "./hyper";
@@ -2083,7 +2083,8 @@ export function updatePace(state: GameState, s: Startup): Pace {
  * always come. At most three are open.
  */
 export function planAgenda(state: GameState): void {
-  for (const active of state.startups.filter((x) => x.status === "active")) {
+  // In the studio the founding team asks you directly (studio.ts): no board, no rounds, no buyers yet.
+  for (const active of state.startups.filter((x) => x.status === "active" && !imAufbau(x))) {
     const age = state.month - active.joined;
     if (age < 1) continue;
     let s = active;
@@ -2549,7 +2550,7 @@ function grantAdvisorShares(state: GameState, month: number, notes: string[]): v
 
 /** Companies running short of money raise a round; the shareholders' meeting decides. */
 function planRounds(state: GameState): void {
-  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate && !x.notiert)) {
+  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate && !x.notiert && !imAufbau(x))) {
     if (state.month - s.joined < 2) continue;
     const blocked = state.rounds.some((r) => r.startupId === s.id && (r.status === "open" || state.month - r.month < (r.amount === 0 ? FAILED_SEARCH_COOLDOWN : ROUND_COOLDOWN)));
     if (blocked) continue;
@@ -2606,7 +2607,7 @@ const BUYERS = ["Alpenblick Private Equity", "Hanse Capital Partners", "Brückne
  */
 function planExits(state: GameState): void {
   const mood = sentimentOf(state.market.regime);
-  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate)) {
+  for (const s of state.startups.filter((x) => x.status === "active" && !x.corporate && !imAufbau(x))) {
     if (state.month - s.joined < EXIT_MIN_AGE || s.flags.includes("round_open") || s.platform?.sale || s.verkauf || s.gang || s.notiert) continue;
     // Companies on the venture path: buyers pay part of the last round's premium, a listing all of it.
     const value = saleValue(s);

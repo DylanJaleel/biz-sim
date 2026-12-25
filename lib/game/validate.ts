@@ -16,7 +16,7 @@ import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
 import type { DepotAction } from "./depotbank";
-import type { ScoutBudget } from "./scout";
+import type { ScoutBudget, TagWahl } from "./scout";
 import type { AuftragGroesse, AuftragTempo } from "./suchauftrag";
 import type { StakeAction } from "./stakes";
 import type { ConsortiumAction } from "./consortium";
@@ -40,7 +40,6 @@ import type {
   ProcessKind,
   RoundTake,
   SeatId,
-  StudioMove,
   Ausblick,
   HypeWahl,
   VorstandArt,
@@ -385,7 +384,8 @@ export function parseAction(input: unknown): GameAction | null {
         ? { type: "suchauftrag", move: "start", wer: a.wer, branche: a.branche as string | null, groesse: a.groesse as AuftragGroesse, tempo: a.tempo as AuftragTempo, zahlt: a.zahlt }
         : null;
     case "scout":
-      if (a.move === "stop") return { type: "scout", move: "stop" };
+      if (a.move === "stop" || a.move === "besuch") return { type: "scout", move: a.move };
+      if (a.move === "wahl") return id(a.id) && ["halten", "nach", "viel", "raus"].includes(a.wahl as string) ? { type: "scout", move: "wahl", id: a.id, wahl: a.wahl as TagWahl } : null;
       return a.move === "start" && id(a.wer) && id(a.zahlt) && oneOf(SCOUT_BUDGETS, a.budget) ? { type: "scout", move: "start", wer: a.wer, budget: a.budget, zahlt: a.zahlt } : null;
     case "fusion":
       return id(a.startupId) && id(a.mit) && (a.modus === "voll" || a.modus === "dach") && (a.leitung === "a" || a.leitung === "b")
@@ -452,23 +452,16 @@ export function parseAction(input: unknown): GameAction | null {
     case "standort":
       return parseStandort(a);
     case "studio": {
-      if (!["found", "tranche", "fundAsk"].includes(a.move as string)) return null;
-      if (a.ideaId !== undefined && !id(a.ideaId)) return null;
-      if (a.startupId !== undefined && !id(a.startupId)) return null;
-      if (a.size !== undefined && !["lean", "plan", "big"].includes(a.size as string)) return null;
-      const ceo = a.ceo === undefined ? undefined : Number(a.ceo);
-      const keep = a.keep === undefined ? undefined : Number(a.keep);
-      if (ceo !== undefined && !(Number.isInteger(ceo) && ceo >= 0 && ceo <= 3)) return null;
-      if (keep !== undefined && ![60, 70, 80].includes(keep)) return null;
-      return {
-        type: "studio",
-        move: a.move as StudioMove,
-        ...(a.ideaId !== undefined ? { ideaId: a.ideaId as string } : {}),
-        ...(a.startupId !== undefined ? { startupId: a.startupId as string } : {}),
-        ...(a.size !== undefined ? { size: a.size as "lean" | "plan" | "big" } : {}),
-        ...(ceo !== undefined ? { ceo } : {}),
-        ...(keep !== undefined ? { keep } : {}),
-      };
+      const move = a.move as string;
+      if (move === "found") {
+        const leute = a.leute;
+        if (!id(a.ideaId) || !Array.isArray(leute) || leute.length < 2 || leute.length > 3 || !leute.every((l) => id(l)) || !id(a.zahlt)) return null;
+        if (![60, 70, 80].includes(a.keep as number) || ![1, 3, 8].includes(a.umfang as number)) return null;
+        return { type: "studio", move, ideaId: a.ideaId, leute: leute as string[], keep: a.keep as number, umfang: a.umfang as number, zahlt: a.zahlt };
+      }
+      if (!id(a.startupId)) return null;
+      if (move === "antwort") return id(a.wahl) ? { type: "studio", move, startupId: a.startupId, wahl: a.wahl } : null;
+      return move === "hahn" || move === "fundAsk" ? { type: "studio", move, startupId: a.startupId } : null;
     }
     case "estate":
     case "alt":

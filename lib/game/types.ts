@@ -569,7 +569,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio";
   favorId?: string;
   eventId?: string;
   /** Konzern offer this mail carries (corporates.ts). */
@@ -1046,16 +1046,22 @@ export interface VenturePath {
 
 export type CeoFit = "sales" | "product" | "lead";
 
-export interface StudioCeo {
+/** Somebody you can put into a founding team. */
+export interface StudioPerson {
+  id: string;
   name: string;
   short: string;
-  fit: CeoFit;
-  /** 0..100 */
-  strength: number;
-  /** Share the candidate asks for, in percent. */
-  ask: number;
-  /** Network contact who introduced them. */
-  via?: string;
+  /** 0..100 each. */
+  verkauf: number;
+  produkt: number;
+  fuehrung: number;
+  macke: import("./studio-team").Macke;
+  /** Share this person expects, in percent. */
+  will: number;
+  /** Where they come from, in one sentence. */
+  woher: string;
+  /** Works at one of your companies today: is missed there. */
+  ausFirma?: string;
 }
 
 export interface StudioIdea {
@@ -1067,11 +1073,10 @@ export interface StudioIdea {
   /** 0..100: size and pull of the market. */
   market: number;
   risk: "low" | "mid" | "high";
-  /** Capital the idea needs in total (founding capital plus all tranches). */
+  /** Capital a small start needs in total (founding capital plus all steps). */
   need: number;
-  /** A company of the portfolio would be the first customer. */
-  pilot?: string;
-  ceos: StudioCeo[];
+  /** A problem of one of your companies: that company becomes the first customer. */
+  problem?: { firma: string; name: string; kostet: number };
 }
 
 export interface StudioTranche {
@@ -1093,10 +1098,28 @@ export interface StudioCompany {
   built?: number;
   /** The own fund was asked for money (LPAC vote id). */
   fundVote?: string;
+  /** The founding team (missing in companies founded before teams existed). */
+  team?: StudioPerson[];
+  /** Size of the start: 1, 3 or 8 times the small one. */
+  umfang?: number;
+  /** The company whose problem it solves; `spart` once the solution works there. */
+  pilot?: { firma: string; kostet: number; spart?: number };
+  /** You turned the tap off: no further money at milestones. */
+  stopp?: boolean;
+  /** The next step is reached but the money is missing (month it was reported). */
+  wartet?: number;
+  /** The question the team waits on. */
+  frage?: { id: string; bis: number };
+  /** What you decided so far, oldest first. */
+  verlauf?: { id: string; month: number; text: string }[];
+  /** What will show itself later. */
+  folgen?: { month: number; text: string; delta: import("./types").Delta }[];
 }
 
 export interface StudioState {
   pool: StudioIdea[];
+  /** People you could win this half-year (missing in older games: drawn anew). */
+  leute?: StudioPerson[];
   /** Pool period the ideas were drawn for (month ÷ 6). */
   period: number;
   founded: number;
@@ -1416,7 +1439,7 @@ export interface Duel {
 }
 
 export type FundMove = "launch" | "pitch" | "concede" | "refuse" | "close";
-export type StudioMove = "found" | "tranche" | "fundAsk";
+export type StudioMove = "found" | "antwort" | "hahn" | "fundAsk";
 export type VentureRoundMove = "prepare" | "pitch" | "intro" | "cancel" | "negotiate" | "bieter";
 
 export type ActionKind =
@@ -1550,7 +1573,7 @@ export type GameAction =
   | import("./luxemburg").LuxAction
   | import("./runde").RundeAction
   | import("./assistenz").AssistenzAction
-  | { type: "studio"; move: StudioMove; ideaId?: string; ceo?: number; keep?: number; startupId?: string; size?: "lean" | "plan" | "big" }
+  | { type: "studio"; move: StudioMove; ideaId?: string; leute?: string[]; umfang?: number; keep?: number; zahlt?: string; startupId?: string; wahl?: string }
   | {
       type: "mandate";
       mandateId: string;

@@ -1,6 +1,6 @@
 import { daysLeft } from "./engine";
 import { committed, familyRead, investingFundRead, nextFundBlocker } from "./funds";
-import { building, milestone, nextTranche, studioBlocker, studioCompanies, studioNeed, studioRead, trancheAmount } from "./studio";
+import { building, offeneFrage, studioBlocker, studioNeed, studioRead } from "./studio";
 import { FUND_FIRST_CLOSE, STUDIO_MAX, STUDIO_TRANCHES } from "./venture-config";
 import type { GameAction, GameState } from "./types";
 import { prepBlocker } from "./round-prep";
@@ -33,18 +33,22 @@ export function ventureActions(s: GameState, money: number): GameAction[] {
     if (sum >= r.target || (sum >= r.target * FUND_FIRST_CLOSE && (!open || s.month - r.started >= 6))) out.push({ type: "fund", move: "close" });
   }
   if (studioBlocker(s) === null) {
+    const st = studioRead(s);
     if (building(s).length < STUDIO_MAX && daysLeft(s) >= 8) {
       const risk = { low: 0, mid: 8, high: 18 } as const;
-      const idea = [...studioRead(s).pool].sort((a, b) => b.market - risk[b.risk] + (b.pilot ? 10 : 0) - (a.market - risk[a.risk] + (a.pilot ? 10 : 0)))[0];
+      const idea = [...st.pool].sort((a, b) => b.market - risk[b.risk] + (b.problem ? 10 : 0) - (a.market - risk[a.risk] + (a.problem ? 10 : 0)))[0];
       if (idea) {
-        const ceo = idea.ceos.reduce((best, c, i) => (c.strength > idea.ceos[best]!.strength ? i : best), 0);
+        const best = (k: "verkauf" | "produkt" | "fuehrung") => [...(st.leute ?? [])].sort((a, b) => b[k] - a[k])[0]?.id;
+        const leute = [...new Set([best("verkauf"), best("produkt"), best("fuehrung")])].filter((x): x is string => Boolean(x));
         const seed = studioNeed(idea, 70) * STUDIO_TRANCHES[0].share;
-        if (seed <= money * 0.25) out.push({ type: "studio", move: "found", ideaId: idea.id, ceo, keep: 70 });
+        if (leute.length >= 2 && seed <= money * 0.25) out.push({ type: "studio", move: "found", ideaId: idea.id, leute, keep: 70, umfang: 1, zahlt: "p" });
       }
     }
-    for (const c of studioCompanies(s).filter((x) => x.status === "active")) {
-      const i = nextTranche(c);
-      if (i > 0 && milestone(c, i).done && trancheAmount(c, i) <= money * 0.5) out.push({ type: "studio", move: "tranche", startupId: c.id, size: "plan" });
+    for (const c of building(s)) {
+      // Rather pays for a real answer than leaves it to chance: the last one it can afford.
+      const f = offeneFrage(s, c);
+      const a = f?.antworten.filter((x) => x.id !== "schluss" && (x.kostet ?? 0) <= money * 0.1 && (x.tage ?? 0) <= daysLeft(s)).at(-1);
+      if (a) out.push({ type: "studio", move: "antwort", startupId: c.id, wahl: a.id });
       if (!c.studio!.fundVote && investingFundRead(s)) out.push({ type: "studio", move: "fundAsk", startupId: c.id });
     }
   }

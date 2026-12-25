@@ -66,6 +66,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | „Gekaufte Firmen: 0“ neben einer gekauften Firma | Zähler im Protokoll statt Blick in den Bestand | Zahlen, die der Spieler nachzählen kann, immer aus dem Bestand rechnen |
 | Zukäufe gab es erst nach einer versteckten Erklärung zur Plattform | Spielregel als Knopf gebaut statt als Zustand | Was eine Firma darf, folgt aus ihren Zahlen. Kein Vorab-Knopf ohne Entscheidung |
 | Bezahlte Suche brachte nur unpassende Firmen | Passung hing an der Kennung, geprüft wurde eine Probe mit anderer Kennung | Filter immer am echten Objekt prüfen, das danach verwendet wird |
+| Der Quartalsbericht verriet, welche Firma sicher gewinnt | Text las das vorgezogene Ergebnis statt der Zeichen | Was der Spieler liest, darf nur auf sichtbaren Zeichen beruhen, nie auf dem Ausgang |
+| Gutes und schwaches Team endeten gleich | Stärken wirkten nur am ersten Tag | Jede Auswahl über mehrere Partien messen: Der Unterschied muss im Ergebnis stehen |
 | Testlauf übersprang eine Datei, ohne es zu melden | Feste Aufteilung, neue Dateien kamen dazu | Am Ende steht „x von x Dateien“ |
 
 ## Aussehen

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, netWorth, newGame, portfolioValue } from "../lib/game/engine";
 import { familyOf, fundMetrics, fundsRead, LPAC_OPTIONS, nextFundBlocker, waterfallSplit } from "../lib/game/funds";
-import { building, milestone, studioBlocker, studioRead } from "../lib/game/studio";
+import { building, offeneFrage, studioBlocker, studioRead, umfangSperre } from "../lib/game/studio";
 import { companyValue, creditedValue, stakeValues, ventureChance } from "../lib/game/venture";
-import { PAPER_CREDIT, STUDIO_DAYS, UNICORN_STAGE, VENTURE_STAGES } from "../lib/game/venture-config";
+import { PAPER_CREDIT, STUDIO_DAYS, STUDIO_MAX, UNICORN_STAGE, VENTURE_STAGES } from "../lib/game/venture-config";
 import { menuSections } from "../lib/navigation";
 import { trophyOf } from "../lib/game/trophies";
 import { lessonOf } from "../lib/game/lessons";
@@ -102,8 +102,11 @@ describe("Fund II with investors", () => {
     expect(parseAction({ type: "fund", move: "pitch", lpId: "lp2-0" })).toEqual({ type: "fund", move: "pitch", lpId: "lp2-0" });
     expect(parseAction({ type: "fund", move: "steal" })).toBeNull();
     expect(parseAction({ type: "lpac", voteId: "lpac1", choice: "fair" })).toEqual({ type: "lpac", voteId: "lpac1", choice: "fair" });
-    expect(parseAction({ type: "studio", move: "found", ideaId: "idea1-0", ceo: 1, keep: 70 })).toEqual({ type: "studio", move: "found", ideaId: "idea1-0", ceo: 1, keep: 70 });
-    expect(parseAction({ type: "studio", move: "found", keep: 95 })).toBeNull();
+    const found = { type: "studio", move: "found", ideaId: "idea1-0", leute: ["p1-0", "p1-1"], keep: 70, umfang: 3, zahlt: "p" };
+    expect(parseAction(found)).toEqual(found);
+    expect(parseAction({ ...found, keep: 95 })).toBeNull();
+    expect(parseAction({ ...found, leute: ["p1-0"] })).toBeNull();
+    expect(parseAction({ type: "studio", move: "antwort", startupId: "x", wahl: "ja" })).toEqual({ type: "studio", move: "antwort", startupId: "x", wahl: "ja" });
   });
 });
 
@@ -116,50 +119,130 @@ describe("venture studio", () => {
     expect(studio.locked).toMatch(/ab Ruf 75/);
   });
 
-  it("founds a company, takes days, releases tranches at milestones, asks the fund via the LPAC", () => {
+  /** The two strongest complementary people of this half-year. */
+  const duo = (state: GameState) => studioRead(state).leute!.slice(0, 2).map((l) => l.id);
+  const gruenden = (state: GameState, i = 0, extra: object = {}) =>
+    act(state, { type: "studio", move: "found", ideaId: studioRead(state).pool[i]!.id, leute: duo(state), keep: 70, umfang: 1, zahlt: "p", ...extra } as never);
+
+  it("takes a problem from an own company, which becomes the first customer and saves money later", () => {
     let state = withFund(0.3, 5);
     accepted(state, 2);
-    const idea = studioRead(state).pool[0]!;
-    state = act(state, { type: "studio", move: "found", ideaId: idea.id, ceo: 0, keep: 70 });
+    // A running company of your own brings the problem.
+    const eigene = state.startups.find((x) => x.id === "pendelwerk")!;
+    eigene.status = "active";
+    eigene.stake = 60;
+    eigene.capTable = [{ id: "g", name: "Gründer", kind: "founder", pct: 40 }];
+    delete eigene.offer;
+    const idea = studioRead(state).pool.find((i) => i.problem)!;
+    const kostet = idea.problem!.kostet;
+    const before = state.startups.find((x) => x.id === idea.problem!.firma)!.metrics.opex;
+    state = act(state, { type: "studio", move: "found", ideaId: idea.id, leute: duo(state), keep: 70, umfang: 1, zahlt: "p" });
     const s = state.startups.find((x) => x.studio)!;
     expect(s.status).toBe("active");
     expect(s.stake).toBe(70);
     expect(s.capTable.reduce((sum, h) => sum + h.pct, 0) + s.stake).toBeCloseTo(100, 6);
+    expect(s.capTable.filter((h) => h.kind === "founder")).toHaveLength(2);
     expect(state.studio!.founded).toBe(1);
     expect(trophyOf("studio")!.earned(state, 0)).toBe(true);
-    // Next month starts with the studio days already in the calendar.
+    const pilot = () => state.startups.find((x) => x.id === idea.problem!.firma)!;
+    expect(kostet).toBeGreaterThan(0);
+    expect(pilot().metrics.opex).not.toBe(before);
+    // The prototype stands: money flows by itself, and the first customer saves.
+    state.startups.find((x) => x.id === s.id)!.metrics.axes.product = 90;
+    const paid = state.startups.find((x) => x.id === s.id)!.playerCost!;
     state = act(state, { type: "closeMonth" });
-    expect(state.calendar.some((c) => c.label.includes(s.name) && c.days === STUDIO_DAYS)).toBe(true);
-    expect(building(state)).toHaveLength(1);
-    // Releasing before the milestone fails.
-    const before = milestone(state.startups.find((x) => x.id === s.id)!, 1);
-    if (!before.done) expect(() => applyAction(state, { type: "studio", move: "tranche", startupId: s.id })).toThrow(/Meilenstein/);
-    // Force the prototype and negotiate a lean tranche: less money, more for the CEO.
-    const c = state.startups.find((x) => x.id === s.id)!;
-    c.metrics.axes.product = 80;
-    const cash = state.cash;
-    state = act(state, { type: "studio", move: "tranche", startupId: s.id, size: "lean" });
     const after = state.startups.find((x) => x.id === s.id)!;
-    expect(after.stake).toBeCloseTo(66, 6);
-    expect(state.cash).toBeLessThan(cash);
+    expect(after.studio!.tranches[1]!.released).toBe(state.month);
+    expect(after.playerCost!).toBeGreaterThan(paid);
+    expect(after.studio!.pilot!.spart).toBeGreaterThan(0);
+    expect(state.mails.some((m) => m.subject.startsWith(`${pilot().name} spart`))).toBe(true);
+    // The month starts with the studio days already in the calendar.
+    expect(state.calendar.some((c) => c.label.includes(s.name) && c.days === STUDIO_DAYS)).toBe(true);
     // The fund is asked: a conflict for the LPAC.
     state = act(state, { type: "studio", move: "fundAsk", startupId: s.id });
     const vote = state.funds!.votes.find((v) => v.kind === "studio")!;
-    expect(vote.status).toBe("open");
     state = act(state, { type: "lpac", voteId: vote.id, choice: "fair" });
     const done = state.funds!.votes.find((v) => v.id === vote.id)!;
     expect(["approved", "rejected"]).toContain(done.status);
-    expect(done.result).toBeTruthy();
     if (done.status === "approved") expect(state.startups.find((x) => x.id === s.id)!.capTable.some((h) => h.kind === "fund")).toBe(true);
   });
 
-  it("allows at most two companies in the building phase", () => {
+  it("stops the money when you turn the tap off, and a holding can own the company", () => {
+    let state = withFund(0.3, 5);
+    accepted(state, 2);
+    state.holdings = [{ id: "h1", name: "Holding", since: 1, cash: 5_000_000, capital: 0, einlage: 0, profit: 0, companies: [] }];
+    const cash = state.cash;
+    state = gruenden(state, 0, { zahlt: "h1" });
+    const s = state.startups.find((x) => x.studio)!;
+    expect(state.cash).toBe(cash);
+    expect(state.holdings![0]!.companies).toContain(s.id);
+    expect(state.holdings![0]!.cash).toBeLessThan(5_000_000);
+    state = act(state, { type: "studio", move: "hahn", startupId: s.id });
+    state.startups.find((x) => x.id === s.id)!.metrics.axes.product = 90;
+    state = act(state, { type: "closeMonth" });
+    expect(state.startups.find((x) => x.id === s.id)!.studio!.tranches[1]!.released).toBeUndefined();
+  });
+
+  it("puts questions to you whose answers change the company; silence lets the team decide", () => {
+    let gefragt = 0;
+    let folgen = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      let state = withFund(0.3, seed);
+      accepted(state, 2);
+      state = gruenden(state);
+      const id = state.startups.find((x) => x.studio)!.id;
+      for (let i = 0; i < 22; i++) {
+        state.cash = Math.max(state.cash, 5_000_000);
+        const s = state.startups.find((x) => x.id === id)!;
+        if (s.status !== "active" || s.studio!.built !== undefined) break;
+        const f = offeneFrage(state, s);
+        if (f && seed % 2 === 0) {
+          gefragt++;
+          expect(f.antworten.length).toBeGreaterThanOrEqual(2);
+          const a = f.antworten.filter((x) => !x.tage && x.id !== "schluss").at(-1)!;
+          state = act(state, { type: "studio", move: "antwort", startupId: id, wahl: a.id });
+          expect(state.startups.find((x) => x.id === id)!.studio!.verlauf!.at(-1)!.text).toContain(a.label);
+          expect(() => act(state, { type: "studio", move: "antwort", startupId: id, wahl: a.id })).toThrow();
+        }
+        state = act(state, { type: "closeMonth" });
+      }
+      const s = state.startups.find((x) => x.id === id)!;
+      const v = s.studio!.verlauf ?? [];
+      folgen += v.filter((x) => x.id === "folge").length;
+      const fragen = v.filter((x) => x.id !== "folge" && x.id !== "knapp").map((x) => x.id);
+      expect(new Set(fragen).size).toBe(fragen.length);
+      expect(s.capTable.reduce((sum, h) => sum + h.pct, 0) + s.stake).toBeCloseTo(100, 4);
+      if (seed % 2 === 1 && v.length > 0) expect(v.some((x) => x.text.startsWith("Ohne dich entschieden") || x.id === "folge")).toBe(true);
+    }
+    expect(gefragt).toBeGreaterThan(3);
+    expect(folgen).toBeGreaterThan(0);
+  });
+
+  it("closes a company in good order and hands back what is left", () => {
+    let state = withFund(0.3, 5);
+    accepted(state, 2);
+    state = gruenden(state);
+    const s = state.startups.find((x) => x.studio)!;
+    s.studio!.founded = state.month - 8;
+    s.metrics.revenue = 2_000;
+    s.studio!.frage = { id: "schwenk", bis: state.month + 1 };
+    const cash = state.cash;
+    const rest = Math.round((s.metrics.cash * s.stake) / 100);
+    state = act(state, { type: "studio", move: "antwort", startupId: s.id, wahl: "schluss" });
+    expect(state.cash).toBe(cash + rest);
+    expect(state.startups.find((x) => x.id === s.id)!.status).toBe("dead");
+  });
+
+  it("allows a limited number of companies in the building phase and opens bigger starts with wealth", () => {
     let state = withFund(0.3, 9);
     accepted(state, 2);
-    const pool = studioRead(state).pool;
-    state = act(state, { type: "studio", move: "found", ideaId: pool[0]!.id, ceo: 0, keep: 60 });
-    state = act(state, { type: "studio", move: "found", ideaId: pool[1]!.id, ceo: 1, keep: 80 });
-    expect(() => applyAction(state, { type: "studio", move: "found", ideaId: pool[2]!.id, ceo: 0, keep: 70 })).toThrow(/2 Studio-Firmen/);
+    for (let i = 0; i < STUDIO_MAX; i++) state = gruenden(state);
+    expect(building(state)).toHaveLength(STUDIO_MAX);
+    const leute = studioRead(newGame(9)).leute!.slice(0, 2).map((l) => l.id);
+    expect(() => applyAction(state, { type: "studio", move: "found", ideaId: studioRead(state).pool[0]?.id ?? "x", leute, keep: 70, umfang: 1, zahlt: "p" })).toThrow(/Studio-Firmen/);
+    expect(umfangSperre(5_000_000, 1)).toBeNull();
+    expect(umfangSperre(5_000_000, 8)).toMatch(/Vermögen/);
+    expect(umfangSperre(90_000_000, 8)).toBeNull();
   });
 });
 

@@ -361,3 +361,339 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Venture Studio: Gründung, Weichen, Vorstellungstag, Jahrgänge. */
+.studio__tabs {
+  align-self: flex-start;
+  margin-bottom: 14px;
+}
+.gruendung {
+  display: grid;
+  gap: 28px;
+  margin-top: 18px;
+}
+.gruendung fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gruendung legend {
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.gruendung__ideen,
+.gruendung__leute {
+  display: grid;
+  gap: 12px;
+}
+.gruendung__ideen {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gruendung__leute {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gruendung__ideen label,
+.gruendung__leute label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.gruendung__ideen label.is-on,
+.gruendung__leute label.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.gruendung__ideen label:focus-within,
+.gruendung__leute label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.gruendung__ideen input,
+.gruendung__leute input {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.gruendung__quelle {
+  padding-right: 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.gruendung__leute label > b {
+  padding-right: 32px;
+}
+.gruendung small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.gruender__wert {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 8px;
+}
+.gruender__wert b {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gruender__wert .meter {
+  margin: 0;
+}
+.gruender__macke {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.gruendung__team {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.gruendung__team p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+}
+.gruendung__team p::before,
+.tag__zeichen li::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--pos);
+  content: "";
+}
+.gruendung__team p.is-schlecht::before,
+.tag__zeichen li.is-schlecht::before {
+  background: var(--warn);
+}
+.gruendung__zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin: 16px 0 10px;
+}
+.gruendung__zeile > * {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.gruendung__zeile select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.gruendung__los {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.weiche {
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+.weiche h3,
+.tag__firmen h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.weiche > p {
+  margin: 4px 0;
+}
+.weiche ul,
+.tag__firmen,
+.tag__zeichen,
+.studio-firm__verlauf ul,
+.jahrgang ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weiche li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.weiche ul {
+  margin-top: 10px;
+}
+.weiche li > span,
+.jahrgang summary > span,
+.jahrgang li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.weiche li > .action,
+.weiche li > form {
+  flex: none;
+}
+.weiche small,
+.jahrgang small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.studio-firm__verlauf li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.studio-firm__verlauf small {
+  margin-right: 6px;
+  color: var(--muted);
+}
+.tag__besuch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 12px 0 16px;
+}
+.tag__firmen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.tag__firmen > li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.tag__firmen > li > p {
+  margin: 0;
+}
+.tag__zeichen li {
+  padding: 5px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tag__zeichen b {
+  margin-right: 6px;
+}
+.tag__firmen .zuk__werte {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.6fr);
+  margin: auto 0 0;
+}
+.tag__firmen .zuk__werte {
+  gap: 10px;
+}
+.tag__firmen .zuk__werte dd {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.tag__firmen .zuk__werte dd small {
+  display: block;
+  white-space: normal;
+}
+.tag__wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jahrgang__kopf,
+.jahrgang summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr) 18px;
+  align-items: center;
+  gap: 14px;
+}
+.jahrgang__kopf {
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.jahrgang details {
+  border-top: 1px solid var(--line);
+}
+.jahrgang summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+.jahrgang summary::-webkit-details-marker {
+  display: none;
+}
+.jahrgang summary::after {
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+.jahrgang details[open] summary::after {
+  transform: rotate(-135deg);
+}
+.jahrgang details ul {
+  padding: 0 0 12px;
+}
+.jahrgang li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--line-strong);
+  font-size: 14px;
+}
+.scout__auftrag {
+  margin-top: 18px;
+}
+@media (max-width: 900px) {
+  .gruendung__leute {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .gruendung__ideen,
+  .gruendung__leute {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jahrgang__kopf {
+    display: none;
+  }
+  .jahrgang summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jahrgang summary > span[data-l]::before {
+    color: var(--muted);
+    content: attr(data-l);
+    font-size: 13px;
+  }
+}

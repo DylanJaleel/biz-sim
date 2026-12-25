@@ -248,6 +248,11 @@ export function Inbox({
               Zur Akte
             </Link>
           )}
+          {(mail.action === "vorstellung" || mail.action === "studio") && (
+            <Link className="btn btn--primary" href="/studio">
+              {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
+            </Link>
+          )}
           {mail.consortiumId && (
             <Link className="btn btn--primary" href={`/konsortium/${mail.consortiumId}`}>
               Zum Konsortium

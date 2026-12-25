@@ -8580,19 +8580,8 @@ html:has(dialog.news__card[open]) {
 }
 
 .lpac__option,
-.studio-size {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
 
 .lpac__option .action,
-.studio-size .action {
-  margin-top: auto;
-}
 
 .roadshow__bar {
   position: relative;
@@ -8663,8 +8652,7 @@ html:has(dialog.news__card[open]) {
   align-items: center;
 }
 
-.studio-firms,
-.ideas {
+.studio-firms {
   display: grid;
   gap: 14px;
   margin: 0;
@@ -8672,28 +8660,18 @@ html:has(dialog.news__card[open]) {
   list-style: none;
 }
 
-.ideas {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-}
-
-.studio-firm,
-.idea {
+.studio-firm {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
 }
 
-.studio-firm__head,
-.idea__head {
+.studio-firm__head {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
   align-items: baseline;
   justify-content: space-between;
-}
-
-.idea p {
-  margin: 6px 0;
 }
 
 .tranches {
@@ -8724,53 +8702,12 @@ html:has(dialog.news__card[open]) {
   border-color: var(--accent);
 }
 
-.studio-firm__sizes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
 
-.found {
-  display: grid;
-  gap: 10px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
 
-.found__ceos {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 
-.found__ceo {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  cursor: pointer;
-}
 
-.found__ceo.is-on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
 
-.found__ceo span,
-.found__keep {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 
-.found .warn {
-  color: var(--maybe);
-}
 
 .ladder {
   display: grid;
@@ -8893,9 +8830,6 @@ html:has(dialog.news__card[open]) {
   }
 
   .wf__steps,
-  .studio-firm__sizes {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .tranches {
     grid-template-columns: repeat(2, minmax(0, 1fr));

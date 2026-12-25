@@ -1,3 +1,4 @@
+import { offeneFrage, studioBlocker, studioRead } from "../../lib/game/studio";
 import { IPO_OPTIONS, ipoBlocker, nextStep } from "../../lib/game/boersengang";
 import { netWorth } from "../../lib/game/engine";
 import { valueParts } from "../../lib/game/family";
@@ -118,7 +119,17 @@ export function wildeZuege(s: GameState, random: () => number): GameAction[] {
     const m = (s.team ?? []).find((x) => stelleSperre(s, x, st) === null);
     if (m) out.push({ type: "stelle", memberId: m.id, stelle: st });
   }
-  if (random() < 0.1 && s.team?.[0]) out.push({ type: "scout", move: "start", wer: s.team[0].id, budget: "mittel", zahlt: "p" });
+  if (random() < 0.1 && s.team?.[0]) out.push({ type: "scout", move: "start", wer: s.team[0].id, budget: "mittel", zahlt: random() < 0.5 ? "p" : "fonds" });
+  if (random() < 0.1 && studioBlocker(s) === null) {
+    const st = studioRead(s);
+    const [a, b] = st.leute ?? [];
+    if (st.pool[0] && a && b) out.push({ type: "studio", move: "found", ideaId: st.pool[0].id, leute: [a.id, b.id], keep: 60, umfang: ([1, 3, 8] as const)[Math.floor(random() * 3)]!, zahlt: "p" });
+  }
+  for (const c of s.startups.filter((x) => x.status === "active" && x.studio?.frage)) {
+    const f = offeneFrage(s, c);
+    if (f && random() < 0.7) out.push({ type: "studio", move: "antwort", startupId: c.id, wahl: f.antworten[Math.floor(random() * f.antworten.length)]!.id });
+  }
+  for (const f of s.scout?.tag?.firmen ?? []) if (!f.wahl) out.push({ type: "scout", move: "wahl", id: f.id, wahl: (["halten", "nach", "viel", "raus"] as const)[Math.floor(random() * 4)]! });
   if (!s.suchauftrag && random() < 0.3 && auftragSperre(s) === null) out.push({ type: "suchauftrag", move: "start", wer: s.team![0]!.id, branche: null, groesse: eins0(["klein", "mittel", "gross"] as const), tempo: eins0(["schnell", "normal", "tief"] as const), zahlt: "p" });
   const g = eigene[Math.floor(random() * eigene.length)];
   if (g && random() < 0.05) out.push({ type: "verkauf", move: "start", startupId: g.id } as never);
