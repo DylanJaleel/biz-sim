@@ -87,11 +87,14 @@ export function enterpriseValue(m: Metrics): number {
   return Math.max(substance, ebitda * fairMultiple(m));
 }
 
+/** Eine schnell wachsende Sparte bewerten Käufer extra, nach Umsatz statt nach Gewinn. */
+export const sparteValue = (m: Pick<Metrics, "sparte">) => (m.sparte ?? 0) * 12 * 4;
+
 /**
  * Equity value: enterprise value plus the cash beyond two months of costs (the
  * working capital belongs to the business), minus all debt; never quite zero.
  */
 export function ebitdaEquityValue(m: Metrics): number {
   const excess = Math.max(0, m.cash - 2 * m.opex);
-  return Math.max(m.revenue * 12 * EQUITY_FLOOR, enterpriseValue(m) + excess - m.debt - (m.acqDebt ?? 0));
+  return Math.max(m.revenue * 12 * EQUITY_FLOOR, enterpriseValue(m) + sparteValue(m) + excess - m.debt - (m.acqDebt ?? 0));
 }

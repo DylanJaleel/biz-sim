@@ -2,6 +2,7 @@ import Link from "next/link";
 import { currentGame } from "@/lib/current-game";
 import { leagueView } from "@/lib/game/rivals-views";
 import { Investors, Listen } from "./Investors";
+import { TalentePage } from "./TalentePage";
 
 // Die League Table: wer im Mittelstand die meisten und größten Deals berät.
 // Darunter die drei Rivalen dieses Spiels, sobald sie dich bemerkt haben.
@@ -12,6 +13,7 @@ const mio = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits:
 export async function League({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const { state } = await currentGame();
+  if (params.liste === "talente") return <TalentePage />;
   if (params.liste !== "berater") return <Investors state={state} year={typeof params.jahr === "string" ? Number(params.jahr) : undefined} />;
   const by = params.nach === "anzahl" ? "count" : "volume";
   const year = typeof params.jahr === "string" ? Number(params.jahr) : undefined;

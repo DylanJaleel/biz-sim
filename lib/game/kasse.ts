@@ -73,6 +73,8 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   notiert: "Neue Aktien und Rückkäufe an der Börse",
   vorstand: "Wechsel im Vorstand",
   hype: "Entscheidung im Hype",
+  engpass: "Engpass im Wachstum",
+  talent: "Junges Talent und seine Sparte",
   studio: "Geld aus dem Studio",
   runde: "Beschlüsse der Quartalsrunde",
   standort: "Neuer Standort im Ausland",

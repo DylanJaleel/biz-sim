@@ -16,7 +16,6 @@ import {
   COST_FLEX,
   CYCLE_REVENUE,
   DD_MODULES,
-  EBITDA_GROWTH_CAP,
   GROSS_MARGIN_REVERSION,
   MARGIN_CEILING,
   REINVEST,
@@ -54,7 +53,7 @@ import {
   type DdModule,
 } from "./mna-config";
 import { between, ddCost, eur, fraudChance, generateFindings, mio, mnaOf, pickOf, priceAfterFindings, roundTo, times, type Ctx } from "./mna-core";
-import { applyDelta, monthlyCashFlow, valuation } from "./sim";
+import { applyDelta, monthlyCashFlow, valuation, wachstumsDecke } from "./sim";
 import { BUYOUT_REPUTATION, OPEX_PER_HIRE } from "./config";
 import { INTERIM } from "./network-config";
 import { guaranteeClaim, guaranteeText } from "./holdco";
@@ -710,7 +709,7 @@ export function lboMonth(ctx: Ctx, month: number, notes: string[], lines: Map<st
     const grossMargin = gmBase ? s.metrics.grossMargin + GROSS_MARGIN_REVERSION * (gmBase - s.metrics.grossMargin) : s.metrics.grossMargin;
     // Family businesses feel the business cycle.
     const cycle = CYCLE_REVENUE[regime];
-    s = { ...s, metrics: { ...s.metrics, opex, grossMargin, growth: clamp(s.metrics.growth, EBITDA_GROWTH_FLOOR, EBITDA_GROWTH_CAP), revenue: s.metrics.revenue * (1 + cycle) } };
+    s = { ...s, metrics: { ...s.metrics, opex, grossMargin, growth: clamp(s.metrics.growth, EBITDA_GROWTH_FLOOR, wachstumsDecke(s)), revenue: s.metrics.revenue * (1 + cycle) } };
     // Value and covenant look at about the last twelve months, not at one good or bad month.
     s = { ...s, metrics: { ...s.metrics, ebitdaLtm: Math.round(restated ? annualEbitda(s.metrics) : nextLtm(s.metrics)) } };
     if (!s.lbo) {

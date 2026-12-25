@@ -1,4 +1,5 @@
 import { szeneFondsWert } from "./szene";
+import { talenteFondsWert } from "./talente";
 import { fluss } from "./fluss";
 import { CARRY, FUND_FEE, FUND_MATCH, FUND_MAX_DEAL } from "./config";
 import { bookCarry } from "./tax";
@@ -336,6 +337,7 @@ export function fundNav(state: GameState, f: FundState): number {
   for (const d of state.consortium?.deals ?? []) if (d.status === "held" && d.fundId === id) nav += ((d.value ?? 0) * (d.fundShare ?? 0)) / 100;
   // Stakes in the big startups (szene.ts).
   nav += szeneFondsWert(state, id);
+  nav += talenteFondsWert(state, id);
   return nav;
 }
 

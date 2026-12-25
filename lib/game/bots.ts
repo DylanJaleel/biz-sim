@@ -6,6 +6,7 @@ import { OFFICES, officeOf } from "./office";
 import { careerOf } from "./career";
 import { activeSeats, CORP, corporatesRead } from "./corporates";
 import { potentialGrowth, valuation } from "./sim";
+import { raumVon } from "./modell";
 import { bestOf, VOTES } from "./judge";
 import { boldChance, garageUpkeep, travelOptions } from "./travel";
 import { playerAmount } from "./captable";
@@ -263,7 +264,7 @@ export const mogulBot = (prefer?: string): Bot => {
 
 /** How promising a company looks: today's growth and where product, market and edge pull it. */
 function promise(s: Startup): number {
-  return (s.metrics.growth + potentialGrowth(s.metrics, s.raum)) / 2;
+  return (s.metrics.growth + potentialGrowth(s.metrics, raumVon(s))) / 2;
 }
 
 /** Monthly fixed costs of the player: living, rent, team, cars, loan instalments. */

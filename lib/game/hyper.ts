@@ -1,12 +1,13 @@
 import { SCALE_REVENUE } from "./config";
 import { mnaRandom } from "./lbo";
+import { modellVon, raumVon } from "./modell";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
 import { applyDelta } from "./sim";
 import type { GameState, HypeWahl, Round, Startup } from "./types";
 import { companyValue, ventureEligible } from "./venture";
 
-// Hypergrowth: Alle paar Jahre läuft ein Trend heiß. Wenige junge Firmen treffen ihn, verdoppeln
-// sich mehrmals, und die Investoren überbieten sich. Das kostet viel Geld, zerrt an der Gründung
+// Hypergrowth: Manche junge Firma startet durch, mit einem Trend im Rücken oder weil ihr Geschäft es
+// hergibt (modell.ts). Wie schnell, bestimmt das Geschäftsmodell. Sie verdoppelt sich mehrmals, und die Investoren überbieten sich. Das kostet viel Geld, zerrt an der Gründung
 // und endet irgendwann. Wer vorher Anteile abgibt, hat sein Geld; wer zu spät ist, sitzt auf Papier.
 
 export interface Trend {
@@ -35,16 +36,16 @@ export const HYPER = {
   produkt: 52,
   umsatz: 8_000,
   chance: 0.05,
-  /** Gleichzeitig höchstens so viele deiner Firmen; es bleiben wenige. */
-  max: 2,
-  schub: 0.085,
-  raum: 30,
+  /** So viel mehr Wachstum, wenn die Firma auch noch den Trend trifft. */
+  rueckenwind: 0.02,
   runde: [4, 7] as [number, number],
   /** Mehr als das Hundertfache des Jahresumsatzes zahlt auch im Hype niemand. */
   mal: 100,
   /** So viel zahlen sie mindestens, wenn der Umsatz der letzten Bewertung davongelaufen ist. */
   malMin: 15,
-  platzt: { heiss: 0.012, kippt: 0.06, vorbei: 0.2 },
+  /** Im eigenen Lauf zählt, ob der Markt noch Platz hat. */
+  platzt: { heiss: 0.012, kippt: 0.06, vorbei: 0.12, frei: 0.008, eng: 0.07 },
+  engAb: 0.3,
   streitAb: 5,
   frist: 1,
 } as const;
@@ -178,7 +179,6 @@ export function hyperMonat(ctx: Ctx, notes: string[]): void {
           : `Die ersten Fonds prüfen wieder Zahlen statt Geschichten. Wer Anteile zu den hohen Preisen abgeben will, hat nicht mehr lange Zeit.`,
     });
   }
-  let laufend = state.startups.filter((s) => s.status === "active" && imHype(s)).length;
   for (const id of state.startups.map((s) => s.id)) {
     const s = state.startups.find((x) => x.id === id)!;
     if (s.status !== "active" || s.stake <= 0) continue;
@@ -190,26 +190,28 @@ export function hyperMonat(ctx: Ctx, notes: string[]): void {
     }
     if (!h) {
       const m = s.metrics;
-      if (laufend >= HYPER.max || t.phase === "kippt" || !passtZumTrend(state, s)) continue;
+      if (s.gang || !ventureEligible(s)) continue;
+      // Im Trend zündet es leichter. Wer das richtige Geschäft hat, kann aber jederzeit durchstarten.
+      const passt = t.phase !== "kippt" && passtZumTrend(state, s);
+      const modell = modellVon(s);
       if (state.month - s.joined < HYPER.alter || m.growth < HYPER.wachstum || m.axes.product < HYPER.produkt || m.revenue < HYPER.umsatz) continue;
-      if (r() >= HYPER.chance * (1 + (m.axes.product - HYPER.produkt) / 40)) continue;
-      laufend += 1;
+      if (r() >= Math.max(passt ? HYPER.chance : 0, modell.funke) * (1 + (m.axes.product - HYPER.produkt) / 40)) continue;
       const next = applyDelta(s, { morale: 8, axes: { market: 10 } });
       ctx.replace({
         ...next,
-        hyper: { trend: t.trend.id, since: state.month },
-        raum: Math.max((s.raum ?? 1) * 4, HYPER.raum),
-        push: [...(s.push ?? []).filter((p) => p.id !== "hyper"), { id: "hyper", month: state.month, left: 60, growth: HYPER.schub }],
+        hyper: { trend: passt ? t.trend.id : "", since: state.month },
+        raum: Math.max((s.raum ?? 1) * 4, modell.sprung / modell.raum),
+        push: [...(s.push ?? []).filter((p) => p.id !== "hyper"), { id: "hyper", month: state.month, left: 60, growth: modell.schub + (passt ? HYPER.rueckenwind : 0) }],
         ...(next.venture ? { venture: { ...next.venture, next: Math.min(next.venture.next, state.month + 2), ended: undefined } } : {}),
       });
       ctx.lesson("hypergrowth");
-      notes.push(`${s.name} trifft den Trend ${t.trend.name}: Die Kunden stehen Schlange.`);
-      state.news.unshift({ month: state.month, title: `${s.name} geht durch die Decke`, text: `Der Trend heißt ${t.trend.name}, und ${s.name} ist mittendrin.`, startupIds: [s.id] });
+      notes.push(passt ? `${s.name} trifft den Trend ${t.trend.name}: Die Kunden stehen Schlange.` : `${s.name} startet durch: Die Kunden stehen Schlange.`);
+      state.news.unshift({ month: state.month, title: `${s.name} geht durch die Decke`, text: passt ? `Der Trend heißt ${t.trend.name}, und ${s.name} ist mittendrin.` : `${modell.name}, ${modell.tempo}: So schnell wächst gerade kaum jemand.`, startupIds: [s.id] });
       ctx.mail({
         kind: "founder",
         from: `${s.name}, Geschäftsführung`,
         subject: `${s.name}: Wir kommen nicht mehr hinterher`,
-        body: `${t.trend.text} Seit drei Wochen melden sich mehr Kunden, als wir bedienen können. Das kann uns in zwei Jahren verzehnfachen. Es kostet aber viel Geld, und wir werden schnell neue Runden brauchen. Die Investoren rufen schon an. Behalte im Blick, wie lange der Trend läuft: Auf der Seite „Wachstum“ siehst du es, und du kannst dort nach jeder großen Runde eigene Anteile verkaufen.`,
+        body: `${passt ? `${t.trend.text} ` : ""}Seit drei Wochen melden sich mehr Kunden, als wir bedienen können. Das kann uns in zwei Jahren verzehnfachen. Es kostet aber viel Geld, und wir werden schnell neue Runden brauchen. Die Investoren rufen schon an. Behalte im Blick, wie lange der Trend läuft: Auf der Seite „Wachstum“ siehst du es, und du kannst dort nach jeder großen Runde eigene Anteile verkaufen.`,
         startupId: s.id,
       });
       continue;
@@ -221,7 +223,7 @@ export function hyperMonat(ctx: Ctx, notes: string[]): void {
     if (m.opex < soll) ctx.replace({ ...s, metrics: { ...m, opex: Math.round(m.opex + (soll - m.opex) * 0.35) } });
     if (state.rounds.some((x) => x.startupId === s.id && x.status === "open") || state.exits.some((e) => e.startupId === s.id && e.status === "open")) continue;
     const eigener = t.trend.id === h.trend;
-    const platzt = !eigener ? HYPER.platzt.vorbei : t.phase === "kippt" ? HYPER.platzt.kippt : HYPER.platzt.heiss;
+    const platzt = h.trend === "" ? (s.metrics.revenue > HYPER.engAb * 12 * SCALE_REVENUE * raumVon(s) ? HYPER.platzt.eng : HYPER.platzt.frei) : !eigener ? HYPER.platzt.vorbei : t.phase === "kippt" ? HYPER.platzt.kippt : HYPER.platzt.heiss;
     if (state.month - h.since >= 6 && r() < platzt) {
       ende(ctx, notes, state.startups.find((x) => x.id === id)!);
       continue;
@@ -238,7 +240,7 @@ function ende(ctx: Ctx, notes: string[], s: Startup): void {
     ...applyDelta(s, { morale: -10, growth: -Math.max(0, s.metrics.growth - 0.02) }),
     push: s.push?.filter((p) => p.id !== "hyper"),
     // Der Markt ist verteilt: Ab jetzt wächst die Firma wie jede andere ihrer Größe.
-    raum: Math.min(s.raum ?? 1, Math.max(1, s.metrics.revenue / SCALE_REVENUE)),
+    raum: Math.min(s.raum ?? 1, Math.max(1, (s.metrics.revenue * 2) / (SCALE_REVENUE * modellVon(s).raum))),
     hyper: { ...s.hyper!, vorbei: state.month },
     ...(v ? { venture: { ...v, paper, next: state.month + 9, log: [...v.log, { stage: v.stage, month: state.month, lead: "", amount: 0, post: Math.round(paper), down: true }] } } : {}),
   };
@@ -288,6 +290,8 @@ export function waehleBieter(ctx: Ctx, round: Round, i: number): void {
 
 export interface HypeView {
   trend: string;
+  /** Kein Trend trägt sie, sondern ihr eigenes Geschäft. */
+  eigen: boolean;
   phase: string;
   /** Monate seit Beginn und bis zum Ende des Trends (nur solange er der aktuelle ist). */
   seit: number;
@@ -305,7 +309,8 @@ export function hypeView(state: GameState, s: Startup): HypeView | null {
   const f = h.frage ? FRAGE[h.frage.art] : undefined;
   const flow = s.metrics.revenue * s.metrics.grossMargin - s.metrics.opex;
   return {
-    trend: TRENDS.find((x) => x.id === h.trend)?.name ?? "Trend",
+    trend: TRENDS.find((x) => x.id === h.trend)?.name ?? modellVon(s).name,
+    eigen: h.trend === "",
     phase: eigener ? PHASE_TEXT[t.phase] : "vorbei",
     seit: state.month - h.since,
     rest: eigener ? t.rest : null,

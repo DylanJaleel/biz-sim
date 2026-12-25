@@ -14,24 +14,24 @@ export const MULTIPLE_AT_BASE = 4;
 /** Each doubling of EBITDA adds this much to the multiple (bigger firms are safer, more buyers can afford them). */
 export const MULTIPLE_PER_DOUBLING = 0.55;
 export const EBITDA_MULTIPLE_MIN = 2.5;
-export const EBITDA_MULTIPLE_MAX = 10;
+export const EBITDA_MULTIPLE_MAX = 13;
 /** Monthly growth of 1 % adds this much to the multiple; capped both ways. */
 export const MULTIPLE_PER_GROWTH_POINT = 1;
-export const MULTIPLE_GROWTH_CAP: [number, number] = [-1.5, 0.6];
+export const MULTIPLE_GROWTH_CAP: [number, number] = [-1.5, 1.8];
 /** A company without operating profit is worth this share of its annual revenue (substance only). */
 export const LOSS_MAKER_REVENUE_MULTIPLE = 0.2;
 
 /** Share of running costs that moves with revenue (staff, rent, energy follow the business). */
 export const COST_FLEX = 0.7;
 /** Family businesses do not grow like startups: monthly growth is capped both ways. */
-export const EBITDA_GROWTH_CAP = 0.008;
+export const EBITDA_GROWTH_CAP = 0.02;
 export const EBITDA_GROWTH_FLOOR = -0.01;
 /**
  * Growth a family business drifts towards: flat at an average strength (product,
  * market, edge and management), a little more or less around it. No scale drag:
  * a bakery with twelve shops does not shrink because it is big.
  */
-export const FAMILY_GROWTH = { center: 0.4, slope: 0.018, morale: 0.001 } as const;
+export const FAMILY_GROWTH = { center: 0.43, slope: 0.029, morale: 0.001 } as const;
 /** Revenue noise of a mature business relative to a startup's. */
 export const FAMILY_NOISE = 0.6;
 /** Costs adapt to a lower margin: share of the gap below the purchase margin closed per month, by management quality. */

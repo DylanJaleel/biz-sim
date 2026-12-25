@@ -5,6 +5,9 @@ import { kassenbuch, summeBuch } from "../lib/game/kasse";
 import type { GameState } from "../lib/game/types";
 import { act, addDeal, close, company, ownedGame } from "./helpers/owned";
 import { widersprueche, wildeZuege } from "./helpers/pruefung";
+import { TEMPLATES } from "../lib/game/content";
+import { COST_FLEX } from "../lib/game/mna-config";
+import { applyDelta, blendDelta } from "../lib/game/sim";
 
 const reich = (s: GameState): GameState => ({ ...s, cash: 60_000_000, reputation: 88 });
 
@@ -65,5 +68,28 @@ describe("Kassenbuch", () => {
     const s = applyAction(state, { type: "readMails", ids: [] } as never).state;
     expect(s.shareOffers.at(-1)!.status).toBe("expired");
     expect(s.runde!.ziele).toEqual([]);
+  });
+});
+
+describe("Beschlüsse in Familienfirmen", () => {
+  // Der Zukauf brachte früher seine Kosten sofort und doppelt, den Umsatz aber erst Monate später: Große Firmen verloren damit ihren ganzen Gewinn.
+  it("jeder Beschluss hat einen Weg, der den Gewinn nicht zerstört, bei kleinen wie bei großen Firmen", () => {
+    for (const ev of [5_000_000, 150_000_000]) {
+      const { state, id } = ownedGame(40, 2, ev);
+      const s = company(state, id);
+      s.metrics.cash = s.metrics.revenue * 6;
+      const vorher = s.metrics.revenue * s.metrics.grossMargin - s.metrics.opex;
+      for (const t of TEMPLATES.filter((x) => !x.when || x.when(s, 20))) {
+        const wege = (["go", "conditions", "no"] as const).map((k) => {
+          const r = t.outcomes[k].resolve(s);
+          let x = r.effects.reduce((y, e) => applyDelta(y, e.delta), s);
+          if (r.risk) x = applyDelta(x, blendDelta(r.risk.good, r.risk.bad, r.risk.chance));
+          const kosten = x.metrics.opex + s.metrics.opex * COST_FLEX * (x.metrics.revenue / s.metrics.revenue - 1);
+          return (x.metrics.revenue * x.metrics.grossMargin - kosten) / vorher - 1;
+        });
+        expect(Math.max(...wege), `${t.id} bei ${ev}`).toBeGreaterThan(-0.06);
+        expect(Math.min(...wege), `${t.id} bei ${ev}`).toBeGreaterThan(-0.35);
+      }
+    }
   });
 });

@@ -101,8 +101,9 @@ describe("the wealth curve", () => {
     expect(at(36)).toBeGreaterThan(700_000);
     expect(at(36)).toBeLessThan(3_000_000);
     expect(at(60)).toBeGreaterThan(2_000_000);
-    expect(at(60)).toBeLessThan(16_000_000);
-    expect(Math.max(...runs.map((r) => r.worth[59]!))).toBeLessThan(40_000_000);
+    // Seit Firmen wirklich durchstarten dürfen, wird die Mitte reicher, und einzelne Partien haben einen Volltreffer.
+    expect(at(60)).toBeLessThan(35_000_000);
+    expect(Math.max(...runs.map((r) => r.worth[59]!))).toBeLessThan(1_500_000_000);
   });
 
   it("the expert reaches the family office within five years", () => {

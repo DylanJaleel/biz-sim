@@ -20,6 +20,7 @@ import {
 } from "./config";
 import { ebitdaEquityValue, familyGrowth, FAMILY_NOISE, FAMILY_OVERDRAFT_RATE } from "./ebitda";
 import { corporateCosts, corporateCredit, corporateGrowth, corporateInterest } from "./corporate-books";
+import { modellPlus, raumVon } from "./modell";
 import { EBITDA_GROWTH_CAP, EBITDA_GROWTH_FLOOR, PER_HEAD } from "./mna-config";
 import type { Axes, Delta, Holder, HolderKind, Metrics, Startup, StartupPhase } from "./types";
 
@@ -46,6 +47,11 @@ export function potentialGrowth(m: Metrics, raum = 1): number {
 /** Extra growth potential from growth levers at work (growth-levers.ts). */
 export function pushGrowth(s: Pick<Startup, "push">): number {
   return (s.push ?? []).reduce((sum, p) => sum + (p.left > 0 ? p.growth : 0), 0);
+}
+
+/** Was ein Betrieb höchstens im Monat wächst: Die Sparte eines jungen Talents kommt oben drauf. */
+export function wachstumsDecke(s: Pick<Startup, "push">): number {
+  return EBITDA_GROWTH_CAP + (s.push ?? []).reduce((n, p) => n + (p.id === "sparte" && p.left > 0 ? p.growth : 0), 0);
 }
 
 /** Growth a company loses because its market fills up: nothing below SCALE_REVENUE × market size, then a bit per doubling. */
@@ -114,7 +120,7 @@ export function applyDelta(s: Startup, d: Delta, scale = 1): Startup {
   const metrics: Metrics = {
     cash: m.cash + (d.cash ?? 0) * scale,
     revenue: Math.max(0, m.revenue * (1 + (d.revenuePct ?? 0) * scale)),
-    growth: clamp(m.growth + (d.growth ?? 0) * scale, -0.15, 0.25),
+    growth: clamp(m.growth + (d.growth ?? 0) * scale, -0.15, 0.4),
     grossMargin: clamp(m.grossMargin + (d.grossMargin ?? 0) * scale, 0.05, 0.95),
     opex: Math.max(0, m.opex + (d.opex ?? 0) * scale + teamChange * OPEX_PER_HIRE),
     team: Math.max(1, m.team + teamChange),
@@ -127,6 +133,7 @@ export function applyDelta(s: Startup, d: Delta, scale = 1): Startup {
     ...(m.acqDebt ? { acqDebt: m.acqDebt } : {}),
     ...(m.ebitdaLtm !== undefined ? { ebitdaLtm: m.ebitdaLtm } : {}),
     ...(m.mood ? { mood: m.mood } : {}),
+    ...(m.sparte ? { sparte: m.sparte } : {}),
   };
   const dil = clamp((d.dilution ?? 0) * scale, 0, 0.9);
   const stake = s.stake * (1 - dil);
@@ -190,9 +197,9 @@ export function stepMonth(s: Startup, random: () => number = () => 0.5): StepRes
   const mature = family || corporate;
   const noise = (random() - 0.5) * 2 * REVENUE_NOISE * (mature ? FAMILY_NOISE : 1);
   // Big companies are tankers: pushes above their potential fade faster.
-  const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m, s.raum) / SCALE_DRAG) * SCALE_PULL));
-  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) + pushGrowth(s) : potentialGrowth(m, s.raum) + pushGrowth(s)) - m.growth) * pull;
-  const growth = mature ? Math.min(EBITDA_GROWTH_CAP, Math.max(EBITDA_GROWTH_FLOOR, drift)) : drift;
+  const pull = mature ? GROWTH_PULL : Math.min(0.6, GROWTH_PULL * (1 + (scaleDrag(m, raumVon(s)) / SCALE_DRAG) * SCALE_PULL));
+  const drift = m.growth + ((corporate ? corporateGrowth(m, s.corporateBase) : family ? familyGrowth(m) + pushGrowth(s) : potentialGrowth(m, raumVon(s)) + modellPlus(s) + pushGrowth(s)) - m.growth) * pull;
+  const growth = mature ? Math.min(wachstumsDecke(s), Math.max(EBITDA_GROWTH_FLOOR, drift)) : drift;
   const revenue = Math.max(0, m.revenue * (1 + growth + noise));
   const interest = corporate ? corporateInterest(m.debt) : monthlyInterest(m);
   // The Konzern repays its credit line from surplus cash, not on a startup loan schedule.

@@ -42,6 +42,8 @@ export interface NavState {
   reiseTasks?: number;
   /** Offene Runden großer Startups mit einem Platz für dich. */
   szeneTasks?: number;
+  /** Junge Talente, die auf dich warten. */
+  talentTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
   ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
@@ -227,7 +229,9 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Rangliste",
     group: "people",
     icon: "podium",
-    description: "Du unter Investoren und M&A-Beratern",
+    description: "Investoren, Berater und junge Talente im Blick",
+    badge: (s) => s.talentTasks || null,
+    badgeTone: "accent",
     locked: (s) => (s.reputation < MANDATE_REPUTATION ? `ab Ruf ${MANDATE_REPUTATION}` : null),
   },
   {

@@ -109,6 +109,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   depot: "Depotkredit und Absicherung",
   consortium: "Konsortium",
   szene: "Große Startups",
+  talent: "Junge Talente",
   estate: "Immobilien",
   buyVehicle: "Fahrzeug gekauft",
   sellVehicle: "Fahrzeug verkauft",

@@ -58,6 +58,48 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-10-talente",
+    date: "2027-03-10",
+    title: "Junge Talente und Firmen, die durchstarten",
+    items: [
+      {
+        title: "Im Blick: wer gerade aufsteigt",
+        text: "Neben der Rangliste stehen jetzt zehn junge Leute mit eigener Firma. Sie wachsen, scheitern oder werden von anderen gekauft, auch ohne dich. Du kannst dich früh beteiligen.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Rangliste",
+        href: "/rangliste",
+        isNew: true,
+      },
+      {
+        title: "Hol sie in deine Firma",
+        text: "Finde heraus, was jemanden antreibt, und wähle das passende Argument. Danach leitet die Person eine Sparte bei dir und bittet dich um Dinge. Aus deinen Antworten ergibt sich, wie frei sie arbeitet und ob sie bleibt.",
+        where: "Auf der Rangliste unter „Im Blick“",
+        href: "/rangliste",
+        isNew: true,
+      },
+      {
+        title: "Kein Deckel mehr beim Wachstum",
+        text: "Jede Firma hat jetzt ein Geschäftsmodell. KI-Software kann 20 % im Monat wachsen, ein Betrieb bis zu 25 % im Jahr. Beliebig viele deiner Firmen dürfen gleichzeitig durchstarten.",
+        where: "Auf der Seite einer Firma unter „Wachstum“",
+        href: "/portfolio",
+        isNew: false,
+      },
+      {
+        title: "Aufgaben statt drei Knöpfe",
+        text: "Wächst eine Firma schnell, klemmt es irgendwo. Du verteilst Leute, suchst die Zahl, die nicht stimmt, wählst eine Führungskraft, überzeugst einen Kunden oder setzt einen Preis. Die Lösung steckt im Text.",
+        where: "Auf der Seite einer Firma unter „Wachstum“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Zukauf eines Wettbewerbers lohnt sich wieder",
+        text: "Kaufte eine große Familienfirma einen Wettbewerber, kamen die Kosten sofort und doppelt, der Umsatz erst Monate später. Das fraß den ganzen Gewinn. Jetzt kommt beides zusammen.",
+        where: "Auf der Tagesordnung deiner Familienfirmen",
+        href: "/portfolio",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-09-stadtvilla",
     date: "2027-03-09",
     title: "Deine Stadtvilla",

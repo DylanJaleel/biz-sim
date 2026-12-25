@@ -15,6 +15,7 @@ import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { ROUTEN, type ToernAction } from "./toern";
 import type { GrossreiseAction } from "./grossreise";
 import type { SzeneAction } from "./szene";
+import type { TalentAction } from "./talente";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
@@ -499,6 +500,10 @@ export function parseAction(input: unknown): GameAction | null {
       return parseHome(a);
     case "toern":
       return parseToern(a);
+    case "talent":
+      return parseTalent(a);
+    case "engpass":
+      return id(a.startupId) && Array.isArray(a.antwort) && a.antwort.length >= 1 && a.antwort.length <= 3 && a.antwort.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) ? { type: "engpass", startupId: a.startupId, antwort: a.antwort as number[] } : null;
     case "szene":
       return parseSzene(a);
     case "grossreise":
@@ -763,6 +768,30 @@ function parseKreis(a: Record<string, unknown>): KreisAction | null {
       return id(a.person) && oneOf(["geld", "tag", "nein"] as const, a.wie) ? { type, move: "helfen", person: a.person, wie: a.wie } : null;
   }
   return null;
+}
+
+/** Junge Talente (talente.ts). */
+function parseTalent(a: Record<string, unknown>): TalentAction | null {
+  const type = "talent" as const;
+  if (!id(a.id)) return null;
+  const wer = a.id;
+  const drei = [0, 1, 2].includes((a.wahl ?? a.spur) as number);
+  switch (a.move) {
+    case "merken":
+      return { type, move: "merken", id: wer };
+    case "spur":
+      return drei ? { type, move: "spur", id: wer, spur: a.spur as 0 } : null;
+    case "beteiligen":
+      return drei && id(a.payer) ? { type, move: "beteiligen", id: wer, wahl: a.wahl as 0, payer: a.payer } : null;
+    case "antwort":
+      return drei ? { type, move: "antwort", id: wer, wahl: a.wahl as 0 } : null;
+    case "holen":
+      return id(a.firma) && id(a.payer) && ["ganz", "halb", "kopf"].includes(a.weg as string) && ["bauen", "welt", "sicherheit", "name", "freiheit"].includes(a.argument as string)
+        ? { type, move: "holen", id: wer, weg: a.weg as "ganz", firma: a.firma, argument: a.argument as "bauen", payer: a.payer }
+        : null;
+    default:
+      return null;
+  }
 }
 
 /** Große Startups (szene.ts). */

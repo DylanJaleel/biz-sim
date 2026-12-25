@@ -12,6 +12,9 @@ import { marktView } from "@/lib/game/markt";
 import { GrowthLevers } from "./GrowthLevers";
 import { Hype, Teilverkauf, TrendHinweis } from "./Hype";
 import { Markt } from "./Markt";
+import { Engpass } from "./Engpass";
+import { engpassView } from "@/lib/game/engpass";
+import { modellVon } from "@/lib/game/modell";
 import { hypeView, passtZumTrend, PHASE_TEXT, trendOf } from "@/lib/game/hyper";
 import { teilView } from "@/lib/game/teilverkauf";
 import { PAPER_CREDIT, SEED_POST, VENTURE_IPO_STAGE } from "@/lib/game/venture-config";
@@ -36,6 +39,8 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
   const hilfe = helpView(state, s);
   const hype = hypeView(state, s);
   const teil = teilView(state, s);
+  const engpass = engpassView(state, s);
+  const modell = modellVon(s);
   const trend = trendOf(state);
   const listed = state.exits.some((e) => e.startupId === s.id && e.ipo && e.status === "accepted");
   const onPath = s.venture !== undefined;
@@ -63,6 +68,10 @@ export function VenturePane({ state, s, revision }: { state: GameState; s: Start
           tragen, kommen weitere Runden von allein.
         </p>
       )}
+      <p className="venture__modell">
+        <b>{modell.name}</b>: {modell.tempo}, wenn es läuft. {modell.gefahr}
+      </p>
+      {engpass && <Engpass key={`${engpass.startupId}-${engpass.bis}`} view={engpass} revision={revision} daysLeft={days} bis={monthLabel(engpass.bis)} />}
       <ol className="ladder ladder--full" aria-label="Stufen von Pre-Seed bis zum Börsengang">
         <li className={`ladder__step${v.stage < 0 ? " is-current" : " is-reached"}`}>
           <b>Pre-Seed</b>

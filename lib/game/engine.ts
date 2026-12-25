@@ -207,6 +207,8 @@ import { kreisMonat, playKreis } from "./kreise";
 import { playToern, toernMonat } from "./toern";
 import { grossreiseMonat, playGrossreise } from "./grossreise";
 import { playSzene, szeneMonat, szeneWert } from "./szene";
+import { playTalent, talenteMonat, talenteWert } from "./talente";
+import { engpassMonat, playEngpass } from "./engpass";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -502,6 +504,7 @@ export function netWorth(state: GameState): number {
     scoutWert(state) +
     markenWert(state) +
     szeneWert(state) +
+    talenteWert(state) +
     lifestyleValue(state) +
     kellerWert(state) -
     taxLiability(state) -
@@ -673,6 +676,12 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playToern(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
+    case "talent":
+      playTalent(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "engpass":
+      playEngpass(ctxOf(state), startupOf(state, action.startupId), action.antwort);
+      return { state, result: { kind: "none" } };
     case "szene":
       playSzene(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -2371,6 +2380,11 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Netzwerk");
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
   hyperMonat(mna, notes);
+  engpassMonat(mna, notes);
+  buche("Engpass im Wachstum");
+  talenteMonat(mna, notes);
+  buche("Sparte unter jungem Talent");
+  konto("Junge Talente");
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);

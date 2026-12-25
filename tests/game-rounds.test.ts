@@ -96,7 +96,8 @@ describe("preparing a round", () => {
       const round = next.rounds.find((r) => r.startupId === s.id && r.venture === 1);
       const logged = after.venture!.log.at(-1);
       expect(round !== undefined || logged?.bridge === true || logged?.down === true).toBe(true);
-      if (round) {
+      // Startet die Firma gerade durch, bieten drei Investoren mit eigenen Bedingungen.
+      if (round && !round.bieter) {
         expect(round.terms!.seat).toBe(true);
         expect(["Isar Capital", "Elbe Growth"]).toContain(round.lead);
         expect(termSheetView(next, round)!.levers.find((l) => l.lever === "price")!.open).toBe(true);

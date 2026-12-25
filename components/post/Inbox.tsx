@@ -254,6 +254,16 @@ export function Inbox({
               {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
             </Link>
           )}
+          {mail.action === "engpass" && mail.startupId && (
+            <Link className="btn btn--primary" href={`/firma/${mail.startupId}#wachstum`}>
+              Zur Aufgabe
+            </Link>
+          )}
+          {mail.action === "talent" && (
+            <Link className="btn btn--primary" href="/rangliste?liste=talente">
+              Im Blick ansehen
+            </Link>
+          )}
           {mail.action === "kreis" && (
             <Link className="btn btn--primary" href="/netzwerk#kreise">
               Antworten

@@ -90,3 +90,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Neue Seite lag völlig falsch | Klassenname war schon für etwas anderes vergeben | Vor einer neuen CSS-Datei den Namen in app/*.css suchen |
 | Ein Hilfsskript überschrieb ein Modul gleichen Namens, die Berechnung brach ab | Datei angelegt, ohne nachzusehen | Vor jeder neuen Datei prüfen, ob der Name schon vergeben ist |
 | Heller Kasten an der Decke über gekauften Lampen | Ausschnitt mit Lichtschein endete nach 14 Pixeln | Eingeblendete Ausschnitte am Abend auf hellen, glatten Flächen ansehen, nicht nur auf dem Möbel |
+| Große Familienfirmen verloren ihren ganzen Gewinn | Ein Beschluss buchte Kosten sofort und doppelt, den Umsatz erst später | Bei jedem Beschluss den Gewinn nach allen Folgen rechnen, bei kleinen und bei großen Firmen (Test in systempruefung) |
+| Der Monatswechsel konnte an einer unbezahlbaren Vorgabe scheitern | Die Standardantwort kostete mehr, als in der Kasse lag | Was das Spiel ohne den Spieler entscheidet, darf nie an fehlendem Geld scheitern |

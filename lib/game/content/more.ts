@@ -449,16 +449,16 @@ export const MORE_TEMPLATES: Template[] = [
         label: "Aus eigener Kasse",
         summary: "Kaufen, bar bezahlt.",
         resolve: (s) => ({
-          effects: [now("Der Wettbewerber gehört jetzt dazu.", { cash: -rev(s) * 2.5, opex: rev(s) * 0.22, team: 0 })],
-          risk: { delay: 3, chance: 0.6, good: { revenuePct: 0.32, topCustomer: -0.03 }, bad: { revenuePct: 0.2, morale: -6 }, goodText: "Die Integration gelingt, Kunden bleiben.", badText: "Ein Teil der Kunden geht zu {competitor}." },
+          effects: [now("Der Wettbewerber gehört jetzt dazu.", { cash: -rev(s) * 2.5, revenuePct: 0.3, opex: rev(s) * 0.04 })],
+          risk: { delay: 3, chance: 0.6, good: { revenuePct: 0.03, topCustomer: -0.03 }, bad: { revenuePct: -0.07, morale: -6 }, goodText: "Die Integration gelingt, Kunden bleiben.", badText: "Ein Teil der Kunden geht zu {competitor}." },
         }),
       },
       conditions: {
         label: "Mit Bankkredit",
         summary: "Halb aus der Kasse, halb über die Bank.",
         resolve: (s) => ({
-          effects: [now("Der Wettbewerber ist gekauft, die Hälfte finanziert die Bank.", { cash: -rev(s) * 1.25, debt: rev(s) * 1.25, opex: rev(s) * 0.22 })],
-          risk: { delay: 3, chance: 0.6, good: { revenuePct: 0.32, topCustomer: -0.03 }, bad: { revenuePct: 0.2, morale: -6 }, goodText: "Die Integration gelingt, Kunden bleiben.", badText: "Ein Teil der Kunden geht zu {competitor}." },
+          effects: [now("Der Wettbewerber ist gekauft, die Hälfte finanziert die Bank.", { cash: -rev(s) * 1.25, debt: rev(s) * 1.25, revenuePct: 0.3, opex: rev(s) * 0.04 })],
+          risk: { delay: 3, chance: 0.6, good: { revenuePct: 0.03, topCustomer: -0.03 }, bad: { revenuePct: -0.07, morale: -6 }, goodText: "Die Integration gelingt, Kunden bleiben.", badText: "Ein Teil der Kunden geht zu {competitor}." },
         }),
       },
       no: {

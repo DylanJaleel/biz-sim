@@ -102,6 +102,8 @@ export interface Metrics {
   ebitdaLtm?: number;
   /** Confidence premium on the value after results days and headlines (−0.25 … +0.25); fades month by month (results.ts). */
   mood?: number;
+  /** Monatsumsatz der schnellen Sparte, die ein junges Talent leitet (talente.ts). */
+  sparte?: number;
 }
 
 export interface StartupHistoryPoint {
@@ -322,6 +324,9 @@ export interface Startup {
   vorstand?: Vorstand;
   /** Trifft einen Trend und wächst überhitzt (hyper.ts). */
   hyper?: HypeStand;
+  /** Aufgabe, an der das Wachstum gerade hängt (engpass.ts), und der Monat der letzten. */
+  engpass?: import("./engpass").EngpassStand;
+  engpassWar?: number;
   /** Eigene Anteile, die du vor dem Verkauf der ganzen Firma abgegeben hast (teilverkauf.ts). */
   teile?: Teilverkauf[];
   /** Month the management last said that the market is getting tight. */
@@ -357,7 +362,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -571,7 +576,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1364,6 +1369,10 @@ export interface GameState {
   grossreise?: import("./grossreise").GrossreiseState;
   /** Große Startups, die über Jahre im Spiel leben (szene.ts). */
   szene?: import("./szene").SzeneState;
+  /** Junge Leute, die man im Blick haben sollte (talente.ts). */
+  talente?: import("./talente").TalenteState;
+  /** Die letzten Engpass-Aufgaben, neueste zuerst: Sie kommen so schnell nicht wieder. */
+  engpaesse?: string[];
   /** Quartalsrunde: Berichte, Ziele, Versprechen (runde.ts). */
   runde?: import("./runde").RundeState;
   /** Deine persönliche Assistenz (assistenz.ts). */
@@ -1644,6 +1653,8 @@ export type GameAction =
   | import("./toern").ToernAction
   | import("./grossreise").GrossreiseAction
   | import("./szene").SzeneAction
+  | import("./talente").TalentAction
+  | import("./engpass").EngpassAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

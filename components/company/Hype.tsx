@@ -10,14 +10,16 @@ import type { TeilView } from "@/lib/game/teilverkauf";
 export function Hype({ view: v, startupId, revision, daysLeft }: { view: HypeView; startupId: string; revision: number; daysLeft: number }) {
   return (
     <div className={`hype${v.laeuft ? "" : " hype--aus"}`}>
-      <h3>{v.laeuft ? `Mitten im Trend: ${v.trend}` : `Der Hype um ${v.trend} ist vorbei`}</h3>
+      <h3>{v.eigen ? (v.laeuft ? `Durchgestartet: ${v.trend}` : "Das große Tempo ist vorbei") : v.laeuft ? `Mitten im Trend: ${v.trend}` : `Der Hype um ${v.trend} ist vorbei`}</h3>
       {v.laeuft && (
         <>
           <p>
             Seit {v.seit === 1 ? "einem Monat" : `${v.seit} Monaten`} überrennen euch die Kunden. {v.brennt}
           </p>
           <p>
-            {v.rest !== null ? (
+            {v.eigen ? (
+              <>Kein Trend trägt die Firma, sondern ihr eigenes Geschäft. Das hält, solange der Markt Platz hat.</>
+            ) : v.rest !== null ? (
               <>
                 Der Trend <b>{v.phase}</b> und dauert höchstens noch {v.rest === 1 ? "einen Monat" : `${v.rest} Monate`}.
               </>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { modellVon, raumVon } from "../lib/game/modell";
 import { applyAction, exitOfferChance, newGame } from "../lib/game/engine";
 import { exitVote } from "../lib/game/captable";
 import { activePushes, growthLeverBlocker, growthLeverViews } from "../lib/game/growth-levers";
@@ -207,7 +208,8 @@ describe("starting a round yourself", () => {
 describe("the market of a young company", () => {
   const firm = () => {
     const { state, s } = onPathReady(70);
-    s.metrics = { ...s.metrics, revenue: 2_500_000, growth: 0.03, cash: 50_000_000 };
+    // Jedes Geschäftsmodell hat einen anderen Heimatmarkt: Der Umsatz füllt ihn hier gleich weit.
+    s.metrics = { ...s.metrics, revenue: 2_500_000 * modellVon(s).raum, growth: 0.03, cash: 50_000_000 };
     return { state, s };
   };
 
@@ -218,7 +220,7 @@ describe("the market of a young company", () => {
     const after = marktView(opened)!;
     expect(before.eng).toBe(true);
     expect(after.decke).toBeCloseTo(before.decke * 2, -3);
-    expect(potentialGrowth(opened.metrics, opened.raum)).toBeGreaterThan(potentialGrowth(s.metrics, s.raum));
+    expect(potentialGrowth(opened.metrics, raumVon(opened))).toBeGreaterThan(potentialGrowth(s.metrics, raumVon(s)));
   });
 
   it("the management speaks up once when the market gets tight, not every month", () => {
@@ -230,7 +232,7 @@ describe("the market of a young company", () => {
 
   it("companies that were already big keep growing after loading an older game", () => {
     const { state, s } = firm();
-    s.metrics = { ...s.metrics, revenue: 3_000_000 };
+    s.metrics = { ...s.metrics, revenue: 3_000_000 * modellVon(s).raum };
     const raum = mitRaum(state).startups.find((x) => x.id === s.id)!.raum!;
     expect(raum).toBeCloseTo(5, 5);
     expect(mitRaum(mitRaum(state)).startups.find((x) => x.id === s.id)!.raum).toBeCloseTo(raum, 5);

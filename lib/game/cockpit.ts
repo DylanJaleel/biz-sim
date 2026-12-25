@@ -213,6 +213,10 @@ function requests(state: GameState, s: Startup): { actions: string[]; points: nu
     actions.push(s.hyper.frage.art === "streit" ? "Die Gründung ist zerstritten" : "Der Hype ist vorbei, entscheide den Weg");
     points += NEEDS.red;
   }
+  if (s.engpass) {
+    actions.push("Das Wachstum hängt an einer Aufgabe");
+    points += NEEDS.red;
+  }
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) {
     actions.push("Kaufangebot liegt vor");
     points += NEEDS.exit;
@@ -234,6 +238,7 @@ function nextStep(state: GameState, s: Startup, kind: CockpitKind, a: Assessment
   if (s.vorstand?.arbeit?.vorhaben) return { label: "Vorhaben entscheiden", hash: "zahlen" };
   if (s.notiert?.aktivist) return { label: "Dem Fonds antworten", hash: "anteile" };
   if (s.hyper?.frage) return { label: "Entscheidung treffen", hash: "wachstum" };
+  if (s.engpass) return { label: "Aufgabe lösen", hash: "wachstum" };
   if (s.lbo?.status === "cure") return { label: "Forderung der Bank ansehen", hash: "zahlen" };
   if (state.rounds.some((r) => r.startupId === s.id && r.status === "open")) return { label: "Runde entscheiden", hash: "anteile" };
   if (state.exits.some((e) => e.startupId === s.id && (e.status === "open" || e.status === "negotiating"))) return { label: "Kaufangebot ansehen", hash: "anteile" };

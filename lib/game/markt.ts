@@ -1,6 +1,7 @@
 import { SCALE_DRAG, SCALE_REVENUE } from "./config";
 import { eur, mio, type Ctx } from "./mna-core";
 import { potentialGrowth } from "./sim";
+import { modellPlus, modellVon, raumVon } from "./modell";
 import type { GameState, GrowthLeverId, Startup } from "./types";
 import { jung } from "./venture";
 
@@ -30,11 +31,11 @@ export interface MarktView {
 
 export function marktView(s: Startup): MarktView | null {
   if (s.status !== "active" || !jung(s)) return null;
-  const raum = s.raum ?? 1;
-  const frei = potentialGrowth(s.metrics, Infinity);
+  const raum = raumVon(s);
+  const frei = potentialGrowth(s.metrics, Infinity) + modellPlus(s);
   const decke = SCALE_REVENUE * raum * Math.pow(2, Math.max(0, frei) / SCALE_DRAG);
   const voll = Math.min(1, s.metrics.revenue / decke);
-  return { decke, voll, eng: voll >= ENG, raum, trend: potentialGrowth(s.metrics, raum) };
+  return { decke, voll, eng: voll >= ENG, raum: s.raum ?? 1, trend: potentialGrowth(s.metrics, raum) + modellPlus(s) };
 }
 
 /** Ältere Spielstände: Wer schon groß ist, hat seinen Markt offenbar gefunden. Einmal beim Laden. */
@@ -43,7 +44,7 @@ export function mitRaum(state: GameState): GameState {
   return {
     ...state,
     startups: state.startups.map((s) =>
-      s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && jung(s) ? { ...s, raum: s.metrics.revenue / (SCALE_REVENUE * 4) } : s,
+      s.raum === undefined && s.status === "active" && s.metrics.revenue > SCALE_REVENUE * 4 && jung(s) ? { ...s, raum: s.metrics.revenue / (SCALE_REVENUE * 4 * modellVon(s).raum) } : s,
     ),
   };
 }

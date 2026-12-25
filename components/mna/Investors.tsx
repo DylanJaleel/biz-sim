@@ -9,7 +9,7 @@ const mio = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString("de-DE", { 
 const deals = (n: number) => (n === 1 ? "1 Deal" : `${n} Deals`);
 const SHOWN = 6;
 
-export function Listen({ aktiv }: { aktiv: "investoren" | "berater" }) {
+export function Listen({ aktiv }: { aktiv: "investoren" | "berater" | "talente" }) {
   return (
     <nav className="segmented league__listen" aria-label="Rangliste wählen">
       <Link href="/rangliste" aria-current={aktiv === "investoren" ? "page" : undefined} className={aktiv === "investoren" ? "is-on" : undefined}>
@@ -17,6 +17,9 @@ export function Listen({ aktiv }: { aktiv: "investoren" | "berater" }) {
       </Link>
       <Link href="/rangliste?liste=berater" aria-current={aktiv === "berater" ? "page" : undefined} className={aktiv === "berater" ? "is-on" : undefined}>
         M&A-Berater
+      </Link>
+      <Link href="/rangliste?liste=talente" aria-current={aktiv === "talente" ? "page" : undefined} className={aktiv === "talente" ? "is-on" : undefined}>
+        Im Blick
       </Link>
     </nav>
   );

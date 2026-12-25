@@ -1,0 +1,98 @@
+/* Im Blick (/rangliste?liste=talente) und die Aufgaben schnell wachsender Firmen */
+.tal .is-gut, .eng .is-gut { color: #14704a; }
+.tal .is-warn, .eng .is-warn { color: #8a5a00; }
+.tal .is-schlecht { color: #a8322d; }
+.tal__raum { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+.tal__links { display: grid; gap: 16px; }
+.tal__liste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tal__liste button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 68px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tal__liste button > span:not(.gesicht) { display: grid; gap: 2px; min-width: 0; }
+.tal__liste [aria-checked="true"], .tal__liste [aria-pressed="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+.tal__liste small { color: var(--muted); font-size: 0.8125rem; }
+.tal__liste small.is-gut { color: #14704a; }
+.tal__liste small.is-warn { color: #8a5a00; }
+.tal__liste small.is-schlecht { color: #a8322d; }
+.tal__zahl { justify-items: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tal__person { display: grid; gap: 18px; }
+.tal__person p { margin: 0; }
+.tal__person > header { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.tal__person h2 { margin: 0 0 4px; font-size: 1.6rem; }
+.tal__person h3 { margin: 0; font-size: 1.1rem; }
+.tal__person h4 { margin: 4px 0 0; font-size: 1rem; }
+.tal__anteil { display: block; }
+.tal__kurve { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.tal__kurve .asset__chart { width: 100%; height: 104px; }
+.tal__kurve dl { display: grid; gap: 10px; margin: 0; }
+.tal__kurve dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.tal__kurve dt { color: var(--muted); }
+.tal__kurve dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tal__teil { display: grid; gap: 12px; justify-items: start; padding-top: 18px; border-top: 1px solid var(--line); }
+.tal__spuren { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.tal__spuren li { display: grid; gap: 8px; align-content: space-between; justify-items: start; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+.tal__spuren li.is-da { align-content: start; border: 0; background: var(--accent-soft); }
+.tal__knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.tal .btn { min-height: 44px; }
+.tal__felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; width: 100%; }
+.tal__felder .ruhm__wahl { margin: 0; }
+.tal__wege, .tal__argumente { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.tal__argumente { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.tal__wege button, .tal__argumente button, .eng__wahl button { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tal__wege strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.tal__wege span, .tal__argumente span { color: var(--muted); font-size: 0.9375rem; }
+.tal__wege [aria-checked="true"], .tal__argumente [aria-checked="true"], .eng__wahl [aria-checked="true"], .eng__tabelle [aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.tal__chance { display: grid; gap: 8px; }
+.tal__chance ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.tal__frage { display: grid; gap: 12px; padding: 18px 20px; border-radius: 14px; background: var(--accent-soft); }
+.tal__frage ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tal__frage li { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; justify-items: start; padding: 14px 16px; border-radius: 12px; background: var(--surface); }
+.tal__sparte { display: grid; gap: 14px; }
+.tal__sparte dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.tal__sparte dl div { display: grid; gap: 4px; align-content: start; }
+.tal__sparte dt { color: var(--muted); font-size: 0.875rem; }
+.tal__sparte dd { display: grid; align-items: center; min-height: 30px; margin: 0; font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tal__sparte dl small { color: var(--muted); }
+.tal__log { padding-top: 14px; border-top: 1px solid var(--line); }
+.tal__log summary { min-height: 32px; font-weight: 600; cursor: pointer; }
+.tal__log ol { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.tal__log li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+.tal__log small { color: var(--muted); }
+.tal__fertig { display: grid; margin: 0; padding: 0; list-style: none; }
+.tal__fertig li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tal__fertig small { color: var(--muted); }
+
+.eng { display: grid; gap: 12px; justify-items: start; margin: 16px 0; padding: 20px 22px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.eng p, .eng h3, .eng h4 { margin: 0; }
+.eng h3 { font-size: 1.3rem; }
+.eng .btn { min-height: 44px; }
+.eng blockquote { display: grid; gap: 6px; margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--accent-soft); font-size: 1.05rem; }
+.eng cite { color: var(--muted); font-size: 0.9rem; font-style: normal; }
+.eng__felder { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.eng__felder li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.eng__felder li > div:first-child { display: grid; gap: 2px; }
+.eng__zaehler { display: grid; grid-template-columns: 44px 36px 44px; align-items: center; text-align: center; }
+.eng__zaehler button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: inherit; font-size: 1.3rem; cursor: pointer; }
+.eng__zaehler button:disabled { opacity: 0.35; cursor: default; }
+.eng__zaehler output { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.eng__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.eng__tabelle { display: grid; gap: 6px; width: 100%; max-width: 720px; }
+.eng__tabelle > p, .eng__tabelle button { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.eng__tabelle > p { padding: 0 16px; color: var(--muted); font-size: 0.875rem; }
+.eng__tabelle > p span + span, .eng__tabelle button span + span, .eng__tabelle button b { text-align: right; font-variant-numeric: tabular-nums; }
+.eng__tabelle button { min-height: 48px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.eng__preis { display: grid; gap: 14px; width: 100%; max-width: 720px; }
+.eng__preis input { width: 100%; height: 44px; accent-color: var(--accent); }
+.eng__preis dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.eng__preis dt { color: var(--muted); font-size: 0.875rem; }
+.eng__preis dd { margin: 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) {
+  .tal__raum { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); gap: 12px; }
+  .tal__liste button { grid-template-columns: 40px minmax(0, 1fr); padding: 8px 10px; }
+  .tal__liste .gesicht { width: 40px !important; height: 40px !important; }
+  .tal__zahl { grid-column: 2; justify-items: start; }
+  .tal__spuren, .tal__wege, .tal__frage ul, .eng__wahl { grid-template-columns: minmax(0, 1fr); }
+  .tal__sparte dl, .eng__preis dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tal__kurve, .tal__felder { grid-template-columns: minmax(0, 1fr); }
+  .tal__kurve .asset__chart { height: 84px; }
+  .tal__person > header { grid-template-columns: 64px minmax(0, 1fr); }
+  .tal__person > header .gesicht { width: 64px !important; height: 64px !important; }
+}
