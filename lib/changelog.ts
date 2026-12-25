@@ -58,6 +58,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-21-wagen",
+    date: "2027-03-21",
+    title: "Range Rover, E 63 und Taycan neu",
+    items: [
+      {
+        title: "Neue Modelle und besserer Lack",
+        text: "Der Range Rover sah aus wie ein Block. Jetzt hat er Wabengrill, Schriftzug, echte Felgen und klare Kanten. Auch E 63 und Taycan sind überarbeitet, die übrigen Wagen folgen.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-03-20-angebote",
     date: "2027-03-20",
     title: "Angebote mit Herkunft",
