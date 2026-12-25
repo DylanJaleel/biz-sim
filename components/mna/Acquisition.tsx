@@ -21,6 +21,7 @@ import { kundenView } from "@/lib/game/kunden";
 import { weltAn } from "@/lib/welt-an";
 import { PeKauf } from "@/components/pe/PeKauf";
 import { peKauf } from "@/lib/game/pe";
+import { WEGE, warumDu, wegVon } from "@/lib/game/herkunft";
 
 // Übernahme strukturieren: ein Familienbetrieb aus der Post, von der
 // Suchenden, oder ein Zukauf für die Plattform.
@@ -55,6 +56,7 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
   const tko = deal && duel?.status !== "won" ? takeoverView(state, deal) : null;
   const kunden = deal ? kundenView(state, deal) : null;
   const pe = deal ? peKauf(state, deal) : null;
+  const herkunft = deal ? WEGE[wegVon(deal)] : null;
   return (
     <div className="page mna mna--acq">
       <header className="page__head">
@@ -96,6 +98,24 @@ export async function Acquisition({ params }: { params: Promise<{ id: string }> 
           <span>{addon ? "100 % der Firma" : `für ${v.stake} % der Firma`}</span>
         </div>
       </section>
+
+      {herkunft && deal && (
+        <aside className="panel herkunft" aria-label={`Herkunft: ${herkunft.name}`}>
+          <b>{herkunft.name}</b>
+          <p>
+            <span>Warum du</span>
+            {warumDu(state, deal)}
+          </p>
+          <p>
+            <span>Reiz</span>
+            {herkunft.besonders}
+          </p>
+          <p>
+            <span>Haken</span>
+            {herkunft.haken}
+          </p>
+        </aside>
+      )}
 
       <section className="panel" aria-labelledby="risk-title">
         <p className="eyebrow">Vor dem Kauf</p>

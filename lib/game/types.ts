@@ -281,6 +281,13 @@ export interface Startup {
     searchId?: string;
     /** Where the target came from: open market (adviser), searcher, referral. */
     source?: "market" | "search" | "referral" | "team" | "fonds" | "sparte";
+    /** Weg, auf dem das Angebot kam, wenn ihn die Quelle nicht verrät (herkunft.ts). */
+    weg?: import("./herkunft").Weg;
+    /** Wer dich empfohlen hat, und dessen Kontakt, dem du nach dem Kauf etwas schuldest. */
+    von?: string;
+    kontakt?: string;
+    /** Von dir selbst angestoßen: zählt nicht zu den drei Angeboten im Monat. */
+    gerufen?: boolean;
     /** Verkauft ein Fonds (pe-texte.ts), und hast du gefragt, was gestrichen wurde? */
     haus?: string;
     gefragt?: boolean;
@@ -1416,6 +1423,8 @@ export interface GameState {
   scout?: import("./scout").ScoutState;
   /** What your deal team is looking for (suchauftrag.ts). */
   suchauftrag?: import("./suchauftrag").Suchauftrag;
+  /** Auf welchen Wegen dich Angebote erreicht haben (herkunft.ts). */
+  herkunft?: { log: { month: number; weg: import("./herkunft").Weg; name: string }[] };
   /** Your standing rule for how much the fund puts into new companies (funds.ts). */
   fondsregel?: import("./funds").Fondsregel;
   /** Intermediate holding for the bought companies (holdco.ts); missing = none. */

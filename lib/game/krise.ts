@@ -252,7 +252,7 @@ function nachspiel(ctx: Ctx, z: KriseState, notes: string[]): void {
 
 /** Eine gute Firma, deren Inhaber jetzt verkaufen muss. Der Preis ist über krisenPreis schon gesenkt. */
 function notverkauf(ctx: Ctx, r: () => number): void {
-  targetDeal(ctx, r, { ev: zielGroesse(ctx, r), source: "market" });
+  targetDeal(ctx, r, { ev: zielGroesse(ctx, r), source: "market", weg: "krise" });
 }
 
 function grosseKrise(ctx: Ctx, z: KriseState, r: () => number, notes: string[]): void {

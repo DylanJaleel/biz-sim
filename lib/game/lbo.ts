@@ -1,3 +1,4 @@
+import { gefallenSchulden } from "./herkunft";
 import { zielGroesse } from "./angebot";
 import { krisenPreis } from "./krise";
 import { ruhmPreis } from "./ruhm";
@@ -112,7 +113,7 @@ export type TargetSource = "market" | "search" | "referral" | "team" | "fonds" |
  * cheaper ones (no auction), the open market is pricier, a referral sits in
  * between. Some problems are hidden; the due diligence modules find them.
  */
-export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string; sector?: string; /** Der Verkäufer behält nichts. */ allein?: boolean }): Startup {
+export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source: TargetSource; search?: SearchFund; from?: string; name?: string; sector?: string; /** Der Verkäufer behält nichts. */ allein?: boolean; weg?: import("./herkunft").Weg; /** Du hast es selbst angestoßen. */ gerufen?: boolean }): Startup {
   const state = ctx.state;
   const taken = new Set(state.startups.map((s) => s.name));
   const def = generateDeal(r, "buyout", ctx.id("d"), state.month, taken, opts.sector);
@@ -173,7 +174,7 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
   def.capTable = rollover > 0 ? [{ id: "ceo", name: owner.name, kind: "founder", pct: rollover }] : [];
   def.mail = mail;
   // Own generator: the other draws of a seed stay as they were.
-  const rush = rand(state, `rush|${def.id}`)() < FRAUD.rushChance;
+  const rush = opts.weg === "krise" || rand(state, `rush|${def.id}`)() < FRAUD.rushChance;
   def.diligence = [
     { label: "Ertrag", text: `EBITDA ${eur(ebitda)} im Jahr, ${Math.round(margin * 100)} % vom Umsatz. Keine Bankschulden: Gekauft wird ohne Kasse und Schulden.`, tone: "good" },
     ...def.diligence.slice(1),
@@ -186,8 +187,11 @@ export function targetDeal(ctx: Ctx, r: () => number, opts: { ev: number; source
     ev,
     multiple,
     ticket: roundTo((ev * stake) / 100, 1000),
-    expires: state.month + 1,
+    expires: opts.weg === "krise" ? state.month : state.month + 1,
     source: opts.source,
+    ...(opts.weg ? { weg: opts.weg } : {}),
+    ...(opts.from && opts.source === "referral" ? { von: opts.from } : {}),
+    ...(opts.gerufen ? { gerufen: true } : {}),
     ...(opts.search ? { searchId: opts.search.id } : {}),
     ...(rush ? { rush } : {}),
   };
@@ -643,6 +647,7 @@ export function acquireDeal(ctx: Ctx, s: Startup, terms: Terms): void {
   ctx.replace(next);
   scheduleSurprises(ctx, next, findings, "deal", { price, cover });
   if (cover) ctx.lesson("garantien_wi");
+  gefallenSchulden(ctx, next);
   ctx.majority(next, 0);
   const rec = mnaOf(state).record;
   rec.acquisitions += 1;

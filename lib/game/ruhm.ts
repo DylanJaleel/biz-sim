@@ -364,7 +364,7 @@ function antworte(ctx: Ctx, a: Extract<RuhmAction, { move: "antwort" }>): void {
   } else if (wahl === "werk:nein") r.einfluss = Math.max(0, r.einfluss - 3);
   else if (wahl === "rettung:ansehen") {
     const ev = roundTo(klemm(ctx.worth() * 0.03, 4_000_000, 80_000_000), 100_000);
-    const neu = targetDeal(ctx, wuerfel(state, "rettung"), { ev, source: "referral", from: "Staatskanzlei" });
+    const neu = targetDeal(ctx, wuerfel(state, "rettung"), { ev, source: "referral", weg: "netzwerk", gerufen: true, from: "Staatskanzlei" });
     guenstiger(state, neu.id, 0.15);
     const jetzt = state.startups.find((x) => x.id === neu.id)!;
     jetzt.metrics = { ...jetzt.metrics, growth: Math.min(jetzt.metrics.growth, -0.002), morale: Math.min(jetzt.metrics.morale, 45) };
@@ -454,7 +454,7 @@ function wirke(ctx: Ctx, r: RuhmState, w: Wirkung, notes: string[]): void {
       }
       if (w.thema === "nachfolge") {
         const z = wuerfel(state, "nachfolge");
-        for (let i = 0; i < 2; i++) targetDeal(ctx, z, { ev: roundTo(klemm(ctx.worth() * (0.015 + z() * 0.03), 3_000_000, 90_000_000), 100_000), source: "referral", from: "Dein Name in der Debatte" });
+        for (let i = 0; i < 2; i++) targetDeal(ctx, z, { ev: roundTo(klemm(ctx.worth() * (0.015 + z() * 0.03), 3_000_000, 90_000_000), 100_000), source: "referral", weg: "netzwerk", gerufen: true, from: "Dein Name in der Debatte" });
       }
       for (const x of eigene(state)) {
         if (w.thema === "gruender" && jung(x)) ctx.replace({ ...x, push: [...(x.push ?? []).filter((p) => p.id !== "startgeld"), { id: "startgeld", month: state.month, left: 12, growth: 0.004 }] });
@@ -595,7 +595,7 @@ export function ruhmMonat(ctx: Ctx, notes: string[]): void {
     const z = wuerfel(state, "tipp");
     if (z() < RUHM.still.tipp) {
       r.zuletzt.tipp = state.month;
-      const s = targetDeal(ctx, z, { ev: roundTo(klemm(worth * (0.02 + z() * 0.03), 3_000_000, 120_000_000), 100_000), source: "referral", from: "Vertraulich, nur für dich" });
+      const s = targetDeal(ctx, z, { ev: roundTo(klemm(worth * (0.02 + z() * 0.03), 3_000_000, 120_000_000), 100_000), source: "referral", weg: "netzwerk", gerufen: true, from: "Vertraulich, nur für dich" });
       guenstiger(state, s.id, RUHM.still.nachlass);
       ergebnis(state, r, `${s.name} steht leise zum Verkauf. Man hat nur dich gefragt, ${Math.round(RUHM.still.nachlass * 100)} % unter dem üblichen Preis.`, true);
       notes.push(`Vertraulich: ${s.name} steht zum Verkauf, und nur du weißt es.`);

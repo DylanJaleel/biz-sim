@@ -141,7 +141,7 @@ export function Inbox({
               </h2>
               <ul>
                 {tasks.map((m) => (
-                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={GROUP_LABEL[m.group]} />
+                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={m.weg ?? GROUP_LABEL[m.group]} />
                 ))}
               </ul>
             </section>
@@ -162,7 +162,7 @@ export function Inbox({
               </summary>
               <ul>
                 {g.mails.map((m) => (
-                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={m.month === month ? undefined : m.when} />
+                  <MailRow key={m.id} mail={m} active={m.id === selected} onOpen={open} tag={m.weg ?? (m.month === month ? undefined : m.when)} />
                 ))}
               </ul>
             </details>
@@ -187,7 +187,7 @@ export function Inbox({
         <article className="inbox__read panel" aria-labelledby="mail-subject">
           <div className="inbox__top">
             <p className="eyebrow">
-              {GROUP_LABEL[mail.group]} · {mail.from} · {mail.when}
+              {mail.weg ?? GROUP_LABEL[mail.group]} · {mail.from} · {mail.when}
             </p>
             {next && (
               <button

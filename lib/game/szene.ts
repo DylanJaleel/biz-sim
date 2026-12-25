@@ -392,7 +392,7 @@ function uebernehmen(ctx: Ctx, f: SzeneFirma): void {
   const d = szeneDef(f.id);
   ctx.spend("search", `${d.name}: Gespräch mit dem Insolvenzverwalter`, 1);
   const { state } = ctx;
-  const neu = targetDeal(ctx, mnaRandom(state, `szene-kern|${f.id}`), { ev: kernPreis(f), source: "market", name: d.name, sector: d.sector });
+  const neu = targetDeal(ctx, mnaRandom(state, `szene-kern|${f.id}`), { ev: kernPreis(f), source: "market", weg: "startup", gerufen: true, name: d.name, sector: d.sector });
   const s = state.startups.find((x) => x.id === neu.id)!;
   // Kein Familienbetrieb: Der Name bleibt, und nach dem Umbau wächst der Kern wieder.
   ctx.replace({ ...s, name: d.name, tagline: `${d.was}. Nach dem Umbau`, metrics: { ...s.metrics, growth: Math.max(s.metrics.growth, 0.012) } });

@@ -58,6 +58,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-20-angebote",
+    date: "2027-03-20",
+    title: "Angebote mit Herkunft",
+    items: [
+      {
+        title: "Acht Wege, höchstens drei Angebote im Monat",
+        text: "Nachfolge, Private Equity, Konzernsparte, Startups, Talente, Konsortium, Netzwerk und Krise: Du siehst, welcher Weg offen ist und was die anderen öffnet. Es kommen nur noch die drei, die am besten zu dir passen.",
+        where: "Menü › Meine Firmen › Nachfolge & Übernahmen",
+        isNew: true,
+        href: "/nachfolge",
+      },
+      {
+        title: "Warum du, was reizt, wo der Haken ist",
+        text: "Das steht jetzt über jedem Angebot. Kaufst du auf den Tipp eines Kontakts hin, hat der etwas gut bei dir. In der Krise ist es billiger, gilt aber nur bis zum Monatsende.",
+        where: "Auf der Seite jedes Angebots und in der Post",
+        isNew: true,
+      },
+      {
+        title: "Nach einem großen Verkauf",
+        text: "Sechs Monate lang rufen öfter Leute an, und die größeren Angebote zuerst. Dein Geld im Depot zählt dabei als verfügbar.",
+        where: "Post",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-19-fuhrpark",
     date: "2027-03-19",
     title: "Jeder Wagen hat jetzt einen Grund",

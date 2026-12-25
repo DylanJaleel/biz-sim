@@ -8,6 +8,7 @@ import { TEAM_MANDAT } from "@/lib/game/mna";
 import { mandateLines, successionView } from "@/lib/game/mna-views";
 import { mnaRead } from "@/lib/game/mna-core";
 import { zukaufSperre } from "@/lib/game/platform";
+import { herkunftView } from "@/lib/game/herkunft";
 import { auftragView } from "@/lib/game/suchauftrag";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -59,6 +60,7 @@ export async function MaPage() {
   const auftrag = auftragView(state, v.worth);
   const mandate = mandateLines(state).filter((m) => !["closed", "failed", "expired", "declined"].includes(m.status));
   const b = bilanzMa(state);
+  const h = herkunftView(state, v.worth);
   const gehalten = clubList(state).filter((c) => c.status === "held");
   const kaufen = state.startups.filter((s) => zukaufSperre(state, s) === null);
   const offen = (id: string) => mnaRead(state).addons.filter((a) => a.platformId === id && a.status === "open").length;
@@ -124,6 +126,32 @@ export async function MaPage() {
         <Liste titel="Käufe" leer="Kein Kauf läuft. Schick dein Team los oder lass eine deiner Firmen gezielt suchen." zeilen={ein} monat={state.month} />
         <Liste titel="Verkäufe" leer="Nichts steht zum Verkauf. Ein Bieterverfahren startest du auf der Seite der Firma unter „Gesellschafter“." zeilen={aus} monat={state.month} />
       </div>
+
+      <section className="panel" aria-labelledby="wege-t">
+        <h2 id="wege-t" className="panel__title">
+          Woher Angebote kommen
+        </h2>
+        <p className="muted">
+          Im Monat erreichen dich höchstens drei, die zu dir passen. Was du selbst anstößt, kommt immer dazu. Verfügbar sind {eur(h.frei)} auf Konten und in Depots, danach richtet sich die Größe.
+          {h.verkauf && ` Seit dem Verkauf von ${h.verkauf.name} rufen öfter Leute an.`}
+        </p>
+        <ul className="wege">
+          {h.wege.map((w) => (
+            <li key={w.id} className={w.offen ? undefined : "is-zu"}>
+              <Link href={w.href}>
+                <b>{w.name}</b>
+                <span className="wege__was">{w.bringt}</span>
+                <span className="wege__stand">{w.stand}</span>
+                {w.zuletzt && (
+                  <small>
+                    Zuletzt {w.zuletzt.name}, {monthLabel(w.zuletzt.month)}
+                  </small>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {kaufen.length > 0 && (
         <section className="panel" aria-labelledby="zuk-firmen">

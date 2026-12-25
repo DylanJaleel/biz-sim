@@ -2,6 +2,7 @@ import { monthLabel } from "./config";
 import { clubRead } from "./consortium";
 import { corporatesRead } from "./corporates";
 import { grayRead } from "./grauzone";
+import { WEGE, wegVon } from "./herkunft";
 import { networkRead } from "./network";
 import type { GameState, Mail } from "./types";
 
@@ -127,6 +128,8 @@ export interface PostMail extends Mail {
   group: MailGroup;
   /** Waits for a decision: text of the deadline and whether it ends this month. */
   task?: { due: string; urgent: boolean };
+  /** Auf welchem Weg ein Angebot kam. */
+  weg?: string;
   /** First words of the text, for the list. */
   teaser: string;
 }
@@ -138,11 +141,14 @@ export function postMails(state: GameState): PostMail[] {
     const task = mailTask(state, m);
     const key = m.exitId ?? m.roundId ?? m.consortiumId ?? m.favorId ?? m.eventId ?? m.offerId ?? (m.kind === "deal" ? m.startupId : undefined) ?? m.id;
     const first = !seen.has(key);
+    const firma = m.kind === "deal" && m.startupId ? state.startups.find((s) => s.id === m.startupId && s.status === "offered") : undefined;
+    const weg = m.consortiumId ? WEGE.konsortium.name : firma ? WEGE[wegVon(firma)].name : undefined;
     if (task) seen.add(key);
     return {
       ...m,
       when: monthLabel(m.month),
       group: mailGroup(m),
+      ...(weg ? { weg } : {}),
       teaser: m.body.length > 110 ? `${m.body.slice(0, 107).trimEnd()} …` : m.body,
       ...(task && first ? { task: { due: task.until <= state.month ? "bis Monatsende" : `bis ${monthLabel(task.until)}`, urgent: task.until <= state.month } } : {}),
     };

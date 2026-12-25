@@ -1,3 +1,4 @@
+import { angeboteOrdnen, grosserVerkauf } from "./herkunft";
 import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld } from "./anteile";
 import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
 import { amTisch, beirat, beiratPflegen, nachDemRat, playBeirat } from "./beirat";
@@ -2572,6 +2573,8 @@ export function closeMonth(state: GameState): MonthReport {
   ruhmMonat(mna, notes);
   konto("Bekanntheit: Beteiligungen, Schäden und Bußgelder");
   konto("Presse und Zahlentag");
+  // Alle Wege haben gebracht, was sie haben: Die besten drei Angebote bleiben.
+  angeboteOrdnen(mna);
   // Die Ziele der letzten Runde, bevor die neue sie abhakt.
   const ziele = month % 3 === 0 ? zielstand(state) : [];
   aufraeumen(state);
@@ -3008,7 +3011,7 @@ function planDeals(state: GameState): void {
   const random = randomFor(state.seed, `deals|${state.month}`);
   const warm = state.contacts.some((c) => c.id === "dealflow" && c.met && c.warmth >= 40);
   const idle = !state.startups.some((s) => s.status === "active" && !s.corporate) && open === 0;
-  let count = idle || random() < 0.4 + (warm ? 0.15 : 0) + (state.office >= 1 ? 0.05 : 0) ? 1 : 0;
+  let count = idle || random() < 0.4 + (grosserVerkauf(state, netWorth(state)) ? 0.25 : 0) + (warm ? 0.15 : 0) + (state.office >= 1 ? 0.05 : 0) ? 1 : 0;
   count += teamDealFlow(state);
   const taken = new Set(state.startups.map((s) => s.name));
   for (let i = 0; i < count && open + i < DEALS_MAX_OPEN; i++) {
@@ -3018,7 +3021,7 @@ function planDeals(state: GameState): void {
   // A place in the investors' ranking: sellers of large companies call directly.
   const direct = randomFor(state.seed, `direkt|${state.month}`);
   if (open + count < DEALS_MAX_OPEN && direct() < directOfferChance(state)) {
-    targetDeal(ctxOf(state), direct, { ev: zielGroesse(ctxOf(state), direct, 1.1), source: "referral", from: "Die Rangliste der Investoren" });
+    targetDeal(ctxOf(state), direct, { ev: zielGroesse(ctxOf(state), direct, 1.1), source: "referral", weg: "nachfolge", from: "Die Rangliste der Investoren" });
   }
 }
 

@@ -710,3 +710,69 @@
 .vst-kopf > span:last-child { display: grid; }
 .vst .teil__wahl strong { font-size: 1.05rem; }
 .vst-wechsel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+
+/* Woher Angebote kommen: acht Wege auf der Seite Käufe und Verkäufe, einer über jedem Angebot. */
+.wege {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wege a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.wege a:hover {
+  border-color: var(--accent);
+}
+.wege__was {
+  font-size: 14px;
+}
+.wege__stand,
+.wege small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wege small {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.wege .is-zu b,
+.wege .is-zu .wege__was {
+  color: var(--muted);
+}
+.herkunft {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  align-items: start;
+}
+.herkunft p {
+  margin: 0;
+  font-size: 14px;
+}
+.herkunft p span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .wege a {
+    padding: 14px;
+  }
+  .herkunft {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .herkunft > b {
+    grid-column: 1 / -1;
+  }
+}
