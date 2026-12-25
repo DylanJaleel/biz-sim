@@ -373,7 +373,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "schwung" | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | `haus-${string}`;
+  id: GrowthLeverId | "schwung" | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | "marke" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -595,7 +595,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1394,6 +1394,8 @@ export interface GameState {
   /** Die ganz Großen (gipfel.ts), das Mondprojekt (mond.ts) und Leute aus dem Team, die gründen (ehemalige.ts). */
   gipfel?: import("./gipfel").GipfelState;
   mond?: import("./mond").MondState;
+  /** Dein Name als Marke auf Firmen, Häusern und Jet (marke.ts). */
+  marke?: import("./marke").MarkeState;
   ehemalige?: import("./ehemalige").EhemaligeState;
   /** Private Equity: Fonds, ihre Firmen, Miteigentümer und Sparten (pe.ts). */
   pe?: import("./pe").PeState;
@@ -1691,6 +1693,7 @@ export type GameAction =
   | import("./kunden").KundenAction
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
+  | import("./marke").MarkeAction
   | import("./ehemalige").EhemaligAction
   | import("./pe").PeAction
   | import("./stakes").StakeAction

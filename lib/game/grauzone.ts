@@ -1,3 +1,4 @@
+import { markenSkandal } from "./marke";
 import { templateOf } from "./content";
 import { dropSeats } from "./corporates";
 import { eur, roundTo, type Ctx } from "./mna-core";
@@ -770,6 +771,7 @@ function verdict(ctx: Ctx, c: GrayCase, notes: string[]): void {
   delete g.case;
   ctx.lesson("compliance");
   const what = kinds.map((k) => KIND_LABEL[k]).join(", ");
+  markenSkandal(ctx, settled ? "Vergleich mit der Staatsanwaltschaft" : `Urteil wegen ${what}`, settled ? 2 : 3);
   const text = settled
     ? `Vergleich im Verfahren wegen ${what}: Geldauflage ${eur(fine)} (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`
     : `Urteil wegen ${what}: ${eur(fine)} Geldstrafe und Abschöpfung (${factor.toLocaleString("de-DE")}-fach des Vorteils von ${eur(gain)}).`;

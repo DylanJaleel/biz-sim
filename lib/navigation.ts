@@ -46,6 +46,8 @@ export interface NavState {
   talentTasks?: number;
   /** Das Mondprojekt wartet auf eine Entscheidung. */
   mondTasks?: number;
+  /** Skandal oder Anfrage rund um deinen Namen. */
+  markeTasks?: number;
   /** Fragen von Fonds und aus gekauften Sparten. */
   peTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
@@ -245,6 +247,15 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Wer dich kennt, Einfluss nutzen oder unsichtbar bleiben",
     badge: (s) => s.ruhmTasks ?? null,
     badgeTone: "accent",
+  },
+  {
+    href: "/marke",
+    label: "Deine Marke",
+    group: "people",
+    icon: "flag",
+    description: "Dein Name auf Firmen, Häusern und Jet",
+    badge: (s) => s.markeTasks || null,
+    badgeTone: "alert",
   },
   {
     href: "/rangliste",

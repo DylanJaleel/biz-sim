@@ -1,3 +1,5 @@
+import { MarkenSchild } from "@/components/marke/Zeichen";
+import { logoVon } from "@/lib/game/marke";
 import Link from "next/link";
 import { saleBlocker, saleFee } from "@/lib/game/grossdeals";
 import { PLATFORM_SALE, PLATFORM_SALE_DAYS } from "@/lib/game/mna-config";
@@ -133,6 +135,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                     </li>
   );
 
+  const logo = logoVon(state);
   return (
     <div className="page company">
       <header className="page__head">
@@ -149,6 +152,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
             <p className="page__lead">
               {s.tagline} · {s.sector}
             </p>
+            {logo && state.marke?.firmen[s.id] && <MarkenSchild logo={logo} wie={state.marke.firmen[s.id]!} />}
           </div>
           <span className="company__pills">
             {stand ? (

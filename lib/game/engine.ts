@@ -214,6 +214,7 @@ import { engpassMonat, playEngpass } from "./engpass";
 import { haeuserMonat, playHaus } from "./haeuser";
 import { indexMonat, playIndizes } from "./indizes";
 import { gipfelMonat, gipfelWert, playGipfel } from "./gipfel";
+import { markeMonat, playMarke } from "./marke";
 import { mondMonat, mondWert, playMond } from "./mond";
 import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { peMonat, peWert, playPe } from "./pe";
@@ -711,6 +712,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "gipfel":
       playGipfel(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "marke":
+      playMarke(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "mond":
       playMond(ctxOf(state), action);
@@ -2453,6 +2457,9 @@ export function closeMonth(state: GameState): MonthReport {
   buche("Große Investoren");
   peMonat(mna, notes);
   buche("Private Equity");
+  markeMonat(mna, notes);
+  buche("Deine Marke");
+  konto("Deine Marke");
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { BrandMark } from "@/components/brand/BrandMark";
+import { WandZeichen } from "@/components/marke/Zeichen";
 import { usePlay } from "@/components/game/usePlay";
 import { Gesicht } from "@/components/runde/Gesicht";
 import { Szene } from "@/components/welt/Szene";
@@ -48,7 +48,7 @@ function Wand({ kopf, neben, zahl, dazu, zeilen }: { kopf: string; neben: string
   return (
     <div className="tafel krise__tafel">
       <div className="tafel__kopf">
-        <BrandMark size={26} />
+        <WandZeichen />
         <b>{kopf}</b>
         <span>{neben}</span>
       </div>

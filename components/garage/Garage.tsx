@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { MarkenJet } from "@/components/marke/MarkenBild";
+import { logoVon } from "@/lib/game/marke";
 import { currentGame } from "@/lib/current-game";
 import {
   resaleValue,
@@ -56,6 +57,7 @@ export async function Garage() {
   const { state, revision } = await currentGame();
   const owned = new Set(state.garage);
   const upkeep = garageUpkeep(state);
+  const logo = state.marke?.jet ? logoVon(state) : null;
   const wahl = rideOf(state);
   const groups = (["car", "chauffeur", "heli", "jet"] as const).map((kind) => ({
     kind,
@@ -84,7 +86,10 @@ export async function Garage() {
                     className={`card ocard${has ? " is-owned" : ""}${blocker !== null ? " is-secondary" : ""}`}
                   >
                     <div className="ph" style={{ height: 160 }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+                      {has && logo && (v.id === "jet" || v.id === "g700") ? (
+                        <MarkenJet logo={logo} art={v.id} ganz />
+                      ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
                       <img
                         src={`/boardroom/${v.image}.webp`}
                         alt={v.name}
@@ -95,6 +100,7 @@ export async function Garage() {
                             : undefined
                         }
                       />
+                      )}
                       {has && <span className="chipov tr">Deins</span>}
                     </div>
                     <div className="bd">
@@ -202,13 +208,16 @@ export async function Garage() {
           <p className="muted small">{star.text}</p>
           <Specs v={star} />
           <p className="muted small mt">
-            Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)} ·{" "}
-            <Link href="/schreibtisch">Laptop zuklappen</Link>
+            Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)}
           </p>
         </div>
         <div className="hstage">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-          <img src={`/boardroom/${star.image}.webp`} alt={star.name} />
+          {starOwned && logo && (star.id === "jet" || star.id === "g700") ? (
+            <MarkenJet logo={logo} art={star.id} ganz />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+            <img src={`/boardroom/${star.image}.webp`} alt={star.name} />
+          )}
         </div>
       </section>
 

@@ -112,6 +112,7 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   talent: "Junge Talente",
   gipfel: "Mit den ganz Großen",
   mond: "Mondprojekt",
+  marke: "Deine Marke",
   ehemalig: "Einstieg bei früheren Mitarbeitern",
   pe: "Private Equity",
   indizes: "Aktien und Indizes",

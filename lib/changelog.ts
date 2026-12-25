@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-17-marke",
+    date: "2027-03-17",
+    title: "Dein Name als Marke",
+    items: [
+      {
+        title: "Name und Zeichen",
+        text: "Ab 50 Mio. € Vermögen gründest du deine Marke. Dein Schriftzug steht dann auf dem Dach, am Leitwerk deines Jets und auf den Bildschirmen im Sitzungssaal und im Krisenraum.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Deine Marke",
+        href: "/marke",
+        isNew: true,
+      },
+      {
+        title: "Wer trägt ihn?",
+        text: "Für jede Firma wählst du: ganz, als Zusatz oder gar nicht. Je stärker dein Name ist, desto schneller wachsen sie, und Häuser mit deinem Schild bringen mehr Miete. Ein Skandal trifft dafür alle zugleich.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Deine Marke",
+        href: "/marke",
+        isNew: true,
+      },
+      {
+        title: "Andere wollen deinen Namen",
+        text: "Etwa einmal im Jahr möchte ihn jemand mieten, für eine Uhr, ein Stadion oder eine App. Hör genau hin oder lass prüfen: Nicht jeder meint es ehrlich, und ein Jahr später steht das Ergebnis in der Zeitung.",
+        where: "Menü › Arbeitsplatz › Post",
+        href: "/post",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-16-angebote",
     date: "2027-03-16",
     title: "Angebote, die zu dir passen",

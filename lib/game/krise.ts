@@ -1,3 +1,4 @@
+import { markenSkandal } from "./marke";
 import { zielGroesse } from "./angebot";
 import { controlPct } from "./captable";
 import { BERATER, KRISEN, type KrisenFall, type Weg } from "./krise-texte";
@@ -139,6 +140,7 @@ function abrechnen(ctx: Ctx, z: KriseState, o: KriseOffen, s: Startup, wer: "du"
   ctx.replace(s.notiert ? { ...next, notiert: { ...s.notiert, kurs: roundTo(s.notiert.kurs * (1 - 0.18 * (1 - note)), 10_000), aufschlag: s.notiert.aufschlag * (1 - 0.18 * (1 - note)) } } : next);
   if (ruf !== 0) ctx.reputation(ruf);
   if (note >= 0.85) bekannter(ctx, 3, `Krise bei ${s.name} gemeistert`);
+  if (note < 0.5) markenSkandal(ctx, `${s.name}: ${f.titel}`, note < 0.25 ? 3 : 2, s.id);
   ctx.lesson("krise");
   o.ergebnis = { note, umsatz, kosten, ruf };
   z.spaeter = { month: state.month + KRISE.spaeter, id: o.id, firma: s.id, gut: note >= 0.6 };

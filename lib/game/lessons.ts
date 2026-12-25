@@ -781,6 +781,14 @@ export const LESSONS: Lesson[] = [
     inGame: "Etwa alle zwei Jahre brennt es bei einer deiner Firmen. In jeder von drei Runden darfst du eine Person fragen. Lies zuerst die drei Wege: Sie zeigen dir, welche Antwort den Unterschied macht.",
   },
   {
+    id: "dachmarke",
+    title: "Ein Name für alles",
+    summary: "Steht derselbe Name auf vielen Firmen, hilft jede der anderen: Kunden und Bewerber kennen ihn schon. Dafür haften alle gemeinsam. Ein Skandal an einer Stelle kostet überall Vertrauen.",
+    rule: "Gib deinen Namen nur dem, wofür du selbst geradestehst",
+    example: "Virgin steht auf Flugzeugen, Musik, Handys und Fitnessstudios. Die meisten dieser Firmen gehören Richard Branson nur zum Teil, viele zahlen Gebühren dafür, dass sie so heißen dürfen.",
+    inGame: "Unter Deine Marke entscheidest du für jede Firma: ganz, als Zusatz oder gar nicht. Der Zusatz bringt die Hälfte und kostet im Skandal auch nur die Hälfte.",
+  },
+  {
     id: "grosse_krise",
     title: "In der Krise kaufen",
     summary: "Wenn Banken kaum Kredit geben, fallen die Preise für Firmen, auch für gute. Wer dann noch Geld hat, kauft günstig. Wer hoch verschuldet ist, muss verkaufen.",
@@ -1439,6 +1447,7 @@ export const CURRICULUM = [
   "take_private",
   "kundenstimmen",
   "krise",
+  "dachmarke",
   "grosse_krise",
   "blase",
   "vorstand",

@@ -33,6 +33,8 @@ export type TaxKind =
   | "hdiv"
   /** Holding: Wertpapiere (Aktienfonds zu 80 % steuerfrei, Zinsen voll). */
   | "hdepot"
+  /** Lizenzgebühren für deinen Namen: in der Holding voll steuerpflichtig, privat mit deinem Satz. */
+  | "marke"
   /** Holding: laufende Kosten. */
   | "hcost"
   /** Holding: Vermietung (Körperschaft- und Gewerbesteuer). */

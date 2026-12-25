@@ -1605,3 +1605,5 @@ body:has(.auth) {
   width: 100%;
   height: auto;
 }
+
+.page__head .hero-steps { margin-top: 18px; }

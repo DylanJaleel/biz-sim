@@ -1,3 +1,4 @@
+import { markenMiete } from "./marke";
 import { careerOf } from "./career";
 import { monthLabel } from "./config";
 import { daysLeft, netWorth } from "./engine";
@@ -206,7 +207,7 @@ export function ltvSteps(max: number): number[] {
 function propertyView(state: GameState, p: Property): PropertyView {
   const def = KINDS[p.kind];
   const value = propertyValue(p, state.month);
-  const rentMonth = p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * payingShare(p, state.month));
+  const rentMonth = p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p)));
   const upkeepMonth = Math.round(((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1));
   const city = estateCity(p.city);
   const loan = p.loan;

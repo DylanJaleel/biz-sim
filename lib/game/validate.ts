@@ -1,6 +1,7 @@
 import { GIPFEL } from "./gipfel-texte";
 import { PE } from "./pe";
 import { CHEFS, MONDE } from "./mond-texte";
+import { markeGueltig } from "./marke";
 import type { KreisAction } from "./kreise";
 import type { AktivistWahl } from "./notiert";
 import { GEHALT_MAX, STILE } from "./privat-regeln";
@@ -509,6 +510,14 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "fragen") return { type: "gipfel", move: "fragen" };
       if (a.move === "treffen") return GIPFEL.some((g) => g.id === a.wer) ? { type: "gipfel", move: "treffen", wer: a.wer as "thal" } : null;
       return a.move === "antwort" && [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "gipfel", move: "antwort", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
+    case "marke":
+      if (a.move === "gruenden" || a.move === "aendern")
+        return typeof a.name === "string" && a.name.length <= 40 && markeGueltig(a.zeichen, a.farbe) && id(a.payer) ? { type: "marke", move: a.move, name: a.name, zeichen: a.zeichen as "bogen", farbe: a.farbe as "petrol", payer: a.payer } : null;
+      if (a.move === "firma") return id(a.startupId) && ["voll", "zusatz", "nicht"].includes(a.wie as string) ? { type: "marke", move: "firma", startupId: a.startupId, wie: a.wie as "voll" } : null;
+      if (a.move === "haus") return id(a.id) && typeof a.an === "boolean" ? { type: "marke", move: "haus", id: a.id, an: a.an } : null;
+      if (a.move === "jet") return typeof a.an === "boolean" && id(a.payer) ? { type: "marke", move: "jet", an: a.an, payer: a.payer } : null;
+      if (a.move === "anfrage") return ["pruefen", "ja", "mitsprache", "nein"].includes(a.wahl as string) ? { type: "marke", move: "anfrage", wahl: a.wahl as "ja" } : null;
+      return a.move === "skandal" && ["abnehmen", "stellen", "aussitzen"].includes(a.wahl as string) ? { type: "marke", move: "skandal", wahl: a.wahl as "stellen" } : null;
     case "mond":
       if (a.move === "starten") return MONDE.some((m) => m.id === a.id) && CHEFS.some((c) => c.id === a.chef) && id(a.payer) ? { type: "mond", move: "starten", id: a.id as "rakete", chef: a.chef as string, payer: a.payer } : null;
       if (a.move === "weg") return ["gruendlich", "schnell", "partner"].includes(a.weg as string) ? { type: "mond", move: "weg", weg: a.weg as "schnell" } : null;

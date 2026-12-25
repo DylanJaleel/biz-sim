@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VorOrt } from "@/components/game/VorOrt";
 import type { AnreiseView } from "@/lib/anreise-view";
-import { BrandMark } from "@/components/brand/BrandMark";
+import { WandZeichen } from "@/components/marke/Zeichen";
 import { usePlay } from "@/components/game/usePlay";
 import { Szene } from "@/components/welt/Szene";
 import type { RundePerson, Sitzungssaal, TafelSeite } from "@/lib/runde-view";
@@ -25,7 +25,7 @@ function Tafel({ kopf, seite, titel }: { kopf: string; seite?: TafelSeite; titel
   return (
     <div className="tafel">
       <div className="tafel__kopf">
-        <BrandMark size={26} />
+        <WandZeichen />
         <b>{kopf}</b>
         {seite && <span>{seite.name}</span>}
       </div>

@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Quartalsrunde } from "@/components/runde/Quartalsrunde";
 import { PageSkeleton } from "@/components/shell/PageSkeleton";
+import { MarkenRahmen } from "@/components/marke/Zeichen";
+import { logoVon } from "@/lib/game/marke";
 import { currentGame } from "@/lib/current-game";
 import { anreiseView } from "@/lib/anreise-view";
 import { HALT } from "@/lib/game/route";
@@ -19,7 +21,11 @@ async function Saal() {
     titel: `Team herfliegen, ${teamFlug(state).toLocaleString("de-DE")} €`,
     text: "Kein Reisetag für dich. Du zahlst die Flüge für alle.",
   });
-  return <Quartalsrunde key={view.nr} view={view} revision={revision} anreise={anreise} />;
+  return (
+    <MarkenRahmen logo={logoVon(state)}>
+      <Quartalsrunde key={view.nr} view={view} revision={revision} anreise={anreise} />
+    </MarkenRahmen>
+  );
 }
 
 export default function QuartalsrundePage() {

@@ -99,3 +99,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Wachstum steht immer mit „im Jahr“ (oder „im Monat“) da, nie nackt.
 - Angebote messen sich am Geld, an das man schnell kommt (Konten und Depots), nicht am Vermögen. Nichts anbieten, was man nur ablehnen kann.
 - Niemand landet in einem Streit oder Gefecht, ohne vorher selbst etwas getan zu haben.
+- Trägt etwas den Namen des Spielers, dann nur dort, wo er in echt hängen würde (Dach, Leitwerk, Wand, Firmenkopf), der Perspektive folgend und im Kontrast geprüft, auch auf dunklem Grund.

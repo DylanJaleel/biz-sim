@@ -90,6 +90,7 @@ export const KIND_LABEL: Record<TaxKind, string> = {
   hdiv: "Dividenden",
   hdepot: "Wertpapiere",
   hcost: "Laufende Kosten",
+  marke: "Lizenzgebühren für deinen Namen",
   hrent: "Vermietung (mit Gewerbesteuer)",
   hrentk: "Vermietung (erweiterte Kürzung, ohne Gewerbesteuer)",
   hestate: "Immobilienverkauf (ohne Zehnjahresfrist)",
@@ -136,6 +137,7 @@ export function rateOf(kind: TaxKind): number {
   // Die Lohnsteuer folgt dem Tarif (privat-regeln.ts); gebucht wird sie als Anteil am Gehalt.
   if (kind === "salary") return 1;
   if (CORP_KINDS.includes(kind)) return TAX.corp;
+  if (kind === "marke") return TAX.top;
   if (kind === "hrentk") return TAX.kst;
   if (kind === "cfc") return TAX.top - TAX.lux;
   if (kind === "stake" || kind === "carry" || kind === "contrib" || kind === "estate" || kind === "rent" || kind === "perk" || kind === "infra") return TAX.top;
@@ -155,7 +157,8 @@ export function rateIn(state: GameState, subject: TaxSubject, kind: TaxKind): nu
     return kind === "stake" ? r / TAX.partial : r;
   }
   const h = holdingsOf(state).find((x) => x.id === subject);
-  if (h?.lux && (CORP_KINDS.includes(kind) || kind === "hrentk")) return TAX.lux;
+  if (h?.lux && (CORP_KINDS.includes(kind) || kind === "hrentk" || kind === "marke")) return TAX.lux;
+  if (h && kind === "marke") return TAX.corp;
   return rateOf(kind);
 }
 

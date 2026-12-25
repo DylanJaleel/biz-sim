@@ -1,3 +1,4 @@
+import { markenMiete } from "./marke";
 import { fluss } from "./fluss";
 import { monthLabel } from "./config";
 import { addEinlage, book, bookEstateSale, bookRent, holdingList, holdingsOf, TAX } from "./tax";
@@ -1063,7 +1064,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
     // Large objects: the anchor's floor is let or empty as a whole, only the small tenants follow the market.
     const share = p.anchorShare ?? 0;
     p.occupancy = p.kind === "penthouse" ? 1 : premium ? (p.lease ? share : 0) + (1 - share) * (1 - vacancy) : 1 - vacancy;
-    const rent = p.kind === "penthouse" ? 0 : (p.rent / 12) * payingShare(p, month);
+    const rent = p.kind === "penthouse" ? 0 : (p.rent / 12) * payingShare(p, month) * (1 + markenMiete(state, p));
     const value = propertyValue(p, month);
     const upkeep = ((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1);
     let pay = 0;
@@ -1355,7 +1356,7 @@ export function estateTotals(state: GameState): EstateTotals {
     value += v;
     debt += p.loan?.balance ?? 0;
     if (p.kind !== "penthouse") {
-      rentMonth += (p.rent / 12) * payingShare(p, state.month);
+      rentMonth += (p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p));
       investValue += v;
       units += p.units;
     }

@@ -267,6 +267,11 @@ export function Inbox({
               {mail.action === "haus" ? "Antworten" : "Zum Index"}
             </Link>
           )}
+          {mail.action === "marke" && (
+            <Link className="btn btn--primary" href="/marke">
+              Zu deiner Marke
+            </Link>
+          )}
           {mail.action === "pe" && (
             <Link className="btn btn--primary" href="/private-equity">
               Zu Private Equity

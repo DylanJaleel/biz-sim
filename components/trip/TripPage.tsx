@@ -1,4 +1,5 @@
-import { BrandMark } from "@/components/brand/BrandMark";
+import { logoVon } from "@/lib/game/marke";
+import { MarkenRahmen, WandZeichen } from "@/components/marke/Zeichen";
 import { nachweisWort } from "@/lib/game/luxemburg-regeln";
 import { gueteWort } from "@/lib/game/standort-regeln";
 import { holdingsOf } from "@/lib/game/tax";
@@ -50,7 +51,9 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const folie = (
     <>
       <i>
-        <BrandMark size={26} />
+        <MarkenRahmen logo={logoVon(state)}>
+          <WandZeichen />
+        </MarkenRahmen>
         {gig.client}
       </i>
       <b>{gig.title}</b>
