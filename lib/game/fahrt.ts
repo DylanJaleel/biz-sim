@@ -1,6 +1,7 @@
 import { reisekosten } from "./fluss";
 import type { Ctx } from "./mna-core";
 import { routeRead, type RouteState } from "./route-regeln";
+import { angekommen } from "./fuhrpark";
 import { alleWege, anreise, stadtNach, vonZuhause, type Anreiseweg, type City } from "./travel";
 import type { ActionKind, GameState } from "./types";
 
@@ -13,6 +14,7 @@ function routeOf(state: GameState): RouteState {
 /** Trägt eine bezahlte Fahrt in die Monatsroute ein. Vor dem Bezahlen aufrufen: Der Vergleich rechnet mit dem Stand davor. */
 export function merkeFahrt(state: GameState, id: string, titel: string, ziel: City, wahl: { id: string; days: number; cost: number }, km: number): void {
   const city = vonZuhause(state, ziel);
+  angekommen(state, id, titel, wahl.id, city.fern ? 0 : city.km);
   if (city.fern || city.distance === "local") return;
   const solo = alleWege(state, ziel).find((w) => w.id === wahl.id) ?? wahl;
   const r = routeOf(state);
@@ -37,7 +39,7 @@ export function fahrtZu(state: GameState, id: string, ort: string): Anreiseweg &
 export function reiseHin(ctx: Ctx, id: string, ort: string, titel: string, kind: ActionKind, termin: number, frei: number): void {
   const { state } = ctx;
   const weg = fahrtZu(state, id, ort);
-  if (weg.nah) return;
+  if (weg.nah) return angekommen(state, id, titel, weg.id, weg.km);
   if (frei < termin + weg.days) ctx.fail(`Mit der Anreise nach ${ort} brauchst du ${termin + weg.days} Tage, frei sind ${Math.max(0, frei)}.`);
   if (state.cash < weg.cost) ctx.fail(`Für die Anreise nach ${ort} brauchst du privat ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
   merkeFahrt(state, id, titel, stadtNach(ort), weg, weg.anteil);

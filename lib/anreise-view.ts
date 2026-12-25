@@ -8,7 +8,7 @@ import type { GameState } from "@/lib/game/types";
 export interface WomitView {
   halt: string;
   jetzt: string;
-  wege: { id: string; name: string; kosten: number; tage: number }[];
+  wege: { id: string; name: string; kosten: number; tage: number; folge?: string; bringen?: number }[];
 }
 
 export function womitView(state: GameState, halt: string, ort: string): WomitView {
@@ -19,7 +19,7 @@ export function womitView(state: GameState, halt: string, ort: string): WomitVie
     wege: alleWege(state, ziel, halt)
       .filter((w) => !w.locked && w.cost <= Math.max(500, state.cash))
       .sort((a, b) => a.cost - b.cost)
-      .map((w) => ({ id: w.id, name: w.name, kosten: w.cost, tage: w.days })),
+      .map((w) => ({ id: w.id, name: w.name, kosten: w.cost, tage: w.days, ...(w.folge ? { folge: w.folge } : {}), ...(w.bringen ? { bringen: w.bringen } : {}) })),
   };
 }
 

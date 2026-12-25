@@ -7,7 +7,8 @@ import { emptyRecord } from "../lib/game/mna-core";
 import { estateOf } from "../lib/game/estate";
 import type { Property } from "../lib/game/wealth-types";
 import { awardTrophies, nextGoals, TROPHIES } from "../lib/game/trophies";
-import { HELI_DA, boldChance, CITIES, cityOf, garageValue, gigStats, RESALE, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
+import { klasseVon, WERT } from "../lib/game/wagen-regeln";
+import { HELI_DA, boldChance, CITIES, cityOf, garageValue, gigStats, resolveTrip, rideOf, travelOptions, vehicleOf } from "../lib/game/travel";
 import type { BoardItem, ExitOffer, GameAction, GameState, Gig, MeetingDecision } from "../lib/game/types";
 import { parseAction } from "../lib/game/validate";
 
@@ -224,7 +225,7 @@ describe("garage", () => {
     const v = vehicleOf("elektro")!;
     expect(state.garage).toEqual(["elektro"]);
     expect(state.cash).toBe(200_000 - v.price);
-    expect(garageValue(state)).toBe(Math.round(v.price * RESALE));
+    expect(garageValue(state)).toBe(Math.round(v.price * WERT[klasseVon(v)].neu));
     expect(netWorth(state)).toBeLessThan(before);
     expect(() => act(state, { type: "buyVehicle", vehicleId: "elektro" })).toThrow();
     const report = closeMonth(structuredClone(state));
@@ -252,11 +253,13 @@ describe("der gewählte Wagen", () => {
     expect(rideOf(wahl(mit("maybach", "fahrer"), "maybach", true))).toMatchObject({ car: { id: "maybach" }, driven: true });
   });
 
-  it("der Fahrer nimmt den gewählten Wagen, und dessen Eindruck zählt", () => {
+  it("der Fahrer nimmt, was zum Termin passt, oder den gewählten Wagen", () => {
     const weg = (s: GameState) => travelOptions(s, s.gigs[0]!).find((o) => o.id === "fahrer")!;
     expect(weg(mit("fahrer")).name).toBe("Fahrer mit Limousine");
-    expect(weg(mit("fahrer", "suv", "ghost"))).toMatchObject({ name: "Fahrer im Rolls-Royce Ghost", impress: 3 });
-    expect(weg(wahl(mit("fahrer", "suv", "ghost"), "suv", true)).name).toBe("Fahrer im Range Rover");
+    const zu = (kind: string, s: GameState) => ({ ...s, gigs: [{ ...s.gigs[0]!, kind }] }) as GameState;
+    expect(weg(zu("workshop", mit("fahrer", "suv", "ghost")))).toMatchObject({ name: "Fahrer im Range Rover", passt: 1 });
+    expect(weg(zu("keynote", mit("fahrer", "suv", "ghost")))).toMatchObject({ name: "Fahrer im Rolls-Royce Ghost", impress: 3, passt: 1 });
+    expect(weg(zu("workshop", wahl(mit("fahrer", "suv", "ghost"), "ghost", true)))).toMatchObject({ name: "Fahrer im Rolls-Royce Ghost", passt: -1 });
   });
 
   it("vergisst die Wahl, wenn der Wagen oder der Fahrer weg ist", () => {

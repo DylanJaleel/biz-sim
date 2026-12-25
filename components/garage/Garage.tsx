@@ -6,7 +6,6 @@ import {
   VEHICLES,
   vehicleBlocker,
   garageUpkeep,
-  rideOf,
   type VehicleDef,
 } from "@/lib/game/travel";
 import { holdingsOf } from "@/lib/game/tax";
@@ -15,12 +14,14 @@ import { ActionButton } from "@/components/game/ActionButton";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { eur } from "@/components/game/format";
 import { Expander } from "@/components/ui/Expander";
+import { fuhrparkView } from "@/lib/fuhrpark-view";
+import { ANLASS, klasseVon, passungen, WERT } from "@/lib/game/wagen-regeln";
 import { Autohaus, type Bauart } from "./Autohaus";
+import { Auktion, Bestellungen, SeltenKauf } from "./Bestellen";
+import { MeineWagen } from "./MeineWagen";
 import { rang } from "@/lib/game/ruf";
 
-// Der Fuhrpark: Was auf dem Schreibtisch als Schlüssel liegt, bestimmt, wie du
-// zu deinen Aufträgen kommst. Schnelle Autos sparen Reisetage, der Fahrer
-// lässt dich unterwegs arbeiten, der Jet macht Eindruck. Alles kostet Unterhalt.
+// Der Fuhrpark: oben deine Wagen und Flugzeuge mit Wert, Standort und Kosten, darunter was es zu kaufen gibt.
 
 const SPEED = (v: VehicleDef) =>
   v.kind === "jet" || v.kind === "heli" ? "sehr schnell" : v.fast ? "schnell" : "normal";
@@ -35,21 +36,32 @@ const KIND: Record<VehicleDef["kind"], string> = {
 const BAUART: Record<string, Bauart> = { kompakt: "Alltag", kombi: "Alltag", elektro: "Limousine", rs5: "Sport", m4: "Sport", neunelf: "Sport", db11: "Sport", coupe: "Sport", cabrio: "Sport", super: "Sport", sian: "Sport", suv: "SUV", urus: "SUV", gls: "SUV", maybach: "Limousine", ghost: "Limousine" };
 
 function Specs({ v }: { v: VehicleDef }) {
+  const p = passungen(v.id);
   return (
-    <div className="specs">
-      <span>
-        Tempo <b>{SPEED(v)}</b>
-      </span>
-      <span>
-        Eindruck <b>{IMPRESS[v.impress]}</b>
-      </span>
-      <span>
-        Unterhalt <b>{v.upkeep > 0 ? eur(v.upkeep) : "–"}</b>
-      </span>
-      <span>
-        Pro Fahrt <b>{eur(v.trip.national)}</b>
-      </span>
-    </div>
+    <>
+      <div className="specs">
+        <span>
+          Tempo <b>{SPEED(v)}</b>
+        </span>
+        {v.kind !== "car" && (
+          <span>
+            Eindruck <b>{IMPRESS[v.impress]}</b>
+          </span>
+        )}
+        <span>
+          Unterhalt <b>{v.upkeep > 0 ? eur(v.upkeep) : "–"}</b>
+        </span>
+        <span>
+          Pro Fahrt <b>{eur(v.trip.national)}</b>
+        </span>
+      </div>
+      {v.kind === "car" && (
+        <p className="muted small" style={{ margin: 0 }}>
+          Passt: {p.gut.map((a) => ANLASS[a].name).join(", ")}
+          {p.schlecht.length > 0 && `. Schadet: ${p.schlecht.map((a) => ANLASS[a].name).join(", ")}`}. {v.price > 0 && `Er ${WERT[klasseVon(v)].name}.`}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -58,25 +70,21 @@ export async function Garage() {
   const owned = new Set(state.garage);
   const upkeep = garageUpkeep(state);
   const logo = state.marke?.jet ? logoVon(state) : null;
-  const wahl = rideOf(state);
+  const v = fuhrparkView(state);
   const groups = (["car", "chauffeur", "heli", "jet"] as const).map((kind) => ({
     kind,
-    items: VEHICLES.filter((v) => v.kind === kind),
+    // Deine Wagen und Flugzeuge stehen oben, hier steht, was es sonst noch gibt.
+    items: VEHICLES.filter((x) => x.kind === kind && !((kind === "car" || v.flieger.some((f) => f.id === x.id)) && owned.has(x.id))),
   }));
-  const mine = VEHICLES.filter((v) => owned.has(v.id));
   // With a holding you choose who pays: privately, or the holding (company car, 1-%-rule; jet: hidden distribution risk).
   const withHolding = holdingsOf(state).length > 0;
-  const star =
-    [...mine].sort((a, b) => b.impress - a.impress || b.price - a.price)[0] ??
-    VEHICLES.find((v) => v.kind === "car") ??
-    VEHICLES[0]!;
-  const starOwned = owned.has(star.id);
-  const jetOpen = groups[2]!.items.some(
+  const jetOpen = groups[3]!.items.some(
     (v) =>
       owned.has(v.id) ||
       vehicleBlocker(state, v) === null ||
       rang(state) >= v.reputation,
   );
+  const seltene = new Map(v.selten.map((x) => [x.id, x]));
   const karte = (v: VehicleDef) => {
                 const has = owned.has(v.id);
                 const blocker = has ? null : vehicleBlocker(state, v);
@@ -117,14 +125,6 @@ export async function Garage() {
                       <div className="row">
                         {has ? (
                           <>
-                            {v.kind === "car" &&
-                              (wahl?.car.id === v.id ? (
-                                <span className="schip k-pos">Damit fährst du</span>
-                              ) : (
-                                <ActionButton action={{ type: "chooseRide", vehicleId: v.id, driven: Boolean(v.fond && owned.has("fahrer")) }} revision={revision} size="sm">
-                                  Zu Terminen nehmen
-                                </ActionButton>
-                              ))}
                             <ActionButton
                               action={{ type: "sellVehicle", vehicleId: v.id }}
                               revision={revision}
@@ -132,7 +132,7 @@ export async function Garage() {
                               variant="ghost"
                             >
                               {v.price > 0
-                                ? `Verkaufen für ${eur(resaleValue(v))}`
+                                ? `Verkaufen für ${eur(resaleValue(state, v))}`
                                 : "Kündigen"}
                             </ActionButton>
                             {consumptionPayer(state, v.id) !== "p" && (
@@ -143,6 +143,8 @@ export async function Garage() {
                               </span>
                             )}
                           </>
+                        ) : v.kind === "car" && klasseVon(v) === "selten" ? (
+                          <SeltenKauf s={seltene.get(v.id)!} revision={revision} />
                         ) : (
                           withHolding && v.price > 0 && vehicleBlocker(state, v, Infinity) === null ? (
                             <PayerBuy
@@ -178,50 +180,95 @@ export async function Garage() {
         <p className="eyebrow">Auf deinem Schreibtisch</p>
         <h1 className="page__title">Fuhrpark</h1>
         <p className="page__lead">
-          Wie du zu deinen Aufträgen kommst, ändert, wie gut sie laufen. Im Zug
-          arbeitest du unterwegs, ein schneller Wagen spart den Reisetag, mit
-          Fahrer kommst du vorbereitet und ausgeruht an, der Jet macht Eindruck.
-          Die Bahncard hast du immer dabei.
+          Es zählt, wo du womit vorfährst: Der passende Wagen bringt mehr Honorar, Vertrauen oder Ruf, der falsche kostet. Dein Unterhalt im Monat: {eur(upkeep)}.
         </p>
-        <nav className="steps hero-steps" aria-label="Fuhrpark-Stufen">
-          {groups.map((g, i) => (
-            <a
-              key={g.kind}
-              href={`#fp-${g.kind}`}
-              className={i === 0 ? "on" : undefined}
-            >
-              {i + 1} · {KIND[g.kind]}
-            </a>
-          ))}
+        <nav className="steps hero-steps" aria-label="Zum Kaufen springen">
+          {groups
+            .filter((g) => g.items.length > 0)
+            .map((g) => (
+              <a key={g.kind} href={`#fp-${g.kind}`}>
+                {KIND[g.kind]}
+              </a>
+            ))}
         </nav>
       </header>
 
-      <section
-        className="card feature herocar"
-        aria-label={starOwned ? "Dein bestes Fahrzeug" : "Empfehlung"}
-      >
-        <div>
-          <p className="lbl">
-            {starOwned ? "Dein bestes Fahrzeug" : "Zum Einstieg"}
-          </p>
-          <h2>{star.name}</h2>
-          <p className="muted small">{star.text}</p>
-          <Specs v={star} />
-          <p className="muted small mt">
-            Konto {eur(state.cash)} · Unterhalt im Monat {eur(upkeep)}
-          </p>
-        </div>
-        <div className="hstage">
-          {starOwned && logo && (star.id === "jet" || star.id === "g700") ? (
-            <MarkenJet logo={logo} art={star.id} ganz />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
-            <img src={`/boardroom/${star.image}.webp`} alt={star.name} />
-          )}
-        </div>
-      </section>
+      {v.auktion && <Auktion a={v.auktion} revision={revision} />}
+      {v.wagen.length > 0 && <MeineWagen v={v} revision={revision} />}
+      {v.bestellt.length > 0 && <Bestellungen b={v.bestellt} revision={revision} />}
 
-      {groups.map((g, gi) => (
+      {v.flieger.length > 0 && (
+        <section className="card mb" aria-labelledby="fp-flieger">
+          <h2 id="fp-flieger" className="panel__title">
+            Deine Flugzeuge
+          </h2>
+          <ul className="fuhr-flieger">
+            {v.flieger.map((f) => (
+              <li key={f.id}>
+                <div className="fuhr-flieger__bild">
+                  {logo && (f.id === "jet" || f.id === "g700") ? (
+                    <MarkenJet logo={logo} art={f.id} ganz />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+                    <img src={`/boardroom/${f.bild}.webp`} alt={f.name} decoding="async" />
+                  )}
+                </div>
+                <div className="fuhr-flieger__text">
+                  <h3>{f.name}</h3>
+                  <p>
+                    {f.weg
+                      ? `Bis Ende ${f.weg.bis} vermietet an ${f.weg.wer}. Danach kommen ${eur(f.weg.ertrag)}.`
+                      : f.an
+                        ? `Wird vermietet, wenn du nicht fliegst. Das bringt meist ${eur(f.spanne[0])} bis ${eur(f.spanne[1])} im Monat, der Unterhalt kostet ${eur(f.unterhalt)}.`
+                        : `Steht zwischen deinen Flügen am Boden und kostet ${eur(f.unterhalt)} im Monat. Vermietet bringt er meist ${eur(f.spanne[0])} bis ${eur(f.spanne[1])}.`}
+                  </p>
+                  <p className="muted small">
+                    Heute wert {eur(f.wert)}
+                    {f.verdient > 0 && ` · Bisher ${eur(f.verdient)} eingeflogen`}
+                    {f.an && !f.weg && " · In etwa jedem fünften Monat ist er weg, dann mietest du selbst"}
+                  </p>
+                  <div className="fuhr__tun">
+                    {f.weg && (
+                      <ActionButton action={{ type: "fuhrpark", move: "zurueck", id: f.id }} revision={revision} size="sm">
+                        Zurückholen, {eur(f.weg.absage)}
+                      </ActionButton>
+                    )}
+                    <ActionButton action={{ type: "fuhrpark", move: "vermieten", id: f.id, an: !f.an }} revision={revision} size="sm" variant={f.an ? "ghost" : "primary"}>
+                      {f.an ? "Nicht mehr vermieten" : "Vermieten, wenn er steht"}
+                    </ActionButton>
+                    <ActionButton action={{ type: "sellVehicle", vehicleId: f.id }} revision={revision} size="sm" variant="ghost">
+                      Verkaufen für {eur(f.wert)}
+                    </ActionButton>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {v.ankunft.length > 0 && (
+        <section className="card mb" aria-labelledby="fp-ankunft">
+          <h2 id="fp-ankunft" className="panel__title">
+            Zuletzt vorgefahren
+          </h2>
+          <ul className="fuhr-liste">
+            {v.ankunft.map((x, n) => (
+              <li key={n}>
+                <span>
+                  <b>{x.titel}</b>
+                  <small className="muted">
+                    {x.wann}, {x.wagen}
+                  </small>
+                </span>
+                <span className={`schip ${x.gut ? "k-pos" : "k-warn"}`}>{x.folge}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {groups.filter((g) => g.items.length > 0).map((g) => (
         <section
           key={g.kind}
           id={`fp-${g.kind}`}
@@ -234,7 +281,7 @@ export async function Garage() {
               className="panel__title"
               style={{ margin: 0 }}
             >
-              {gi + 1} · {KIND[g.kind]}
+              {KIND[g.kind]}
             </h2>
             {g.kind === "jet" && !jetOpen && (
               <span className="schip k-warn">noch gesperrt</span>

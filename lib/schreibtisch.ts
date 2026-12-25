@@ -1,3 +1,4 @@
+import { istVergeben, istWeg } from "./game/wagen-regeln";
 import { monthLabel } from "./game/config";
 import { clubRead } from "./game/consortium";
 import { daysLeft, netWorth } from "./game/engine";
@@ -93,6 +94,10 @@ export interface FahrtWeg {
   kosten: number;
   /** Reisetage, die der Weg zusätzlich kostet. */
   reisetage: number;
+  /** Was der Wagen beim Termin bewirkt. */
+  folge?: string;
+  /** Er steht woanders und wird gebracht; im Preis enthalten. */
+  bringen?: number;
   /** Warum es gerade nicht geht. */
   sperre: string | null;
 }
@@ -128,6 +133,8 @@ export function fahrten(state: GameState): Fahrt[] {
         dauer: o.duration,
         kosten: o.cost,
         reisetage: o.days,
+        folge: o.folge || undefined,
+        bringen: o.bringen,
         sperre: o.locked ?? (Math.max(1, g.days + o.days - (g.days >= 3 ? 1 : 0)) > frei ? "Dafür fehlen dir diesen Monat Tage." : o.cost > state.cash ? "Dafür reicht dein Konto nicht." : null),
       })),
     }));
@@ -146,7 +153,7 @@ export function schreibtischView(state: GameState) {
     schlagzeile: state.news[0]?.title ?? state.market.headline,
     momente: todayView(state).moments,
     termine: termine(state),
-    weg: fuhrpark.length > 0 ? besterWeg(fuhrpark, rideOf(state)).name : "Bahncard",
+    weg: fuhrpark.length > 0 ? besterWeg(fuhrpark.filter((v) => !istVergeben(state, v.id) && !istWeg(state, v.id)), rideOf(state)).name : "Bahncard",
     unterhalt: garageUpkeep(state),
   };
 }

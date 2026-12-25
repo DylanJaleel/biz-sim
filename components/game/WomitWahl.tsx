@@ -16,7 +16,7 @@ export function WomitWahl({ v, revision }: { v: WomitView; revision: number }) {
       <select id={id} value={v.jetzt} disabled={pending} onChange={(e) => play({ type: "route", move: "womit", id: v.halt, weg: e.target.value })}>
         {v.wege.map((w) => (
           <option key={w.id} value={w.id}>
-            {`${w.name} · ${eur(w.kosten)} · ${w.tage === 0 ? "kein Reisetag" : w.tage === 1 ? "1 Reisetag" : `${w.tage} Reisetage`}`}
+            {`${w.name} · ${eur(w.kosten)} · ${w.tage === 0 ? "kein Reisetag" : w.tage === 1 ? "1 Reisetag" : `${w.tage} Reisetage`}${w.folge ? ` · ${w.folge}` : ""}${w.bringen ? " · wird gebracht" : ""}`}
           </option>
         ))}
       </select>

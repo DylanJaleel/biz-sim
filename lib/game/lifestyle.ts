@@ -3,6 +3,7 @@ import { eur, type Ctx } from "./mna-core";
 import { payConsumption, payerCash, sellConsumption, type Payer } from "./consumption";
 import type { ConsumptionKind } from "./tax-types";
 import { calIndex } from "./tax";
+import { hausWeg, ziehtMit } from "./fuhrpark";
 import { garageUpkeep } from "./travel";
 import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, umzugTage, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
 import type { GameState, IncomeLines } from "./types";
@@ -439,6 +440,7 @@ function kaufeHaus(ctx: Ctx, id: HausId, payer: Payer): void {
   const w = wohnOf(ctx.state);
   w.owned.push({ id, bought: ctx.state.month, paid: def.preis });
   w.lives = id;
+  ziehtMit(ctx.state);
 }
 
 function verkaufeHaus(ctx: Ctx, id: HausId): void {
@@ -448,6 +450,7 @@ function verkaufeHaus(ctx: Ctx, id: HausId): void {
   sellConsumption(ctx.state, `villa-${id}`, hausErloes(h, ctx.state.month));
   w.owned = w.owned.filter((x) => x !== h);
   if (w.lives === id) delete w.lives;
+  hausWeg(ctx.state, id);
 }
 
 function zieheUm(ctx: Ctx, id: HausId | "penthouse"): void {
@@ -457,10 +460,12 @@ function zieheUm(ctx: Ctx, id: HausId | "penthouse"): void {
   if (tage > 0 && (id === "penthouse" || w.owned.some((h) => h.id === id))) ctx.spend("estate", id === "penthouse" ? "Zurück ins Penthouse" : `Reise nach ${hausOf(id)!.name}`, tage);
   if (id === "penthouse") {
     delete w.lives;
+    ziehtMit(ctx.state);
     return;
   }
   if (!w.owned.some((h) => h.id === id)) ctx.fail("Dieses Haus gehört dir nicht.");
   w.lives = id;
+  ziehtMit(ctx.state);
 }
 
 /** Kauft ein Stück, wenn es noch fehlt, und stellt es hin. */

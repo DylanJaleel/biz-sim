@@ -2,6 +2,7 @@ import { currentGame } from "@/lib/current-game";
 import { monthOutlook } from "@/lib/game/month-view";
 import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
+import { ANLASS, istVergeben, klasseVon, passungen, PLATZ, stehtIn, zuhause as zuhauseIn } from "@/lib/game/wagen-regeln";
 import { garageOf, resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
 import { hatMoebel, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { abendView } from "@/lib/home-view";
@@ -49,14 +50,17 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       text: d.text,
       bild: d.image,
       preis: d.price,
-      erloes: resaleValue(d),
+      erloes: resaleValue(state, d),
       unterhalt: d.upkeep,
       fahrt: d.trip.national,
       schnell: d.fast,
-      eindruck: d.impress,
+      gut: passungen(id).gut.map((a) => ANLASS[a].name),
+      schlecht: passungen(id).schlecht.map((a) => ANLASS[a].name),
+      woanders: deins && (istVergeben(state, id) || stehtIn(state, id) !== zuhauseIn(state)) ? (istVergeben(state, id) ? "als Dienstwagen unterwegs" : PLATZ[stehtIn(state, id)].name) : null,
+      selten: klasseVon(d) === "selten",
       fond: d.fond === true,
       deins,
-      stehtDa: (STELLPLAETZE as readonly string[]).includes(id),
+      stehtDa: (STELLPLAETZE as readonly string[]).includes(id) && !(deins && (istVergeben(state, id) || stehtIn(state, id) !== zuhauseIn(state))),
       wahl: wahl?.car.id === id ? (wahl.driven ? ("fahrer" as const) : ("selbst" as const)) : null,
       sperre: deins ? null : vehicleBlocker(state, d),
       zahler: !deins && mitHolding && vehicleBlocker(state, d, Infinity) === null ? payerChoices(state, d.price, "car") : null,

@@ -35,6 +35,8 @@ export type TaxKind =
   | "hdepot"
   /** Lizenzgebühren für deinen Namen: in der Holding voll steuerpflichtig, privat mit deinem Satz. */
   | "marke"
+  /** Einnahmen aus der Vermietung deiner Flugzeuge, versteuert wie Lizenzgebühren. */
+  | "charter"
   /** Holding: laufende Kosten. */
   | "hcost"
   /** Holding: Vermietung (Körperschaft- und Gewerbesteuer). */

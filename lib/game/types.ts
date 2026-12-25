@@ -1389,7 +1389,9 @@ export interface GameState {
   /** Ids of owned vehicles (see travel.ts). */
   garage: string[];
   /** Der Wagen, mit dem du unterwegs bist; `driven`: Dein Fahrer sitzt am Steuer. */
-  ride?: { id: string; driven: boolean };
+  ride?: { id: string; driven: boolean; /** Nur für die nächste Fahrt gewählt; danach gilt wieder das hier. */ davor?: { id: string; driven: boolean } | null };
+  /** Standort, Wert und Kilometer je Fahrzeug, Vermietung, Bestellungen (fuhrpark.ts). */
+  fuhrpark?: import("./wagen-regeln").FuhrparkState;
   /** Month the corporate seat was turned down; it is offered again a year later. */
   corporateDeclined?: number;
   /** Reviews played with the CFO so far (diligence.ts): the CFO hands over step by step. */
@@ -1625,7 +1627,7 @@ export type GameAction =
   | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts). */ mit?: string }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
-  | { type: "chooseRide"; vehicleId: string; driven: boolean }
+  | { type: "chooseRide"; vehicleId: string; driven: boolean; /** Nur für den nächsten Termin. */ einmal?: boolean }
   | { type: "seenTrophies" }
   | { type: "trade"; assetId: AssetId; amount: number }
   | { type: "exit"; exitId: string; choice: ExitChoice; vorOrt?: boolean }
@@ -1742,6 +1744,7 @@ export type GameAction =
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
   | import("./marke").MarkeAction
+  | import("./fuhrpark").FuhrparkAction
   | import("./ehemalige").EhemaligAction
   | import("./pe").PeAction
   | import("./stakes").StakeAction

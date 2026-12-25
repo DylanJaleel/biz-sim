@@ -5,7 +5,7 @@ import { applyDelta } from "./sim";
 import { luxFall } from "./luxemburg";
 import { standortFall } from "./standorte";
 import type { Ctx } from "./mna-core";
-import type { TravelOption, TripResult } from "./travel";
+import { aufschlag, type TravelOption, type TripResult } from "./travel";
 import type { GameState, Gig, IncomeLines, Nachspiel, Startup } from "./types";
 
 export { figurFuer };
@@ -36,12 +36,12 @@ export function fallFuer(state: GameState, gig: Gig): Fall | null {
 }
 
 /** Rechnet einen gespielten Termin ab. Er muss zu Ende gespielt sein. */
-export function besuche(fall: Fall, zuege: readonly number[], gig: Gig, option: Pick<TravelOption, "days" | "impress" | "prep">, frei = Infinity, zweit = false): TripResult & { wirkungen: Wirkung[] } {
+export function besuche(fall: Fall, zuege: readonly number[], gig: Gig, option: Pick<TravelOption, "days" | "impress" | "prep" | "passt">, frei = Infinity, zweit = false): TripResult & { wirkungen: Wirkung[] } {
   const s = spiele(zweit ? zuZweit(fall) : fall, zuege, option.prep);
   if (s.knoten) throw new FallFehler("Der Termin ist noch nicht zu Ende.");
   const b = bilanz(s.wirkungen);
-  // Wer groß vorfährt, darf etwas mehr verlangen.
-  const auftritt = option.impress >= 2 ? 0.05 : 0;
+  // Wer passend vorfährt, darf etwas mehr verlangen.
+  const auftritt = aufschlag(option);
   const gut = b.honorar * 10 + b.ruf + b.waerme / 10 + s.wirkungen.reduce((a, w) => a + (w.guete ?? 0), 0) / 4;
   // Wo es nichts zu entdecken gibt, macht ihr zu zweit Eindruck, wenn es gut läuft.
   const eindruck = zweit && gut > 0 && !gibtZuSehen(fall) ? 1 : 0;

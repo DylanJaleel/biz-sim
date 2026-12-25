@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
@@ -22,7 +23,13 @@ export interface WagenView {
   unterhalt: number;
   fahrt: number;
   schnell: boolean;
-  eindruck: number;
+  /** Wo er hilft und wo er schadet. */
+  gut: string[];
+  schlecht: string[];
+  /** Steht woanders, zum Beispiel „Garage in Marbella“. */
+  woanders: string | null;
+  /** Gibt es nur im Fuhrpark: Warteliste, Auktion, Kontakt. */
+  selten: boolean;
   /** Hinten sitzt man gut, der Fahrer kann dich fahren. */
   fond: boolean;
   deins: boolean;
@@ -33,8 +40,6 @@ export interface WagenView {
   sperre: string | null;
   zahler: { id: string; name: string; cash: number; blocker: string | null; note: string; missing?: number }[] | null;
 }
-
-const EINDRUCK = ["unauffällig", "solide", "stark", "der große Auftritt"];
 
 /** Mit diesem Wagen zum Termin: ans Steuer oder nach hinten, bei weiten Zielen über den Flughafen. */
 function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; fahrt: Fahrt }) {
@@ -48,11 +53,13 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   // Auf einen anderen Kontinent bringt dich der Wagen nur bis zum Jet.
   const zumJet = fahrt.nurFlug ? jet : undefined;
   const selbst = fahrt.wege.find((x) => x.id === w.id) ?? zumJet;
-  const gefahren = w.fond && hatFahrer ? (fahrt.wege.find((x) => x.mode === "chauffeur") ?? zumJet) : undefined;
+  // Der Fahrer nimmt diesen Wagen, nicht den, den er sonst wählen würde.
+  const chauffeur = fahrt.wege.find((x) => x.mode === "chauffeur");
+  const gefahren = w.fond && hatFahrer ? (chauffeur ? { ...chauffeur, folge: selbst?.folge, bringen: selbst?.bringen, kosten: chauffeur.kosten - (chauffeur.bringen ?? 0) + (selbst?.bringen ?? 0) } : zumJet) : undefined;
   const id = useId();
   const los = (weg: FahrtWeg, driven: boolean) =>
-    play({ type: "chooseRide", vehicleId: w.id, driven }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
-  const zeile = (weg: FahrtWeg) => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : "bis zum Jet") : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}`);
+    play({ type: "chooseRide", vehicleId: w.id, driven, einmal: true }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
+  const zeile = (weg: FahrtWeg) => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : "bis zum Jet") : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}${weg.folge ? `, ${weg.folge}` : ""}${weg.bringen ? ", wird gebracht" : ""}`);
   return (
     <div className="wagen__los">
       <h3>
@@ -118,7 +125,7 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
     );
   return (
     <>
-      <small>{w.deins ? "Dein Wagen" : "Freier Stellplatz"}</small>
+      <small>{w.deins ? (w.woanders ? `Dein Wagen, ${w.woanders}` : "Dein Wagen") : "Freier Stellplatz"}</small>
       <h2>{w.name}</h2>
       {!(w.deins && w.stehtDa) && (
         // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
@@ -131,10 +138,6 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
           <dd>{w.schnell ? "spart den Reisetag" : "ein Reisetag"}</dd>
         </div>
         <div>
-          <dt>Eindruck</dt>
-          <dd>{EINDRUCK[w.eindruck]}</dd>
-        </div>
-        <div>
           <dt>Im Monat</dt>
           <dd>{eur(w.unterhalt)}</dd>
         </div>
@@ -143,6 +146,9 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
           <dd>{eur(w.fahrt)}</dd>
         </div>
       </dl>
+      <p>
+        Passt: {w.gut.join(", ")}.{w.schlecht.length > 0 && ` Schadet: ${w.schlecht.join(", ")}.`}
+      </p>
       {w.deins ? (
         <>
           <p>
@@ -175,7 +181,11 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
             <b>{eur(w.preis)}</b>
             {w.sperre && ` · ${w.sperre}`}
           </p>
-          {w.zahler ? (
+          {w.selten ? (
+            <Link href="/fuhrpark#fp-car" className="btn btn--primary">
+              Warteliste und Auktion ansehen
+            </Link>
+          ) : w.zahler ? (
             <PayerBuy action={{ type: "buyVehicle", vehicleId: w.id }} payers={w.zahler} revision={revision} label="Kaufen" />
           ) : (
             <div className="welt-tafel__tun">

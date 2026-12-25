@@ -217,6 +217,8 @@ import { haeuserMonat, playHaus } from "./haeuser";
 import { indexMonat, playIndizes } from "./indizes";
 import { gipfelMonat, gipfelWert, playGipfel } from "./gipfel";
 import { markeMonat, playMarke } from "./marke";
+import { bekommt, fuhrparkMonat, gibtAb, playFuhrpark, serviceVonSelbst } from "./fuhrpark";
+import { istVergeben, klasseVon } from "./wagen-regeln";
 import { mondMonat, mondWert, playMond } from "./mond";
 import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { peMonat, peWert, playPe } from "./pe";
@@ -721,6 +723,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "marke":
       playMarke(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "fuhrpark":
+      playFuhrpark(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "mond":
       playMond(ctxOf(state), action);
@@ -1264,24 +1269,26 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       const payer = v.price > 0 ? (action.payer ?? "p") : "p";
       const blocker = vehicleBlocker(state, v, payerCash(state, payer));
       if (blocker) throw new GameRuleError(blocker);
+      if (klasseVon(v) === "selten") throw new GameRuleError("Den bekommst du nur über die Warteliste, eine Auktion oder einen Kontakt. Das geht im Fuhrpark.");
       payConsumption(ctxOf(state), payer, v.price, v.kind === "car" ? "car" : v.kind === "jet" || v.kind === "heli" ? "jet" : "luxury", v.name, v.id);
-      state.garage = [...state.garage, v.id];
+      bekommt(state, v);
       return { state, result: { kind: "none" } };
     }
     case "sellVehicle": {
       const v = vehicleOf(action.vehicleId);
       if (!v || !state.garage.includes(v.id)) throw new GameRuleError("Das hast du nicht.");
-      sellConsumption(state, v.id, resaleValue(v));
-      state.garage = state.garage.filter((id) => id !== v.id);
-      if (state.ride?.id === v.id) delete state.ride;
+      sellConsumption(state, v.id, resaleValue(state, v));
+      gibtAb(state, v.id);
       return { state, result: { kind: "none" } };
     }
     case "chooseRide": {
       const v = vehicleOf(action.vehicleId);
       if (!v || v.kind !== "car" || !state.garage.includes(v.id)) throw new GameRuleError("Diesen Wagen hast du nicht.");
+      if (istVergeben(state, v.id)) throw new GameRuleError("Diesen Wagen fährt gerade jemand aus deinem Team.");
       if (action.driven && !v.fond) throw new GameRuleError("In diesem Wagen fährst du selbst.");
       if (action.driven && !state.garage.includes("fahrer")) throw new GameRuleError("Dafür brauchst du einen Fahrer.");
-      state.ride = { id: v.id, driven: action.driven };
+      const davor = state.ride ? (state.ride.davor !== undefined ? state.ride.davor : { id: state.ride.id, driven: state.ride.driven }) : null;
+      state.ride = { id: v.id, driven: action.driven, ...(action.einmal ? { davor } : {}) };
       return { state, result: { kind: "none" } };
     }
     case "seenTrophies": {
@@ -2383,7 +2390,7 @@ export function closeMonth(state: GameState): MonthReport {
   state.cash -= rent;
   income.rent = -rent;
   konto("Büromiete");
-  const upkeep = garageUpkeep(state);
+  const upkeep = garageUpkeep(state) + serviceVonSelbst(state);
   state.cash -= upkeep;
   income.vehicles = -upkeep;
   konto("Fahrzeuge, Fahrer und Jet");
@@ -2489,6 +2496,9 @@ export function closeMonth(state: GameState): MonthReport {
   markeMonat(mna, notes);
   buche("Deine Marke");
   konto("Deine Marke");
+  fuhrparkMonat(mna, notes);
+  buche("Fuhrpark");
+  konto("Vermietete Flugzeuge und Bestellungen");
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);

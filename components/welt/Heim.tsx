@@ -86,7 +86,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const ausLaptop = useRef(start === "arbeiten");
   const warte = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
-  const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins && i < STELLPLAETZE.length ? [i] : [])).join() : "";
+  const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins && w.stehtDa && i < STELLPLAETZE.length ? [i] : [])).join() : "";
   // Die Grundausstattung (jeweils das erste Stück) ist schon im Raumbild.
   const gestellt = view.moebel.flatMap((m) => (raum === (m.platz === "arbeit" ? "arbeiten" : "wohnen") && m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join();
   const arbeit = view.moebel.find((m) => m.platz === "arbeit")!.steht;

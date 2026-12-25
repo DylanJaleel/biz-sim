@@ -105,3 +105,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Kaufen darf nur, wo jemand einen Grund zum Verkaufen hat, und nicht alles auf einmal. Die Wartezeit steht mit Monat auf der Seite.
 - Fällt in validate.ts eine Aktion weg, prüfen, ob andere Fälle darüber auf sie durchfallen.
 - Eine Seite mit eigener Handy-Anordnung (feste Höhe, feste Spalten) bricht, sobald neue Blöcke dazukommen: jeden Schritt der Seite einzeln quer am Handy ansehen.
+- Was man in Mengen besitzen kann (Autos, Häuser, Möbel), braucht je Stück einen eigenen Grund. Vor dem Einbau zwei Stücke nebeneinanderlegen: Wirken sie an irgendeiner Stelle verschieden?
+- Eine Wahl „nur für diesen Termin“ darf keine Dauereinstellung ändern.

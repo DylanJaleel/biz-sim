@@ -58,6 +58,40 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-19-fuhrpark",
+    date: "2027-03-19",
+    title: "Jeder Wagen hat jetzt einen Grund",
+    items: [
+      {
+        title: "Womit du vorfährst, zählt",
+        text: "Im Range Rover bist du in der Werkhalle einer von ihnen, im Lamborghini fragt die Bank nach. Der passende Wagen bringt mehr Honorar, Vertrauen oder Ruf, der falsche kostet. Es steht dabei, bevor du losfährst.",
+        where: "Bei jedem Termin unter „Womit?“",
+        isNew: true,
+      },
+      {
+        title: "Deine Halle",
+        text: "Du blätterst durch deine Wagen und siehst Wert, Kilometer und was jeder im Jahr wirklich kostet. Seltene steigen im Wert. Jedes Haus hat eigene Stellplätze, sonst wird der Wagen gebracht.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: true,
+      },
+      {
+        title: "Dein Jet verdient mit",
+        text: "Steht er am Boden, vermietest du ihn. In etwa jedem fünften Monat ist er dann weg, und du mietest selbst einen oder holst ihn gegen Entschädigung zurück.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: true,
+      },
+      {
+        title: "Warteliste, Auktion, Dienstwagen",
+        text: "Pista, Ghost, SVJ und Sián gibt es nur noch über Warteliste, Auktion oder einen guten Kontakt. Ein Dienstwagen bindet deine Leute. Und dein Fahrer erzählt dir, was er vor fremden Häusern hört.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-18-eigentuemer",
     date: "2027-03-18",
     title: "Wem deine Firmen gehören",

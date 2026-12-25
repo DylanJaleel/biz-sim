@@ -3,6 +3,7 @@ import { FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 import { rang } from "./ruf";
+import { anlassVon, HALLE_MIETE, istVergeben, istWeg, klasseVon, passungVon, passungFolge, standVon, stehtIn, ueberfuehrung, WERT, type Anlass, type Passung } from "./wagen-regeln";
 import { etappe, routeRead, type Etappe } from "./route-regeln";
 
 // Fuhrpark und Anreise. Wer zu einem Auftrag fährt, entscheidet, wie: Der Zug
@@ -427,13 +428,9 @@ const ALLE: VehicleDef[] = [
 ];
 export const VEHICLES: VehicleDef[] = ALLE.filter((v) => HELI_DA || v.kind !== "heli");
 
-export const RESALE = 0.6;
-/** Flugzeuge halten ihren Wert besser als Wagen. */
-const RESALE_JET = 0.8;
-
-/** Was ein Händler heute dafür zahlt. */
-export function resaleValue(v: VehicleDef): number {
-  return Math.round(v.price * (v.kind === "heli" || v.id === "jet" || v.id === "g700" ? RESALE_JET : RESALE));
+/** Was ein Händler heute dafür zahlt: der Wert dieses einen Wagens mit seinen Kilometern. */
+export function resaleValue(state: Pick<GameState, "fuhrpark">, v: VehicleDef): number {
+  return standVon(state, v.id)?.wert ?? Math.round(v.price * WERT[klasseVon(v)].alt);
 }
 
 export function vehicleOf(id: string): VehicleDef | undefined {
@@ -445,25 +442,29 @@ export function garageOf(state: Pick<GameState, "garage">): VehicleDef[] {
 }
 
 /** Womit du fährst, wenn du es dir ausgesucht hast und der Wagen noch da ist. Ohne Fahrer fährst du selbst. */
-export function rideOf(state: Pick<GameState, "garage" | "ride">): { car: VehicleDef; driven: boolean } | null {
-  const car = state.ride && (state.garage ?? []).includes(state.ride.id) ? vehicleOf(state.ride.id) : undefined;
+export function rideOf(state: Pick<GameState, "garage" | "ride" | "fuhrpark">): { car: VehicleDef; driven: boolean } | null {
+  const car = state.ride && (state.garage ?? []).includes(state.ride.id) && !istVergeben(state, state.ride.id) ? vehicleOf(state.ride.id) : undefined;
   if (!car) return null;
   return { car, driven: Boolean(state.ride?.driven && car.fond && state.garage.includes("fahrer")) };
 }
 
-/** Der Wagen, in dem dich dein Fahrer fährt: deine Wahl, sonst der eindrucksvollste mit guter Rückbank, sonst seine Limousine. */
-export function chauffeurCar(state: Pick<GameState, "garage" | "ride">): VehicleDef | undefined {
+/** Der Wagen, in dem dich dein Fahrer fährt: deine Wahl, sonst was zum Termin passt und hier steht, sonst seine Limousine. */
+export function chauffeurCar(state: Pick<GameState, "garage" | "ride" | "fuhrpark" | "lifestyle">, anlass: Anlass | null = null): VehicleDef | undefined {
   const wahl = rideOf(state);
   if (wahl?.car.fond) return wahl.car;
-  return garageOf(state).filter((v) => v.fond).sort((a, b) => b.impress - a.impress || b.price - a.price)[0];
+  const hier = (v: VehicleDef) => (ueberfuehrung(state, v.id) === 0 ? 1 : 0);
+  return garageOf(state)
+    .filter((v) => v.fond && !istVergeben(state, v.id))
+    .sort((a, b) => hier(b) - hier(a) || passungVon(b.id, anlass) - passungVon(a.id, anlass) || b.impress - a.impress || b.price - a.price)[0];
 }
 
 export function garageValue(state: GameState): number {
-  return garageOf(state).reduce((sum, v) => sum + resaleValue(v), 0);
+  return garageOf(state).reduce((sum, v) => sum + (v.price > 0 ? resaleValue(state, v) : 0), 0);
 }
 
 export function garageUpkeep(state: GameState): number {
-  return garageOf(state).reduce((sum, v) => sum + v.upkeep, 0);
+  // In der Sammlerhalle zahlst du je Wagen Miete.
+  return garageOf(state).reduce((sum, v) => sum + v.upkeep + (v.kind === "car" && !istVergeben(state, v.id) && stehtIn(state, v.id) === "halle" ? HALLE_MIETE : 0), 0);
 }
 
 /** Why a vehicle can't be bought right now, or null. `cash`: the payer's money (a holding's, if it pays). */
@@ -494,6 +495,11 @@ export interface TravelOption {
   impress: number;
   duration: string;
   locked?: string;
+  /** Ob der Wagen zum Termin passt, und was das bewirkt. */
+  passt?: Passung;
+  folge?: string;
+  /** Kosten für den Hänger, wenn der Wagen woanders steht; im Preis enthalten. */
+  bringen?: number;
 }
 
 function hours(km: number, speed: number, extra = 0): string {
@@ -562,11 +568,11 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
 export function alleWege(state: GameState, ziel: City, halt?: string): TravelOption[] {
   const city = vonZuhause(state, ziel);
   const e = halt && !city.fern && city.distance !== "local" ? etappe(state, halt, city.name, city.km) : null;
-  const wege = city.fern ? fernWege(state, city) : wegeNach(state, city, e);
+  const wege = city.fern ? fernWege(state, city) : wegeNach(state, city, e, halt);
   return e ? wege.map((w) => (w.mode === "flight" ? w : { ...w, duration: `${w.duration}, auf einer Reise mit ${e.mit}` })) : wege;
 }
 
-function wegeNach(state: GameState, city: City, e: Etappe | null): TravelOption[] {
+function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string): TravelOption[] {
   const d = city.distance;
   const far = d !== "local";
   /** Was bezahlt wird: auf der Route nur der eigene Anteil am Weg. */
@@ -600,13 +606,22 @@ function wegeNach(state: GameState, city: City, e: Etappe | null): TravelOption[
   });
 
   const owned = garageOf(state);
-  for (const v of owned.filter((x) => x.kind === "car")) {
+  const anlass = anlassVon(state, halt);
+  const auftritt = (v: VehicleDef | undefined) => {
+    if (!v || !anlass) return {};
+    const passt = passungVon(v.id, anlass);
+    return { passt, folge: passungFolge(halt, passt) };
+  };
+  for (const v of owned.filter((x) => x.kind === "car" && !istVergeben(state, x.id))) {
+    const bringen = ueberfuehrung(state, v.id);
     options.push({
       id: v.id,
       name: v.name,
       mode: "car",
       days: !far ? 0 : v.fast && city.km <= SCHNELL_KM ? Math.max(0, boden - 1) : boden,
-      cost: streckenKosten(v.trip, km),
+      cost: streckenKosten(v.trip, km) + bringen,
+      ...(bringen > 0 ? { bringen } : {}),
+      ...auftritt(v),
       prep: false,
       // Fast cars are comfortable: you arrive rested even from far away.
       rest: !far || v.fast,
@@ -616,13 +631,16 @@ function wegeNach(state: GameState, city: City, e: Etappe | null): TravelOption[
   }
   const fahrer = owned.find((x) => x.kind === "chauffeur");
   if (fahrer) {
-    const wagen = chauffeurCar(state);
+    const wagen = chauffeurCar(state, anlass);
+    const bringen = wagen ? ueberfuehrung(state, wagen.id) : 0;
     options.push({
       id: fahrer.id,
       name: wagen ? `Fahrer im ${wagen.name}` : fahrer.name,
       mode: "chauffeur",
       days: far ? boden : 0,
-      cost: streckenKosten(fahrer.trip, km),
+      cost: streckenKosten(fahrer.trip, km) + bringen,
+      ...(bringen > 0 ? { bringen } : {}),
+      ...auftritt(wagen),
       prep: true,
       rest: true,
       impress: Math.max(fahrer.impress, wagen?.impress ?? 0),
@@ -681,7 +699,7 @@ export function anreise(state: GameState, ziel: City, halt?: string): Anreiseweg
   const rang = (w: TravelOption) => {
     if (w.mode === "jet") return city.km <= JET_AB_KM ? 9 : w.id === "jetkarte" ? 4 : 0;
     if (w.mode === "heli") return city.km < 80 ? 8 : 1;
-    if (w.mode === "car") return wahl && !wahl.driven && wahl.car.id === w.id ? 2 : 3 - w.impress / 10;
+    if (w.mode === "car") return wahl && !wahl.driven && wahl.car.id === w.id ? 2 : 3 - (w.passt ?? 0) / 2 - w.impress / 10;
     if (w.mode === "chauffeur") return wahl && !wahl.driven ? 3 : 2;
     return w.mode === "flight" ? 5 : 6;
   };
@@ -708,7 +726,7 @@ export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
 function heliWeg(state: GameState, city: City, km: number): TravelOption[] {
   if (!HELI_DA || city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
-  const eigener = garageOf(state).find((v) => v.kind === "heli");
+  const eigener = garageOf(state).find((v) => v.kind === "heli" && !istWeg(state, v.id));
   return [
     {
       id: eigener ? eigener.id : "helicharter",
@@ -742,7 +760,10 @@ export const istMiete = (id: string) => id === "helicharter" || id === JET_MIETE
 export const maschineVon = (id: string) => (id === JET_MIETE.id ? "g700" : id);
 
 function jetMiete(state: GameState, city: City, km: number): TravelOption[] {
-  if (city.km < JET_MIETE.ab || (state.garage ?? []).includes("g700")) return [];
+  // Steht dein eigener am Boden, brauchst du keinen fremden. Ist er vermietet, mietest du selbst.
+  const eigene = garageOf(state).filter((v) => v.id === "jet" || v.id === "g700");
+  const ohne = eigene.length > 0 && eigene.every((v) => istWeg(state, v.id));
+  if (city.km < (ohne ? JET_AB_KM : JET_MIETE.ab) || (eigene.some((v) => v.id === "g700") && !ohne)) return [];
   const cost = city.fern ? Math.round((city.km * JET_MIETE.jeKm) / 1_000) * 1_000 : streckenKosten(JET_MIETE.trip, km);
   return [
     {
@@ -761,7 +782,10 @@ function jetMiete(state: GameState, city: City, km: number): TravelOption[] {
 }
 
 function jetWege(state: GameState, flug: (jet: VehicleDef) => Pick<TravelOption, "days" | "cost" | "duration"> & { sperre?: string }): TravelOption[] {
-  const jets = jetsOf(garageOf(state));
+  const meine = garageOf(state);
+  const da = meine.filter((v) => !istWeg(state, v.id));
+  // Eigene Jets zeigen auch dann, dass es sie gibt, wenn sie gerade vermietet sind.
+  const jets = [...new Set([...jetsOf(da), ...jetsOf(meine)])].filter((v) => v.kind === "jet");
   return (jets.length > 0 ? jets : [vehicleOf("jetkarte")!]).map((jet) => {
     const { days, cost, duration, sperre } = flug(jet);
     return {
@@ -774,7 +798,7 @@ function jetWege(state: GameState, flug: (jet: VehicleDef) => Pick<TravelOption,
       rest: true,
       impress: 3,
       duration,
-      locked: jets.length > 0 ? sperre : "Braucht eine Jet-Karte (Fuhrpark)",
+      locked: istWeg(state, jet.id) ? "Diesen Monat vermietet" : jets.length > 0 ? sperre : "Braucht eine Jet-Karte (Fuhrpark)",
     };
   });
 }
@@ -855,6 +879,9 @@ export interface TripResult {
   wirkungen?: Wirkung[];
 }
 
+/** Was der Auftritt am Honorar ändert: beim Wagen zählt, ob er passt, beim Flugzeug der Eindruck. */
+export const aufschlag = (o: Pick<TravelOption, "impress" | "passt">): number => (o.passt !== undefined ? o.passt * 0.05 : o.impress >= 2 ? 0.05 : 0);
+
 /** What happens at the client. `roll` is a number in [0, 1). */
 export function resolveTrip(gig: Gig, option: TravelOption, approach: GigApproach, roll: number): TripResult {
   const stage = FAMILY[gig.kind] === "buehne";
@@ -895,7 +922,7 @@ export function resolveTrip(gig: Gig, option: TravelOption, approach: GigApproac
         ? "Ein Verbandschef widerspricht scharf, die Presse schreibt von einem Eklat. Der Veranstalter kürzt das Honorar."
         : "Der Kunde fühlt sich überrumpelt und kürzt das Honorar. Ein zweites Mal ruft er nicht an.";
   }
-  if (option.impress >= 2) feeMul += 0.05;
+  feeMul += aufschlag(option);
   if (option.impress >= 3 && success) reputation += 1;
   return {
     fee: Math.round((gig.fee * feeMul) / 50) * 50,

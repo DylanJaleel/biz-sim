@@ -1,0 +1,57 @@
+/* Fuhrpark: Halle zum Durchwischen, Datenblatt, Auktion, Flugzeuge. */
+.fuhrpark .ocard .bd { align-content: start; }
+.fuhr { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; margin-bottom: 20px; padding: 0; overflow: hidden; }
+.fuhr__buehne { display: flex; flex-direction: column; background: linear-gradient(#e9eef0, #d5dee1); }
+.fuhr__band { display: flex; margin: 0; padding: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
+.fuhr__band::-webkit-scrollbar { display: none; }
+.fuhr__band li { flex: 0 0 100%; min-width: 0; aspect-ratio: 889 / 528; scroll-snap-align: center; }
+.fuhr__band img { width: 100%; height: 100%; object-fit: cover; }
+.fuhr__blaettern { display: flex; flex: 1; align-items: center; justify-content: center; gap: 18px; padding: 10px 16px 0; font-variant-numeric: tabular-nums; }
+.fuhr__blaettern button { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; }
+.fuhr__blaettern button:disabled { opacity: 0.4; }
+.fuhr__fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 12px 20px 16px; color: var(--ink-2); font-size: 14px; }
+.fuhr__fuss a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.fuhr__blatt { display: grid; align-content: start; gap: 16px; padding: 24px; }
+.fuhr__blatt h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.fuhr__blatt p { margin: 0; }
+.fuhr__zahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+.fuhr__zahlen dt { color: var(--muted); font-size: 13.5px; }
+.fuhr__zahlen dd { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.fuhr__zahlen dt + dd { color: var(--ink); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fuhr__zahlen dd span { display: block; }
+.fuhr__zahlen .plus { color: var(--pos); }
+.fuhr__passt { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fuhr__passt li { padding: 6px 12px; border-radius: 999px; font-size: 13.5px; }
+.fuhr__passt .gut { background: var(--agree-soft); color: var(--agree); }
+.fuhr__passt .schlecht { background: var(--disagree-soft); color: var(--disagree); }
+.fuhr__tun { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fuhr__team { display: grid; gap: 6px; }
+.fuhr__team label { font-size: 14px; font-weight: 600; }
+.fuhr__team select { width: 100%; max-width: 380px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; }
+.fuhr-auktion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0; margin-bottom: 20px; padding: 0; overflow: hidden; }
+.fuhr-auktion > img { width: 100%; height: 100%; min-height: 240px; object-fit: cover; }
+.fuhr-auktion > div { display: grid; align-content: center; gap: 14px; padding: 24px; }
+.fuhr-auktion h2, .fuhr-auktion p { margin: 0; }
+.fuhr-auktion h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.fuhr-liste { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.fuhr-liste li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.fuhr-liste li:first-child { border-top: 0; }
+.fuhr-liste li > span:first-child { display: grid; gap: 2px; }
+.fuhr-flieger { display: grid; gap: 20px; margin: 14px 0 0; padding: 0; list-style: none; }
+.fuhr-flieger li { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; align-items: center; }
+.fuhr-flieger__bild { position: relative; height: 170px; border-radius: var(--radius-sm); overflow: hidden; }
+.fuhr-flieger__bild img { width: 100%; height: 100%; object-fit: cover; }
+.fuhr-flieger__text { display: grid; gap: 10px; }
+.fuhr-flieger__text h3, .fuhr-flieger__text p { margin: 0; }
+.fuhr-flieger__text h3 { font-size: 17px; font-weight: 600; }
+.fuhr-selten { display: grid; gap: 10px; width: 100%; }
+.fuhr-selten p { margin: 0; }
+@media (max-width: 900px) {
+  .fuhr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .fuhr__blatt, .fuhr-auktion > div { padding: 18px; }
+  .fuhr-flieger li { grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: start; }
+  .fuhr-flieger__bild { height: 130px; }
+}
+@media (max-width: 640px) {
+  .fuhr, .fuhr-auktion, .fuhr-flieger li { grid-template-columns: minmax(0, 1fr); }
+}

@@ -176,7 +176,7 @@ export function parseAction(input: unknown): GameAction | null {
     case "sellVehicle":
       return id(a.vehicleId) ? { type: a.type, vehicleId: a.vehicleId } : null;
     case "chooseRide":
-      return id(a.vehicleId) && typeof a.driven === "boolean" ? { type: "chooseRide", vehicleId: a.vehicleId, driven: a.driven } : null;
+      return id(a.vehicleId) && typeof a.driven === "boolean" ? { type: "chooseRide", vehicleId: a.vehicleId, driven: a.driven, ...(a.einmal === true ? { einmal: true } : {}) } : null;
     case "trade": {
       const amount = Number(a.amount);
       if (!ASSET_IDS.includes(a.assetId as AssetId) || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 50_000_000) return null;
@@ -523,6 +523,14 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "fragen") return { type: "gipfel", move: "fragen" };
       if (a.move === "treffen") return GIPFEL.some((g) => g.id === a.wer) ? { type: "gipfel", move: "treffen", wer: a.wer as "thal" } : null;
       return a.move === "antwort" && [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "gipfel", move: "antwort", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
+    case "fuhrpark":
+      if (a.move === "passend") return { type: "fuhrpark", move: "passend" };
+      if (a.move === "bieten") return [0, 1, 2].includes(a.stufe as number) && (a.payer === undefined || id(a.payer)) ? { type: "fuhrpark", move: "bieten", stufe: a.stufe as 0, payer: (a.payer as string | undefined) ?? "p" } : null;
+      if (!id(a.id)) return null;
+      if (a.move === "team") return a.wer === null || id(a.wer) ? { type: "fuhrpark", move: "team", id: a.id, wer: a.wer as string | null } : null;
+      if (a.move === "vermieten") return typeof a.an === "boolean" ? { type: "fuhrpark", move: "vermieten", id: a.id, an: a.an } : null;
+      if (a.move === "warteliste" || a.move === "kontakt") return a.payer === undefined || id(a.payer) ? { type: "fuhrpark", move: a.move, id: a.id, payer: (a.payer as string | undefined) ?? "p" } : null;
+      return ["service", "holen", "halle", "zurueck", "storno", "abholen"].includes(a.move as string) ? { type: "fuhrpark", move: a.move as "service", id: a.id } : null;
     case "marke":
       if (a.move === "gruenden" || a.move === "aendern")
         return typeof a.name === "string" && a.name.length <= 40 && markeGueltig(a.zeichen, a.farbe) && id(a.payer) ? { type: "marke", move: a.move, name: a.name, zeichen: a.zeichen as "bogen", farbe: a.farbe as "petrol", payer: a.payer } : null;

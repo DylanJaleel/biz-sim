@@ -1,3 +1,4 @@
+import { istVergeben } from "./game/wagen-regeln";
 import { chauffeurCar, garageOf, maschineVon, rideOf, type TravelOption } from "./game/travel";
 import type { GameState } from "./game/types";
 import { besterWeg } from "./reise";
@@ -17,7 +18,7 @@ export function deinWagen(state: GameState): Pick<Vorfahrt, "wagen" | "tuer"> | 
   const fahrer = state.garage.includes("fahrer");
   const fond = fahrer ? chauffeurCar(state)?.id : undefined;
   if (fond) return { wagen: fond, tuer: "hinten" };
-  const eigener = fahrer ? undefined : besterWeg(garageOf(state).filter((v) => v.kind === "car")).wagen;
+  const eigener = fahrer ? undefined : besterWeg(garageOf(state).filter((v) => v.kind === "car" && !istVergeben(state, v.id))).wagen;
   return eigener ? { wagen: eigener, tuer: "vorn" } : undefined;
 }
 

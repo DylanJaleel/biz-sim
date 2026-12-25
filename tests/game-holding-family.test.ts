@@ -1,4 +1,5 @@
-import { RESALE, vehicleOf } from "@/lib/game/travel";
+import { resaleValue, vehicleOf } from "@/lib/game/travel";
+import { WERT } from "@/lib/game/wagen-regeln";
 import { describe, expect, it } from "vitest";
 import { applyAction, ctxOf, newGame, upgradeState } from "../lib/game/engine";
 import { drawOffers, estateOf, estateRead } from "../lib/game/estate";
@@ -115,18 +116,20 @@ describe("Konsum über die Holding", () => {
     let s = rich();
     s.holdings = [holding({ cash: 1_000_000 })];
     const before = s.cash;
-    const { price } = vehicleOf("coupe")!;
-    s = act(s, { type: "buyVehicle", vehicleId: "coupe", payer: "zh" });
+    const { price } = vehicleOf("cabrio")!;
+    s = act(s, { type: "buyVehicle", vehicleId: "cabrio", payer: "zh" });
     expect(s.cash).toBe(before);
     expect(holdingsOf(s)[0]!.cash).toBe(1_000_000 - price);
-    expect(s.garage).toContain("coupe");
+    expect(s.garage).toContain("cabrio");
     s = act(s, { type: "closeMonth" });
     const perk = line(s, "p", "perk")!;
     expect(perk.gross).toBe(price * 0.01);
     expect(perk.tax).toBe(Math.round(price * 0.01 * TAX.top));
     // Sold again: the resale value goes back to the holding.
-    s = act(s, { type: "sellVehicle", vehicleId: "coupe" });
-    expect(holdingsOf(s)[0]!.cash).toBe(1_000_000 - price + price * RESALE);
+    const wert = resaleValue(s, vehicleOf("cabrio")!);
+    expect(wert).toBeLessThan(price * WERT.sport.neu);
+    s = act(s, { type: "sellVehicle", vehicleId: "cabrio" });
+    expect(holdingsOf(s)[0]!.cash).toBe(1_000_000 - price + wert);
     expect(holdingsOf(s)[0]!.perks ?? []).toHaveLength(0);
   });
 
