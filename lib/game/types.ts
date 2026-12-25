@@ -327,6 +327,8 @@ export interface Startup {
   /** Aufgabe, an der das Wachstum gerade hängt (engpass.ts), und der Monat der letzten. */
   engpass?: import("./engpass").EngpassStand;
   engpassWar?: number;
+  /** Die großen Häuser im Gesellschafterkreis (haeuser.ts). */
+  haeuser?: import("./haeuser").Haeuser;
   /** Eigene Anteile, die du vor dem Verkauf der ganzen Firma abgegeben hast (teilverkauf.ts). */
   teile?: Teilverkauf[];
   /** Month the management last said that the market is getting tight. */
@@ -362,7 +364,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -380,7 +382,7 @@ export interface StartupNames {
 }
 
 /** A change to a company or to the player. Every field is optional and additive. */
-export type IpoStep = "pruefer" | "fuehrung" | "story" | "umfang" | "preis";
+export type IpoStep = "bank" | "pruefer" | "fuehrung" | "story" | "umfang" | "preis";
 
 export type Ausblick = "vorsichtig" | "realistisch" | "ehrgeizig";
 
@@ -423,6 +425,9 @@ export interface Notierung {
   /** Letzte Kapitalerhöhung. */
   kapital?: number;
   aktivist?: { bis: number };
+  /** Die Bank, die den Börsengang geführt hat, und die großen Fonds, die dabei sind. */
+  bank?: string;
+  fonds?: string[];
 }
 export interface IpoPlan {
   started: number;
@@ -576,7 +581,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent";
+  action?: "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1655,6 +1660,7 @@ export type GameAction =
   | import("./szene").SzeneAction
   | import("./talente").TalentAction
   | import("./engpass").EngpassAction
+  | import("./haeuser").HausAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

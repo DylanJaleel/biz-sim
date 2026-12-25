@@ -209,6 +209,7 @@ import { grossreiseMonat, playGrossreise } from "./grossreise";
 import { playSzene, szeneMonat, szeneWert } from "./szene";
 import { playTalent, talenteMonat, talenteWert } from "./talente";
 import { engpassMonat, playEngpass } from "./engpass";
+import { haeuserMonat, playHaus } from "./haeuser";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -678,6 +679,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     }
     case "talent":
       playTalent(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "haus":
+      playHaus(ctxOf(state), startupOf(state, action.startupId), action);
       return { state, result: { kind: "none" } };
     case "engpass":
       playEngpass(ctxOf(state), startupOf(state, action.startupId), action.antwort);
@@ -2385,6 +2389,8 @@ export function closeMonth(state: GameState): MonthReport {
   talenteMonat(mna, notes);
   buche("Sparte unter jungem Talent");
   konto("Junge Talente");
+  haeuserMonat(mna, notes);
+  buche("Große Investoren");
   ventureMonth(mna, notes);
   marktMonat(mna, notes);
   fundsMonth(mna, notes);

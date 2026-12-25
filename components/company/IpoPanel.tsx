@@ -4,7 +4,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import type { IpoView } from "@/lib/game/boersengang";
 import { monthLabel } from "@/lib/game/config";
 
-// Der Weg an die Börse: vier Etappen, jede eine Entscheidung mit Preis und Folge.
+// Der Weg an die Börse: erst die Bank, dann fünf Etappen, jede eine Entscheidung mit Preis und Folge.
 export function IpoPanel({ view: v, name, startupId, revision, daysLeft }: { view: IpoView; name: string; startupId: string; revision: number; daysLeft: number }) {
   return (
     <section className="panel" aria-labelledby="ipo-title" data-pane="anteile">
@@ -48,7 +48,7 @@ export function IpoPanel({ view: v, name, startupId, revision, daysLeft }: { vie
             {!v.running && (
               <>
                 <p className="muted small">
-                  Fünf Entscheidungen in zehn Monaten: Abschlüsse, Führung, Geschichte, Umfang und Preis. Was du wählst, muss zu den Zahlen der Firma passen, sonst springen die Fonds ab. In dieser Zeit
+                  Zuerst wählst du die Bank. Dann folgen fünf Entscheidungen in zehn Monaten: Abschlüsse, Führung, Geschichte, Umfang und Preis. Was du wählst, muss zu den Zahlen der Firma passen, sonst springen die Fonds ab. In dieser Zeit
                   gibt es keine Kaufangebote.
                 </p>
                 <ActionButton action={{ type: "boersengang", startupId, move: "start" }} revision={revision} days={1} variant="primary" disabled={daysLeft < 1}>
@@ -66,8 +66,9 @@ export function IpoPanel({ view: v, name, startupId, revision, daysLeft }: { vie
                       <b>{o.label}</b>
                       <span className="muted">{o.text}</span>
                       {o.fit && <small className={o.fit.ok ? "pos" : "neg"}>{o.fit.text}</small>}
-                      <small>{o.cost > 0 ? `Kostet die Firma ${eur(o.cost)}` : "Kostet nichts"}</small>
-                      <ActionButton action={{ type: "boersengang", startupId, move: "wahl", wahl: o.id }} revision={revision} days={1} size="sm" disabled={v.wait || daysLeft < 1}>
+                      <small>{o.gebuehr ? `Behält ${pct(o.gebuehr)} vom Erlös` : o.cost > 0 ? `Kostet die Firma ${eur(o.cost)}` : "Kostet nichts"}</small>
+                      {o.sperre && <small className="muted">{o.sperre}</small>}
+                      <ActionButton action={{ type: "boersengang", startupId, move: "wahl", wahl: o.id }} revision={revision} days={1} size="sm" disabled={v.wait || daysLeft < 1 || Boolean(o.sperre)}>
                         Festlegen
                       </ActionButton>
                     </li>

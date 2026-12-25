@@ -41,15 +41,17 @@ describe("Börsengang in fünf Etappen", () => {
     expect(passt.price).toBeGreaterThan(falsch.price);
   });
 
-  it("führt über fünf Entscheidungen zu einem Angebot oder einer begründeten Absage", () => {
+  it("führt über die Bank und fünf Entscheidungen zu einem Angebot oder einer begründeten Absage", () => {
     let angebote = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const r = riese(seed);
       let s = act(r.s, { type: "boersengang", startupId: r.id, move: "start" });
-      const wahl = { pruefer: "gross", fuehrung: "team", story: "ertrag", umfang: "ganz", preis: "vorsichtig" } as const;
+      const wahl = { bank: "berenberg", pruefer: "gross", fuehrung: "team", story: "ertrag", umfang: "ganz", preis: "vorsichtig" } as const;
       for (const step of IPO_STEPS) {
         expect(nextStep(company(s, r.id).gang!)).toBe(step);
         s = act(s, { type: "boersengang", startupId: r.id, move: "wahl", wahl: wahl[step] });
+        // Die Bank ist am selben Tag gewählt, jede andere Etappe braucht zwei Monate.
+        if (step === "bank") continue;
         expect(() => act(s, { type: "boersengang", startupId: r.id, move: "wahl", wahl: "markt" })).toThrow();
         s = monat(monat(s));
       }

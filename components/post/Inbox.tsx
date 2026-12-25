@@ -254,6 +254,11 @@ export function Inbox({
               {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
             </Link>
           )}
+          {mail.action === "haus" && mail.startupId && (
+            <Link className="btn btn--primary" href={`/firma/${mail.startupId}#anteile`}>
+              Antworten
+            </Link>
+          )}
           {mail.action === "engpass" && mail.startupId && (
             <Link className="btn btn--primary" href={`/firma/${mail.startupId}#wachstum`}>
               Zur Aufgabe

@@ -262,6 +262,11 @@ export interface Bieter {
   /** Kauft dir zusätzlich so viel Prozent deines Anteils zum selben Preis ab. */
   kauft: number;
   wunsch: string;
+  /** Eines der großen Häuser (haeuser.ts), und wie viel es gibt, wenn es nicht der übliche Betrag ist. */
+  haus?: string;
+  betrag?: number;
+  /** Dieser Investor macht den Markt der Firma größer. */
+  raum?: number;
 }
 
 /** Drei Angebote für dieselbe Runde, die sich wirklich unterscheiden: Preis, Ruhe oder Geld für dich. */
@@ -271,18 +276,21 @@ export function bieterFuer(preMoney: number, names: string[], r: () => number): 
   const rund = (v: number) => roundTo(v, 100_000);
   return [
     { lead: name(0), preMoney: rund(preMoney * (1.18 + r() * 0.12)), pref: 1.5, seat: true, kauft: 0, wunsch: "Höchster Preis. Dafür bekommt der Fonds bei einem schlechten Verkauf zuerst das Anderthalbfache zurück." },
-    { lead: name(1), preMoney: rund(preMoney), pref: 1, seat: false, kauft: 0, wunsch: "Saubere Bedingungen, kein Sitz im Beirat. Kennt die Branche und macht Türen auf: Der Markt der Firma wächst mit." },
+    { lead: name(1), preMoney: rund(preMoney), pref: 1, seat: false, kauft: 0, raum: 1.25, wunsch: "Saubere Bedingungen, kein Sitz im Beirat. Kennt die Branche und macht Türen auf: Der Markt der Firma wächst mit." },
     { lead: name(2), preMoney: rund(preMoney * 0.95), pref: 1, seat: true, kauft: 25, wunsch: "Kauft dir zum selben Preis ein Viertel deiner Anteile ab. Das Geld gehört sofort dir oder deiner Holding." },
   ];
 }
+
+export const leadIdVon = (b: Pick<Bieter, "lead" | "haus">): string => (b.haus ? `haus-${b.haus}` : `growth-${b.lead.toLowerCase().replace(/[^a-z]+/g, "-")}`);
 
 export function waehleBieter(ctx: Ctx, round: Round, i: number): void {
   const b = round.bieter?.[i];
   if (!b) return ctx.fail("Dieses Angebot gibt es nicht.");
   Object.assign(round, {
     lead: b.lead,
-    leadId: `growth-${b.lead.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+    leadId: leadIdVon(b),
     preMoney: b.preMoney,
+    ...(b.betrag ? { amount: b.betrag } : {}),
     gewaehlt: i,
     terms: { ...round.terms!, pref: b.pref, seat: b.seat },
   });

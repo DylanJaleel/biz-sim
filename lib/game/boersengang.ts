@@ -3,6 +3,7 @@ import { annualEbitda } from "./ebitda";
 import { mnaRandom } from "./lbo";
 import { sentimentOf } from "./market";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
+import { BANKEN } from "./haeuser-texte";
 import { rang } from "./ruf";
 import { applyDelta } from "./sim";
 import type { Delta, ExitOffer, GameState, IpoPlan, IpoStep, Startup } from "./types";
@@ -23,8 +24,9 @@ export const IPO_TRUST = 55;
 const STEP_MONTHS = 2;
 const DAYS = 1;
 
-export const IPO_STEPS: IpoStep[] = ["pruefer", "fuehrung", "story", "umfang", "preis"];
+export const IPO_STEPS: IpoStep[] = ["bank", "pruefer", "fuehrung", "story", "umfang", "preis"];
 export const STEP_TITLE: Record<IpoStep, string> = {
+  bank: "Welche Bank führt euch an die Börse?",
   pruefer: "Wer prüft die Bücher?",
   fuehrung: "Wer steht vorn?",
   story: "Welche Geschichte erzählt ihr?",
@@ -32,6 +34,7 @@ export const STEP_TITLE: Record<IpoStep, string> = {
   preis: "Mit welchem Preis geht ihr raus?",
 };
 export const STEP_TEXT: Record<IpoStep, string> = {
+  bank: "Die Bank ruft die Fonds an, macht den Preis und bringt ihr eigenes Fondshaus als ersten großen Aktionär mit. Die Gebühr geht vom Erlös ab.",
   pruefer: "Ohne drei saubere Jahresabschlüsse lässt die Aufsicht niemanden an die Börse.",
   fuehrung: "Investoren kaufen die Leute, die vor ihnen sitzen.",
   story: "Fondsmanager hören zwanzig Geschichten im Monat. Sie glauben nur die, die zu den Zahlen passt.",
@@ -52,12 +55,25 @@ interface Option {
   price: number;
   /** Does it fit the company's numbers? What the adviser says about it. */
   fit?: (s: Startup) => { ok: boolean; text: string };
+  /** Why this option is closed today. */
+  sperre?: (s: Startup) => string | null;
+  /** What it takes from the proceeds. */
+  gebuehr?: number;
 }
 
 const pct = (v: number) => `${(v * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 const margin = (s: Startup) => annualEbitda(s.metrics) / Math.max(1, s.metrics.revenue * 12);
 
 export const IPO_OPTIONS: Record<IpoStep, Option[]> = {
+  bank: BANKEN.map((b) => ({
+    id: b.id,
+    label: b.name,
+    text: `${b.stil} ${b.bringt}`,
+    chance: b.chance,
+    price: b.preis,
+    gebuehr: b.gebuehr,
+    sperre: (s) => (companyValue(s) < b.ab ? `Nimmt Firmen ab ${mio(b.ab)} an, heute sind es ${mio(companyValue(s))}.` : null),
+  })),
   pruefer: [
     { id: "gross", label: "Große Prüfungsgesellschaft", text: "Teuer und unbequem, danach fragt niemand mehr nach.", cost: 0.004, delta: { axes: { finance: 12 }, morale: -2 }, chance: 0.12, price: 1 },
     { id: "klein", label: "Die bisherige Kanzlei", text: "Kostet ein Viertel. Die Aufsicht könnte am Ende Rückfragen haben.", cost: 0.001, delta: { axes: { finance: 4 } }, chance: 0.03, price: 1 },
@@ -91,8 +107,11 @@ export const IPO_OPTIONS: Record<IpoStep, Option[]> = {
   ],
 };
 
+const bankGebuehr = (plan?: IpoPlan): number => BANKEN.find((b) => b.id === plan?.wahl.bank)?.gebuehr ?? 0;
+
 export function nextStep(plan: IpoPlan): IpoStep | null {
-  return IPO_STEPS.find((x) => !plan.wahl[x]) ?? null;
+  // Wer schon vor der Bankenwahl begonnen hat, macht einfach weiter.
+  return IPO_STEPS.find((x) => !plan.wahl[x] && !(x === "bank" && plan.wahl.pruefer)) ?? null;
 }
 
 const chosen = (plan: IpoPlan): Option[] => IPO_STEPS.flatMap((x) => IPO_OPTIONS[x].filter((o) => o.id === plan.wahl[x]));
@@ -160,11 +179,13 @@ export function playIpo(ctx: Ctx, s: Startup, move: "start" | "wahl" | "stop" | 
   if (plan!.ab > state.month) ctx.fail("Die letzte Etappe läuft noch.");
   const option = IPO_OPTIONS[step!].find((o) => o.id === wahl);
   if (!option) ctx.fail("Diese Möglichkeit gibt es nicht.");
+  const zu = option!.sperre?.(s);
+  if (zu) ctx.fail(`${option!.label}: ${zu}`);
   const cost = optionCost(s, option!);
   if (s.metrics.cash < cost) ctx.fail(`Dafür braucht ${s.name} ${eur(cost)} in der Kasse.`);
   ctx.spend("platform", `Börsengang ${s.name}: ${option!.label}`, DAYS);
   const next = applyDelta(s, { ...option!.delta, cash: -cost });
-  ctx.replace({ ...next, gang: { ...plan!, wahl: { ...plan!.wahl, [step!]: option!.id }, ab: state.month + STEP_MONTHS } });
+  ctx.replace({ ...next, gang: { ...plan!, wahl: { ...plan!.wahl, [step!]: option!.id }, ab: state.month + (step === "bank" ? 0 : STEP_MONTHS) } });
 }
 
 /** Steps that are due announce themselves; after the last one the order books open. */
@@ -180,7 +201,7 @@ export function ipoMonth(ctx: Ctx, notes: string[]): void {
     const step = nextStep(plan);
     if (step) {
       if (plan.started === state.month) continue;
-      const done = IPO_STEPS.indexOf(step);
+      const done = IPO_STEPS.indexOf(step) - 1;
       ctx.mail({
         kind: "exit",
         from: "Konsortium der Emissionsbanken",
@@ -198,14 +219,14 @@ const anDieBoerse = (ctx: Ctx, s: Startup, plan: IpoPlan, price: number, notes: 
   geheAnDieBoerse(ctx, s, plan, price, notes, (x, teil) => verkaufeTeil(ctx, x, teil, price / (1 - NOTIERT.umfang.geteilt.neu / 100), "Börse"));
 
 /** Was die beiden Teil-Börsengänge bei diesem Preis bringen: für die Firma, für dich, und was dir bleibt. */
-export function teilWege(s: Startup, price: number) {
+export function teilWege(s: Startup, price: number, gebuehr = 0) {
   return (["anker", "geteilt"] as const).map((id) => {
     const u = NOTIERT.umfang[id];
     const nachher = price / (1 - u.neu / 100);
     const nachNeu = s.stake * (1 - u.neu / 100);
     const teil = u.alt / (100 - u.neu);
     const o = IPO_OPTIONS.umfang.find((x) => x.id === id)!;
-    return { id, label: o.label, text: o.text, firma: roundTo(nachher - price, 10_000), dir: roundTo((nachNeu * teil * nachher) / 100, 10_000), bleibt: nachNeu * (1 - teil) };
+    return { id, label: o.label, text: o.text, firma: roundTo((nachher - price) * (1 - gebuehr), 10_000), dir: roundTo((nachNeu * teil * nachher) / 100, 10_000), bleibt: nachNeu * (1 - teil) };
   });
 }
 
@@ -237,14 +258,14 @@ function list(ctx: Ctx, s: Startup, plan: IpoPlan, notes: string[]): void {
     anDieBoerse(ctx, s, plan, price, notes);
     return;
   }
-  const offer: ExitOffer = { id: ctx.id("x"), startupId: s.id, month: state.month, buyer: "Börsengang in Frankfurt", price, status: "open", ipo: true };
+  const offer: ExitOffer = { id: ctx.id("x"), startupId: s.id, month: state.month, buyer: "Börsengang in Frankfurt", price: roundTo(price * (1 - bankGebuehr(plan)), 10_000), status: "open", ipo: true };
   state.exits.push(offer);
   ctx.replace({ ...s, gang: undefined });
   notes.push(`${s.name} kann an die Börse: ${mio(price)}.`);
   ctx.mail({
     kind: "exit",
     from: "Konsortium der Emissionsbanken",
-    subject: `${s.name} ist börsenreif: ${mio(price)}`,
+    subject: `${s.name} ist börsenreif: ${mio(offer.price)}`,
     body: `Das Orderbuch ist voll. Die Fonds zeichnen zu ${mio(price)} für die ganze Firma. Die Hälfte deines Erlöses kommt sofort, für die andere Hälfte gilt eine Sperrfrist (Lock-up). Die Gesellschafterversammlung entscheidet bis Monatsende.`,
     startupId: s.id,
     exitId: offer.id,
@@ -265,7 +286,7 @@ export interface IpoView {
   /** Nur einen Teil an die Börse bringen. */
   wege: ReturnType<typeof teilWege>;
   steps: { id: IpoStep; title: string; done?: string }[];
-  now?: { id: IpoStep; title: string; text: string; options: { id: string; label: string; text: string; cost: number; fit?: { ok: boolean; text: string } }[] };
+  now?: { id: IpoStep; title: string; text: string; options: { id: string; label: string; text: string; cost: number; gebuehr?: number; sperre?: string | null; fit?: { ok: boolean; text: string } }[] };
 }
 
 export function ipoView(state: GameState, s: Startup): IpoView {
@@ -287,8 +308,8 @@ export function ipoView(state: GameState, s: Startup): IpoView {
       an: holdingOf(state, s.id)?.name ?? "dein Privatkonto",
       notiert: out.price >= BOERSE.eigeneAb,
     },
-    wege: teilWege(s, out.price),
+    wege: teilWege(s, out.price, bankGebuehr(plan)),
     steps: IPO_STEPS.map((id) => ({ id, title: STEP_TITLE[id], done: IPO_OPTIONS[id].find((o) => o.id === plan?.wahl[id])?.label })),
-    ...(step ? { now: { id: step, title: STEP_TITLE[step], text: STEP_TEXT[step], options: IPO_OPTIONS[step].map((o) => ({ id: o.id, label: o.label, text: o.text, cost: optionCost(s, o), fit: o.fit?.(s) })) } } : {}),
+    ...(step ? { now: { id: step, title: STEP_TITLE[step], text: STEP_TEXT[step], options: IPO_OPTIONS[step].map((o) => ({ id: o.id, label: o.label, text: o.text, cost: optionCost(s, o), gebuehr: o.gebuehr, sperre: o.sperre?.(s), fit: o.fit?.(s) })) } } : {}),
   };
 }

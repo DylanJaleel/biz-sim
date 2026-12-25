@@ -58,6 +58,48 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-11-investoren",
+    date: "2027-03-11",
+    title: "Die großen Investoren",
+    items: [
+      {
+        title: "Sequoia, Andreessen Horowitz und SoftBank klopfen an",
+        text: "Acht berühmte Häuser schauen auf deine jungen Firmen. Du siehst ihr Interesse in Punkten, mit jedem Grund. Ab 60 Punkten bieten sie in der nächsten Runde mit, und ein Gespräch hebt das Interesse.",
+        where: "Auf der Seite einer jungen Firma unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Jedes Haus bringt und will etwas anderes",
+        text: "Steigt eines ein, schreiben die Zeitungen, und Kunden kommen von selbst. Nach einem Jahr fragt es nach: Wächst die Firma gut, hast du einen Wunsch frei. Wenn nicht, gibst du Gas, verteidigst den Plan oder kaufst es raus.",
+        where: "Auf der Seite einer jungen Firma unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "Einladung von Y Combinator",
+        text: "Sehr junge Firmen können für drei Monate nach San Francisco. Das bringt Geld, ein besseres Produkt und am Ende einen Auftritt vor hundert Investoren.",
+        where: "Kommt per Post, wenn eine kleine Firma schnell wächst",
+        href: "/post",
+        isNew: true,
+      },
+      {
+        title: "Du wählst die Bank für den Börsengang",
+        text: "Berenberg, Deutsche Bank, JPMorgan oder Goldman Sachs: Gebühr, Preis und Käufer sind verschieden. Wer den höchsten Preis holt, bringt auch die ungeduldigsten Aktionäre mit.",
+        where: "Auf der Seite einer Firma unter „Gesellschafter“, beim Börsengang",
+        href: "/portfolio",
+        isNew: true,
+      },
+      {
+        title: "BlackRock, Vanguard und Staatsfonds als Aktionäre",
+        text: "Bei Firmen an der Börse siehst du jetzt, wem die Aktien im Handel gehören. Je größer die Firma, desto größer die Fonds. Vertrauen sie der Führung, stimmen sie bei Streit mit dir.",
+        where: "Auf der Seite einer Firma an der Börse unter „Gesellschafter“",
+        href: "/portfolio",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-10-talente",
     date: "2027-03-10",
     title: "Junge Talente und Firmen, die durchstarten",

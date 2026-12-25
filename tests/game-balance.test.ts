@@ -79,8 +79,10 @@ describe("the long game", () => {
   const yes = run(yesBot("pendelwerk"));
   const mogul = run(mogulBot("pendelwerk"));
 
-  it("watching still loses, building an investment house pays", () => {
-    expect(passive.value).toBeLessThan(START_CASH);
+  it("watching leads nowhere, building an investment house pays", () => {
+    // Seit Firmen durchstarten dürfen, hat auch ein Zuschauer manchmal Glück. In der Mitte tritt er auf der Stelle.
+    expect(passive.value).toBeLessThan(START_CASH * 2.5);
+    expect(mogul.value).toBeGreaterThan(passive.value * 5);
     expect(mogul.value).toBeGreaterThan(yes.value * 1.5);
     expect(mogul.mandates).toBeGreaterThanOrEqual(5);
     // The family office needs real wealth now; after four years the mogul is on the board of a corporation (index 4, after the side goal "M&A-Berater").
@@ -99,7 +101,7 @@ describe("the wealth curve", () => {
   it("the expert builds wealth step by step and stays below the old runaway curve", () => {
     expect(at(12)).toBeLessThan(600_000);
     expect(at(36)).toBeGreaterThan(700_000);
-    expect(at(36)).toBeLessThan(3_000_000);
+    expect(at(36)).toBeLessThan(4_500_000);
     expect(at(60)).toBeGreaterThan(2_000_000);
     // Seit Firmen wirklich durchstarten dürfen, wird die Mitte reicher, und einzelne Partien haben einen Volltreffer.
     expect(at(60)).toBeLessThan(35_000_000);

@@ -4,7 +4,8 @@ import { mnaRandom } from "./lbo";
 import { monthlyCashFlow, valuation } from "./sim";
 import type { Ctx } from "./mna-core";
 import type { ExitOffer, GameState, Metrics, Round, RoundPrep, Startup, VenturePath } from "./types";
-import { HYPER, bieterFuer, imHype } from "./hyper";
+import { hausDef, hausSteigtEin, mitHaeusern } from "./haeuser";
+import { HYPER, bieterFuer, imHype, leadIdVon } from "./hyper";
 import { initialTerms, prepBonus } from "./rounds";
 import { verkaufeTeil } from "./teilverkauf";
 import {
@@ -424,8 +425,15 @@ function openVentureRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => numb
   // An investor the player pitched leads; otherwise whoever the market sends.
   const leadName = (prep && prep.pitched.length > 0 ? names[prep.pitched[0]! % names.length] : undefined) ?? names[Math.floor(r() * names.length) % names.length]!;
   const terms = initialTerms(stage, prep, fulfil, r);
-  const bieter = hype ? bieterFuer(post - amount, names, r) : undefined;
-  if (bieter) Object.assign(terms, { rivals: 2, pref: bieter[1]!.pref, seat: bieter[1]!.seat });
+  // Ein Investor vom Markt, im Höhenflug drei; dazu die großen Häuser, die gerade hinschauen.
+  const basis = hype
+    ? bieterFuer(post - amount, names, r)
+    : [{ lead: leadName, preMoney: post - amount, pref: terms.pref, seat: terms.seat, kauft: 0, wunsch: `Ein Fonds aus der Gegend. ${terms.seat ? "Kommt in den Beirat" : "Bleibt im Hintergrund"} und macht wenig Wind.` }];
+  const angebote = mitHaeusern(state, s, post - amount, amount, basis).map((b) => ({ ...b, betrag: b.betrag ?? amount }));
+  const bieter = angebote.length > 1 ? angebote : undefined;
+  const wer = hype ? 1 : 0;
+  const erst = bieter?.[wer];
+  if (erst) Object.assign(terms, { rivals: bieter!.length - 1, pref: erst.pref, seat: erst.seat });
   const label = stage === UNICORN_STAGE ? "Pre-IPO-Runde" : def.label;
   const round: Round = {
     id: ctx.id("r"),
@@ -433,14 +441,14 @@ function openVentureRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => numb
     month: state.month,
     status: "open",
     label,
-    amount,
-    preMoney: post - amount,
-    leadId: `growth-${(bieter?.[1]!.lead ?? leadName).toLowerCase().replace(/[^a-z]+/g, "-")}`,
-    lead: bieter?.[1]!.lead ?? leadName,
+    amount: erst?.betrag ?? amount,
+    preMoney: erst?.preMoney ?? post - amount,
+    leadId: leadIdVon(erst ?? { lead: leadName }),
+    lead: erst?.lead ?? leadName,
     down: false,
     venture: stage,
     terms,
-    ...(bieter ? { bieter, gewaehlt: 1 } : {}),
+    ...(bieter ? { bieter, gewaehlt: wer } : {}),
   };
   state.rounds.push(round);
   ctx.replace({ ...s, flags: [...s.flags.filter((f) => f !== "round_open"), "round_open"], venture: { ...withoutPrep(path), next: state.month + (hype ? hypeGap(r) : gap(r)) } });
@@ -459,8 +467,8 @@ function openVentureRound(ctx: Ctx, s: Startup, path: VenturePath, r: () => numb
     ctx.mail({
       kind: "round",
       from: `${s.name}, Geschäftsführung`,
-      subject: `${s.name}: Drei Investoren überbieten sich`,
-      body: `Für die ${label} über ${mio(amount)} liegen drei Angebote auf dem Tisch: ${bieter.map((b) => `${b.lead} mit ${mio(b.preMoney + amount)}`).join(", ")}. Die Bedingungen sind sehr verschieden.${unicorn ? " Mit dieser Runde wäre die Firma ein Unicorn." : ""} Du suchst aus, die Gesellschafterversammlung stimmt ab.`,
+      subject: angebote.some((b) => b.haus) ? `${s.name}: ${angebote.find((b) => b.haus)!.lead} will dabei sein` : `${s.name}: Drei Investoren überbieten sich`,
+      body: `Für die ${label} über ${mio(amount)} liegen ${["zwei", "drei", "vier", "fünf"][bieter.length - 2]} Angebote auf dem Tisch: ${bieter.map((b) => `${b.lead} mit ${mio(b.preMoney + b.betrag)}`).join(", ")}. Die Bedingungen sind sehr verschieden.${unicorn ? " Mit dieser Runde wäre die Firma ein Unicorn." : ""} Du suchst aus, die Gesellschafterversammlung stimmt ab.`,
       startupId: s.id,
       roundId: round.id,
     });
@@ -491,7 +499,7 @@ function megaRunde(ctx: Ctx, s: Startup, path: VenturePath): void {
     return;
   }
   const amount = Math.round((post * MEGA.anteil) / 1_000_000) * 1_000_000;
-  const bieter = bieterFuer(post - amount, investorsFor("ipo"), r);
+  const bieter = mitHaeusern(state, s, post - amount, amount, bieterFuer(post - amount, investorsFor("ipo"), r)).map((b) => ({ ...b, betrag: b.betrag ?? amount }));
   const lead = bieter[1]!;
   const round: Round = {
     id: ctx.id("r"),
@@ -499,9 +507,9 @@ function megaRunde(ctx: Ctx, s: Startup, path: VenturePath): void {
     month: state.month,
     status: "open",
     label: "Wachstumsrunde",
-    amount,
+    amount: lead.betrag,
     preMoney: lead.preMoney,
-    leadId: `growth-${lead.lead.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+    leadId: leadIdVon(lead),
     lead: lead.lead,
     down: false,
     venture: UNICORN_STAGE,
@@ -515,7 +523,7 @@ function megaRunde(ctx: Ctx, s: Startup, path: VenturePath): void {
     kind: "round",
     from: `${s.name}, Geschäftsführung`,
     subject: `${s.name}: ${mio(post)} ohne Börse`,
-    body: `Wir müssen nicht an die Börse, um weiter zu wachsen. Drei Investoren bieten ${mio(amount)} bei einer Bewertung um ${mio(post)}. Einer von ihnen würde dir auch Anteile abkaufen. Du suchst aus, die Gesellschafterversammlung stimmt ab.`,
+    body: `Wir müssen nicht an die Börse, um weiter zu wachsen. Mehrere Investoren bieten rund ${mio(amount)} bei einer Bewertung um ${mio(post)}. Einer von ihnen würde dir auch Anteile abkaufen. Du suchst aus, die Gesellschafterversammlung stimmt ab.`,
     startupId: s.id,
     roundId: round.id,
   });
@@ -600,13 +608,13 @@ export function ventureRoundClosed(ctx: Ctx, round: Round, notes: string[]): voi
     axes: { ...m.axes, market: Math.min(100, m.axes.market + 3), management: Math.min(100, m.axes.management + 2) },
   };
   // New investors open doors: the market the company can reach gets bigger.
-  let next: Startup = { ...s, venture: path, metrics, raum: (s.raum ?? 1) * ROUND_RAUM * (round.gewaehlt === 1 ? 1.25 : 1) };
+  let next: Startup = { ...s, venture: path, metrics, raum: (s.raum ?? 1) * ROUND_RAUM * (round.bieter?.[round.gewaehlt ?? -1]?.raum ?? 1) };
   // Dieser Investor kauft dir zusätzlich eigene Anteile zum Preis der Runde ab.
   const kauft = round.bieter?.[round.gewaehlt ?? -1]?.kauft ?? 0;
   if (kauft > 0) next = verkaufeTeil(ctx, next, kauft / 100, post, round.lead, notes);
   // The lead takes the venture capital seat of the board: a partner who watches the numbers.
   if (round.terms?.seat) {
-    const partner = LEAD_PARTNERS[(round.venture + s.id.length) % LEAD_PARTNERS.length]!;
+    const partner = hausDef(round.leadId.replace("haus-", ""))?.person ?? LEAD_PARTNERS[(round.venture + s.id.length) % LEAD_PARTNERS.length]!;
     const short = partner.replace(/^Dr\. /, "").split(" ")[0]!;
     next = {
       ...next,
@@ -618,6 +626,7 @@ export function ventureRoundClosed(ctx: Ctx, round: Round, notes: string[]): voi
   }
   if (s.venture.unicorn !== undefined) {
     ctx.replace(next);
+    hausSteigtEin(ctx, s.id, round, notes);
     if (Math.floor(post / 5_000_000_000) > Math.floor(s.venture.paper / 5_000_000_000)) {
       ctx.reputation(3);
       state.news.unshift({ month: state.month, title: `${s.name} ist ${mio(post)} wert`, text: "Ganz ohne Börse. Die Branche reibt sich die Augen.", startupIds: [s.id] });
@@ -627,10 +636,12 @@ export function ventureRoundClosed(ctx: Ctx, round: Round, notes: string[]): voi
   if (round.venture >= UNICORN_STAGE) {
     next = { ...next, venture: { ...path, unicorn: state.month, unicornStake: s.stake } };
     ctx.replace(next);
+    hausSteigtEin(ctx, s.id, round, notes);
     celebrateUnicorn(ctx, next, post, notes);
     return;
   }
   ctx.replace(next);
+  hausSteigtEin(ctx, s.id, round, notes);
 }
 
 function celebrateUnicorn(ctx: Ctx, s: Startup, post: number, notes: string[]): void {

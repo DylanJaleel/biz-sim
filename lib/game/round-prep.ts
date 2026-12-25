@@ -6,6 +6,7 @@ import type { GameAction, GameState, Round, RoundAmbition, RoundPrep, RoundTermS
 import { fulfilment, investorsFor, ipoChance, missingText, preparedChance, rundenDecke, stufenName, stufeVon, ventureChance, ventureChecks, ventureEligible, zielStufe, type VentureCheck } from "./venture";
 import { earlyRoundLabel, roundTerms } from "./captable";
 import { valuation } from "./sim";
+import { hausDef } from "./haeuser";
 import { imHype, waehleBieter } from "./hyper";
 import {
   AMBITION,
@@ -310,7 +311,7 @@ function priceRange(post: number, dilution: number, paper: number, decke: number
 
 export interface TermSheetView {
   terms: RoundTermSheet;
-  bieter?: { lead: string; bewertung: number; wunsch: string; fuerDich: number; gewaehlt: boolean }[];
+  bieter?: { lead: string; bewertung: number; geld: number; anteil: number; pref: number; seat: boolean; haus?: { kurz: string; farbe: string; ort: string }; wunsch: string; fuerDich: number; gewaehlt: boolean }[];
   investorKind: string;
   levers: { lever: TermLever; label: string; text: string; open: boolean; chance: number }[];
   canNegotiate: boolean;
@@ -335,7 +336,7 @@ export function termSheetView(state: GameState, round: Round): TermSheetView | n
           bieter: round.bieter.map((b, i) => {
             const gewaehlt = i === round.gewaehlt;
             const pre = gewaehlt ? round.preMoney : b.preMoney;
-            return { lead: b.lead, bewertung: pre + round.amount, wunsch: b.wunsch, fuerDich: Math.round((stake / 100) * pre * (b.kauft / 100)), gewaehlt };
+            return { lead: b.lead, bewertung: pre + (gewaehlt ? round.amount : (b.betrag ?? round.amount)), geld: gewaehlt ? round.amount : (b.betrag ?? round.amount), anteil: ((gewaehlt ? round.amount : (b.betrag ?? round.amount)) / (pre + (gewaehlt ? round.amount : (b.betrag ?? round.amount)))) * 100, pref: b.pref, seat: b.seat, haus: hausDef(b.haus ?? ""), wunsch: b.wunsch, fuerDich: Math.round((stake / 100) * pre * (b.kauft / 100)), gewaehlt };
           }),
         }
       : {}),

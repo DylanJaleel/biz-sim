@@ -1,4 +1,6 @@
 import { controlPct } from "./captable";
+import { fondsFuer, treueStimmen } from "./haeuser";
+import { BANKEN } from "./haeuser-texte";
 import { mnaRandom } from "./lbo";
 import { sentimentOf } from "./market";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
@@ -49,7 +51,7 @@ const clamp = (v: number, [a, b]: readonly [number, number]) => Math.min(b, Math
 const pct1 = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 
 /** Umsatz, den die Börse in drei Monaten sehen will. Wer oft liefert, von dem wird mehr erwartet. */
-export const sollUmsatz = (n: Notierung) => n.basis * Math.pow(1 + Math.max(0.001, n.tempo), 3) * (AUSBLICK[n.ausblick].soll + Math.min(0.025, n.geliefert * 0.005));
+export const sollUmsatz = (n: Notierung) => n.basis * Math.pow(1 + Math.max(0.001, n.tempo), 3) * (AUSBLICK[n.ausblick].soll + Math.min(0.025, n.geliefert * 0.005) + (n.bank === "jpmorgan" ? 0.004 : 0));
 
 function quartal(s: Startup, n: Notierung, month: number, ausblick: Ausblick): Notierung {
   return { ...n, ausblick, basis: s.metrics.revenue, tempo: s.metrics.growth, zahlen: month + 3 };
@@ -61,7 +63,9 @@ export function geheAnDieBoerse(ctx: Ctx, s: Startup, plan: IpoPlan, preis: numb
   const umfang = plan.wahl.umfang === "geteilt" ? NOTIERT.umfang.geteilt : NOTIERT.umfang.anker;
   const r = mnaRandom(state, `erster-handelstag|${s.id}|${state.month}`);
   const nachher = roundTo(preis / (1 - umfang.neu / 100), 100_000);
-  const geld = nachher - preis;
+  const bank = BANKEN.find((b) => b.id === plan.wahl.bank);
+  // Die Bank behält ihre Gebühr vom frischen Geld ein.
+  const geld = roundTo((nachher - preis) * (1 - (bank?.gebuehr ?? 0)), 10_000);
   const bleibt = 1 - umfang.neu / 100;
   // Vorzugsrechte aus alten Runden enden mit dem Börsengang: Ab jetzt sind alle Aktien gleich.
   let next: Startup = {
@@ -103,6 +107,8 @@ export function geheAnDieBoerse(ctx: Ctx, s: Startup, plan: IpoPlan, preis: numb
     zahlen: state.month + 3,
     verfehlt: 0,
     geliefert: 0,
+    ...(bank ? { bank: bank.id } : {}),
+    fonds: fondsFuer(kurs),
   };
   next.notiert = { ...basis, aufschlag: clamp(kurs / Math.max(1, valuation(next.metrics)), NOTIERT.aufschlag) };
   ctx.replace(next);
@@ -138,7 +144,8 @@ export function notiertMonat(ctx: Ctx, notes: string[]): void {
       const def = AUSBLICK[n.ausblick];
       const ist = s.metrics.revenue;
       const gut = ist >= soll;
-      const effekt = gut ? def.gut : def.schlecht;
+      // Goldmans Käufer verzeihen wenig, Berenbergs Käufer bleiben eher.
+      const effekt = gut ? def.gut : def.schlecht * (n.bank === "goldman" ? 1.35 : n.bank === "berenberg" ? 0.75 : 1);
       aufschlag *= 1 + effekt;
       const verfehlt = gut ? 0 : n.verfehlt + 1;
       n = { ...quartal(s, n, state.month, n.ausblick), verfehlt, geliefert: gut ? n.geliefert + 1 : 0, gewaehlt: undefined, letzte: { month: state.month, soll: Math.round(soll), ist: Math.round(ist), gut, effekt } };
@@ -168,7 +175,7 @@ export function notiertMonat(ctx: Ctx, notes: string[]): void {
     }
     aufschlag = clamp(aufschlag, NOTIERT.aufschlag);
     const fair = valuation(s.metrics) * aufschlag;
-    const kurs = Math.max(1_000_000, roundTo((n.kurs + (fair - n.kurs) * 0.45) * (1 + (r() - 0.5) * 0.07 + stimmung * 0.01), 10_000));
+    const kurs = Math.max(1_000_000, roundTo((n.kurs + (fair - n.kurs) * 0.45) * (1 + (r() - 0.5) * (n.bank === "deutsche" ? 0.045 : 0.07) + stimmung * 0.01), 10_000));
     n = { ...n, aufschlag, kurs, verlauf: [...n.verlauf.slice(-23), kurs] };
     ctx.replace({ ...s, notiert: n });
     if (n.aktivist && state.month > n.aktivist.bis) antworte(ctx, state.startups.find((x) => x.id === id)!, "abwehren", notes);
@@ -199,11 +206,12 @@ function antworte(ctx: Ctx, s: Startup, wahl: AktivistWahl, notes?: string[]): v
     text = `Die Firma kauft für ${eur(geld)} eigene Aktien. Dein Anteil steigt auf ${pct1(s.stake * f)}.`;
   } else {
     const r = mnaRandom(state, `hauptversammlung|${s.id}|${state.month}`);
-    const mehrheit = controlPct(s) > 50;
-    const gewonnen = mehrheit || r() < 0.35 + controlPct(s) / 100;
+    const treue = treueStimmen(s);
+    const mehrheit = controlPct(s) + treue > 50;
+    const gewonnen = mehrheit || r() < 0.35 + (controlPct(s) + treue) / 100;
     ctx.replace(gewonnen ? { ...s, notiert: hebe(0.96) } : { ...applyDelta(s, { trust: -20, morale: -8, axes: { management: -8, finance: 4 } }), notiert: hebe(1.02) });
     text = gewonnen
-      ? `${mehrheit ? "Du hast die Mehrheit, der Antrag scheitert." : "Knapp, aber die anderen Aktionäre stehen zu dir."} Der Fonds verkauft enttäuscht, der Kurs gibt nach.`
+      ? `${mehrheit ? (controlPct(s) > 50 ? "Du hast die Mehrheit, der Antrag scheitert." : "Die großen Fonds stimmen mit dir, der Antrag scheitert.") : "Knapp, aber die anderen Aktionäre stehen zu dir."} Der Fonds verkauft enttäuscht, der Kurs gibt nach.`
       : "Der Antrag geht durch: Die Führung wird ausgetauscht. Die Neuen kennen die Firma nicht, und das Vertrauen zu dir ist dahin.";
   }
   notes?.push(`${s.name}: ${text}`);
@@ -306,7 +314,7 @@ export function notiertView(state: GameState, s: Startup): NotiertView | null {
             options: AKTIVIST.map((o) => ({
               ...o,
               ...(o.id === "rueckkauf" ? { zusatz: `Kostet die Firma ${eur(geld)}`, ...(geld < 100_000 ? { sperre: "Zu wenig Geld in der Kasse" } : {}) } : {}),
-              ...(o.id === "abwehren" ? { zusatz: controlPct(s) > 50 ? "Du hast die Mehrheit" : `Du hast ${pct1(controlPct(s))} der Stimmen` } : {}),
+              ...(o.id === "abwehren" ? { zusatz: controlPct(s) > 50 ? "Du hast die Mehrheit" : `Du hast ${pct1(controlPct(s))} der Stimmen${treueStimmen(s) > 0 ? `, dazu ${pct1(treueStimmen(s))} von Fonds, die dir vertrauen` : ", und den großen Fonds fehlt das Vertrauen in die Führung"}` } : {}),
             })),
           },
         }

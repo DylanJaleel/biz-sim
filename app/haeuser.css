@@ -1,0 +1,43 @@
+/* Große Investoren im Gesellschafterkreis (components/shares/Haeuser.tsx) */
+.hs { display: grid; gap: 16px; }
+.hs p, .hs h2, .hs h3 { margin: 0; }
+.hs h3 { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.hs .is-gut { color: #14704a; }
+.hs .is-warn { color: #8a5a00; }
+.hs .is-schlecht { color: #a8322d; }
+.hs__zeichen { display: inline-grid; flex: none; place-items: center; min-width: 40px; height: 30px; padding: 0 7px; border-radius: 7px; color: #fff; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0; }
+.hs__karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.hs__karten > li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.hs__karten > li > .action { margin-top: auto; }
+.hs__kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.hs__kopf .hs__zeichen { grid-row: span 2; height: 38px; }
+.hs__kopf small, .hs__zahl small { color: var(--muted); }
+.hs__balken { position: relative; width: 100%; height: 8px; border-radius: 99px; background: var(--surface-2); }
+.hs__balken i { display: block; height: 100%; border-radius: 99px; background: var(--muted); }
+.hs__balken i.is-da { background: #14704a; }
+.hs__balken u { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); }
+.hs__gruende { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.hs__gruende li { display: grid; grid-template-columns: 32px minmax(0, 1fr); }
+.hs__gruende b { font-variant-numeric: tabular-nums; }
+.hs__tausch { color: var(--muted); font-size: 0.875rem; }
+.hs__frage { display: grid; gap: 14px; padding: 18px 20px; border-radius: 14px; background: var(--accent-soft); }
+.hs__knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.hs__drin, .hs__fonds { display: grid; margin: 0; padding: 0; list-style: none; }
+.hs__drin > li, .hs__fonds > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.hs__drin > li:first-child, .hs__fonds > li:first-child { border-top: 0; }
+.hs__drin div, .hs__fonds div { display: grid; gap: 3px; }
+.hs__fonds span:not(.hs__zeichen), .hs__drin div span { color: var(--muted); }
+.hs__fonds { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.hs__fonds > li:nth-child(2) { border-top: 0; }
+.hs__drin > li > .hs__zeichen, .hs__fonds > li > .hs__zeichen { justify-self: start; min-width: 46px; }
+.hs__zahl { justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
+.hs__bank { display: flex; align-items: center; gap: 10px; }
+.bieter__name { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.bieter__karte .hs__zeichen { margin: 0; }
+@media (max-width: 1000px) {
+  .hs__karten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .hs__karten, .hs__fonds { grid-template-columns: minmax(0, 1fr); }
+  .hs__fonds > li:nth-child(2) { border-top: 1px solid var(--line); }
+}

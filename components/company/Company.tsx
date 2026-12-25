@@ -18,6 +18,8 @@ import { annualGrowth, eur, kassenText, pct, runwayText } from "@/components/gam
 import { INTEREST_LABEL, PERSONALITY_LABEL, peopleOf } from "@/components/boardroom/people";
 import { VOTE_LABEL } from "@/components/boardroom/derive";
 import { CapTableBar } from "@/components/shares/CapTableBar";
+import { Haeuser } from "@/components/shares/Haeuser";
+import { gesellschafter, haeuserView } from "@/lib/game/haeuser";
 import { fmtPct } from "@/components/shares/holders";
 import { ShareOfferRow } from "@/components/shares/ShareOfferRow";
 import { shareBuyers } from "@/lib/game/holdco";
@@ -86,6 +88,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const fusion = fusionView(state, s);
   const vorJahr = s.history.find((h) => h.month === state.month - 12)?.revenue;
   const rivalen = rivalView(state, s);
+  const haeuser = haeuserView(state, s);
   const zukauf = zukaufView(state, s);
   const board = corporate ? "Aufsichtsrat" : "Beirat";
   const prepDays = (days: number) => (view.analyst ? 0 : days);
@@ -492,7 +495,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                     </ActionButton>
                   )}
                 </div>
-                <CapTableBar holders={s.capTable} stake={s.stake} />
+                <CapTableBar holders={gesellschafter(s)} stake={s.stake} />
                 {view.exits
                   .filter((e) => e.status === "open")
                   .map((e) => (
@@ -559,6 +562,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                 )}
               </section>
             )}
+            {haeuser && <Haeuser view={haeuser} startupId={s.id} name={s.name} revision={revision} daysLeft={view.daysLeft} />}
 
             {notiert && <Notiert view={notiert} name={s.name} stake={s.stake} startupId={s.id} revision={revision} daysLeft={view.daysLeft} />}
             {notiert && aktien && (

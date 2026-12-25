@@ -502,6 +502,11 @@ export function parseAction(input: unknown): GameAction | null {
       return parseToern(a);
     case "talent":
       return parseTalent(a);
+    case "haus":
+      if (!id(a.startupId)) return null;
+      if (a.move === "einladen") return id(a.haus) ? { type: "haus", startupId: a.startupId, move: "einladen", haus: a.haus } : null;
+      if (a.move === "yc") return typeof a.ja === "boolean" ? { type: "haus", startupId: a.startupId, move: "yc", ja: a.ja } : null;
+      return a.move === "antwort" && ["tempo", "plan", "kaufen", "kunden", "leute", "runde"].includes(a.wahl as string) ? { type: "haus", startupId: a.startupId, move: "antwort", wahl: a.wahl as "plan" } : null;
     case "engpass":
       return id(a.startupId) && Array.isArray(a.antwort) && a.antwort.length >= 1 && a.antwort.length <= 3 && a.antwort.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) ? { type: "engpass", startupId: a.startupId, antwort: a.antwort as number[] } : null;
     case "szene":

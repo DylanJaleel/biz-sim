@@ -320,7 +320,7 @@ export const ROUND_INVESTORS: { kind: "vc" | "growth" | "crossover"; label: stri
   {
     kind: "crossover",
     label: "Crossover-Investoren",
-    names: ["Meridian Crossover", "Nordkap Public Equity", "Helvetia Global Growth", "Atlantik Asset Management", "Rheingold Tech Opportunities"],
+    names: ["Fidelity", "T. Rowe Price", "Coatue", "Baillie Gifford", "Temasek"],
   },
 ];
 /** Index into ROUND_INVESTORS for the round that leads to a stage. */

@@ -129,6 +129,9 @@ function gewinne(state: GameState, r: RuhmState, plus: number, grund: string): v
   if (r.wert !== vorher) r.verlauf = [{ month: state.month, plus: r.wert - vorher, grund }, ...r.verlauf].slice(0, 10);
 }
 
+/** Andere Teile des Spiels melden, dass etwas dich bekannter macht. */
+export const bekannter = (ctx: Ctx, plus: number, grund: string): void => gewinne(ctx.state, ruhmOf(ctx), plus, grund);
+
 /** Aufschlag auf neue Angebote von Inhabern: 0.03 = 3 % teurer, negativ = billiger. */
 export const ruhmPreis = (state: GameState): number => (!state.ruhm || state.ruhm.stufe === 0 ? 0 : state.ruhm.still ? RUHM.still.preis : state.ruhm.stufe * RUHM.preis);
 export const ruhmLaune = (state: GameState): number => (!state.ruhm || state.ruhm.stufe === 0 ? 0 : state.ruhm.still ? RUHM.still.laune : state.ruhm.stufe * RUHM.laune);
