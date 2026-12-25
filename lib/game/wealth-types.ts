@@ -128,6 +128,8 @@ export interface EstateRecord {
 }
 
 export interface EstateState {
+  /** 2: nach den Regeln vom März 2027 gerechnet (bestandNachrechnen). */
+  markt?: 2;
   offers: EstateOffer[];
   /** Month the offers were drawn. */
   offersMonth: number;

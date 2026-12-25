@@ -1,6 +1,6 @@
 import { ARCHITEKTEN, KLASSE, LAGE, MAENGEL, NACHBARN, NUTZUNG, ORTE, VORFAELLE, ZUSAGEN, type ArchitektId, type FolgeDef, type Klasse, type Lage, type MangelId, type Nutzung, type OrtDef, type OrtId, type Zusage } from "./bau-texte";
 import { controlPct } from "./captable";
-import { bankDiscount, COVENANT_ICR, estateOf, KINDS, marketRate, paymentOf, PREMIUM, rateFor } from "./estate";
+import { bankDiscount, COVENANT_ICR, estateOf, KINDS, marketRate, paymentOf, PREMIUM, rateFor, zinsNiveau } from "./estate";
 import { mnaRandom } from "./lbo";
 import { between, eur, roundTo, type Ctx } from "./mna-core";
 import { bekannter } from "./ruhm";
@@ -79,6 +79,8 @@ export interface Bauprojekt {
   payer: string;
   phase: "land" | "recht" | "anhoerung" | "entwurf" | "bau" | "fertig" | "verkauf";
   seit: number;
+  /** Monat des Grundstückskaufs: gegen den Zins von damals wird der Wert gerechnet. */
+  kauf?: number;
   land: number;
   mangel?: MangelId;
   geprueft?: true;
@@ -191,7 +193,7 @@ export function jahresmiete(b: Flaeche, p: Pick<Plan, "etagen" | "nutzung" | "kl
   const w = LAGE[b.lage].wert[p.klasse];
   if (p.nutzung === "buero") return m2 * 0.85 * o.miete * w * 12 * 0.92;
   if (p.nutzung === "hotel") return (m2 / 58) * 365 * o.auslastung * o.zimmer * w * 1.35 * 0.28;
-  return m2 * 0.78 * o.wohnen * w * 0.036;
+  return m2 * 0.78 * o.wohnen * w * 0.045;
 }
 
 /** Was das fertige Haus nach heutigen Preisen wert ist. */
@@ -235,7 +237,7 @@ export function rechnung(state: GameState, b: Bauprojekt, p: Plan): Rechnung {
   const roh = fertigWert(b, p);
   const wert = Math.round(p.nutzung === "wohnen" ? roh * (1 - (p.vorverkauf / 100) * BAU.vorabRabatt) : roh);
   const gesamt = bau + b.land + zinsen + Math.round(wert * BAU.verkaufskosten);
-  return { bau, land: b.land, zinsen, gesamt, wert, gewinn: wert - gesamt, monate, eigen, kredit, zins, miete: Math.round(jahresmiete(b, p)) };
+  return { bau, land: b.land, zinsen, gesamt, wert, gewinn: wert - gesamt, monate, eigen, kredit, zins, miete: Math.round(mieteHeute(state, b, p)) };
 }
 
 /** Chance bei der Anhörung: Wie viel mehr du willst, und ob du auf die richtigen Sorgen antwortest. */
@@ -341,7 +343,7 @@ function kaufe(ctx: Ctx, z: BauState, a: Extract<BauAction, { move: "kaufen" }>)
     return;
   }
   zahleAus(state, a.payer, -land);
-  const p: Bauprojekt = { ort: g.ort, platz: g.platz, lage: g.lage, hoehe: g.hoehe, etage: g.etage, ...(g.mangel ? { mangel: g.mangel } : {}), ...(g.geprueft ? { geprueft: true as const } : {}), id: ctx.id("bau"), name: `${g.platz}, ${ort.name}`, payer: a.payer, phase: "land", seit: state.month, land, etagen: g.hoehe, zusagen: [], eigen: land, guete: 60, wert: 0, war: [], log: [] };
+  const p: Bauprojekt = { ort: g.ort, platz: g.platz, lage: g.lage, hoehe: g.hoehe, etage: g.etage, ...(g.mangel ? { mangel: g.mangel } : {}), ...(g.geprueft ? { geprueft: true as const } : {}), id: ctx.id("bau"), name: `${g.platz}, ${ort.name}`, payer: a.payer, phase: "land", seit: state.month, kauf: state.month, land, etagen: g.hoehe, zusagen: [], eigen: land, guete: 60, wert: 0, war: [], log: [] };
   schreibe(state, p, `Grundstück gekauft für ${eur(preis)}, dazu ${eur(land - preis)} für Notar, Steuer und Makler.`);
   z.projekte.push(p);
   ctx.lesson("bauland");
@@ -465,10 +467,20 @@ function waehleAusbau(state: GameState, p: Bauprojekt, wahl: Ausbau): void {
   schreibe(state, p, `Ausbau: ${w.name}. ${w.text}`, wahl !== "sparen");
 }
 
+/** Art der Immobilie für Zins und Miete. */
+const zinsArt = (n: Nutzung): EstateKind => (n === "wohnen" ? "quartier" : n);
+
+/** Hat sich der Zins seit dem Grundstückskauf gedreht, zahlen Käufer mehr oder weniger. */
+export const zinsEffekt = (state: GameState, p: Pick<Bauprojekt, "nutzung" | "kauf" | "seit">): number =>
+  p.nutzung ? zinsNiveau(zinsArt(p.nutzung), state.month) / zinsNiveau(zinsArt(p.nutzung), p.kauf ?? p.seit) : 1;
+
+/** Miete nach Fertigstellung: Beim hohen Zins sind Mieten im Verhältnis zum Preis höher, genau wie am Markt. */
+export const mieteHeute = (state: GameState, b: Flaeche, p: Pick<Plan, "etagen" | "nutzung" | "klasse">): number => jahresmiete(b, p) / zinsNiveau(zinsArt(p.nutzung), state.month);
+
 /** Der Preis des fertigen Hauses heute: Rechnung, Entscheidungen auf der Baustelle, Qualität und Markt. */
 export function heuteWert(state: GameState, p: Bauprojekt): number {
   const plan: Plan = { etagen: p.etagen, nutzung: p.nutzung!, klasse: p.klasse!, architekt: p.architekt!, vorverkauf: p.vorverkauf! };
-  return mioRund(fertigWert(p, plan) * (1 + p.wert) * (1 + (p.guete - 60) * 0.001) * BAU.regime[state.market.regime]);
+  return mioRund(fertigWert(p, plan) * (1 + p.wert) * (1 + (p.guete - 60) * 0.001) * zinsEffekt(state, p) * BAU.regime[state.market.regime]);
 }
 export const schuld = (p: Pick<Bauprojekt, "kredit" | "zinsen">): number => (p.kredit ?? 0) + (p.zinsen ?? 0);
 
@@ -507,7 +519,7 @@ export interface Abschluss {
 function hypothek(state: GameState, p: Bauprojekt, wert: number): { kredit: number; rate: number; monat: number } {
   const kind = artVon(p, wert);
   const rate = rateFor(state, kind, BAU.bestandskredit, 10);
-  const netto = jahresmiete(p, { etagen: p.etagen, nutzung: p.nutzung!, klasse: p.klasse! }) * (1 - KINDS[kind].vacancy.normal) - wert * KINDS[kind].upkeep;
+  const netto = mieteHeute(state, p, { etagen: p.etagen, nutzung: p.nutzung!, klasse: p.klasse! }) * (1 - KINDS[kind].vacancy.normal) - wert * KINDS[kind].upkeep;
   const kredit = Math.floor(Math.max(0, Math.min(schuld(p), wert * BAU.bestandskredit, netto / (rate * COVENANT_ICR * 1.08))));
   return { kredit, rate, monat: Math.round(netto / 12 - (kredit > 0 ? paymentOf(kredit, rate) : 0)) };
 }
@@ -572,7 +584,7 @@ function schliesseAb(ctx: Ctx, z: BauState, p: Bauprojekt, wie: Abschluss["wie"]
   if (a.geld < 0) zahleAus(state, p.payer, a.geld);
   const { rate } = hypothek(state, p, a.brutto);
   // Bei Immobilien steht die Miete immer je Jahr.
-  const rent = Math.round(jahresmiete(p, { etagen: p.etagen, nutzung: p.nutzung!, klasse: p.klasse! }));
+  const rent = Math.round(mieteHeute(state, p, { etagen: p.etagen, nutzung: p.nutzung!, klasse: p.klasse! }));
   const pr = kind === "buero" || kind === "hotel" || kind === "quartier" ? PREMIUM[kind] : null;
   const r = mnaRandom(state, `mieter|${p.id}`);
   const grade: TenantGrade = p.guete >= 72 ? "A" : p.guete >= 48 ? "B" : "C";

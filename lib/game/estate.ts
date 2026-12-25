@@ -112,12 +112,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "wohnung",
     label: "Wohnung",
     price: [280_000, 620_000],
-    yield: [0.036, 0.042],
+    yield: [0.041, 0.047],
     maxLtv: 0.8,
     spread: 0,
-    upkeep: 0.01,
-    growth: 0.02,
-    rateSens: 0.06,
+    upkeep: 0.006,
+    growth: 0.03,
+    rateSens: 0.045,
     vacancy: { boom: 0.01, normal: 0.02, weak: 0.03, crash: 0.04 },
     noise: 0.015,
     units: [1, 1],
@@ -130,12 +130,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "mfh",
     label: "Mehrfamilienhaus",
     price: [1_400_000, 3_600_000],
-    yield: [0.043, 0.05],
+    yield: [0.049, 0.056],
     maxLtv: 0.75,
     spread: 0.0015,
-    upkeep: 0.014,
-    growth: 0.018,
-    rateSens: 0.07,
+    upkeep: 0.009,
+    growth: 0.027,
+    rateSens: 0.05,
     vacancy: { boom: 0.02, normal: 0.03, weak: 0.05, crash: 0.07 },
     noise: 0.02,
     units: [6, 14],
@@ -148,12 +148,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "gewerbe",
     label: "Gewerbe",
     price: [3_500_000, 9_000_000],
-    yield: [0.056, 0.066],
+    yield: [0.064, 0.074],
     maxLtv: 0.65,
     spread: 0.005,
-    upkeep: 0.016,
-    growth: 0.01,
-    rateSens: 0.08,
+    upkeep: 0.011,
+    growth: 0.02,
+    rateSens: 0.06,
     vacancy: { boom: 0.06, normal: 0.1, weak: 0.16, crash: 0.24 },
     noise: 0.06,
     units: [3, 8],
@@ -169,9 +169,9 @@ export const KINDS: Record<EstateKind, KindDef> = {
     yield: [0.021, 0.024],
     maxLtv: 0.6,
     spread: 0.003,
-    upkeep: 0.012,
-    growth: 0.02,
-    rateSens: 0.06,
+    upkeep: 0.01,
+    growth: 0.03,
+    rateSens: 0.045,
     vacancy: { boom: 0, normal: 0, weak: 0, crash: 0 },
     noise: 0,
     units: [1, 1],
@@ -184,31 +184,31 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "logistik",
     label: "Logistikpark",
     price: [20_000_000, 150_000_000],
-    yield: [0.046, 0.052],
+    yield: [0.05, 0.057],
     maxLtv: 0.6,
     spread: 0.004,
     upkeep: 0.004,
-    growth: 0.02,
-    rateSens: 0.09,
+    growth: 0.024,
+    rateSens: 0.065,
     vacancy: { boom: 0.01, normal: 0.02, weak: 0.04, crash: 0.06 },
     noise: 0.01,
     units: [2, 6],
     area: [40_000, 220_000],
     worth: 0,
     reputation: 0,
-    text: "Hallen an der Autobahn, vermietet an Händler und Spediteure. Lange Verträge, wenig Instandhaltung, solide 4 bis 5 %.",
+    text: "Hallen an der Autobahn, vermietet an Händler und Spediteure. Lange Verträge, wenig Instandhaltung, solide 5 bis 6 %.",
     premium: true,
   },
   buero: {
     kind: "buero",
     label: "Büroturm",
     price: [40_000_000, 250_000_000],
-    yield: [0.048, 0.056],
+    yield: [0.054, 0.062],
     maxLtv: 0.6,
     spread: 0.006,
     upkeep: 0.006,
-    growth: 0.02,
-    rateSens: 0.1,
+    growth: 0.022,
+    rateSens: 0.07,
     vacancy: { boom: 0.03, normal: 0.06, weak: 0.1, crash: 0.15 },
     noise: 0.02,
     units: [8, 30],
@@ -222,12 +222,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "hotel",
     label: "Hotel",
     price: [30_000_000, 180_000_000],
-    yield: [0.052, 0.06],
+    yield: [0.055, 0.063],
     maxLtv: 0.55,
     spread: 0.007,
     upkeep: 0.005,
-    growth: 0.02,
-    rateSens: 0.09,
+    growth: 0.024,
+    rateSens: 0.065,
     vacancy: { boom: 0, normal: 0.02, weak: 0.05, crash: 0.1 },
     noise: 0.01,
     units: [1, 3],
@@ -241,12 +241,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "center",
     label: "Shoppingcenter",
     price: [60_000_000, 300_000_000],
-    yield: [0.058, 0.068],
+    yield: [0.066, 0.076],
     maxLtv: 0.55,
     spread: 0.008,
-    upkeep: 0.01,
-    growth: 0.015,
-    rateSens: 0.1,
+    upkeep: 0.009,
+    growth: 0.018,
+    rateSens: 0.07,
     vacancy: { boom: 0.04, normal: 0.07, weak: 0.12, crash: 0.18 },
     noise: 0.03,
     units: [60, 180],
@@ -260,12 +260,12 @@ export const KINDS: Record<EstateKind, KindDef> = {
     kind: "quartier",
     label: "Stadtquartier",
     price: [150_000_000, 300_000_000],
-    yield: [0.04, 0.046],
+    yield: [0.045, 0.051],
     maxLtv: 0.6,
     spread: 0.003,
-    upkeep: 0.009,
-    growth: 0.02,
-    rateSens: 0.08,
+    upkeep: 0.007,
+    growth: 0.027,
+    rateSens: 0.055,
     vacancy: { boom: 0.01, normal: 0.02, weak: 0.03, crash: 0.04 },
     noise: 0.01,
     units: [400, 1_200],
@@ -456,9 +456,9 @@ const COND_VACANCY = [2, 2, 1.4, 1, 0.85, 0.7];
 const COND_VALUE = [0.9, 0.9, 0.95, 1, 1.02, 1.04];
 export const CONDITION_LABEL = ["", "sanierungsbedürftig", "einfach", "ordentlich", "gut", "neuwertig"];
 /** The condition drops one step after this many months. */
-export const WEAR_MONTHS = 48;
+export const WEAR_MONTHS = 96;
 /** Renovation: cost as share of the value, months of building with lower rent, rent increase after. */
-export const RENOVATION = { cost: 0.1, months: 3, vacancy: 0.2, rent: 0.06 } as const;
+export const RENOVATION = { cost: 0.08, months: 3, vacancy: 0.2, rent: 0.06 } as const;
 /** Selling: agent and notary as share of the value. */
 export const SALE_COSTS = 0.03;
 /** Early repayment fee per year of fixed rate left, at most PREPAY_MAX. */
@@ -482,7 +482,7 @@ export const MAGNATE_TIERS = [
 // ---------------------------------------------------------------------------
 
 function emptyEstate(): EstateState {
-  return { offers: [], offersMonth: 0, owned: [], record: { bought: 0, sold: 0, refinanced: 0, topUps: 0, gains: 0 } };
+  return { offers: [], offersMonth: 0, owned: [], markt: 2, record: { bought: 0, sold: 0, refinanced: 0, topUps: 0, gains: 0 } };
 }
 
 export function estateOf(state: GameState): EstateState {
@@ -508,10 +508,16 @@ export function officeRent(state: GameState): number {
 // Bewertung und Kredit
 // ---------------------------------------------------------------------------
 
+/**
+ * Käufer rechnen gegen den Zins: Ist er hoch, zahlen sie für dieselbe Miete weniger. 1 beim Zins vom Spielbeginn.
+ * Gilt für neue Angebote und für den Bestand, sonst wäre ein gekauftes Haus weniger wert als dasselbe nebenan.
+ */
+export const zinsNiveau = (kind: EstateKind, month: number): number => Math.max(0.5, 1 - KINDS[kind].rateSens * (marketRate(month) - RATE_BASE) * 100);
+
 /** Market value: the rent moves it, the market rate since purchase and the condition. */
 export function propertyValue(p: Property, month: number): number {
   const def = KINDS[p.kind];
-  const rateFactor = Math.max(0.5, 1 - def.rateSens * (marketRate(month) - p.rate0) * 100);
+  const rateFactor = zinsNiveau(p.kind, month) / Math.max(0.5, 1 - def.rateSens * (p.rate0 - RATE_BASE) * 100);
   const cond = COND_VALUE[p.condition]! / COND_VALUE[p.condition0]!;
   // Offices with many empty floors are worth less.
   const empty = p.kind === "gewerbe" ? Math.max(0, 1 - (p.occupancy ?? 1) - def.vacancy.normal) : 0;
@@ -573,6 +579,8 @@ export interface Financing {
   dscr: number | null;
   /** Große Objekte: Zinsdeckung (Miete nach Kosten ÷ Zinsen), die Bank verlangt mindestens COVENANT_ICR. */
   icr: number | null;
+  /** Im Jahr auf dein eigenes Geld: Miete nach Kosten und Zinsen plus üblicher Wertzuwachs. */
+  aufEigen: number | null;
   /** Rent ÷ price (gross yield) and price ÷ rent (multiplier). */
   grossYield: number;
   factor: number;
@@ -615,6 +623,7 @@ export function financing(state: GameState, offer: Pick<EstateOffer, "kind" | "p
     cashflow,
     dscr: payment > 0 ? (rentMonth - upkeepMonth) / payment : null,
     icr: isPremium(offer.kind) && loan > 0 ? (rentMonth - upkeepMonth) / ((loan * rate) / 12) : null,
+    aufEigen: offer.kind === "penthouse" ? null : ((rentMonth - upkeepMonth) * 12 - loan * rate + offer.price * def.growth) / (equity + costs),
     grossYield: offer.rent / offer.price,
     factor: offer.price / offer.rent,
     rest,
@@ -668,7 +677,7 @@ export function drawOffers(state: GameState, month: number): EstateOffer[] {
     const condition = 2 + Math.floor(r() * 4);
     const yieldBase = def.yield[0] + r() * (def.yield[1] - def.yield[0]);
     // Run-down houses are cheaper per euro of rent, new ones dearer.
-    const gross = yieldBase * city.yield * (1 + (3 - condition) * 0.03);
+    const gross = (yieldBase * city.yield * (1 + (3 - condition) * 0.03)) / zinsNiveau(kind, month);
     const units = def.units[0] + Math.floor(r() * (def.units[1] - def.units[0] + 1));
     const area = roundTo(def.area[0] + r() * (def.area[1] - def.area[0]), 5);
     return {
@@ -701,7 +710,7 @@ export function drawPremiumOffers(state: GameState, month: number): EstateOffer[
     const share = Math.round((pd.share[0] + r() * (pd.share[1] - pd.share[0])) * 100) / 100;
     const lease = newLease(r, kind, month, share, pd.years);
     // A strong tenant costs more per euro of rent, a weak one less.
-    const gross = (def.yield[0] + r() * (def.yield[1] - def.yield[0])) * city.yield * (lease.grade === "A" ? 0.97 : lease.grade === "C" ? 1.06 : 1);
+    const gross = (def.yield[0] + r() * (def.yield[1] - def.yield[0])) * city.yield * ((lease.grade === "A" ? 0.97 : lease.grade === "C" ? 1.06 : 1) / zinsNiveau(kind, month));
     out.push({
       id: `ip${month}-${i}`,
       kind,
@@ -810,6 +819,7 @@ export function buyProperty(ctx: Ctx, offerId: string, ltvIn: number, binding: B
   const def = KINDS[offer.kind];
   if (ltvIn > def.maxLtv + 1e-9) ctx.fail(`Die Bank beleiht ein Objekt dieser Art höchstens zu ${Math.round(def.maxLtv * 100)} %.`);
   const f = financing(state, offer, ltvIn, binding);
+  if (f.icr !== null && f.icr < COVENANT_ICR) ctx.fail(`Die Miete trägt diesen Kredit nicht: Die Bank verlangt, dass sie die Zinsen ${COVENANT_ICR.toLocaleString("de-DE")}-fach deckt. Möglich sind höchstens ${eur(Math.floor((f.loan * f.icr) / COVENANT_ICR / 100_000) * 100_000)}.`);
   if (holding) {
     if (holding.cash < f.cash) ctx.fail(`Dafür fehlt der ${holding.name} Eigenkapital: ${eur(f.cash)} nötig (Kaufpreis minus Darlehen plus Nebenkosten).`);
   } else if (state.cash < f.cash) ctx.fail(`Dafür fehlt dir Eigenkapital: ${eur(f.cash)} nötig (Kaufpreis minus Darlehen plus Nebenkosten).`);
@@ -921,6 +931,55 @@ export interface SaleView {
 
 /** Anschaffung: Kaufpreis und Nebenkosten, bei selbst gebauten Häusern die Baukosten. */
 const einstand = (p: Property): number => p.basis ?? p.price + p.costs;
+
+/** Mieten, Zuwachs und Abnutzung vor der Neuberechnung des Markts: So wird der alte Bestand umgerechnet. */
+const ALT_MARKT: Record<EstateKind, { yield: number; growth: number }> = {
+  wohnung: { yield: 0.039, growth: 0.02 },
+  mfh: { yield: 0.0465, growth: 0.018 },
+  gewerbe: { yield: 0.061, growth: 0.01 },
+  penthouse: { yield: 0.0225, growth: 0.02 },
+  logistik: { yield: 0.049, growth: 0.02 },
+  buero: { yield: 0.052, growth: 0.02 },
+  hotel: { yield: 0.056, growth: 0.02 },
+  center: { yield: 0.063, growth: 0.015 },
+  quartier: { yield: 0.043, growth: 0.02 },
+};
+
+/**
+ * Der Markt wurde neu gerechnet. Bestand und offene Angebote ziehen einmal nach: Miete wie bei einem heutigen Kauf zum
+ * damaligen Zins, Zuwachs und Abnutzung nach den neuen Regeln seit dem Kauf. Gibt Wert und Miete vorher und nachher zurück.
+ */
+export function bestandNachrechnen(state: GameState): { zahl: number; wert: [number, number]; miete: [number, number] } | null {
+  const e = state.wealth?.estate;
+  if (!e || e.markt === 2) return null;
+  e.markt = 2;
+  const mitte = (k: EstateKind) => (KINDS[k].yield[0] + KINDS[k].yield[1]) / 2 / ALT_MARKT[k].yield;
+  for (const o of e.offers) o.rent = Math.round((o.rent * mitte(o.kind)) / zinsNiveau(o.kind, state.month));
+  const summe = { zahl: 0, wert: [0, 0] as [number, number], miete: [0, 0] as [number, number] };
+  for (const p of e.owned) {
+    if (p.basis !== undefined) continue;
+    const alt = altWert(p, state.month);
+    const jahre = Math.max(0, state.month - p.bought) / 12;
+    const niveau = mitte(p.kind) / Math.max(0.5, 1 - KINDS[p.kind].rateSens * (p.rate0 - RATE_BASE) * 100);
+    summe.miete[0] += p.kind === "penthouse" ? 0 : p.rent / 12;
+    p.rent *= niveau * Math.pow((1 + KINDS[p.kind].growth) / (1 + ALT_MARKT[p.kind].growth), jahre);
+    p.rent0 *= niveau;
+    p.condition = Math.max(p.condition, p.condition0 - Math.floor((state.month - p.bought) / WEAR_MONTHS));
+    summe.zahl += 1;
+    summe.wert[0] += alt;
+    summe.wert[1] += propertyValue(p, state.month);
+    summe.miete[1] += p.kind === "penthouse" ? 0 : p.rent / 12;
+  }
+  return summe;
+}
+
+/** Marktwert nach den alten Regeln (Zinswirkung stärker), nur für den Vergleich im Brief. */
+const ALT_ZINS: Record<EstateKind, number> = { wohnung: 0.06, mfh: 0.07, gewerbe: 0.08, penthouse: 0.06, logistik: 0.09, buero: 0.1, hotel: 0.09, center: 0.1, quartier: 0.08 };
+function altWert(p: Property, month: number): number {
+  const heute = propertyValue(p, month);
+  const neu = zinsNiveau(p.kind, month) / Math.max(0.5, 1 - KINDS[p.kind].rateSens * (p.rate0 - RATE_BASE) * 100);
+  return Math.round((heute / neu) * Math.max(0.5, 1 - ALT_ZINS[p.kind] * (marketRate(month) - p.rate0) * 100));
+}
 
 export function saleOf(p: Property, month: number): SaleView {
   const value = propertyValue(p, month);

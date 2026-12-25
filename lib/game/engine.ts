@@ -185,7 +185,7 @@ import { playVentureRound } from "./round-prep";
 import { assignOp, delegateFor, fireOp, hireOp, migrateTeam, besetze, eineLeitung, teamCarry, teamDealFlow, teamMonth } from "./team";
 import { attachBought, bringIn, depotValue, holdingDepotPayouts, dragAlong, foundHoldco, guaranteeClaim, guaranteeText, holdingsMonth, payingHolding, playHolding, playWithHolding } from "./holdco";
 import { TAX, calIndex, saleTax, saleTaxText, distribute, distributable, fileTaxes, holdingOf, holdingsOf, payTaxes, reducePrepay, setAdvisor, settleDividend, settleSale, taxLiability, taxMonth, withhold } from "./tax";
-import { estateEquity, officeRent } from "./estate";
+import { bestandNachrechnen, estateEquity, officeRent } from "./estate";
 import { altValue } from "./alternatives";
 import { payConsumption, payerCash, perksMonth, sellConsumption } from "./consumption";
 import { abroadMonth, moveAbroad } from "./abroad";
@@ -347,13 +347,13 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state))))))))));
+  if (state.version >= 6) return mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state)))))))))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next))))))))));
+  return mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next)))))))))));
 }
 
 /**
@@ -371,6 +371,22 @@ function mitSchwung(state: GameState): GameState {
       return { ...s, push: [...(s.push ?? []), { id: "schwung" as const, month: state.month, left: Math.max(12, SCHWUNG.monate - (state.month - s.joined)), growth: Math.round(plus * 1000) / 1000 }] };
     }),
   };
+}
+
+/** Der Immobilienmarkt wurde neu gerechnet: Der Bestand zieht einmal nach, ein Brief nennt vorher und nachher. */
+function mitMarkt(input: GameState): GameState {
+  if (!input.wealth?.estate || input.wealth.estate.markt === 2) return input;
+  const state = structuredClone(input);
+  const n = bestandNachrechnen(state);
+  const e = (v: number) => `${Math.round(v).toLocaleString("de-DE")} €`;
+  if (n && n.zahl > 0)
+    mail(state, {
+      kind: "system",
+      from: "Hausverwaltung",
+      subject: "Dein Immobilienbestand ist neu bewertet",
+      body: `Mieten und Werte waren bisher zu niedrig angesetzt. Alle ${n.zahl === 1 ? "Häuser" : `${n.zahl} Objekte`} in deinem Privatbesitz und in deinen Holdings sind neu gerechnet, seit dem Tag des Kaufs. Wert: ${e(n.wert[0])} vorher, ${e(n.wert[1])} jetzt. Volle Miete im Monat: ${e(n.miete[0])} vorher, ${e(n.miete[1])} jetzt. Deine Kredite bleiben, wie sie sind.`,
+    });
+  return state;
 }
 
 /** Berichte aus der Zeit, als eine verschmolzene Firma noch als Verlust geführt wurde. */

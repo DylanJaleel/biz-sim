@@ -114,3 +114,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Angebote mit Ablaufdatum: Läuft alles ab, bevor Neues kommt, steht die Seite leer. Nachschub an die Zahl der Angebote binden, nicht nur an den Kalender.
 - Auf dem Handy kommt die Entscheidung vor Protokoll und Beiwerk.
 - Übergibt ein neues System Dinge an ein altes (Haus, Firma, Kredit): Einheit prüfen (Monat oder Jahr, Anteil oder Prozent) und danach die alte Seite im Browser ansehen.
+- Jede Anlageklasse einmal zehn Jahre durchrechnen (kaufen, halten, verkaufen, mit und ohne Kredit) und neben die anderen legen. Verliert man fast immer, stimmt das Modell nicht. Test: tests/game-immomarkt.test.ts.
+- Was den Wert des Bestands bewegt (Zins, Klima), muss auch den Preis neuer Angebote bewegen.

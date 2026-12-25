@@ -58,6 +58,34 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-23-immobilien",
+    date: "2027-03-23",
+    title: "Immobilien neu gerechnet",
+    items: [
+      {
+        title: "Dein Bestand ist nachbewertet",
+        text: "Mieten waren zu niedrig, Kosten zu hoch, und Häuser verloren durch Abnutzung fast jeden Zuwachs. Alle deine Objekte, privat und in den Holdings, sind seit dem Kauf neu gerechnet. Ein Brief zeigt vorher und nachher.",
+        where: "Menü › Vermögen anlegen › Immobilien",
+        isNew: false,
+        href: "/immobilien",
+      },
+      {
+        title: "Der Markt folgt dem Zins",
+        text: "Ist der Zins hoch, bekommst du für denselben Preis mehr Miete. Kaufst du dann und der Zins fällt, steigt dein Haus im Wert. Vor dem Kauf siehst du, was im Jahr auf dein eigenes Geld herauskommt.",
+        where: "Immobilien, Marktplatz",
+        isNew: false,
+        href: "/immobilien",
+      },
+      {
+        title: "Kein Kredit, der dich später einholt",
+        text: "Bei großen Objekten bietet die Bank nur noch so viel Kredit, wie die Miete trägt. Vorher konnte sie schon im ersten Quartal Geld zurückfordern.",
+        where: "Immobilien, beim Angebot",
+        isNew: false,
+        href: "/immobilien",
+      },
+    ],
+  },
+  {
     id: "2027-03-22-bauen",
     date: "2027-03-22",
     title: "Du baust selbst",

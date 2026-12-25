@@ -387,6 +387,7 @@ function Baustelle({ v, b, revision }: { v: ProjektView; b: NonNullable<ProjektV
       </dl>
       <p className="muted">
         {b.nutzung}, {b.klasse.toLowerCase()}, Entwurf {b.architekt}. {b.firma ? `${b.firma} baut und verdient mit.` : "Eine fremde Firma baut."}
+        {b.zins100 !== 0 && ` Der Zins hat sich seit dem Grundstückskauf gedreht: Käufer zahlen ${Math.abs(b.zins100)} % ${b.zins100 > 0 ? "mehr" : "weniger"}.`}
         {b.topf > 0 && ` Zuerst wird dein eigenes Geld verbaut, davon sind noch ${eur(b.topf)} da.`}
       </p>
     </>

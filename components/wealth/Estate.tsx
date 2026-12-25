@@ -191,6 +191,10 @@ export async function Estate() {
                       <small>
                         {p.gebaut ? "Gebaut für" : "Kauf"} {eur(p.price)}
                       </small>
+                      <small className={p.value >= p.price ? "pos" : "neg"}>
+                        {p.value >= p.price ? "+" : "−"}
+                        {pct(Math.abs(p.value / p.price - 1))} seitdem
+                      </small>
                     </div>
                     <div className="wl-cell">
                       <small>Darlehen</small>

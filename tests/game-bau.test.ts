@@ -60,13 +60,15 @@ describe("Bauprojekte", () => {
     let s = bisFertig(bisBau(start()));
     const p = eins(s);
     const vorher = netWorth(s);
+    const weg = projektView(s, p.id)!.fertig!.wege.find((w) => w.wie === "behalten")!;
     s = spiele(s, { type: "bau", move: "abschluss", id: p.id, wie: "behalten", name: "Altona Eins" });
     const haus = estateRead(s).owned.find((x) => x.name === "Altona Eins")!;
     expect(haus.basis).toBeGreaterThan(p.land);
     expect(haus.loan!.balance).toBeLessThanOrEqual(haus.price * 0.6 + 1);
     expect(haus.rent / haus.price).toBeGreaterThan(0.025);
     expect(haus.rent / haus.price).toBeLessThan(0.07);
-    expect(netWorth(s)).toBeGreaterThan(vorher * 0.99);
+    // Das Vermögen ändert sich genau um den gezeigten Gewinn, nichts verschwindet.
+    expect(Math.abs(netWorth(s) - vorher - weg.gewinn - p.zinsen!)).toBeLessThan(vorher * 0.005);
     // Die Bank beanstandet das neue Haus nicht: Die Miete deckt die Zinsen.
     const spaeter = monat(monat(monat(s)));
     expect(estateRead(spaeter).owned.find((x) => x.name === "Altona Eins")!.breach).toBeUndefined();

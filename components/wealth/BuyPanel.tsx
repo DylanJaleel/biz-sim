@@ -43,9 +43,12 @@ export function BuyPanel({
   const ltvs = [...new Set(offer.options.map((o) => o.ltv))];
   const [ltvWish, setLtv] = useState<number | null>(null);
   const [binding, setBinding] = useState<Binding>(10);
-  const ltv = ltvWish !== null && ltvs.includes(ltvWish) ? ltvWish : offer.maxLtv;
+  // Vorgewählt ist der höchste Kredit, den die Miete trägt.
+  const traegt = (o: (typeof offer.options)[number]) => o.f.icr === null || o.f.icr >= covenant;
+  const ltv = ltvWish !== null && ltvs.includes(ltvWish) ? ltvWish : Math.max(0, ...offer.options.filter((o) => o.binding === binding && traegt(o)).map((o) => o.ltv));
   const f = offer.options.find((o) => o.ltv === ltv && o.binding === binding)?.f ?? offer.standard;
   const short = Math.max(0, f.cash - cash);
+  const zuViel = f.icr !== null && f.icr < covenant;
   // Schmale Ansicht: Das Angebot steht unter den Karten, also dorthin scrollen.
   const pick = (id: string) => {
     setSelectedId(id);
@@ -225,6 +228,12 @@ export function BuyPanel({
             <b>Cashflow im Monat</b>
             <b className={f.cashflow < 0 ? "neg" : "pos"}>{eur(f.cashflow)}</b>
           </div>
+          {f.aufEigen !== null && (
+            <div>
+              <span>Im Jahr auf dein Geld, mit üblichem Wertzuwachs</span>
+              <b className={f.aufEigen < 0 ? "neg" : "pos"}>{pct(f.aufEigen)}</b>
+            </div>
+          )}
           {f.icr !== null && (
             <div>
               <span>Zinsdeckung (Miete nach Kosten ÷ Zinsen, Bank: ab {covenant.toLocaleString("de-DE")})</span>
@@ -260,12 +269,14 @@ export function BuyPanel({
           revision={revision}
           days={days}
           variant="primary"
-          disabled={offer.blocker !== null || short > 0 || daysLeft < days}
+          disabled={offer.blocker !== null || short > 0 || zuViel || daysLeft < days}
         >
           {offer.befund ? "Kaufen" : "Ungesehen kaufen"}
         </ActionButton>
         {offer.blocker ? (
           <p className="muted small">{offer.blocker}</p>
+        ) : zuViel ? (
+          <p className="muted small">So viel Kredit trägt die Miete beim heutigen Zins nicht. Wähle eine kleinere Beleihung.</p>
         ) : short > 0 ? (
           <p className="muted small">Es fehlen {eur(short)} Eigenkapital. Mehr Beleihung oder Geld aus dem Depot holen.</p>
         ) : null}

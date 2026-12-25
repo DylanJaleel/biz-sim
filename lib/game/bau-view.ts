@@ -1,5 +1,5 @@
 import { ARCHITEKTEN, KLASSE, LAGE, MAENGEL, NACHBARN, NUTZUNG, VORFAELLE, ZUSAGEN, type ArchitektId, type Klasse, type Nutzung, type Zusage } from "./bau-texte";
-import { abschluesse, anhoerungChance, architekt, AUSBAU, BAU, baukosten, bauRead, bauSperre, eigeneBaufirmen, heuteWert, maxEtagen, ortDef, pruefKosten, rechnung, schuld, vorfallGeld, zuschlag, type Ausbau, type Bauprojekt, type Grundstueck, type Plan, type Rechnung, type Vorverkauf } from "./bau";
+import { abschluesse, anhoerungChance, architekt, AUSBAU, BAU, baukosten, bauRead, bauSperre, eigeneBaufirmen, heuteWert, maxEtagen, ortDef, pruefKosten, rechnung, schuld, vorfallGeld, zinsEffekt, zuschlag, type Ausbau, type Bauprojekt, type Grundstueck, type Plan, type Rechnung, type Vorverkauf } from "./bau";
 import { szeneKasse, szeneZahler } from "./szene";
 import type { GameState } from "./types";
 
@@ -166,6 +166,7 @@ export function projektView(state: GameState, id: string) {
             kredit: schuld(p),
             zins: p.rate!,
             guete: p.guete,
+            zins100: Math.round((zinsEffekt(state, p) - 1) * 100),
             wert,
             gewinn: Math.round(wert * (1 - BAU.verkaufskosten) - p.plan! - p.land - (p.zinsen ?? 0) - ((p.plan! - p.verbaut!) * 0.5 + schuld(p)) * p.rate! * ((1 - p.stand!) * p.monate!) / 12),
             nutzung: NUTZUNG[p.nutzung!].name,

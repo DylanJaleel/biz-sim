@@ -1,5 +1,5 @@
 import { monthLabel } from "./config";
-import { marketRate, premiumUnlocked, PREMIUM_WORTH } from "./estate";
+import { marketRate, RATE_BASE, premiumUnlocked, PREMIUM_WORTH } from "./estate";
 import { eur, mio, pickOf, roundTo, type Ctx } from "./mna-core";
 import { netRandom } from "./network";
 import { book, holdingList, taxYearOf } from "./tax";
@@ -113,16 +113,16 @@ export const INFRA_KINDS: InfraKind[] = ["wind", "solar", "rechenzentrum"];
  * Ändern sich die Parameter, die Rechnung wiederholen.
  */
 export const RETURN_GUIDE: { label: string; pre: number; post: number; spread: string }[] = [
-  { label: "Logistikpark", pre: 0.048, post: 0.041, spread: "ruhig" },
-  { label: "Büroturm", pre: 0.048, post: 0.041, spread: "ruhig, Ankerrisiko" },
-  { label: "Hotel", pre: 0.054, post: 0.046, spread: "ruhig, Pächterrisiko" },
-  { label: "Shoppingcenter", pre: 0.048, post: 0.041, spread: "Einzelhandelskrisen" },
-  { label: "Stadtquartier", pre: 0.038, post: 0.033, spread: "sehr ruhig" },
+  { label: "Logistikpark", pre: 0.056, post: 0.048, spread: "ruhig" },
+  { label: "Büroturm", pre: 0.056, post: 0.048, spread: "ruhig, Ankerrisiko" },
+  { label: "Hotel", pre: 0.064, post: 0.055, spread: "ruhig, Pächterrisiko" },
+  { label: "Shoppingcenter", pre: 0.058, post: 0.05, spread: "Einzelhandelskrisen" },
+  { label: "Stadtquartier", pre: 0.055, post: 0.047, spread: "sehr ruhig" },
   { label: "Windpark", pre: 0.066, post: 0.049, spread: "Windjahre" },
   { label: "Solarpark", pre: 0.056, post: 0.041, spread: "ruhig" },
   { label: "Rechenzentrum", pre: 0.07, post: 0.053, spread: "Großkunde" },
   { label: "Private Credit (Mix)", pre: 0.075, post: 0.052, spread: "Ausfälle bis Totalverlust" },
-  { label: "Dividenden-Aktien", pre: 0.086, post: 0.066, spread: "starke Schwankung" },
+  { label: "Dividenden-Aktien", pre: 0.073, post: 0.056, spread: "starke Schwankung" },
   { label: "Tech-Index", pre: 0.088, post: 0.069, spread: "sehr starke Schwankung" },
 ];
 const DC_CUSTOMERS = ["Wolkenwerk Cloud", "Datenstrom AG", "Nordlicht Computing", "Hyperscale Europa"];
@@ -298,7 +298,8 @@ export function drawAltOffers(state: GameState, month: number): { infra: InfraOf
       name: `${pickOf(r, def.names)} ${region}`,
       region,
       price,
-      yield: Math.round(between(r, def.yield) * 10_000) / 10_000,
+      // Beim hohen Zins zahlen Käufer für denselben Ertrag weniger, genau wie beim Bestand (infraValue).
+      yield: Math.round((between(r, def.yield) / Math.max(0.5, 1 - def.rateSens * (marketRate(month) - RATE_BASE) * 100)) * 10_000) / 10_000,
       mw: Math.max(1, Math.round((price / 1_000_000) * def.mwPerMio)),
       expires: month + 2,
     };

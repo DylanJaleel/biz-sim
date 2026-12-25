@@ -97,7 +97,7 @@ export function umzugTage(von: HausId | undefined, nach: HausId | "penthouse"): 
 
 export const LANDEBAHN = 0.6;
 /** Wertzuwachs im Jahr und Abschlag beim Verkauf (Makler, Notar, Zeit). */
-export const HAUS_WACHSTUM = 0.02;
+export const HAUS_WACHSTUM = 0.03;
 export const HAUS_VERKAUF = 0.95;
 /** Monat im Jahr (1 bis 12), in dem das Sommerfest stattfindet. */
 const FEST_MONAT = 7;
