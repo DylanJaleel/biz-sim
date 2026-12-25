@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { HAEUSER, MOEBEL } from "@/lib/game/wohnen";
 import { YACHTS } from "@/lib/game/lifestyle";
-import { LAPTOP, moebelBild, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { LAPTOP, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, projektion } from "@/lib/rundblick";
 
 const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id)];
@@ -17,6 +17,7 @@ describe("Zuhause", () => {
   it("jedes Haus, jede Yacht und jedes Möbelstück hat ein Bild, und jedes gekaufte Stück steht auch im Zimmer", () => {
     for (const h of HAEUSER) expect(existsSync(`public/boardroom/haus-${h.id}.webp`), h.id).toBe(true);
     for (const y of Object.keys(YACHTS)) expect(existsSync(`public/boardroom/yacht-${y}.webp`), y).toBe(true);
+    for (const h of WOHNSITZE) for (const m of MOEBEL) if (m.id !== "lampe-keine") expect(existsSync(`public${moebelIn(h, m).bild}`), `${h} ${m.id}`).toBe(true);
     for (const m of MOEBEL) {
       if (m.id !== "lampe-keine") expect(existsSync(`public/boardroom/${m.id}.webp`), m.id).toBe(true);
       if (!m.dabei) for (const h of WOHNSITZE) for (const abend of [false, true]) expect(existsSync(`public${moebelBild(m.id, h, abend)}`), `${h} ${m.id} ${abend ? "abends" : "tags"}`).toBe(true);

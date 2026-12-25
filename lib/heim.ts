@@ -1,4 +1,4 @@
-import type { HausId, Platz } from "./game/wohnen";
+import type { HausId, MoebelDef, Platz } from "./game/wohnen";
 import type { Blick } from "./rundblick";
 
 // Dein Zuhause, im Penthouse oder in einem deiner Häuser: vier modellierte Räume und die Garage darunter mit Rundblick. Die Winkel der Dinge kommen aus
@@ -124,6 +124,12 @@ export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse", abend = fa
   if (raum === "garage") return "/heim/garage-";
   if (raum === "eingang" && haus !== "penthouse") return "/heim/halle-";
   return `/heim/${aussicht(haus, abend)}${raum}-`;
+}
+
+/** Name und Bild eines Möbelstücks in diesem Haus: Was von Anfang an steht, sieht in Häusern mit eigenen Räumen anders aus. */
+export function moebelIn(haus: Wohnsitz, m: Pick<MoebelDef, "id" | "platz" | "name" | "von" | "dabei">): { name: string; von: string; bild: string } {
+  const eigen = m.dabei && (m.platz === "sofa" || m.platz === "sessel") && haus !== "penthouse" && EIGENE.includes(haus);
+  return eigen ? { name: "Einrichtung des Hauses", von: "Gehört zum Haus", bild: `/boardroom/einrichtung-${haus}-${m.platz}.webp` } : { name: m.name, von: m.von, bild: `/boardroom/${m.id}.webp` };
 }
 
 /** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */

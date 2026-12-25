@@ -4,6 +4,7 @@ import { payerChoices } from "@/lib/game/consumption";
 import { hausBlocker } from "@/lib/game/lifestyle";
 import { nachbarnVon } from "@/lib/game/nachbarn";
 import { holdingsOf } from "@/lib/game/tax";
+import { moebelIn } from "@/lib/heim";
 import { HAEUSER, hatMoebel, hausErloes, hausOf, MOEBEL, PLAETZE, stehtDa, umzugTage, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { saisonText } from "@/lib/home-view";
 import { ActionButton } from "@/components/game/ActionButton";
@@ -118,16 +119,17 @@ export async function Wohnen() {
                 <ul>
                   {MOEBEL.filter((m) => m.platz === platz).map((m) => {
                     const hat = hatMoebel(w, m);
+                    const hier = moebelIn(w.lives ?? "penthouse", m);
                     return (
                       <li key={m.id} className={steht === m ? "is-da" : undefined}>
                         {m.von ? (
                           // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
-                          <img src={`/boardroom/${m.id}.webp`} alt="" loading="lazy" width={640} height={480} />
+                          <img src={hier.bild} alt="" loading="lazy" width={640} height={480} />
                         ) : (
                           <span className="moebel__leer" />
                         )}
-                        <b>{m.name}</b>
-                        <span>{m.von}</span>
+                        <b>{hier.name}</b>
+                        <span>{hier.von}</span>
                         <span className="moebel__fuss">
                           <span>{hat ? "" : eur(m.preis)}</span>
                           {steht === m ? (
