@@ -106,6 +106,9 @@ export function stufeFuer(worth: number, wert: number): number {
 }
 
 /** Nur lesen. Ältere Spielstände starten dort, wo Vermögen und Ruf sie hinstellen. */
+/** Stufe der Bekanntheit, ohne das Vermögen neu zu rechnen. */
+export const bekanntheitsStufe = (state: Pick<GameState, "ruhm">) => state.ruhm?.stufe ?? 0;
+
 export function ruhmRead(state: GameState, worth: number): RuhmState {
   if (state.ruhm) return state.ruhm;
   const wert = ruheWert(state, worth);
@@ -289,7 +292,8 @@ export function vorgangText(state: GameState, v: Vorgang): { titel: string; text
   }
 }
 
-function zahle(ctx: Ctx, payer: string | undefined, betrag: number): string | undefined {
+/** Privat oder aus einer Holding bezahlen; gibt die Holding zurück. */
+export function zahle(ctx: Ctx, payer: string | undefined, betrag: number): string | undefined {
   const { state } = ctx;
   if (!payer || payer === "p") {
     if (state.cash < betrag) ctx.fail(`Dafür fehlen dir privat ${eur(betrag - state.cash)}.`);

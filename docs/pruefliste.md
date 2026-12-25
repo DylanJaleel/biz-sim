@@ -85,3 +85,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Ein Termin traf immer dieselbe Firma | „Die wichtigste zuerst“ ohne Gedächtnis | Wiederkehrende Ereignisse über zwei Jahre durchspielen: Wechselt, wen es trifft? |
 | Szene zeigte noch das alte Zimmer | Bild einmal ersetzt, andere Stellen mit demselben Ort vergessen | Nach jedem neuen Raum alle Szenen suchen, die denselben Ort zeigen |
 | Eine Rolle war „nur ein Klick“ | Person eingesetzt, aber keine Arbeit, kein Ziel, keine Rückfragen gebaut | Jede Rolle nimmt etwas ab, verlangt etwas und berichtet. Versprechen wie „sicher zu schaffen“ über viele Partien messen |
+| Gesprächsoptionen | Steht die beste Antwort mal oben, mal in der Mitte, mal unten? Reihenfolge mischen und testen. |  |
+| Tafel über der Szene | Verdeckt sie die Person? Steht jemand links, gehört die Tafel nach rechts. Mit echtem Vollbild prüfen, nicht nur die Seite dahinter. |  |

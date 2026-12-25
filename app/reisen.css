@@ -1,0 +1,54 @@
+/* Große Reisen (/reisen) */
+.reisen > .panel { margin-bottom: 20px; }
+.reisen .is-warn { color: #8a5a00; }
+.reisen .is-gut { color: #14704a; }
+.reisen .panel .reisen__einladung { margin: 0 0 18px; padding: 12px 16px; border-radius: 10px; background: var(--accent-soft); }
+.reisen__ziele { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.reisen__ziele button, .reisen__liste button { display: grid; align-content: start; gap: 4px; min-height: 48px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.reisen__ziele b { font-size: 1.2rem; }
+.reisen__ziele small, .reisen__liste small { color: var(--muted); font-size: 0.875rem; }
+.reisen__ziele small.is-warn { color: #8a5a00; }
+.reisen__ziele small.is-gut { color: #14704a; }
+.reisen__ziele [aria-pressed="true"], .reisen__liste [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.reisen__liste button { padding: 10px 14px; }
+.reisen .panel .reisen__bringt { margin: 18px 0; max-width: 90ch; }
+.reisen__zu summary { padding: 8px 2px; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+.reisen__zu ul { display: grid; gap: 6px; margin: 0; padding: 4px 2px 8px; list-style: none; font-size: 0.9rem; }
+.reisen__wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.reisen__wahl fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.reisen__wahl legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.reisen__liste { display: grid; gap: 8px; align-content: start; }
+.reisen__los { display: flex; justify-content: flex-end; margin-top: 18px; }
+.reisen__wahl .ruhm__wahl { margin-top: 14px; }
+.reisen .panel .reisen__los + p { margin: 4px 0 0; text-align: right; }
+.reisen__los .btn { min-height: 44px; margin-bottom: 6px; }
+.reisen__bericht { border-top: 1px solid var(--line); }
+.reisen__bericht summary { display: grid; grid-template-columns: 132px 100px minmax(0, 1fr); gap: 12px; padding: 12px 0; cursor: pointer; }
+.reisen__bericht small { color: var(--muted); font-size: 0.875rem; }
+.reisen__bericht ol { margin: 0 0 14px; padding-left: 20px; }
+.deckbuch.aufreise { width: min(460px, 44vw); max-height: calc(100dvh - 44px); overflow-y: auto; }
+/* Die Person steht links und bleibt frei, die Tafel weicht nach rechts aus. */
+.deckbuch.aufreise--rechts { left: auto; right: max(22px, env(safe-area-inset-right)); }
+.vollbild:has(.aufreise--rechts) .deck__zu { right: auto; left: max(22px, env(safe-area-inset-left)); }
+.aufreise__staende { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.aufreise__stand { display: grid; gap: 4px; }
+.aufreise__stand small { font-size: 13px; color: var(--ink-2); }
+.aufreise__stand i { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.aufreise__stand u { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.aufreise__stand s { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--ink); }
+.aufreise__stand.is-warn u { background: #b7791f; }
+.aufreise .is-gut { color: #14704a; }
+.aufreise .is-schlecht { color: #a8322d; }
+.aufreise p.is-warn { color: #8a5a00; }
+.aufreise__zuletzt { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.aufreise__tipp { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+@media (max-width: 900px) {
+  .reisen__ziele { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deckbuch.aufreise { width: 56vw; max-height: calc(100dvh - 20px); }
+  .deckbuch.aufreise .tischrede__wahl { gap: 6px; }
+  .deckbuch.aufreise .tischrede__wahl button { min-height: 44px; padding: 6px 12px; }
+}
+/* Handy quer: Die Antworten müssen ohne Suchen zu sehen sein. */
+@media (max-height: 480px) {
+  .aufreise__lage, .aufreise--rechts > header { display: none; }
+}

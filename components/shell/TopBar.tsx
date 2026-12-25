@@ -42,6 +42,7 @@ export async function TopBar() {
     taxTasks: taxTasks(state),
     grayTasks: grayTasks(state),
     pressTasks: pressTasks(state),
+    reiseTasks: state.grossreise?.reise || state.grossreise?.einladung ? 1 : 0,
     ruhmTasks: state.ruhm?.vorgang ? 1 : 0,
     runde: state.runde?.offen !== undefined,
   };

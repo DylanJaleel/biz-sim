@@ -51,6 +51,7 @@ export const WELT = {
   "g700-vorfeld": { img: "/welt/g700-vorfeld.webp", alt: "Der Wagen hält auf dem Vorfeld neben dem Gulfstream G700" },
   "g700-abheben": { img: "/welt/g700-abheben.webp", clip: "/welt/g700-abheben.mp4", alt: "Der G700 hebt ab" },
   "g700-kabine": { img: "/welt/g700-kabine.webp", alt: "Vordere Kabine des G700, vier Sessel in gestepptem Leder" },
+  "g700-suite": { img: "/welt/g700-suite.webp", alt: "Deine Suite im Heck des G700, das Bett ist gemacht" },
   "g700-tisch": { img: "/welt/g700-tisch.webp", alt: "Gedeckter Esstisch über den Wolken" },
   tisch: { img: "/welt/tisch.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und Skyline" },
   "tisch-garten": { img: "/welt/tisch-garten.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und der beleuchtete Garten" },

@@ -357,7 +357,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "startgeld";
+  id: GrowthLeverId | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld";
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */
@@ -1360,6 +1360,8 @@ export interface GameState {
   home?: import("./home-life").HomeState;
   /** Wochenenden auf der Yacht (toern.ts). */
   toern?: import("./toern").ToernState;
+  /** Große Reisen auf andere Kontinente (grossreise.ts). */
+  grossreise?: import("./grossreise").GrossreiseState;
   /** Quartalsrunde: Berichte, Ziele, Versprechen (runde.ts). */
   runde?: import("./runde").RundeState;
   /** Deine persönliche Assistenz (assistenz.ts). */
@@ -1638,6 +1640,7 @@ export type GameAction =
   | import("./route").RouteAction
   | import("./home-life").HomeAction
   | import("./toern").ToernAction
+  | import("./grossreise").GrossreiseAction
   | import("./stakes").StakeAction
   | import("./depotbank").DepotAction
   | import("./uebernahme").GebotAction

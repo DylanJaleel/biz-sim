@@ -58,6 +58,33 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-07-reisen",
+    date: "2027-03-07",
+    title: "Große Reisen",
+    items: [
+      {
+        title: "Vier Ziele, vier Gründe",
+        text: "New York bringt Kapital für eine Firma, in Dubai kauft dir ein Staatsfonds Anteile ab, Tokio öffnet Asien, Singapur senkt die Einkaufspreise. Ab 10 Mio. € Vermögen, alle drei Monate.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Große Reisen",
+        href: "/reisen",
+        isNew: true,
+      },
+      {
+        title: "Zeit an Bord",
+        text: "Lies das Dossier, rede mit deiner Begleitung oder schlafe. Wer müde landet, überzeugt schlechter. Unterwegs kommt etwas dazwischen, vom Nebel bis zum Rivalen in derselben Lounge.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Große Reisen",
+        href: "/reisen",
+        isNew: true,
+      },
+      {
+        title: "Bekannte Strecken gehen schneller",
+        text: "Die erste Reise an einen Ort dauert so lange, wie er entfernt ist. Danach bist du in wenigen Sekunden da.",
+        where: "Bei jeder Fahrt zu einem Termin",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-06-ruhm",
     date: "2027-03-06",
     title: "Du wirst bekannt",

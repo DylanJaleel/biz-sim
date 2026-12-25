@@ -33,7 +33,7 @@ interface ReiseProps {
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
 export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, unterlagen, onDone, children }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km), [mittel, ziel, jet, fern, km]);
+  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km, neu === false), [mittel, ziel, jet, fern, km, neu]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];

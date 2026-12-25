@@ -38,6 +38,8 @@ export interface NavState {
   grayTasks?: number;
   /** Zahlentag, Pulk, Auftritt und Geschichten, die auf eine Entscheidung warten. */
   pressTasks?: number;
+  /** Du bist auf einer großen Reise oder dazu eingeladen. */
+  reiseTasks?: number;
   /** Jemand wartet auf der Seite Bekanntheit auf eine Antwort. */
   ruhmTasks?: number;
   /** Die Quartalsrunde wartet auf dich. */
@@ -189,6 +191,15 @@ export const NAV_ITEMS: NavItem[] = [
     match: ["/zahlentag", "/pulk", "/auftritt"],
     description: "Titelseite, Geschichten und dein Pult",
     badge: (s) => s.pressTasks ?? null,
+    badgeTone: "accent",
+  },
+  {
+    href: "/reisen",
+    label: "Große Reisen",
+    group: "people",
+    icon: "globe",
+    description: "New York, Dubai, Tokio, Singapur: Kapital, Käufer und Partner holen",
+    badge: (s) => s.reiseTasks ?? null,
     badgeTone: "accent",
   },
   {

@@ -205,6 +205,7 @@ import { homeMonth, kellerWert, playHome } from "./home-life";
 import { nachbarMonat } from "./nachbarn";
 import { kreisMonat, playKreis } from "./kreise";
 import { playToern, toernMonat } from "./toern";
+import { grossreiseMonat, playGrossreise } from "./grossreise";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -670,6 +671,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       playToern(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     }
+    case "grossreise":
+      playGrossreise(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "lifestyle": {
       playLifestyle(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -2283,6 +2287,7 @@ export function closeMonth(state: GameState): MonthReport {
   homeMonth(mna, income, notes);
   nachbarMonat(mna, income, notes);
   toernMonat(mna);
+  grossreiseMonat(mna, notes);
   konto("Zuhause");
   kreisMonat(mna, income, notes);
   konto("Vermittlung zwischen Kontakten");

@@ -24,6 +24,8 @@ export interface Etappe {
 /** Kurz nach Gefühl: ein Clip dauert rund drei Sekunden, ein ruhiges Bild etwas länger. */
 const FAHRT_MS = 3200;
 const RUHE_MS = 4200;
+/** Auf einer Strecke, die du kennst, vergeht die Zeit schneller. */
+const BEKANNT_MS = 5000;
 
 /** So lange bist du unterwegs: rund vier Sekunden im Umkreis, sechs bis Mailand, zwanzig bis Tokio. */
 export const unterwegsMs = (km = 0) => Math.min(20_000, Math.round(RUHE_MS + Math.min(km, 1500) * 1.6 + Math.max(0, km - 1500) * 1.7));
@@ -33,8 +35,8 @@ export const unterwegsMs = (km = 0) => Math.min(20_000, Math.round(RUHE_MS + Mat
  * sondern steht gleich vor dem Haus (`ziel.bild`). Mit Fahrer, Zug oder Flugzeug sitzt du
  * unterwegs an Telefon und Laptop (`unterlagen`). Auf Fernflügen (`fern`) ist der Platz am Esstisch des G700.
  */
-export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0): Etappe[] {
-  const ruhe = unterwegsMs(km);
+export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0, bekannt = false): Etappe[] {
+  const ruhe = bekannt ? Math.min(BEKANNT_MS, unterwegsMs(km)) : unterwegsMs(km);
   const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
   const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: ruhe, unterlagen: true };
   switch (mittel) {

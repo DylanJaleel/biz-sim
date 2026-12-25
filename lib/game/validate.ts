@@ -13,6 +13,7 @@ import type { RundeAction } from "./runde";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { ROUTEN, type ToernAction } from "./toern";
+import type { GrossreiseAction } from "./grossreise";
 import { HAEUSER, moebelOf, type HausId } from "./wohnen";
 import type { WealthAction } from "./wealth-types";
 import type { ThesenArt } from "./boerse";
@@ -497,6 +498,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseHome(a);
     case "toern":
       return parseToern(a);
+    case "grossreise":
+      return parseGrossreise(a);
     case "depot":
       return parseDepot(a);
     case "gebot":
@@ -755,6 +758,26 @@ function parseKreis(a: Record<string, unknown>): KreisAction | null {
       return { type, move: "gehen" };
     case "helfen":
       return id(a.person) && oneOf(["geld", "tag", "nein"] as const, a.wie) ? { type, move: "helfen", person: a.person, wie: a.wie } : null;
+  }
+  return null;
+}
+
+/** Große Reisen (grossreise.ts). */
+function parseGrossreise(a: Record<string, unknown>): GrossreiseAction | null {
+  const type = "grossreise" as const;
+  const wahl = a.wahl;
+  switch (a.move) {
+    case "los":
+      return oneOf(["newyork", "dubai", "tokio", "singapur"] as const, a.ziel) && id(a.startupId) && id(a.weg) && (a.payer === undefined || id(a.payer)) && (a.mit === undefined || id(a.mit))
+        ? { type, move: "los", ziel: a.ziel, startupId: a.startupId, weg: a.weg, ...(a.payer !== undefined ? { payer: a.payer as string } : {}), ...(a.mit !== undefined ? { mit: a.mit as string } : {}) }
+        : null;
+    case "bord":
+      return oneOf(["lesen", "reden", "schlafen"] as const, a.was) ? { type, move: "bord", was: a.was } : null;
+    case "vorfall":
+    case "treffen":
+      return wahl === 0 || wahl === 1 || wahl === 2 ? { type, move: a.move, wahl } : null;
+    case "abschluss":
+      return oneOf(["ja", "verhandeln", "nein"] as const, wahl) ? { type, move: "abschluss", wahl } : null;
   }
   return null;
 }
