@@ -58,6 +58,31 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-18-eigentuemer",
+    date: "2027-03-18",
+    title: "Wem deine Firmen gehören",
+    items: [
+      {
+        title: "Der Beirat folgt den Anteilen",
+        text: "Ab 10 % hat jemand einen Sitz, und bei jeder Person steht, warum sie dort sitzt. Mit mehr als der Hälfte der Anteile entscheidest du. Bis zu zwei Fachleute aus deinem Netzwerk kannst du selbst berufen.",
+        where: "Firma › Reiter Beirat",
+        isNew: false,
+      },
+      {
+        title: "Anteile gezielt kaufen",
+        text: "Du siehst, wer gerade verkaufen will und warum. Du wählst die Menge, zahlst sofort oder in drei Raten, auch über die Holding. Alle drei Monate geht ein Kauf je Firma. Ab 95 % findest du den Rest ab.",
+        where: "Firma › Reiter Gesellschafter",
+        isNew: true,
+      },
+      {
+        title: "Kaufangebote als Verhandlung",
+        text: "Oft melden sich mehrere Käufer, jeder mit eigenem Grund. Du verhandelst über Preis, Zahlung, Jobs und ob du 20 % behältst. Dann prüfen sie die Bücher: Was du verschweigst, kann später teuer werden.",
+        where: "Post › Kaufangebot öffnen",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-03-17-marke",
     date: "2027-03-17",
     title: "Dein Name als Marke",

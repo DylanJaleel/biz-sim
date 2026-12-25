@@ -89,7 +89,9 @@ describe("Fonds investiert bei Übernahmen mit", () => {
     const offer = next.exits.find((e) => e.id === "xfund")!;
     expect(offer.status).toBe("accepted");
     const fundPayout = offer.payouts!.find((p) => p.kind === "fund")!.amount;
-    expect(fundPayout).toBeCloseTo((price * holder.pct) / 100, -2);
+    // Der Käufer schaut vorher in die Bücher: Es zählt der Preis, auf den ihr euch danach geeinigt habt.
+    expect(offer.price).toBeLessThanOrEqual(price);
+    expect(fundPayout).toBeCloseTo((offer.price * holder.pct) / 100, -2);
     const fund = fundsRead(next)[0]!;
     expect(fund.returned).toBeCloseTo(fundPayout, -2);
     const m = fundMetrics(next, fund);

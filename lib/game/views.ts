@@ -1,7 +1,10 @@
+import { nachschlagKosten } from "./anteile";
+import { aufteilung, HEBEL, hebelKostet, hebelSperre, kaeuferLabel, type Aufteilung, type Hebel } from "./kaufangebot";
+import { amTisch, beirat, berufenSperre, fachKosten, fachName, fachRat, fachWahl, meineStimmen } from "./beirat";
 import { VENTURE_LEAD_MAX_STAGE } from "./venture-config";
 import { saleTax, type SaleTax } from "./tax";
 import { termSheetView, type TermSheetView } from "./round-prep";
-import { playerAmount, postMoney, stakeAfter, syndicateAmount, waterfall } from "./captable";
+import { controlPct, playerAmount, postMoney, stakeAfter, syndicateAmount, waterfall } from "./captable";
 import { leadOf, teamCarry, teamView, type TeamView } from "./team";
 import { dragAlong, shareBuyers, type Buyers } from "./holdco";
 import { outcomeViews, type OutcomeView } from "./cfo";
@@ -90,6 +93,9 @@ export interface MeetingView {
   corporate: boolean;
   /** A family business the player bought. */
   family: boolean;
+  /** Deine Stimmen am Tisch, solange noch nicht entschieden ist. */
+  meine?: number;
+  rat: { name: string; was: string; text: string }[];
   board: BoardMember[];
   title: string;
   motion: string;
@@ -154,7 +160,9 @@ export function meetingView(state: GameState, itemId: string): MeetingView {
     startupName: s.name,
     corporate: Boolean(s.corporate),
     family: s.flags.includes("mittelstand"),
-    board: s.board,
+    board: item.decision?.tisch ?? (item.decision ? s.board : amTisch(state, s, item).board),
+    ...(s.corporate || item.decision ? {} : { meine: amTisch(state, s, item).meineStimmen }),
+    rat: item.decision ? [] : fachRat(state, s, item),
     title: fill(t.title, s),
     motion: fill(t.motion, s),
     context: fill(t.context(s), s),
@@ -316,6 +324,19 @@ export interface MemberView extends BoardMember {
   leaning?: Vote | "open";
 }
 
+export interface BeiratView {
+  /** Wer für dich sitzt, wenn du nicht selbst kommst. */
+  vertreter?: string;
+  anteil: number;
+  stimmen: number;
+  alle: number;
+  entscheidest: boolean;
+  fachleute: { id: string; name: string }[];
+  sperre: string | null;
+  wahl: ReturnType<typeof fachWahl>;
+  kosten: number;
+}
+
 export interface CompanyItemView {
   id: string;
   title: string;
@@ -330,6 +351,8 @@ export interface CompanyItemView {
   /** Carried over from last month. */
   postponed: boolean;
   /** Who the player can talk to before the meeting, and what they let on. */
+  /** Rat der berufenen Fachleute, wenn das Thema ihres ist. */
+  rat: { name: string; was: string; text: string }[];
   members: { seat: BoardMember["seat"]; short: string; pretalked: boolean; leaning?: Vote | "open" }[];
   /** The three conditions, the risk question, hints and the CFO's numbers for them. */
   covenants: CovenantPrepView;
@@ -345,6 +368,7 @@ export interface CompanyView {
   service: number;
   runway: number;
   board: MemberView[];
+  beirat: BeiratView | null;
   /** The first open item (kept for older callers). */
   item: CompanyItemView | null;
   /** Everything on this month's agenda, in order. */
@@ -368,7 +392,6 @@ export interface CompanyView {
   /** The operating partner who looks after this company. */
   associate?: string;
   calledThisMonth: boolean;
-  askedThisMonth: boolean;
   daysLeft: number;
   round: Round | null;
   rounds: Round[];
@@ -388,9 +411,27 @@ function leaningOf(stance: number): Vote | "open" {
   return Math.abs(stance) < 0.12 ? "open" : "conditions";
 }
 
+function beiratView(state: GameState, s: Startup, tisch: BoardMember[]): BeiratView {
+  const stimmen = meineStimmen(s, tisch);
+  const alle = stimmen + tisch.reduce((n, m) => n + (m.stimmen ?? 0), 0);
+  const sperre = berufenSperre(s);
+  return {
+    vertreter: leadOf(state, s)?.member.name,
+    anteil: s.stake,
+    stimmen,
+    alle,
+    entscheidest: stimmen * 2 > alle,
+    fachleute: (s.fachleute ?? []).map((f) => ({ id: f.id, name: fachName(state, f.id) })),
+    sperre,
+    wahl: sperre ? [] : fachWahl(state, s),
+    kosten: fachKosten(s),
+  };
+}
+
 export function companyView(state: GameState, startupId: string): CompanyView {
   const s = startupOf(state, startupId);
   const openOnes = s.status === "active" ? state.items.filter((i) => i.startupId === s.id && i.status === "open") : [];
+  const tisch = beirat(state, s);
   const agenda: CompanyItemView[] = openOnes.map((open) => {
     const t = templateOf(open.templateId);
     const stances = previewMeeting(state, open.id).stancesBefore;
@@ -407,7 +448,8 @@ export function companyView(state: GameState, startupId: string): CompanyView {
       outcomeLabels: { go: fill(t.outcomes.go.label, s), conditions: fill(t.outcomes.conditions.label, s), no: fill(t.outcomes.no.label, s) },
       lesson: lessonOf(t.lesson).title,
       postponed: Boolean(open.postponed),
-      members: s.board.map((m) => {
+      rat: fachRat(state, s, open),
+      members: tisch.map((m) => {
         const pretalked = open.pretalks.includes(m.seat);
         return { seat: m.seat, short: m.short, pretalked, leaning: pretalked ? leaningOf(stances[m.seat]!) : undefined };
       }),
@@ -415,7 +457,7 @@ export function companyView(state: GameState, startupId: string): CompanyView {
     };
   });
   const item = agenda[0] ?? null;
-  const board: MemberView[] = s.board.map((m) => {
+  const board: MemberView[] = tisch.map((m) => {
     const first = item?.members.find((x) => x.seat === m.seat);
     return { ...m, pretalked: Boolean(first?.pretalked), leaning: first?.leaning };
   });
@@ -447,12 +489,12 @@ export function companyView(state: GameState, startupId: string): CompanyView {
     runway: reach(s),
     basis: positionBasis(s),
     board,
+    beirat: s.corporate ? null : beiratView(state, s, tisch),
     item,
     agenda,
     sitting: sittingToday(state, s),
     past,
     calledThisMonth: state.calendar.some((c) => c.kind === "founderCall" && c.label.endsWith(s.name)),
-    askedThisMonth: state.calendar.some((c) => c.kind === "askShares" && c.label.endsWith(s.name)),
     daysLeft: daysLeft(state),
     round: state.rounds.find((r) => r.startupId === s.id && r.status === "open") ?? null,
     rounds: state.rounds.filter((r) => r.startupId === s.id && r.amount > 0 && r.status !== "open").sort((a, b) => b.month - a.month),
@@ -564,6 +606,11 @@ export interface ExitView {
   daysLeft: number;
   /** Steuer auf deinen Erlös, solange das Angebot offen ist (privat oder in der Holding). */
   tax?: SaleTax;
+  /** Dein Erlös heute, später und als behaltener Anteil. */
+  teile: Aufteilung;
+  nachschlag: { name: string; betrag: number }[];
+  kontrolle: number;
+  figuren: { id: string; label: string; hebel: { id: Hebel; titel: string; text: string; kostet: number; sperre: string | null }[] }[];
 }
 
 export function exitView(state: GameState, exitId: string): ExitView | null {
@@ -572,7 +619,10 @@ export function exitView(state: GameState, exitId: string): ExitView | null {
   const s = startupOf(state, offer.startupId);
   const split = offer.payouts ? { payouts: offer.payouts, carry: offer.carry ?? 0 } : waterfall(s, offer.price);
   const team = offer.teamCarry ?? (offer.status === "open" ? teamCarry(state, s, (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry, false).lines : []);
-  const mine = (split.payouts.find((p) => p.id === "you")?.amount ?? 0) + split.carry - team.reduce((a, t) => a + t.amount, 0);
+  const eigen = split.payouts.find((p) => p.id === "you")?.amount ?? 0;
+  const nachschlag = offer.status === "open" ? nachschlagKosten(state, s, eigen) : [];
+  const mine = eigen + split.carry - team.reduce((a, t) => a + t.amount, 0) - nachschlag.reduce((n, x) => n + x.betrag, 0);
+  const teile = aufteilung(offer, mine);
   return {
     offer,
     startupId: s.id,
@@ -587,7 +637,11 @@ export function exitView(state: GameState, exitId: string): ExitView | null {
     dragAlong: dragAlong(state, s),
     holdout: offer.holdout ?? 0,
     daysLeft: daysLeft(state),
-    tax: offer.status === "open" || offer.status === "negotiating" ? saleTax(state, s, mine) : undefined,
+    tax: offer.status === "open" || offer.status === "negotiating" ? saleTax(state, s, teile.jetzt) : undefined,
+    teile,
+    nachschlag,
+    kontrolle: controlPct(s),
+    figuren: (offer.kaeufer ?? []).map((k) => ({ id: k.id, label: kaeuferLabel(k.art), hebel: (Object.keys(HEBEL) as Hebel[]).map((h) => ({ id: h, ...HEBEL[h], kostet: hebelKostet(k, h), sperre: hebelSperre(k, h) })) })),
   };
 }
 

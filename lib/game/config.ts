@@ -114,7 +114,6 @@ export const ACTION_DAYS = {
   learn: 1,
   round: 2,
   buyShares: 1,
-  askShares: 2,
   meetContact: 1,
   introContact: 1,
   exit: 2,
@@ -212,7 +211,6 @@ export const MAJORITY_REPUTATION_GAIN = 5;
 /** Discount when an early holder wants out; premium founders ask. */
 export const SECONDARY_DISCOUNT = 0.85;
 export const FOUNDER_PREMIUM = 1.25;
-export const SECONDARY_CHANCE = 0.1;
 /** Shares granted per quarter for strong board work. */
 export const ADVISOR_SHARES = 0.5;
 /** No more than this in total per company: a board seat is not a second salary in shares. */

@@ -11,6 +11,8 @@ export interface Person {
   role: string;
   initials: string;
   color: string;
+  /** Stimmen am Tisch; 0 heißt: berichtet oder berät nur. */
+  stimmen?: number;
 }
 
 export const ROLE: Record<SpeakerId, string> = {
@@ -77,13 +79,13 @@ function initialsOf(name: string): string {
 
 export type People = Record<SpeakerId, Person>;
 
-export function peopleOf(board: BoardMember[], corporate = false, family = false): People {
+export function peopleOf(board: BoardMember[], corporate = false, family = false, meine?: number): People {
   const roles = corporate ? CORPORATE_ROLE : family ? FAMILY_ROLE : ROLE;
   const people = {
-    you: { id: "you", name: "Du", full: "Du", title: corporate ? "Aufsichtsrat" : "Business Angel", role: roles.you, initials: "Du", color: COLOR.you },
+    you: { id: "you", name: "Du", full: "Du", title: corporate ? "Aufsichtsrat" : "Business Angel", role: roles.you, initials: "Du", color: COLOR.you, stimmen: meine },
   } as People;
   for (const m of board) {
-    people[m.seat] = { id: m.seat, name: m.short, full: m.name, title: m.title, role: roles[m.seat], initials: initialsOf(m.name), color: COLOR[m.seat] };
+    people[m.seat] = { id: m.seat, name: m.short, full: m.name, title: m.title, role: m.rolle ?? roles[m.seat], initials: initialsOf(m.name), color: COLOR[m.seat], stimmen: m.stimmen };
   }
   return people;
 }

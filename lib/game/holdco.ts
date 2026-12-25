@@ -1,3 +1,4 @@
+import { controlPct } from "./captable";
 import { fluss } from "./fluss";
 import { playLux } from "./luxemburg";
 import { annualEbitda, enterpriseValue } from "./ebitda";
@@ -92,7 +93,7 @@ function vetoHolders(s: Startup): Holder[] {
 
 /** Drag-along: under the holding's shareholders' agreement all co-owners must sell along. */
 export function dragAlong(state: GameState, s: Startup): boolean {
-  return Boolean((state.holdco || holdingOf(state, s.id)) && s.lbo);
+  return Boolean((state.holdco || holdingOf(state, s.id)) && s.lbo) || controlPct(s) >= 75;
 }
 
 /** Price cut of a platform sale when co-owners cannot be dragged along. */
@@ -688,6 +689,10 @@ export function payingHolding(state: GameState, action: GameAction): { id: strin
     case "buyShares":
       target = state.shareOffers.find((o) => o.id === action.offerId)?.startupId;
       break;
+    case "anteile":
+    case "abfinden":
+      target = action.startupId;
+      break;
     case "round":
       target = state.rounds.find((r) => r.id === action.roundId)?.startupId;
       break;
@@ -743,7 +748,9 @@ export function shareBuyers(state: GameState, startupId: string): Buyers {
  */
 export function bringIn(state: GameState, action: GameAction, holdingId: string): { state: GameState; blocker: string | null } {
   const startupId =
-    action.type === "buyShares"
+    action.type === "anteile" || action.type === "abfinden"
+      ? action.startupId
+      : action.type === "buyShares"
       ? state.shareOffers.find((o) => o.id === action.offerId)?.startupId
       : action.type === "round" && action.take !== "none"
         ? state.rounds.find((r) => r.id === action.roundId)?.startupId

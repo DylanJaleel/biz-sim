@@ -25,7 +25,6 @@ const KIND_LABEL: Partial<Record<ActionKind, string>> & Record<keyof typeof ACTI
   learn: "Weiterbildung",
   round: "Gesellschafterversammlung",
   buyShares: "Anteilskauf",
-  askShares: "Anteile anfragen",
   meetContact: "Kontakt treffen",
   introContact: "Kontakt einbringen",
   gig: "Auftrag",

@@ -73,13 +73,14 @@ interface RoundTableProps {
 export function RoundTable({ seats, people, room, label }: RoundTableProps) {
   const reduce = useReducedMotion();
   const members = seats.filter((s) => s !== "you");
-  const voters: SpeakerId[] = [...members, "you"];
+  // Wer nur berichtet oder berät, sitzt am Tisch, stimmt aber nicht ab.
+  const voters: SpeakerId[] = [...members.filter((m) => people[m].stimmen !== 0), "you"];
   const latestReaction = room.latest?.kind === "reaction" ? room.latest : undefined;
   const active = new Set<SpeakerId>();
   if (room.latest && room.latest.kind !== "phase") active.add(room.latest.speaker);
   if (latestReaction) active.add(latestReaction.target);
 
-  const ballots = liveBallots(voters, room);
+  const ballots = liveBallots(voters, room, (id) => people[id].stimmen);
   const stateOf = new Map(ballots.map((b) => [b.member, b.state]));
   const dots = hemicycle(ballots, { cx: C.x, cy: C.y, ...HEMI, rows: 6 });
   const cast = ballots.filter((b) => b.state === "cast");

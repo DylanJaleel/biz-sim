@@ -72,7 +72,7 @@ export function MeetingRoom({ view, revision }: { view: MeetingView; revision: n
   const [result, setResult] = useState<MeetingPlayback | null>(null);
   const { play, pending, error } = usePlay(revision);
 
-  const people = useMemo(() => peopleOf(view.board, view.corporate, view.family), [view.board, view.corporate, view.family]);
+  const people = useMemo(() => peopleOf(view.board, view.corporate, view.family, view.meine), [view.board, view.corporate, view.family, view.meine]);
   const seats = useMemo(() => seatedOf(view.board), [view.board]);
 
   const events = useMemo(() => {
@@ -177,6 +177,11 @@ export function MeetingRoom({ view, revision }: { view: MeetingView; revision: n
               <h2 id="argue-title" className="panel__title">
                 Was bringst du ein?
               </h2>
+              {view.rat.map((r) => (
+                <p key={r.name} className="eig-rat">
+                  <b>{r.name}</b>, dein Fachrat für {r.was}, rät: {r.text}
+                </p>
+              ))}
               {view.recommendation && <Recommendation rec={view.recommendation} />}
               <div className="choice__list">
                 {view.args.map((a) => (
@@ -206,6 +211,11 @@ export function MeetingRoom({ view, revision }: { view: MeetingView; revision: n
               <h2 id="vote-title" className="panel__title">
                 Wie stimmst du?
               </h2>
+              {view.rat.map((r) => (
+                <p key={r.name} className="eig-rat">
+                  <b>{r.name}</b>, dein Fachrat für {r.was}, rät: {r.text}
+                </p>
+              ))}
               {view.recommendation && <Recommendation rec={view.recommendation} />}
               <p className="choice__hint">Du hast 20 Stimmanteile, alle auf dein Votum. Die anderen verteilen ihre nach Überzeugung.</p>
               <div className="choice__list">

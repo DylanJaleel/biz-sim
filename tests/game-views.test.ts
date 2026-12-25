@@ -66,8 +66,9 @@ describe("views", () => {
     const item = openItems(state)[0]!;
     const after = act(state, { type: "meeting", itemId: item.id, argument: null, vote: "conditions" });
     const ballots = after.items.find((i) => i.id === item.id)!.decision!.ballots!;
-    expect(ballots).toHaveLength(6);
-    expect(ballots.reduce((sum, b) => sum + b.shares.go + b.shares.conditions + b.shares.no + b.shares.abstain, 0)).toBe(120);
+    // Nur wer mindestens 10 % hält, stimmt mit.
+    expect(ballots.map((b) => b.member).sort()).toEqual(["ceo", "cto", "vc", "you"]);
+    expect(ballots.reduce((sum, b) => sum + b.shares.go + b.shares.conditions + b.shares.no + b.shares.abstain, 0)).toBe(80);
   });
 });
 
@@ -76,7 +77,7 @@ describe("round table", () => {
     const state = withItem();
     const item = openItems(state)[0]!;
     const playback = previewMeeting(state, item.id, null, "go");
-    const seats = ["cto", "vc", "ceo", "indep", "angel", "you"] as const;
+    const seats = ["cto", "vc", "ceo", "you"] as const;
     const start = liveBallots([...seats], deriveRoom(playback.events, 0));
     expect(start.every((b) => b.state === "open")).toBe(true);
     const end = liveBallots([...seats], deriveRoom(playback.events, playback.events.length));

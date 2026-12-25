@@ -91,7 +91,15 @@ describe("exit offers", () => {
       if (next.status === "withdrawn") outcomes.add("walked");
       else {
         expect(next.price).toBeGreaterThan(offer.price);
-        expect(() => act(after, { type: "exit", exitId: offer.id, choice: "negotiate" })).toThrow(/nachverhandelt/);
+        // Die Geduld reicht nicht ewig: Wer immer weiter fordert, verliert den Käufer.
+        let more = act(after, { type: "exit", exitId: offer.id, choice: "negotiate" });
+        for (const hebel of ["behalten", "jobs"] as const) {
+          const o = more.exits.find((e) => e.id === offer.id)!;
+          if (o.status !== "open" || o.wahl !== next.wahl) break;
+          more = act(more, { type: "kauf", exitId: offer.id, move: "hebel", hebel });
+        }
+        const last = more.exits.find((e) => e.id === offer.id)!;
+        if (last.status === "withdrawn" || last.kaeufer!.some((k) => k.weg)) outcomes.add("walked");
         outcomes.add("raised");
       }
     }

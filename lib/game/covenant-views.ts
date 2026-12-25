@@ -1,3 +1,4 @@
+import { beirat } from "./beirat";
 import { CONDITION_DELAY, OPEX_PER_HIRE } from "./config";
 import { templateOf } from "./content";
 import { COVENANTS, covenantOutlook, covenantSignals, optionValues, pretalkHint, RISK_QUESTION, riskAnswer, THEMES, themeOf } from "./covenants";
@@ -55,7 +56,7 @@ export function covenantPrep(state: GameState, item: BoardItem): CovenantPrepVie
   const t = templateOf(item.templateId);
   const asked = item.asked.includes(RISK_QUESTION.id);
   const hints = item.pretalks.flatMap((seat) => {
-    const member = s.board.find((b) => b.seat === seat);
+    const member = beirat(state, s).find((b) => b.seat === seat);
     const text = member ? pretalkHint(member, setup) : null;
     return member && text ? [{ seat, short: member.short, text }] : [];
   });

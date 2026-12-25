@@ -100,3 +100,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Angebote messen sich am Geld, an das man schnell kommt (Konten und Depots), nicht am Vermögen. Nichts anbieten, was man nur ablehnen kann.
 - Niemand landet in einem Streit oder Gefecht, ohne vorher selbst etwas getan zu haben.
 - Trägt etwas den Namen des Spielers, dann nur dort, wo er in echt hängen würde (Dach, Leitwerk, Wand, Firmenkopf), der Perspektive folgend und im Kontrast geprüft, auch auf dunklem Grund.
+- Wer irgendwo sitzt, abstimmt oder einen Titel trägt, kommt aus den aktuellen Daten (Anteile, Team, Netzwerk), nie aus einer Liste vom Kauftag. Nach jedem Verkauf von Anteilen prüfen: Ist der Platz frei?
+- Vertraute, schlanke Anzeigen (Anteilsbalken) nicht durch dicke, springende ersetzen. Neues kommt daneben, nicht anstelle.
+- Kaufen darf nur, wo jemand einen Grund zum Verkaufen hat, und nicht alles auf einmal. Die Wartezeit steht mit Monat auf der Seite.
+- Fällt in validate.ts eine Aktion weg, prüfen, ob andere Fälle darüber auf sie durchfallen.
+- Eine Seite mit eigener Handy-Anordnung (feste Höhe, feste Spalten) bricht, sobald neue Blöcke dazukommen: jeden Schritt der Seite einzeln quer am Handy ansehen.

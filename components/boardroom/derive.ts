@@ -82,13 +82,24 @@ export type LiveBallot = Ballot & { state: "open" | "leaning" | "cast" };
  * The live hemicycle: cast votes count with their real shares, members who have
  * spoken show their leaning, the rest are still open (grey).
  */
-export function liveBallots(seats: SpeakerId[], room: RoomState): LiveBallot[] {
+/** Dieselbe Haltung mit mehr oder weniger Stimmen, die Summe bleibt genau. */
+function gewichtet(shares: Shares, n: number): Shares {
+  if (n === SHARES_PER_MEMBER) return shares;
+  const f = n / SHARES_PER_MEMBER;
+  const go = Math.round(shares.go * f);
+  const no = Math.round(shares.no * f);
+  const abstain = Math.round(shares.abstain * f);
+  return { go, no, abstain, conditions: Math.max(0, n - go - no - abstain) };
+}
+
+export function liveBallots(seats: SpeakerId[], room: RoomState, stimmen?: (id: SpeakerId) => number | undefined): LiveBallot[] {
   return seats.map((member) => {
+    const n = stimmen?.(member) ?? SHARES_PER_MEMBER;
     const vote = room.votes[member];
     const shares = room.cast[member];
     if (vote && shares) return { member, vote, shares, state: "cast" as const };
     const stance = room.stances[member];
-    if (stance !== undefined) return { member, vote: voteFromStance(stance), shares: leaningShares(stance), state: "leaning" as const };
-    return { member, vote: "conditions" as const, shares: { go: 0, conditions: 0, no: 0, abstain: SHARES_PER_MEMBER }, state: "open" as const };
+    if (stance !== undefined) return { member, vote: voteFromStance(stance), shares: gewichtet(leaningShares(stance), n), state: "leaning" as const };
+    return { member, vote: "conditions" as const, shares: { go: 0, conditions: 0, no: 0, abstain: n }, state: "open" as const };
   });
 }

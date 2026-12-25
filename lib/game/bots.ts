@@ -1,3 +1,5 @@
+import { anteilView } from "./anteile";
+import { beirat } from "./beirat";
 import { templateOf } from "./content";
 import { applyAction, covenantsOf, daysLeft, GameRuleError, netWorth, newGame, openItems, portfolioValue, previewMeeting, randomFor, startupOf, syndicateBlocker } from "./engine";
 import { covenantOutlook, optionValues } from "./covenants";
@@ -169,7 +171,7 @@ export const analystBot = (prefer?: string): Bot => ({
       const best = choice.vote;
       const argument = t.arguments.find((a) => a.toward === best) ?? t.arguments[0]!;
       const stances = previewMeeting(s, item.id).stancesBefore;
-      const swing = startup.board
+      const swing = beirat(s, startup)
         .filter((m) => m.seat !== "ceo" && m.interests.some((i) => argument.appeals.includes(i)))
         .sort((a, b) => Math.abs(stances[a.seat] - target(best)) - Math.abs(stances[b.seat] - target(best)))
         .reverse()[0];
@@ -396,7 +398,10 @@ export const expertBot = (style: ExpertStyle = {}, name = "Experte"): Bot => {
             if (id !== "angels" || shares) actions.push({ type: "introContact", contactId: id, startupId: target.id });
           } else if (["growth", "vertrieb", "angels", "dealflow"].includes(id)) actions.push({ type: "meetContact", contactId: id });
         }
-        if (shares && best.metrics.trust >= 50 && promise(best) > 0.03) actions.push({ type: "askShares", startupId: best.id });
+        if (shares && promise(best) > 0.03) {
+          const wer = anteilView(s, best).leute.find((l) => l.grund);
+          if (wer) actions.push({ type: "anteile", startupId: best.id, holderId: wer.id, pct: wer.nurGanz ? wer.pct : Math.min(wer.pct, 8), raten: !wer.nurSofort });
+        }
       }
       // A fast car saves the travel day on far jobs.
       if (!s.garage.includes("elektro") && s.reputation >= 40 && s.cash > 400_000) actions.push({ type: "buyVehicle", vehicleId: "elektro" });

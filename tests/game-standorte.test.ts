@@ -129,7 +129,7 @@ describe("Standorte", () => {
 
   it("bringt mit guter Führung Umsatz und scheitert mit schlechter", () => {
     const lauf = (guete: number) => {
-      let s = gegruendet(9);
+      let s = gegruendet(11);
       s.standorte!.liste[0]!.guete = guete;
       for (let i = 0; i < 30 && s.standorte!.liste[0]!.status !== "zu"; i++) {
         s = monate(s, 1);

@@ -135,8 +135,19 @@ export function parseAction(input: unknown): GameAction | null {
     case "dd":
     case "decline":
     case "founderCall":
-    case "askShares":
       return id(a.startupId) ? { type: a.type, startupId: a.startupId } : null;
+    case "anteile":
+      return id(a.startupId) && id(a.holderId) && typeof a.pct === "number" && a.pct > 0 && a.pct <= 100
+        ? { type: "anteile", startupId: a.startupId, holderId: a.holderId, pct: a.pct, raten: a.raten === true, ...(id(a.payer) ? { payer: a.payer } : {}) }
+        : null;
+    case "kauf":
+      if (!id(a.exitId)) return null;
+      if (a.move === "waehlen") return id(a.kaeufer) ? { type: "kauf", exitId: a.exitId, move: "waehlen", kaeufer: a.kaeufer } : null;
+      if (a.move === "hebel")
+        return a.hebel === "preis" || a.hebel === "sofort" || a.hebel === "behalten" || a.hebel === "jobs" ? { type: "kauf", exitId: a.exitId, move: "hebel", hebel: a.hebel, ...(a.vorOrt === true ? { vorOrt: true } : {}) } : null;
+      return a.move === "pruefung" && Array.isArray(a.offen) && a.offen.length <= 5 && a.offen.every(id) ? { type: "kauf", exitId: a.exitId, move: "pruefung", offen: a.offen as string[] } : null;
+    case "abfinden":
+      return id(a.startupId) && (a.wie === "knapp" || a.wie === "fair") ? { type: "abfinden", startupId: a.startupId, wie: a.wie, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
     case "round":
       if (a.payer !== undefined && !id(a.payer)) return null;
       return id(a.roundId) && TAKES.includes(a.take as RoundTake) && GV_VOTES.includes(a.vote as GvVote)
@@ -280,6 +291,8 @@ export function parseAction(input: unknown): GameAction | null {
         vote: a.vote as Vote,
         ...(a.covenant !== undefined ? { covenant: a.covenant as CovenantId } : {}),
       };
+    case "beirat":
+      return id(a.startupId) && id(a.kontakt) && (a.move === "berufen" || a.move === "abberufen") ? { type: "beirat", startupId: a.startupId, move: a.move, kontakt: a.kontakt } : null;
     case "followUp":
       return id(a.itemId) ? { type: "followUp", itemId: a.itemId } : null;
     case "readMails":

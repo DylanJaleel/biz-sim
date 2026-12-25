@@ -190,7 +190,7 @@ function antworte(ctx: Ctx, s: Startup, wahl: AktivistWahl, notes?: string[]): v
   let text = "";
   if (wahl === "sitz") {
     const next = applyDelta(s, { opex: -roundTo(s.metrics.opex * 0.05, 1000), morale: -8 });
-    const board = next.board.map((b) => (b.seat === "indep" ? { ...b, name: "Dr. Konrad Falk", short: "Konrad", title: "Falkenstein Aktionärsfonds", personality: "numbers" as const, interests: ["cash", "control"] as typeof b.interests } : b));
+    const board = next.board.map((b) => (b.seat === "indep" ? { ...b, name: "Dr. Konrad Falk", short: "Konrad", title: "Falkenstein Aktionärsfonds", zusage: "Sitz nach der Einigung mit dem Aktionärsfonds", personality: "numbers" as const, interests: ["cash", "control"] as typeof b.interests } : b));
     ctx.replace({ ...next, board, notiert: hebe(1.06) });
     text = "Dr. Konrad Falk sitzt jetzt mit am Tisch. Die Kosten sinken um 5 %, der Kurs steigt, die Stimmung im Haus leidet.";
   } else if (wahl === "rueckkauf") {

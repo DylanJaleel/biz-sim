@@ -62,6 +62,10 @@ const PERSONALITY_BIAS: Record<Personality, number> = {
 export function baseStances(t: Template, s: Startup, random: () => number): Record<SeatId, number> {
   const stances = {} as Record<SeatId, number>;
   for (const member of s.board) {
+    if (member.rat) {
+      stances[member.seat] = TARGET[member.rat];
+      continue;
+    }
     const pulls = member.interests.map((i) => t.pull[i] ?? 0);
     let stance = pulls.reduce((a, b) => a + b, 0) / Math.max(1, pulls.length);
     stance += PERSONALITY_BIAS[member.personality];
@@ -71,7 +75,7 @@ export function baseStances(t: Template, s: Startup, random: () => number): Reco
     stances[member.seat] = clamp(stance);
   }
   for (const member of s.board) {
-    if (member.personality === "loyal") stances[member.seat] = clamp(0.65 * stances.ceo + 0.35 * stances[member.seat]);
+    if (member.personality === "loyal" && !member.rat) stances[member.seat] = clamp(0.65 * stances.ceo + 0.35 * stances[member.seat]);
   }
   return stances;
 }
@@ -249,12 +253,14 @@ export function buildMeeting(input: MeetingInput): MeetingPlayback {
     const member = s.board.find((b) => b.seat === seat);
     if (!member) continue;
     const vote = voteFromStance(after[seat]);
+    // Wer nur berichtet oder berät, stimmt nicht mit (beirat.ts).
+    if (member.stimmen === 0) continue;
     const shares = sharesFromStance(after[seat], vote, random);
     ballots.push({ member: seat, vote, shares });
     events.push({ kind: "vote", speaker: seat, vote, reason: voteReason(t, vote, s), shares });
   }
   // As chair of a Konzern's supervisory board your vote weighs more (corporates.ts).
-  const mine = s.corporateChair ? scaleShares(playerShares(input.vote), CHAIR_WEIGHT) : playerShares(input.vote);
+  const mine = s.corporateChair ? scaleShares(playerShares(input.vote), CHAIR_WEIGHT) : { ...playerShares(input.vote), ...(s.meineStimmen ? { [input.vote]: s.meineStimmen } : {}) };
   ballots.push({ member: "you", vote: input.vote, shares: mine });
   events.push({ kind: "vote", speaker: "you", vote: input.vote, reason: voteReason(t, input.vote, s, input.covenant), shares: mine });
   events.push({ kind: "phase", phase: "verdict" });

@@ -1,3 +1,6 @@
+import { anteilView } from "@/lib/game/anteile";
+import { Anteilskauf } from "@/components/shares/Anteilskauf";
+import { Berufen, DeinPlatz } from "./Beirat";
 import { MarkenSchild } from "@/components/marke/Zeichen";
 import { logoVon } from "@/lib/game/marke";
 import Link from "next/link";
@@ -85,7 +88,8 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
   const vormonat = s.history.find((h) => h.month === state.month - 1)?.cash ?? null;
   const buch = kassenbuch(s, state.month);
   const grund = buch && vormonat !== null ? [...buch.zeilen, ...buch.seither].filter((z) => Math.sign(z.betrag) === Math.sign(m.cash - vormonat)).sort((a, b) => Math.abs(b.betrag) - Math.abs(a.betrag))[0] : undefined;
-  const people = peopleOf(s.board, Boolean(s.corporate), s.flags.includes("mittelstand"));
+  const people = peopleOf(view.board, Boolean(s.corporate), s.flags.includes("mittelstand"));
+  const anteile = s.status === "active" && !s.corporate && !s.notiert ? anteilView(state, s) : null;
   const active = s.status === "active";
   const stand = rundenStand(state, s);
   const item = view.item;
@@ -500,11 +504,6 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                       Wem {s.name} gehört
                     </h2>
                   </div>
-                  {active && (
-                    <ActionButton action={{ type: "askShares", startupId: s.id }} revision={revision} days={ACTION_DAYS.askShares} size="sm" disabled={view.askedThisMonth}>
-                      {view.askedThisMonth ? "Diesen Monat gefragt" : "Anteile anfragen"}
-                    </ActionButton>
-                  )}
                 </div>
                 <CapTableBar holders={gesellschafter(s)} stake={s.stake} />
                 {view.exits
@@ -525,6 +524,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                     <span className="banner__cta">Zur Versammlung</span>
                   </Link>
                 )}
+                {anteile && <Anteilskauf view={anteile} startupId={s.id} buyers={shareBuyers(state, s.id)} revision={revision} />}
                 {view.offers.map((o) => (
                   <ShareOfferRow key={o.id} offer={o} buyers={shareBuyers(state, s.id)} revision={revision} />
                 ))}
@@ -548,10 +548,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                     ))}
                   </ul>
                 )}
-                <p className="muted small">
-                  Über 50 % machen dich zum Mehrheitsgesellschafter. Anteile bekommst du in Runden, als Leistungsanteile für gute Beiratsarbeit oder durch Kauf von anderen
-                  Gesellschaftern.
-                </p>
+                <p className="muted small">Anteile bekommst du auch in Runden und als Leistungsanteile für gute Beiratsarbeit.</p>
                 {view.exits.some((e) => e.status !== "open") && (
                   <ul className="rounds">
                     {view.exits
@@ -646,6 +643,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                 Wer am Tisch sitzt
               </h2>
               <ul className="members">
+                {view.beirat && <DeinPlatz v={view.beirat} />}
                 {view.board.map((b) => {
                   const p = people[b.seat];
                   return (
@@ -658,6 +656,14 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                         <span className="member__title">
                           {b.title} · {PERSONALITY_LABEL[b.personality]}
                         </span>
+                        {b.warum && <span className="member__warum">{b.warum}</span>}
+                        {view.beirat?.fachleute
+                          .filter((f) => b.rolle === "Fachrat" && f.name === b.name)
+                          .map((f) => (
+                            <ActionButton key={f.id} action={{ type: "beirat", startupId: s.id, move: "abberufen", kontakt: f.id }} revision={revision} size="sm" variant="ghost">
+                              Abberufen
+                            </ActionButton>
+                          ))}
                         {b.pretalked ? (
                           <span className="member__talk">
                             <span className={`tag tag--${b.leaning === "open" ? "open" : b.leaning}`}>{LEANING_LABEL[b.leaning ?? "open"]}</span>
@@ -665,6 +671,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                           </span>
                         ) : (
                           item &&
+                          b.rolle !== "Fachrat" &&
                           view.agenda.length === 1 && (
                             <ActionButton
                               action={{
@@ -686,6 +693,12 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
                   );
                 })}
               </ul>
+              {item?.rat.map((r) => (
+                <p key={r.name} className="eig-rat">
+                  <b>{r.name}</b> rät zur aktuellen Vorlage: {r.text}
+                </p>
+              ))}
+              {view.beirat && active && <Berufen v={view.beirat} startupId={s.id} revision={revision} />}
               <p className="muted small">
                 Im Vorgespräch erfährst du, wohin jemand neigt und worauf es dieser Person ankommt. In der Sitzung hört sie dann genauer auf dein Argument.
               </p>

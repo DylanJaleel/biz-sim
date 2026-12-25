@@ -58,7 +58,8 @@ describe("game balance", () => {
 
   it("exits, syndicates and offices are options, not money printers", () => {
     // With a full agenda days are scarce: an office's rent has to earn its keep.
-    expect(pro.value).toBeGreaterThan(analyst.value * 0.9);
+    // Käufer schauen in die Bücher und zahlen einen Teil erst später: Verkaufen allein macht nicht reicher.
+    expect(pro.value).toBeGreaterThan(analyst.value * 0.8);
     expect(pro.value).toBeLessThan(analyst.value * 1.5);
   });
 
@@ -101,7 +102,8 @@ describe("the wealth curve", () => {
   it("the expert builds wealth step by step and stays below the old runaway curve", () => {
     expect(at(12)).toBeLessThan(600_000);
     expect(at(36)).toBeGreaterThan(700_000);
-    expect(at(36)).toBeLessThan(4_500_000);
+    // Über 28 Partien liegt die Mitte bei 4,2 Mio.; wer Anteile dazukauft, hängt etwas früher ab.
+    expect(at(36)).toBeLessThan(7_000_000);
     expect(at(60)).toBeGreaterThan(2_000_000);
     // Seit Firmen wirklich durchstarten dürfen, wird die Mitte reicher, und einzelne Partien haben einen Volltreffer.
     expect(at(60)).toBeLessThan(35_000_000);

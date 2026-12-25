@@ -619,7 +619,7 @@ export function ventureRoundClosed(ctx: Ctx, round: Round, notes: string[]): voi
     next = {
       ...next,
       board: next.board.map((b) =>
-        b.seat === "vc" ? { ...b, name: partner, short, title: round.lead, personality: "numbers" as const, interests: ["growth", "cash"] as typeof b.interests } : b,
+        b.seat === "vc" ? { ...b, name: partner, short, title: round.lead, zusage: `Sitz aus der ${round.label} zugesagt`, personality: "numbers" as const, interests: ["growth", "cash"] as typeof b.interests } : b,
       ),
     };
     notes.push(`${s.name}: ${partner} von ${round.lead} übernimmt den Sitz der Investoren im Beirat.`);

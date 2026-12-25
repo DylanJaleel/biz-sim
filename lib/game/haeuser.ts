@@ -58,7 +58,7 @@ const hausVon = (leadId: string) => (leadId.startsWith("haus-") ? hausDef(leadId
 const stand = (s: Startup): Haeuser => s.haeuser ?? { drin: [] };
 const holder = (s: Startup, haus: string): Holder | undefined => s.capTable.find((h) => h.id === holderId(haus));
 /** Wer geht, räumt auch den Sitz im Beirat. */
-const sitzFrei = (s: Startup, name: string): Startup["board"] => s.board.map((b) => (b.seat === "vc" && b.title === name ? { ...b, title: "Unabhängiges Mitglied" } : b));
+const sitzFrei = (s: Startup, name: string): Startup["board"] => s.board.map((b) => (b.seat === "vc" && b.title === name ? { ...b, title: "Unabhängiges Mitglied", zusage: undefined } : b));
 const pctText = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0%`;
 const monatlich = (v: number) => `${(v * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0%`;
 

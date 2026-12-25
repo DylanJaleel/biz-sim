@@ -1,6 +1,9 @@
 // Shared types of the Boardroom game. Everything here is plain data so a game
 // can be stored as one JSON document and replayed deterministically.
 
+import type { AnteilStand, Rate } from "./anteile";
+import type { Kaeufer, Nachlauf, Fund } from "./kaufangebot";
+
 export type Axis = "management" | "product" | "market" | "edge" | "finance";
 export type Axes = Record<Axis, number>;
 
@@ -77,6 +80,24 @@ export interface BoardMember {
   title: string;
   personality: Personality;
   interests: Interest[];
+  /** Sitz, der jemandem zugesagt wurde (Runde, Einigung mit einem Aktionär), auch unter 10 %. */
+  zusage?: string;
+  /** Nur am Tisch berechnet (beirat.ts): was die Person hier ist, warum sie sitzt, wie viele Stimmen sie hat. */
+  rolle?: string;
+  warum?: string;
+  stimmen?: number;
+  /** Rat einer berufenen Fachperson zu dieser Vorlage. */
+  rat?: Vote;
+}
+
+/** Fachperson aus deinem Netzwerk, die du in den Beirat berufen hast. */
+export interface Fachrat {
+  id: string;
+  seit: number;
+  /** Euro im Monat, zahlt die Firma. */
+  kosten: number;
+  /** Wie oft in Folge anders entschieden wurde als geraten. */
+  gegen: number;
 }
 
 /** The numbers of a company. Money in euros, growth as monthly fraction. */
@@ -221,7 +242,13 @@ export interface Startup {
   name: string;
   tagline: string;
   sector: string;
+  /** Die Leute rund um die Firma. Wer wirklich im Beirat sitzt, rechnet beirat.ts aus den Anteilen aus. */
   board: BoardMember[];
+  /** Nur am Tisch: alle Leute der Firma, damit Texte ihre Namen kennen, und deine Stimmen. */
+  leute?: BoardMember[];
+  meineStimmen?: number;
+  fachleute?: Fachrat[];
+  anteile?: AnteilStand;
   metrics: Metrics;
   phase: StartupPhase;
   /** Player's stake in percent (0..100). */
@@ -526,6 +553,8 @@ export interface MeetingDecision {
   best: Vote;
   values: Record<Vote, number>;
   reputationDelta: number;
+  /** Wer damals am Tisch saß. */
+  tisch?: BoardMember[];
   trustDelta: number;
   month: number;
   /** Set when the board never met and the founder decided alone. */
@@ -854,6 +883,15 @@ export interface ExitOffer {
   reason?: string;
   /** All bids of your own sale process, best first. */
   bids?: { name: string; price: number; reason: string }[];
+  /** Wer kaufen will, mit Grund und Bedingungen (kaufangebot.ts). */
+  kaeufer?: Kaeufer[];
+  /** Mit wem du gerade sprichst. */
+  wahl?: string;
+  phase?: "gespraech" | "pruefung" | "vertrag";
+  /** Was die Prüfung der Käufer finden kann. */
+  funde?: Fund[];
+  /** Schon einmal über das Monatsende verlängert. */
+  verlaengert?: boolean;
   /** Price cut because co-owners could not be dragged along (no drag-along). */
   holdout?: number;
 }
@@ -1337,6 +1375,12 @@ export interface GameState {
   team: TeamMember[];
   fund?: FundState;
   lockups: Lockup[];
+  /** Was nach einem Verkauf noch kommt: spätere Zahlungen, behaltene Anteile, Haftung. */
+  nachlauf?: Nachlauf[];
+  /** Käufer, die nach einer hingehaltenen Anfrage nicht wiederkommen. */
+  verprellt?: string[];
+  /** Offene Raten für gekaufte Anteile. */
+  raten?: Rate[];
   loans: Loan[];
   /** Net worth at the start of the current game year. */
   yearWorth: number;
@@ -1510,7 +1554,6 @@ export type ActionKind =
   | "closeMonth"
   | "round"
   | "buyShares"
-  | "askShares"
   | "meetContact"
   | "introContact"
   | "gig"
@@ -1566,7 +1609,12 @@ export type GameAction =
   | { type: "closeMonth" }
   | { type: "round"; roundId: string; take: RoundTake; vote: GvVote; /** Hingefahren statt per Video. */ vorOrt?: boolean; /** "p" or the holding that pays; a private stake moves under it. */ payer?: string }
   | { type: "buyShares"; offerId: string; payer?: string }
-  | { type: "askShares"; startupId: string }
+  | { type: "anteile"; startupId: string; holderId: string; pct: number; raten: boolean; payer?: string }
+  | { type: "kauf"; exitId: string; move: "waehlen"; kaeufer: string }
+  | { type: "kauf"; exitId: string; move: "hebel"; hebel: "preis" | "sofort" | "behalten" | "jobs"; vorOrt?: boolean }
+  | { type: "kauf"; exitId: string; move: "pruefung"; offen: string[] }
+  | { type: "abfinden"; startupId: string; wie: "knapp" | "fair"; payer?: string }
+  | { type: "beirat"; startupId: string; move: "berufen" | "abberufen"; kontakt: string }
   | { type: "meetContact"; contactId: string }
   | { type: "introContact"; contactId: string; startupId: string }
   | { type: "favor"; favorId: string; accept: boolean }

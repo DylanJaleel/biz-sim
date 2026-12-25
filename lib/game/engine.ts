@@ -1,3 +1,6 @@
+import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld } from "./anteile";
+import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
+import { amTisch, beirat, beiratPflegen, nachDemRat, playBeirat } from "./beirat";
 import { aufraeumen } from "./aufraeumen";
 import { auszugSchliessen, depotStand, kontenBuchen, kontenstand, kontoGrund } from "./konto";
 import { zahleLohn } from "./lohn";
@@ -30,7 +33,6 @@ import {
   ROUND_COOLDOWN,
   FAILED_SEARCH_COOLDOWN,
   ROUND_RUNWAY,
-  SECONDARY_CHANCE,
   SECONDARY_DISCOUNT,
   WARMTH_INTRO_COST,
   WARMTH_INTRO_MIN,
@@ -518,7 +520,9 @@ export function netWorth(state: GameState): number {
   const locked = state.lockups.reduce((sum, l) => sum + l.amount * (state.market.prices.tech / l.index), 0);
   const held = holdingsOf(state).reduce((sum, h) => sum + h.cash + depotValue(state, h), 0);
   return (
-    state.cash +
+    state.cash -
+    ratenSchuld(state) +
+    nachlaufWert(state) +
     held +
     holdingsValue(state.market) +
     stakesValue(state.market, "p") +
@@ -557,7 +561,7 @@ export function previewMeeting(state: GameState, itemId: string, argument?: stri
   const item = itemOf(state, itemId);
   return buildMeeting({
     template: templateOf(item.templateId),
-    startup: startupOf(state, item.startupId),
+    startup: amTisch(state, startupOf(state, item.startupId), item),
     item,
     reputation: state.reputation,
     random: meetingRandom(state, item),
@@ -614,7 +618,7 @@ function requireOpenItem(state: GameState, itemId: string): BoardItem {
 
 export function applyAction(current: GameState, action: GameAction): { state: GameState; result: ActionResult } {
   // Purchases for a company under a holding, or new ones while a holding buys: the holding's money pays first.
-  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout", "round", "buyShares", "rivale"].includes(action.type) ? action.payer : undefined;
+  const wanted = "payer" in action && ["acquire", "examine", "invest", "buyout", "round", "buyShares", "anteile", "abfinden", "rivale"].includes(action.type) ? action.payer : undefined;
   if (wanted !== undefined && wanted !== "p" && !holdingsOf(current).some((h) => h.id === wanted)) throw new GameRuleError("Diese Holding gibt es nicht.");
   if (wanted !== undefined && wanted !== "p") {
     const moved = bringIn(current, action, wanted);
@@ -633,6 +637,8 @@ export function applyAction(current: GameState, action: GameAction): { state: Ga
   aufraeumen(out.state);
   out.state.rang = rang(out.state);
   gesichterVergeben(out.state);
+  beiratPflegen(out.state);
+  kaeuferPflegen(out.state);
   // New tombstones for the cabinet; the game announces them until seen.
   if (action.type !== "seenTrophies") awardTrophies(out.state, netWorth(out.state));
   return out;
@@ -993,7 +999,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "pretalk": {
       const item = requireOpenItem(state, action.itemId);
       const s = startupOf(state, item.startupId);
-      const member = s.board.find((b) => b.seat === action.seat);
+      const member = beirat(state, s).find((b) => b.seat === action.seat);
       if (!member) throw new GameRuleError("Diese Person sitzt nicht im Beirat.");
       if (item.pretalks.includes(action.seat)) throw new GameRuleError("Mit dieser Person hast du schon gesprochen.");
       spendDays(state, "pretalk", `Vorgespräch ${member.short}`);
@@ -1014,9 +1020,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       const s = startupOf(state, item.startupId);
       // Further items on the same agenda are decided in the same sitting.
       spendDays(state, "meeting", `Beirat ${s.name}`, sittingToday(state, s) ? 0 : undefined);
+      const tisch = amTisch(state, s, item);
       const playback = buildMeeting({
         template: t,
-        startup: s,
+        startup: tisch,
         item,
         reputation: state.reputation,
         random: meetingRandom(state, item),
@@ -1029,6 +1036,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       );
       decide(state, item, playback.outcome!, action.vote, action.argument, playback.stancesAfter.ceo, playback.shares!, action.covenant);
       item.decision!.ballots = playback.ballots;
+      item.decision!.tisch = tisch.board;
+      nachDemRat(ctxOf(state), startupOf(state, s.id), item, tisch.board.find((b) => b.rat)?.rat, action.vote);
       // Reputation comes from the sitting, not from the number of items: further items count half.
       if (further) {
         const d = item.decision!;
@@ -1037,6 +1046,10 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
         d.reputationDelta = half;
       }
       return { state, result: { kind: "meeting", playback, itemId: item.id } };
+    }
+    case "beirat": {
+      playBeirat(ctxOf(state), startupOf(state, action.startupId), action.move, action.kontakt);
+      return { state, result: { kind: "none" } };
     }
     case "followUp": {
       const item = itemOf(state, action.itemId);
@@ -1121,29 +1134,14 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       checkMajority(state, startupOf(state, s.id), before);
       return { state, result: { kind: "none" } };
     }
-    case "askShares": {
+    case "anteile": {
       const s = startupOf(state, action.startupId);
-      if (s.status !== "active" || s.corporate) throw new GameRuleError("Du bist an dieser Firma nicht beteiligt.");
-      if (s.notiert) throw new GameRuleError("Die Aktien werden an der Börse gehandelt, privat verkauft hier niemand.");
-      if (state.calendar.some((c) => c.kind === "askShares" && c.label.endsWith(s.name))) {
-        throw new GameRuleError("Du hast diesen Monat schon nach Anteilen gefragt.");
-      }
-      spendDays(state, "askShares", `Anteile anfragen ${s.name}`);
-      const random = randomFor(state.seed, `ask|${s.id}|${state.month}`);
-      const options = sellers(s);
-      const chance = Math.min(0.9, 0.35 + s.metrics.trust / 250 + state.reputation / 250);
-      if (options.length === 0 || random() > chance) {
-        mail(state, {
-          kind: "shares",
-          from: s.name,
-          subject: "Niemand will verkaufen",
-          body: "Du hast dich umgehört, aber gerade will niemand Anteile abgeben. Mehr Vertrauen und ein besserer Ruf öffnen Türen.",
-          startupId: s.id,
-        });
-        return { state, result: { kind: "none" } };
-      }
-      const pick = options[Math.floor(random() * options.length) % options.length]!;
-      createShareOffer(state, s, pick.holder.id, pick.pct, pick.factor);
+      playAnteil(ctxOf(state), s, action.holderId, action.pct, action.raten, action.payer);
+      checkMajority(state, startupOf(state, s.id), s.stake);
+      return { state, result: { kind: "none" } };
+    }
+    case "abfinden": {
+      playAbfinden(ctxOf(state), startupOf(state, action.startupId), action.wie, action.payer);
       return { state, result: { kind: "none" } };
     }
     case "meetContact": {
@@ -1326,11 +1324,29 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       }
       return { state, result: { kind: "none" } };
     }
+    case "kauf": {
+      const offer = state.exits.find((e) => e.id === action.exitId);
+      if (!offer || offer.status !== "open" || !offer.kaeufer) throw new GameRuleError("Dieses Kaufangebot liegt nicht mehr vor.");
+      const s = startupOf(state, offer.startupId);
+      const c = ctxOf(state);
+      if (action.move === "waehlen") waehle(c, offer, action.kaeufer);
+      else if (action.move === "pruefung") {
+        spendDays(state, "negotiate", `Prüfung durch Käufer ${s.name}`);
+        pruefe(c, offer, s, action.offen);
+      } else kaufHebel(state, offer, s, action.hebel, Boolean(action.vorOrt));
+      return { state, result: { kind: "none" } };
+    }
     case "exit": {
+      kaeuferPflegen(state);
       const offer = state.exits.find((e) => e.id === action.exitId);
       if (!offer || offer.status !== "open") throw new GameRuleError("Dieses Kaufangebot liegt nicht mehr vor.");
       const s = startupOf(state, offer.startupId);
       if (s.status !== "active") throw new GameRuleError("Die Firma ist nicht mehr aktiv.");
+      if (action.choice === "negotiate" && offer.kaeufer) {
+        offer.choice = "negotiate";
+        kaufHebel(state, offer, s, "preis", Boolean(action.vorOrt));
+        return { state, result: { kind: "none" } };
+      }
       if (action.choice === "negotiate") {
         if (offer.choice === "negotiate") throw new GameRuleError("Du hast schon nachverhandelt. Jetzt muss die Versammlung entscheiden.");
         if (action.vorOrt) hinfahren(state, HALT.verkauf(offer.id), s.names.city, `Verhandlung ${s.name}`, "negotiate", ACTION_DAYS.negotiate);
@@ -1342,6 +1358,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (action.vorOrt) hinfahren(state, HALT.verkauf(offer.id), s.names.city, `Verkauf ${s.name}`, "exit", ACTION_DAYS.exit);
       spendDays(state, "exit", `Gesellschafterversammlung ${s.name}`);
       offer.choice = action.choice;
+      // Ohne eigene Vorbereitung liegt den Käufern alles offen.
+      if (action.choice === "accept" && offer.phase === "gespraech") pruefe(ctxOf(state), offer, s, (offer.funde ?? []).map((f) => f.id));
       settleExit(state, offer, action.choice === "accept" ? "go" : "no", [], action.vorOrt);
       return { state, result: { kind: "exit", exitId: offer.id } };
     }
@@ -1592,6 +1610,16 @@ function repayLoans(state: GameState, startupId: string, notes: string[]): void 
 }
 
 /** The buyer either adds to the price or walks away. */
+/** Ein Gespräch mit dem Käufer: der erste Punkt kostet einen Tag, die weiteren am selben Tisch nichts. */
+function kaufHebel(state: GameState, offer: ExitOffer, s: Startup, hebel: Hebel, vorOrt: boolean): void {
+  const label = `Verhandlung ${s.name}`;
+  if (!state.calendar.some((c) => c.kind === "negotiate" && c.label === label)) {
+    if (vorOrt) hinfahren(state, HALT.verkauf(offer.id), s.names.city, label, "negotiate", ACTION_DAYS.negotiate);
+    spendDays(state, "negotiate", label);
+  }
+  zieheHebel(ctxOf(state), offer, s, hebel, vorOrt);
+}
+
 function negotiate(state: GameState, offer: ExitOffer, s: Startup, vorOrt = false): void {
   const random = randomFor(state.seed, `negotiate|${offer.id}`);
   const chance = Math.min(0.85, NEGOTIATE_CHANCE + (state.reputation - 50) / 200 + (s.stake > 25 ? 0.1 : 0) + (vorOrt ? ROUTE.vorOrtChance : 0));
@@ -1643,13 +1671,16 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
   // Operating partners get their carry out of your proceeds.
   const team = teamCarry(state, s, gross);
   if (team.lines.length > 0) offer.teamCarry = team.lines;
-  const mine = gross - team.amount;
+  // Wer dir Anteile mit Beteiligung am Weiterverkauf überlassen hat, bekommt jetzt seinen Teil.
+  const nachschlag = nachschlagKosten(state, s, own);
+  const mine = gross - team.amount - nachschlag.reduce((n, x) => n + x.betrag, 0);
+  const teile = aufteilung(offer, mine);
   // Fund proceeds go to the investors through the whole-fund waterfall; carry follows from it.
   const fundCarry = state.fund || state.funds ? fundProceeds(ctxOf(state), result.payouts, s.name, notes) : 0;
   if (fundCarry > 0) offer.carry = (offer.carry ?? 0) + fundCarry;
   // Tax on the sale (assessed privately, § 8b in a holding); in a holding the money stays there.
   const owner = holdingOf(state, s.id);
-  const saleTaxed = saleTax(state, s, mine);
+  const saleTaxed = saleTax(state, s, teile.jetzt);
   if (offer.ipo) {
     // Listed shares: half now, the rest after the lockup at the market's price.
     const later = own * (1 - IPO_CASH_SHARE);
@@ -1667,7 +1698,8 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
       if (shares > 0) state.market.stakes = { ...(state.market.stakes ?? {}), [d.id]: { shares, cost: later, owner: owner?.id ?? "p", since: state.month, reported: thresholdOf((shares / d.shares) * 100), lock: state.month + IPO_LOCKUP } };
     } else state.lockups.push({ id: nextId(state, "l"), name: s.name, amount: later, index: state.market.prices.tech, due: state.month + IPO_LOCKUP, ...(owner ? { holding: owner.id } : {}) });
     unlockLesson(state, "ipo");
-  } else state.cash += settleSale(state, s, mine);
+  } else state.cash += settleSale(state, s, teile.jetzt);
+  const danach = nachVerkauf(ctxOf(state), offer, s, teile, owner?.id ?? "p");
   unlockLesson(state, owner ? "holdingprivileg" : "veraeusserungsgewinn");
   repayLoans(state, s.id, notes);
   state.reputation = Math.min(100, state.reputation + reputationGain(state, 6));
@@ -1679,8 +1711,9 @@ function settleExit(state: GameState, offer: ExitOffer, vote: GvVote | "abstain"
     : `${s.name} ist an ${offer.buyer} verkauft, für ${offer.price.toLocaleString("de-DE")} €. ${owner ? `Die ${owner.name} erhält` : "Du erhältst"} ${Math.round(mine).toLocaleString("de-DE")} €${result.carry > 0 ? `, davon ${Math.round(result.carry).toLocaleString("de-DE")} € Carry` : ""}${fundCarry > 0 ? `, dazu ${Math.round(fundCarry).toLocaleString("de-DE")} € Carry aus deinem Fonds` : ""}.`;
   const teamText = team.lines.length > 0 ? ` Carry für dein Team: ${team.lines.map((l) => `${l.name} ${Math.round(l.amount).toLocaleString("de-DE")} €`).join(", ")}.` : "";
   const taxText = saleTaxText(saleTaxed);
-  notes.push(text + teamText);
-  mail(state, { kind: "exit", from: s.name, subject: offer.ipo ? "Börsengang geglückt" : `Verkauft an ${offer.buyer}`, body: text + teamText + taxText, startupId: s.id, exitId: offer.id });
+  const nachschlagText = nachschlag.map((n) => ` ${n.name} bekommt ${Math.round(n.betrag).toLocaleString("de-DE")} € aus der vereinbarten Beteiligung am Weiterverkauf.`).join("");
+  notes.push(text + teamText + nachschlagText);
+  mail(state, { kind: "exit", from: s.name, subject: offer.ipo ? "Börsengang geglückt" : `Verkauft an ${offer.buyer}`, body: text + teamText + nachschlagText + danach + taxText, startupId: s.id, exitId: offer.id });
 }
 
 /** A contact helps a company. Career level and a generous trust account make the help stronger. */
@@ -2259,8 +2292,9 @@ export function closeMonth(state: GameState): MonthReport {
   }
   // Sale offers the player did not answer: the meeting decides without them.
   for (const offer of state.exits.filter((e) => e.status === "open")) {
-    if (startupOf(state, offer.startupId).status === "active") settleExit(state, offer, "abstain", notes);
-    else offer.status = "withdrawn";
+    const s = startupOf(state, offer.startupId);
+    if (s.status !== "active") offer.status = "withdrawn";
+    else if (monatsendeAngebot(ctxOf(state), offer, s, notes) === "abstimmen") settleExit(state, offer, "abstain", notes);
   }
   heirItems(state, notes);
   delegateItems(state, notes);
@@ -2434,13 +2468,7 @@ export function closeMonth(state: GameState): MonthReport {
   // The network: warmth fades by ring, favours run out, careers move on.
   networkMonth(mna, month, notes);
   if (month % 3 === 0) grantAdvisorShares(state, month, notes);
-  for (const s of state.startups.filter((x) => x.status === "active")) {
-    const random = randomFor(state.seed, `secondary|${s.id}|${state.month}`);
-    if (random() < SECONDARY_CHANCE) {
-      const pick = s.capTable.find((h) => h.kind === "angel" && h.pct >= 1.5);
-      if (pick) createShareOffer(state, s, pick.id, pick.pct / 2, SECONDARY_DISCOUNT);
-    }
-  }
+  anteileMonat(mna, notes);
   buche("Sonstiges");
   konto("Netzwerk");
   // Venture path, fund family and studio: after the month turned, before the regular rounds.
@@ -2456,6 +2484,7 @@ export function closeMonth(state: GameState): MonthReport {
   haeuserMonat(mna, notes);
   buche("Große Investoren");
   peMonat(mna, notes);
+  kaufMonat(mna, notes);
   buche("Private Equity");
   markeMonat(mna, notes);
   buche("Deine Marke");
@@ -2739,7 +2768,8 @@ function planExits(state: GameState): void {
     if (planIpo(state, s, companyValue(s), mood)) continue;
     const random = randomFor(state.seed, `exit|${s.id}|${state.month}`);
     if (random() > exitOfferChance(s, mood)) continue;
-    const buyers = [s.names.acquirer, ...BUYERS];
+    const buyers = [s.names.acquirer, ...BUYERS].filter((b) => !(state.verprellt ?? []).includes(b));
+    if (buyers.length === 0) continue;
     const buyer = buyers[Math.floor(random() * buyers.length) % buyers.length]!;
     // Buyers pay a premium for growth; for a company that barely grows the offers stay close to its value.
     const spread = 0.45 + Math.min(0.05, Math.max(0, s.metrics.growth)) * 5;

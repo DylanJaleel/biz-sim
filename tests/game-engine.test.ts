@@ -124,7 +124,7 @@ describe("board meetings", () => {
     if (result.kind !== "meeting") return;
     expect(result.playback.events.slice(0, preview.pauseForArgument)).toEqual(preview.events);
     expect(result.playback.events.some((e) => e.kind === "statement" && e.speaker === "you")).toBe(true);
-    expect(result.playback.events.filter((e) => e.kind === "vote")).toHaveLength(6);
+    expect(result.playback.events.filter((e) => e.kind === "vote")).toHaveLength(4); // Leitung, Mitgründung und Fonds ab 10 %, dazu du
 
     const decided = after.items.find((i) => i.id === item.id)!;
     expect(decided.status).toBe("decided");

@@ -101,7 +101,7 @@ export const later = (delay: number, text: string, delta: Delta): Effect => ({ d
 export function fill(text: string, s: Startup): string {
   // Beginnt der Satz mit einem Namen aus dem Spielstand („eine Klinikkette“), beginnt er trotzdem groß.
   const voll = text.replace(/\{(\w+)\}/g, (match, key: string) => {
-    const member = s.board.find((b) => b.seat === key);
+    const member = (s.leute ?? s.board).find((b) => b.seat === key);
     if (member) return member.short;
     if (key === "name") return s.name;
     if (key in s.names) return s.names[key as keyof Startup["names"]];
