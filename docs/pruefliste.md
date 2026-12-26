@@ -128,3 +128,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Angebote mit Einsatz am Vermögen messen: Lockt der mögliche Gewinn bei 20 Mio. € und bei 3 Mrd. €? Danach blind, mit Hinweisen und mit bestem Spiel durchrechnen. Test: tests/nachtboerse.test.ts.
 - Wer eine Trefferquote nennt, misst sie im Spiel nach (je Gebiet, Anfang und Endausbau) und zeigt nie mehr, als wirklich eintrifft. Test: tests/ki.test.ts.
 - Was fest zum Raum gehört (Vitrine, Bilder), wird ins Raumbild gemalt (`Rundblick.wand`), HTML darüber ist nur die Taste. Langsam vorbeidrehen, bis nur noch ein Rand zu sehen ist: Springt oder zittert etwas?
+- Blick aus einem Fahrzeug: Die Kamera sitzt auf einem echten Sitz, nie im Gang zwischen zweien. Niemand lehnt durch eine Rückenlehne, Bildschirme sind ganz zu sehen, Gefäße sind offen und haben Inhalt. Nach einem Fund alle Kabinen und Wagen auf dasselbe prüfen.
