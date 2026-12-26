@@ -59,6 +59,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-02-jetkabine",
+    date: "2027-04-02",
+    title: "Du sitzt richtig im Jet",
+    items: [
+      {
+        title: "Neue Kabinen aus deinem Sessel",
+        text: "In beiden Jets schaust du jetzt aus deinem eigenen Sessel. Wen du mitnimmst, der sitzt dir gegenüber, und zwar jeder aus deinem Team.",
+        where: "Bei jedem Flug mit Jet oder G700",
+        isNew: false,
+      },
+      {
+        title: "Videoanrufe auf dem Handy",
+        text: "Wer dich unterwegs anruft, ist jetzt auch auf dem kleinen Bildschirm ganz im Bild.",
+        where: "Unterwegs, wenn jemand per Video anruft",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-01-staedte",
     date: "2027-04-01",
     title: "Deine Städte von oben, neuer Innenraum im Wagen",

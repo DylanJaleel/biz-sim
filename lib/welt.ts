@@ -53,7 +53,7 @@ export const WELT = {
   "heli-kabine": { img: "/welt/heli-kabine.webp", alt: "Kabine des Hubschraubers, unten zieht das Land vorbei" },
   "g700-vorfeld": { img: "/welt/g700-vorfeld.webp", alt: "Der Wagen hält auf dem Vorfeld neben dem Gulfstream G700" },
   "g700-abheben": { img: "/welt/g700-abheben.webp", clip: "/welt/g700-abheben.mp4", alt: "Der G700 hebt ab" },
-  "g700-kabine": { img: "/welt/g700-kabine.webp", alt: "Vordere Kabine des G700, vier Sessel in gestepptem Leder" },
+  "g700-kabine": { img: "/welt/g700-kabine.webp", alt: "Blick aus deinem Sessel im G700: gegenüber ein Ledersessel, dahinter die Lounge" },
   "g700-suite": { img: "/welt/g700-suite.webp", alt: "Deine Suite im Heck des G700, das Bett ist gemacht" },
   "g700-tisch": { img: "/welt/g700-tisch.webp", alt: "Gedeckter Esstisch über den Wolken" },
   tisch: { img: "/welt/tisch.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und Skyline" },
@@ -128,15 +128,13 @@ const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyor
 
 /** Kabinen, in denen der Platz gegenüber besetzt werden kann. */
 const PLATZ = {
-  "/welt/kabine-jet.webp": { art: "jet", lage: [30.5, 26, 22, 64] },
-  "/welt/g700-kabine.webp": { art: "g700", lage: [22.5, 20, 25, 80] },
+  "/welt/kabine-jet.webp": { art: "jet", lage: [19.43, 20.19, 36.25, 79.81] },
+  "/welt/g700-kabine.webp": { art: "g700", lage: [19.79, 21.76, 35.62, 78.24] },
 } as const;
 
-/** Wer in welcher Kabine schon sitzen kann. Fehlt jemand, bleibt der Platz leer. */
-export const BESETZT: Record<"jet" | "g700", readonly Figur[]> = {
-  jet: ["f1", "f2", "f3", "f4", "m1", "m2", "m3", "m4"],
-  g700: [],
-};
+/** Alle zwölf Figuren sind in beiden Jets gerechnet. */
+const FIGUREN: readonly Figur[] = ["f1", "f2", "f3", "f4", "f5", "f6", "m1", "m2", "m3", "m4", "m5", "m6"];
+export const BESETZT: Record<"jet" | "g700", readonly Figur[]> = { jet: FIGUREN, g700: FIGUREN };
 
 /** Dieselbe Kabine, aber deine Begleitung sitzt dir gegenüber. Am leeren Esstisch des G700 sitzt niemand, ihr sitzt vorn. */
 export function mitBegleitung(bild: WeltBild, figur?: Figur, name?: string): WeltBild {

@@ -1030,6 +1030,24 @@
     border-radius: 24px;
   }
 
+  /* Der ganze Kopf passt ins flache Bild. */
+  .geraet__video {
+    height: 122px;
+    margin: -12px -14px 10px;
+    border-radius: 19px 19px 0 0;
+  }
+
+  .geraet__mensch img {
+    top: 4%;
+    width: 184px;
+  }
+
+  /* Das Telefon steht rechts, der Preis weicht nach links aus. */
+  :has(.geraet) > .reise__kosten {
+    right: auto;
+    left: max(16px, env(safe-area-inset-left));
+  }
+
   .geraet__bild {
     width: 40px;
     height: 40px;
