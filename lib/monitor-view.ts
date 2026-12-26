@@ -14,6 +14,7 @@ import { holdingsOf } from "./game/tax";
 import { garageValue } from "./game/travel";
 import type { GameState } from "./game/types";
 import { estatePage } from "./game/wealth-views";
+import { kiView, type AntwortKarte } from "./ki-view";
 import { einAus, schreibtischView } from "./schreibtisch";
 
 // Was auf den Monitoren im Arbeitszimmer steht: echte Werte aus dem Spielstand, als einfache Daten für den Browser.
@@ -60,6 +61,8 @@ export interface MonitorView {
   termine: { id: string; titel: string; zeile: string; href: string; dringend: boolean }[];
   post: { id: string; titel: string; von: string; text: string; monat: string; neu: boolean }[];
   immobilien: { id: string; titel: string; zeile: string; wert: string; href: string }[];
+  /** Deine eigene KI, sobald es sie gibt. */
+  ki: { name: string; frei: boolean; bilanz: string; antworten: AntwortKarte[] } | null;
 }
 
 const euro = (v: number) => `${eurShort(v)} €`;
@@ -108,6 +111,7 @@ function teile(state: GameState, worth: number) {
 }
 
 export function monitorView(state: GameState): MonitorView {
+  const ki = state.ki ? kiView(state).ki! : null;
   const m = state.market;
   const v = schreibtischView(state);
   const worth = netWorth(state);
@@ -188,5 +192,6 @@ export function monitorView(state: GameState): MonitorView {
       .sort((a, b) => b.value - a.value)
       .slice(0, 10)
       .map((p) => ({ id: p.id, titel: p.name, zeile: p.cityName, wert: euro(p.value), href: "/immobilien" })),
+    ki: ki && { name: ki.name, frei: ki.frei, bilanz: ki.urteile ? `${ki.treffer} von ${ki.urteile} geklärten Antworten richtig` : "Noch keine Antwort geklärt", antworten: ki.akten.slice(0, 3) },
   };
 }

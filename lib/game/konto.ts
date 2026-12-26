@@ -115,6 +115,8 @@ const GRUND: Partial<Record<GameAction["type"], string>> = {
   talent: "Junge Talente",
   gipfel: "Mit den ganz Großen",
   mond: "Mondprojekt",
+  nacht: "Nachtbörse",
+  ki: "Deine KI",
   hotel: "Hotels",
   hotelgruppe: "Hotels",
   bau: "Bauprojekte",

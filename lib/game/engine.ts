@@ -3,6 +3,7 @@ import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld }
 import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
 import { amTisch, beirat, beiratPflegen, nachDemRat, playBeirat } from "./beirat";
 import { aufraeumen } from "./aufraeumen";
+import { kiBrief, kiMonat, kiPflegen, playKi } from "./ki";
 import { nachtMonat, playNacht } from "./nachtboerse";
 import { auszugSchliessen, depotStand, kontenBuchen, kontenstand, kontoGrund } from "./konto";
 import { zahleLohn } from "./lohn";
@@ -665,6 +666,8 @@ export function applyAction(current: GameState, action: GameAction): { state: Ga
   gesichterVergeben(out.state);
   beiratPflegen(out.state);
   kaeuferPflegen(out.state);
+  if (action.type === "closeMonth") kiBrief(ctxOf(out.state));
+  else kiPflegen(out.state);
   // New tombstones for the cabinet; the game announces them until seen.
   if (action.type !== "seenTrophies") awardTrophies(out.state, netWorth(out.state));
   return out;
@@ -731,6 +734,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       zumNotar?.();
       return { state, result: { kind: "none" } };
     }
+    case "ki":
+      playKi(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "nacht":
       playNacht(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -2126,8 +2132,9 @@ function resolveEffects(state: GameState, month: number, lines: Map<string, stri
   const due = state.effects.filter((e) => e.due <= month);
   state.effects = state.effects.filter((e) => e.due > month);
   for (const effect of due) {
-    let s = startupOf(state, effect.startupId);
-    if (s.status !== "active") continue;
+    let s = state.startups.find((x) => x.id === effect.startupId);
+    // Ist die Firma inzwischen weg, verfällt die Folge; der Monat darf daran nie hängen bleiben.
+    if (!s || s.status !== "active") continue;
     const texts = lines.get(s.id) ?? [];
     if (effect.risk) {
       const rand = randomFor(state.seed, `risk|${effect.itemId}`);
@@ -2440,6 +2447,8 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Yacht, Häuser und Hobbys");
   nachtMonat(mna);
   konto("Nachtbörse");
+  kiMonat(mna, notes);
+  konto("Deine KI");
   homeMonth(mna, income, notes);
   nachbarMonat(mna, income, notes);
   toernMonat(mna);

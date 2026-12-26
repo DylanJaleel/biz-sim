@@ -7,6 +7,7 @@ import { holdingsOf } from "./game/tax";
 import type { GameState } from "./game/types";
 import { eigenesHaus, wohnRead } from "./game/wohnen";
 import { raumBasis, wohnsitzVon } from "./heim";
+import { kiHinweis } from "./ki-view";
 
 // Was die Nachtbörse zeigt. Der Kursverlauf eines Abschnitts kommt erst, wenn er läuft: Vorher steht nichts davon in der Seite.
 
@@ -20,6 +21,8 @@ export interface FirmaKarte {
   spanne: number;
   hinweise: { text: string; ton: 1 | -1 }[];
   erwartung: string;
+  /** Was deine KI zu dieser Firma gesagt hat; `hinweis` ist die Zeile, der sie nicht traut. */
+  ki?: { name: string; titel: string; sicher: number; hinweis?: number };
 }
 
 export interface Laufend extends FirmaKarte {
@@ -88,7 +91,11 @@ export function nachtView(state: GameState): NachtView {
   const stufen = einsaetze(worth);
   const konten = [{ id: "p", name: "Privat" }, ...holdingsOf(state).map((h) => ({ id: h.id, name: h.name }))].map((k) => ({ ...k, sicher: sicherheit(state, k.id) }));
   const name = (id: string) => konten.find((k) => k.id === id)?.name ?? "Holding";
-  const firmen = n ? [] : nachtFirmen(state).map((f) => karte(f, drehbuch(state.seed, state.month, f)));
+  const mitKi = (id: string) => {
+    const x = kiHinweis(state, "nacht", id);
+    return x ? { ki: x } : {};
+  };
+  const firmen = n ? [] : nachtFirmen(state).map((f) => ({ ...karte(f, drehbuch(state.seed, state.month, f)), ...mitKi(f.id) }));
   let nacht: Laufend | undefined;
   if (n) {
     const f = nachtFirma(n.firma);
@@ -100,6 +107,7 @@ export function nachtView(state: GameState): NachtView {
     const s = Math.min(3, n.schritt);
     nacht = {
       ...karte(f, d),
+      ...mitKi(f.id),
       schritt: n.schritt,
       kurs: start,
       vorher: Array.from({ length: s }, (_, i) => abschnitt(i)).flat(),

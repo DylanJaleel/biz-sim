@@ -124,3 +124,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Testbilder nur mit Spielständen, die im echten Spiel vorkommen können (keine erfundenen Tage, Summen oder Daten).
 - Sammlungen (Vitrine, Listen) mit doppelt so vielen Stücken füllen, wie auf eine Seite passen: Geht etwas verloren, und sieht man, was neu ist und was als Nächstes kommt?
 - Angebote mit Einsatz am Vermögen messen: Lockt der mögliche Gewinn bei 20 Mio. € und bei 3 Mrd. €? Danach blind, mit Hinweisen und mit bestem Spiel durchrechnen. Test: tests/nachtboerse.test.ts.
+- Wer eine Trefferquote nennt, misst sie im Spiel nach (je Gebiet, Anfang und Endausbau) und zeigt nie mehr, als wirklich eintrifft. Test: tests/ki.test.ts.

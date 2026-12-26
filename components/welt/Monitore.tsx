@@ -8,7 +8,7 @@ import type { Kurszeile, MonitorView } from "@/lib/monitor-view";
 // Die Monitore auf dem Schreibtisch, mit echten Werten: links das Terminal, rechts Kalender und
 // Postfach. Aus der Ferne liest du die Lage ab, ein Klick rückt dich heran, dann lässt sich alles bedienen.
 
-const NAME: Record<Blatt, string> = { vermoegen: "Vermögen", boerse: "Börse", firmen: "Firmen", termine: "Kalender", post: "Post", immobilien: "Immobilien" };
+const NAME: Record<Blatt, string> = { vermoegen: "Vermögen", boerse: "Börse", firmen: "Firmen", termine: "Kalender", post: "Post", immobilien: "Immobilien", ki: "KI" };
 /** Helle Programme, wie im Büro üblich; das Terminal bleibt dunkel. */
 const HELL: Blatt[] = ["termine", "post", "immobilien"];
 const FARBEN = ["#4cc9c0", "#5b8def", "#f0b429", "#b98cf0", "#ff8f6b", "#8fd16a", "#9aa7b4"];
@@ -138,11 +138,12 @@ function Ring({ teile, mitte }: { teile: { name: string; anteil: number }[]; mit
 export function Monitor({ nr, schirm, view, nah, onNah, ref }: { nr: number; schirm: Schirm; view: MonitorView; nah: boolean; onNah: (nr: number, nah: boolean) => void; ref: (el: HTMLDivElement | null) => void }) {
   const [blatt, setBlatt] = useState<Blatt>(schirm.blaetter[0]!);
   const S = SEITE[blatt];
+  const blaetter = schirm.blaetter.filter((b) => b !== "ki" || view.ki);
   return (
     <div ref={ref} className={`monitor${nah ? " is-nah" : ""}${HELL.includes(blatt) ? " monitor--hell" : ""}`} style={{ width: schirm.w, height: schirm.h }}>
       <div className="monitor__kopf" role="group" aria-label="Ansicht" inert={!nah}>
         <i className="monitor__ampel" aria-hidden="true" />
-        {schirm.blaetter.map((b) => (
+        {blaetter.map((b) => (
           <button key={b} type="button" aria-pressed={blatt === b} onClick={() => setBlatt(b)}>
             {NAME[b]}
           </button>
@@ -173,7 +174,7 @@ export function Monitor({ nr, schirm, view, nah, onNah, ref }: { nr: number; sch
         </div>
       )}
       <div className="monitor__glas" aria-hidden="true" />
-      {!nah && <button type="button" className="monitor__ran" onClick={() => onNah(nr, true)} aria-label={`Monitor ${schirm.blaetter.map((b) => NAME[b]).join(" und ")} heranholen`} />}
+      {!nah && <button type="button" className="monitor__ran" onClick={() => onNah(nr, true)} aria-label={`Monitor ${blaetter.map((b) => NAME[b]).join(" und ")} heranholen`} />}
     </div>
   );
 }
@@ -448,4 +449,44 @@ function Immobilien({ view }: { view: MonitorView }) {
   );
 }
 
-const SEITE: Record<Blatt, (p: { view: MonitorView }) => React.ReactNode> = { vermoegen: Vermoegen, boerse: Boerse, firmen: Firmen, termine: Kalender, post: Post, immobilien: Immobilien };
+function Ki({ view }: { view: MonitorView }) {
+  const k = view.ki;
+  if (!k) return null;
+  return (
+    <div className="mo-ki">
+      <header>
+        <h3>{k.name}</h3>
+        <span>{k.bilanz}</span>
+        <Link href="/ki">{k.frei ? "Frage stellen" : "Öffnen"}</Link>
+      </header>
+      {k.antworten.length === 0 ? (
+        <p className="mo-leer">Noch keine Antwort. Stell ihr die erste Frage.</p>
+      ) : (
+        <ul>
+          {k.antworten.map((a) => (
+            <li key={a.id}>
+              <small>
+                {a.bereich}, {a.monat}
+              </small>
+              <h4>{a.titel}</h4>
+              <p>{a.text}</p>
+              <dl>
+                {a.belege.slice(0, 4).map((b) => (
+                  <div key={b.name + b.wert}>
+                    <dt>{b.name}</dt>
+                    <dd>{b.wert}</dd>
+                  </div>
+                ))}
+              </dl>
+              <b className={a.urteil?.richtig === false ? "neg" : a.urteil?.richtig ? "pos" : undefined}>
+                {a.urteil ? (a.urteil.richtig === null ? "Ungeklärt" : a.urteil.richtig ? "Hatte recht" : "Lag falsch") : `${a.sicher} % sicher`}
+              </b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const SEITE: Record<Blatt, (p: { view: MonitorView }) => React.ReactNode> = { vermoegen: Vermoegen, boerse: Boerse, firmen: Firmen, termine: Kalender, post: Post, ki: Ki, immobilien: Immobilien };

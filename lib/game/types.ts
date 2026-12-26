@@ -1441,6 +1441,8 @@ export interface GameState {
   home?: import("./home-life").HomeState;
   /** Nights at the US exchange (nachtboerse.ts). */
   nachtboerse?: import("./nachtboerse").NachtState;
+  /** Deine eigene KI (ki.ts). */
+  ki?: import("./ki").KiState;
   /** Wochenenden auf der Yacht (toern.ts). */
   toern?: import("./toern").ToernState;
   /** Große Reisen auf andere Kontinente (grossreise.ts). */
@@ -1748,6 +1750,7 @@ export type GameAction =
   | import("./route").RouteAction
   | import("./home-life").HomeAction
   | import("./nachtboerse").NachtAction
+  | import("./ki").KiAction
   | import("./toern").ToernAction
   | import("./grossreise").GrossreiseAction
   | import("./szene").SzeneAction

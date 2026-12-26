@@ -4,6 +4,7 @@ import { definitionIn } from "@/lib/game/engine";
 import { DILIGENCE_DAYS, diligenceView } from "@/lib/game/diligence";
 import { HALT } from "@/lib/game/route";
 import { anreiseView } from "@/lib/anreise-view";
+import { kiHinweis } from "@/lib/ki-view";
 import { DiligenceTable } from "./DiligenceTable";
 
 // Seite der Due Diligence mit der CFO (/pruefung/[id]): Startup-Angebote und Übernahmeziele.
@@ -20,8 +21,14 @@ export async function Diligence({ params }: { params: Promise<{ id: string }> })
     titel: "Aus dem Datenraum",
     text: "Keine Reise. Du siehst nur, was dir jemand zeigt.",
   });
+  const ki = kiHinweis(state, "firma", s.id);
   return (
     <div className="page page--wide ddc-page">
+      {ki && (
+        <p className="dd-ki">
+          <b>{ki.name}</b> zu {s.name}: {ki.titel}. {ki.sicher} % sicher.
+        </p>
+      )}
       <DiligenceTable v={v} revision={revision} back={back} anreise={anreise} />
     </div>
   );

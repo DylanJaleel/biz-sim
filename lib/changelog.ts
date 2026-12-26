@@ -59,6 +59,16 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-29-ki",
+    date: "2027-03-29",
+    title: "Deine eigene KI",
+    items: [
+      { title: "Eine Frage im Monat", text: "Welche Aktie ist zu billig? Was stimmt an dieser Firma nicht? Wo knallt es bei dir als Nächstes? Welcher Hinweis der Nachtbörse ist falsch? Sie wertet dafür aus, was in deinem Spiel wirklich passiert.", where: "Menü › Arbeitsplatz › Deine KI", isNew: true, href: "/ki", unlock: (s) => (netWorth(s) >= 10_000_000 ? null : "ab 10 Mio. € Vermögen") },
+      { title: "Sie kann sich irren", text: "Am Anfang stimmen etwa 60 % der Antworten, voll ausgebaut etwa 85 %, an der Börse höchstens gut 70 %. Du siehst, wie sicher sie ist und später, ob sie recht hatte.", where: "Unter Antworten auf der Seite deiner KI", isNew: false },
+      { title: "Vom Rechner zur Firma", text: "Du baust sie in vier Schritten aus. Ein eigenes Rechenzentrum macht alles ein Drittel billiger. Ist sie gut genug, gründest du sie als Firma aus, verlierst aber deinen Vorsprung.", where: "Unter Ausbau auf der Seite deiner KI", isNew: false },
+    ],
+  },
+  {
     id: "2027-03-28-nacht",
     date: "2027-03-28",
     title: "Deine Vitrine und die Nachtbörse",

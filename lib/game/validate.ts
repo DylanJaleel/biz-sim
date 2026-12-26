@@ -18,6 +18,8 @@ import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import type { RundeAction } from "./runde";
+import type { KiAction } from "./ki";
+import { GEBIET_IDS } from "./ki-texte";
 import type { NachtAction } from "./nachtboerse";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
@@ -520,6 +522,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseLifestyle(a);
     case "nacht":
       return parseNacht(a);
+    case "ki":
+      return parseKi(a);
     case "home":
       return parseHome(a);
     case "toern":
@@ -976,6 +980,29 @@ function parseToern(a: Record<string, unknown>): ToernAction | null {
       return drei ? { type, move: a.move, wahl } : null;
     case "ende":
       return { type, move: "ende" };
+    default:
+      return null;
+  }
+}
+
+/** Die eigene KI (ki.ts). */
+function parseKi(a: Record<string, unknown>): KiAction | null {
+  const type = "ki" as const;
+  switch (a.move) {
+    case "bauen":
+      return typeof a.name === "string" && a.name.length <= 40 && id(a.payer) ? { type, move: "bauen", name: a.name, payer: a.payer } : null;
+    case "gruenden":
+      return typeof a.name === "string" && a.name.length <= 40 ? { type, move: "gruenden", name: a.name } : null;
+    case "konto":
+      return id(a.payer) ? { type, move: "konto", payer: a.payer } : null;
+    case "frage": {
+      const gebiet = oneOf(GEBIET_IDS, a.gebiet) ? a.gebiet : null;
+      if (!gebiet || (a.ziel !== undefined && !id(a.ziel))) return null;
+      return { type, move: "frage", gebiet, ...(a.ziel !== undefined ? { ziel: a.ziel as string } : {}) };
+    }
+    case "ausbau":
+    case "pause":
+      return { type, move: a.move };
     default:
       return null;
   }

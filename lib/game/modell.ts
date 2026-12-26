@@ -53,6 +53,7 @@ export const REIFE = 36;
 
 export function modellId(s: Pick<Startup, "id" | "sector" | "corporate" | "lbo" | "platform" | "metrics" | "flags">): ModellId {
   if (s.corporate || s.lbo || s.platform || s.metrics.valuedOn === "ebitda" || s.flags.includes("mittelstand")) return "betrieb";
+  if (s.flags.includes("eigene-ki")) return "ki";
   const l = NACH_BRANCHE[s.sector] ?? ["abo", "marke"];
   let h = 7;
   for (const c of s.id) h = (h * 33 + c.charCodeAt(0)) >>> 0;

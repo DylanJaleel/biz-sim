@@ -45,14 +45,21 @@ export function Nachtboerse({ view, revision }: { view: NachtView; revision: num
 
 function Hinweise({ f }: { f: FirmaKarte }) {
   return (
-    <ul className="nacht__hinweise">
-      {f.hinweise.map((h) => (
-        <li key={h.text} className={ton(h.ton)}>
-          {h.text}
-        </li>
-      ))}
-      <li>{f.erwartung}</li>
-    </ul>
+    <>
+      <ul className="nacht__hinweise">
+        {f.hinweise.map((h, i) => (
+          <li key={h.text} className={`${ton(h.ton)}${f.ki?.hinweis === i ? " is-verdacht" : ""}`}>
+            {h.text}
+          </li>
+        ))}
+        <li>{f.erwartung}</li>
+      </ul>
+      {f.ki && (
+        <p className="nacht__ki">
+          <b>{f.ki.name}</b>: {f.ki.hinweis === undefined ? "Alle Hinweise passen zusammen" : "Der durchgestrichene Hinweis stimmt nicht"}, {f.ki.sicher} % sicher.
+        </p>
+      )}
+    </>
   );
 }
 

@@ -115,6 +115,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.unread,
     badgeTone: "alert",
   },
+  { href: "/ki", label: "Deine KI", group: "work", icon: "spark", description: "Einmal im Monat eine Frage: Aktie, Firma, Risiko oder Zahlennacht" },
   { href: "/kalender", label: "Kalender", group: "work", icon: "calendar", description: "Reisen planen, Termine und Fristen" },
   {
     href: "/portfolio",

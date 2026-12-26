@@ -282,6 +282,15 @@ export const LESSONS: Lesson[] = [
     inGame: "An der Börse unter „Schutz und Kredit“. Ein laufender Schutz erhöht die Quote um 10 Punkte.",
   },
   {
+    id: "eigene_ki",
+    title: "Trefferquote und Sicherheit",
+    summary:
+      "Eine Vorhersage ist nur so gut wie ihre Trefferquote. Wer 70 % richtig liegt, irrt sich in drei von zehn Fällen und klingt dabei genauso überzeugt. Deshalb zählt nicht eine einzelne Antwort, sondern wie viele Antworten sich bestätigt haben.",
+    rule: "Trefferquote = bestätigte Antworten ÷ geklärte Antworten",
+    example: "Ein Modell liegt 14 von 20 Mal richtig: 70 %. Wer auf jede Antwort sein ganzes Geld setzt, ist trotzdem bald pleite.",
+    inGame: "Deine eigene KI beantwortet eine Frage im Monat. Auf ihrer Seite siehst du, wie sicher sie war und ob sie recht hatte.",
+  },
+  {
     id: "diversifikation",
     title: "Diversifikation",
     summary:
@@ -1614,6 +1623,7 @@ export const CURRICULUM = [
   "club_deal",
   "absicherung",
   "lombardkredit",
+  "eigene_ki",
   "meldeschwellen",
   "pflichtangebot",
   "hauptversammlung",
