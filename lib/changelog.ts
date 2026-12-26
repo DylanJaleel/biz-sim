@@ -59,6 +59,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-03-landeanflug",
+    date: "2027-04-03",
+    title: "Landeanflug auf deine Städte",
+    items: [
+      {
+        title: "Du siehst, wo du landest",
+        text: "Fliegst du nach Hamburg, Köln, Berlin, Frankfurt, München, London oder Paris, siehst du die Stadt vor der Landung im Abendlicht, mit dem Jet und mit dem Hubschrauber.",
+        where: "Bei jedem Flug in eine dieser Städte",
+        isNew: true,
+      },
+      {
+        title: "Wahrzeichen genauer gebaut",
+        text: "Der Kölner Dom hat Strebepfeiler und Fialen, der Eiffelturm glitzert golden, und Kirchen und Rathäuser stehen abends im Flutlicht.",
+        where: "Auf der Karte, in jeder Stadt",
+        isNew: false,
+        href: "/karte",
+      },
+    ],
+  },
+  {
     id: "2027-04-02-jetkabine",
     date: "2027-04-02",
     title: "Du sitzt richtig im Jet",
