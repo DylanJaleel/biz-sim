@@ -48,6 +48,8 @@ export function Reiseplan({ v, revision }: { v: PlanView; revision: number }) {
       <div className="reisen__ziele" role="group" aria-label="Ziel">
         {v.ziele.map((z) => (
           <button key={z.id} type="button" aria-pressed={z.id === zielId} onClick={() => setZiel(z.id)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+            <img src={`/welt/ankunft-${z.id}-klein.webp`} alt="" width={640} height={300} />
             <b>{z.name}</b>
             <span>{z.grund}</span>
             <small>

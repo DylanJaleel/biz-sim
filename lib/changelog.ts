@@ -59,6 +59,15 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-30-ankunft",
+    date: "2027-03-30",
+    title: "Landeanflug auf New York, Dubai, Tokio und Singapur",
+    items: [
+      { title: "Die Stadt beim Landen", text: "Bevor es vor Ort losgeht, siehst du die Stadt aus der Luft: Midtown in der Abendsonne, den Burj Khalifa vor dem Golf, den Tokyo Tower mit dem Fuji und Marina Bay Sands in der Dämmerung.", where: "Menü › Netzwerk und Öffentlichkeit › Große Reisen", isNew: true, href: "/reisen" },
+      { title: "Auch bei Aufträgen", text: "Führt dich ein Auftrag in eine der vier Städte, kommt derselbe Blick kurz vor der Ankunft. Mit einem Tipp geht es direkt weiter.", where: "Bei jedem Flug zu einem Termin in einer dieser Städte", isNew: true },
+    ],
+  },
+  {
     id: "2027-03-29-ki",
     date: "2027-03-29",
     title: "Deine eigene KI",

@@ -8,7 +8,7 @@ import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
 import type { TravelOption } from "@/lib/game/travel";
 import { kostenText } from "@/lib/reise";
 import type { Vorfahrt } from "@/lib/vorfeld";
-import type { WeltBild } from "@/lib/welt";
+import { landeanflug, type WeltBild } from "@/lib/welt";
 import { Gespraech } from "./Gespraech";
 import { Unterwegs } from "./Unterwegs";
 import { Vorfeld } from "./Vorfeld";
@@ -49,7 +49,7 @@ export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, strecke, ankun
   // null: Du bist noch auf dem Vorfeld. "": Du fliegst allein.
   const [mit, setMit] = useState<string | null>(vorfahrt ? null : "");
   const angekommen = useCallback(() => setDa(true), []);
-  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}` }), [gig.client, stadt]);
+  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt) }), [gig.client, stadt]);
   if (mit === null && vorfahrt)
     return (
       <Vorfeld

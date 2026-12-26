@@ -27,11 +27,14 @@ export function AufReise({ v, revision }: { v: UnterwegsView; revision: number }
   const { play, pending, error } = usePlay(revision);
   const [zu, setZu] = useState(false);
   const [oben, setOben] = useState(v.start === null);
+  const [gelandet, setGelandet] = useState(false);
+  const landung = gelandet ? null : v.ankunft;
+  const film = !oben && v.start ? "start" : landung ? "landung" : null;
   useEffect(() => {
-    if (oben) return;
-    const t = setTimeout(() => setOben(true), 3400);
+    if (!film) return;
+    const t = setTimeout(() => (film === "start" ? setOben(true) : setGelandet(true)), film === "start" ? 3400 : 7000);
     return () => clearTimeout(t);
-  }, [oben]);
+  }, [film]);
   const zug = (a: GrossreiseAction) => play(a);
   const knopf = (key: string, titel: string, text: string | null, a: GrossreiseAction, sperre = false) => (
     <button key={key} type="button" disabled={pending || sperre} onClick={() => zug(a)}>
@@ -55,6 +58,20 @@ export function AufReise({ v, revision }: { v: UnterwegsView; revision: number }
           <b>Abflug nach {v.ziel}</b>
           <button type="button" className="gbtn" onClick={() => setOben(true)} autoFocus>
             Überspringen
+          </button>
+        </div>
+      </Vollbild>
+    );
+  if (landung)
+    return (
+      <Vollbild label={`Landeanflug auf ${v.ziel}`} onEscape={() => setGelandet(true)}>
+        <Szene key="landung" bild={landung.bild} />
+        <div className="reise__leiste">
+          <b>
+            Landeanflug auf {v.ziel}, Ortszeit {landung.zeit} Uhr
+          </b>
+          <button type="button" className="gbtn" onClick={() => setGelandet(true)} autoFocus>
+            Weiter
           </button>
         </div>
       </Vollbild>

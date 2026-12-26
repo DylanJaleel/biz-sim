@@ -57,6 +57,10 @@ export const WELT = {
   "tisch-garten": { img: "/welt/tisch-garten.webp", alt: "Dein gedeckter Esstisch am Abend, dahinter Kaminfeuer und der beleuchtete Garten" },
   deck: { img: "/welt/deck.webp", alt: "Das Achterdeck deiner Yacht am Abend: Sofas um einen Teaktisch, dahinter Meer und Küste" },
   zug: { img: "/welt/zug.webp", draussen: { img: "/welt/band-land.webp", sekunden: 36, oben: -12.5, hoehe: 83, seiten: 9 }, alt: "Dein Platz im Zug, draußen zieht das Land vorbei" },
+  "ankunft-newyork": { img: "/welt/ankunft-newyork.webp", alt: "Landeanflug auf New York: Midtown am East River im Abendlicht, das Empire State Building ist angestrahlt" },
+  "ankunft-dubai": { img: "/welt/ankunft-dubai.webp", alt: "Landeanflug auf Dubai: Der Burj Khalifa im Abendlicht, dahinter geht die Sonne über dem Golf unter" },
+  "ankunft-tokio": { img: "/welt/ankunft-tokio.webp", alt: "Landeanflug auf Tokio: Der Tokyo Tower leuchtet, am Horizont steht der Fuji" },
+  "ankunft-singapur": { img: "/welt/ankunft-singapur.webp", alt: "Landeanflug auf Singapur: Marina Bay Sands und die leuchtenden Supertrees in der Dämmerung" },
   linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
   grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
   "vor-klein": { img: "/welt/vor-klein.webp", vorplatz: "/welt/vorplatz-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
@@ -115,6 +119,14 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
 export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
   const [ankunft, raum] = ORTE[auftrag] ?? ["vor-mittel", "besprechung"];
   return { ankunft: WELT[ankunft], raum: WELT[raum] };
+}
+
+const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur" };
+
+/** Der Blick beim Landen, für Städte, die eigens modelliert sind. */
+export function landeanflug(stadt: string): WeltBild | undefined {
+  const id = LANDUNG[stadt];
+  return id && WELT[id];
 }
 
 /** Wer schon sitzend am Esstisch modelliert ist. Fehlt jemand aus der Runde, stehen die Gesichter in den Namensschildern. */

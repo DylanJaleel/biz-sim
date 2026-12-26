@@ -5,6 +5,8 @@
 .reisen .panel .reisen__einladung { margin: 0 0 18px; padding: 12px 16px; border-radius: 10px; background: var(--accent-soft); }
 .reisen__ziele { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .reisen__ziele button, .reisen__liste button { display: grid; align-content: start; gap: 4px; min-height: 48px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.reisen__ziele button { overflow: hidden; }
+.reisen__ziele img { width: calc(100% + 32px); max-width: none; height: auto; margin: -14px -16px 8px; }
 .reisen__ziele b { font-size: 1.2rem; }
 .reisen__ziele small, .reisen__liste small { color: var(--muted); font-size: 0.875rem; }
 .reisen__ziele small.is-warn { color: #8a5a00; }
@@ -50,5 +52,6 @@
 }
 /* Handy quer: Die Antworten müssen ohne Suchen zu sehen sein. */
 @media (max-height: 480px) {
+  .reisen__ziele img { height: 92px; object-fit: cover; }
   .aufreise__lage, .aufreise--rechts > header { display: none; }
 }

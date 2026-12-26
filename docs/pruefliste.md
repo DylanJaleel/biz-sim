@@ -20,6 +20,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Eine Anzeige doppelte, was die Knöpfe darunter schon konnten (Grundriss) | Altes blieb stehen, als Neues dazukam | Bei jedem neuen Weg prüfen, welcher alte damit überflüssig wird |
 | Freie Sitzreihe mitten im überfüllten Saal | Mittelgang für die Leute freigelassen, die Sitzbänke liefen aber durch | In jeder Menge prüfen: Wo Sitze sind, sitzt jemand. Ein Gang hat keine Bänke |
 | Eigener Jet war im Fuhrpark schwarz und auf jeder Reise weiß | Szene gab es nur für eine Lackierung | Kaufkarte und jede Szene desselben Gegenstands nebeneinanderlegen: gleiche Farbe, gleiches Modell |
+| Stadt aus der Luft sah klein gut aus, in voller Größe wie eine Kartensoftware | Nur den Entwurf beurteilt | Jedes Bild einmal in voller Größe ansehen. Tageslicht zeigt einfache Körper, Abendlicht mit echten Fenstern trägt sie |
+| Fluss war schwarz | Zwei Wasserflächen lagen deckungsgleich übereinander | Flächen aus Kartendaten zuerst verschmelzen, dann rechnen |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
 ## Funktionen

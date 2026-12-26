@@ -111,6 +111,25 @@ describe("Große Reisen", () => {
     }
   });
 
+  it("die Landung kommt einmal: nach Zwischenfällen in der Luft, aber vor der Einladung im Hotel", () => {
+    for (const d of REISEZIELE) {
+      const bild = WELT[`ankunft-${d.id}`];
+      expect(existsSync(`public${bild.img}`), d.id).toBe(true);
+      expect(existsSync(`public${bild.img.replace(".webp", "-klein.webp")}`), d.id).toBe(true);
+      for (const [vorfall, davor] of [["nebel", false], ["einladung", true]] as const) {
+        let n = los(welt(), d.id);
+        expect(unterwegsView(n)!.ankunft).toBeNull();
+        while (reise(n).phase === "flug") n = act(n, { type: "grossreise", move: "bord", was: unterwegsView(n)!.bord!.wahl.find((w) => w.sperre === null)!.id });
+        reise(n).vorfall = vorfall;
+        expect(unterwegsView(n)!.ankunft?.bild === bild).toBe(davor);
+        n = act(n, { type: "grossreise", move: "vorfall", wahl: 0 });
+        expect(unterwegsView(n)!.ankunft?.bild === bild).toBe(!davor);
+        n = act(n, { type: "grossreise", move: "treffen", wahl: 0 });
+        expect(unterwegsView(n)!.ankunft).toBeNull();
+      }
+    }
+  });
+
   it("jeder Zwischenfall lässt sich auf drei Arten lösen, und jede hat eine Folge", () => {
     for (const id of Object.keys(VORFAELLE) as Grossreise["vorfall"][])
       for (const wahl of [0, 1, 2]) {

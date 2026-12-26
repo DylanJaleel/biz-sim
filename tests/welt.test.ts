@@ -2,10 +2,10 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
 import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
-import { GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
+import { CITIES, GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
-import { modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { landeanflug, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
@@ -56,6 +56,16 @@ describe("Welt: Reise", () => {
     expect(etappen("jet", ziel).map((e) => e.bild)).toEqual([WELT.abheben, WELT["kabine-jet"]]);
     expect(etappen("jet", ziel, "g700", true).map((e) => e.bild)).toEqual([WELT["g700-abheben"], WELT["g700-tisch"]]);
     expect(etappen("chauffeur", wien).at(-1)!.bild).toBe(wien.bild);
+  });
+
+  it("in den vier fernen Städten siehst du beim Landen die Stadt, sonst nirgends", () => {
+    for (const c of Object.values(CITIES).filter((x) => x.fern)) {
+      const landung = landeanflug(c.name)!;
+      expect(modelliert(landung), c.name).toBe(true);
+      for (const mittel of ["jet", "flight"] as const) expect(etappen(mittel, { ...wien, landung }, "g700", true).map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);
+      expect(etappen("train", { ...wien, landung }).some((e) => e.bild === landung)).toBe(false);
+    }
+    expect(landeanflug("Wien")).toBeUndefined();
   });
 
   it("je weiter, desto länger bist du unterwegs", () => {

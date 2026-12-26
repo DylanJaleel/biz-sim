@@ -22,6 +22,8 @@ export interface UnterwegsView {
   grund: string;
   phase: "flug" | "vorfall" | "treffen" | "abschluss";
   start: WeltBild | null;
+  /** Landeanflug: einmal, bevor vor Ort etwas passiert. */
+  ankunft: { bild: WeltBild; zeit: string } | null;
   bild: WeltBild;
   kraft: number;
   muede: boolean;
@@ -45,6 +47,9 @@ export interface PlanView {
   einladung: { ziel: ReiseZiel; startupId: string; text: string } | null;
   berichte: { neu: boolean; monat: string; ziel: string; gut: boolean; text: string; zeilen: string[] }[];
 }
+
+/** Ortszeit bei der Landung, passend zum Licht im Bild. */
+const LANDUNG: Record<ReiseZiel, string> = { newyork: "17:10", dubai: "17:50", tokio: "17:20", singapur: "19:15" };
 
 const KENNT = ["Man hat dich schon einmal gesehen", "Man erinnert sich gern an dich", "Man kennt dich gut", "Du gehörst zum Kreis"];
 
@@ -96,6 +101,8 @@ export function unterwegsView(state: GameState): UnterwegsView | null {
     grund: zielDef(g.ziel).grund,
     phase: g.phase,
     start: g.phase === "flug" && g.getan.length === 0 && jet ? (gross ? WELT["g700-abheben"] : g.weg.id === "jet" ? WELT["challenger-abheben"] : WELT.abheben) : null,
+    // Nebel und Technik passieren in der Luft, die Einladung liegt schon im Hotel.
+    ankunft: (g.vorfall === "einladung" ? g.phase === "vorfall" : g.phase === "treffen" && g.i === 0) ? { bild: WELT[`ankunft-${g.ziel}`], zeit: LANDUNG[g.ziel] } : null,
     bild: g.phase === "flug" ? kabine : g.phase === "vorfall" ? drinnen : t ? WELT[t.raum] : WELT.kanzlei,
     kraft: g.kraft,
     muede: g.kraft < REISE.muede,

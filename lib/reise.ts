@@ -11,6 +11,8 @@ export interface Ziel {
   name: string;
   /** Wo du ankommst; ohne Bild geht es direkt weiter. */
   bild?: WeltBild;
+  /** Der Blick auf die Stadt beim Landen (siehe landeanflug). */
+  landung?: WeltBild;
 }
 
 export interface Etappe {
@@ -24,6 +26,7 @@ export interface Etappe {
 /** Kurz nach Gefühl: ein Clip dauert rund drei Sekunden, ein ruhiges Bild etwas länger. */
 const FAHRT_MS = 3200;
 const RUHE_MS = 4200;
+const LANDUNG_MS = 4500;
 /** Auf einer Strecke, die du kennst, vergeht die Zeit schneller. */
 const BEKANNT_MS = 5000;
 
@@ -38,6 +41,7 @@ export const unterwegsMs = (km = 0) => Math.min(20_000, Math.round(RUHE_MS + Mat
 export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0, bekannt = false): Etappe[] {
   const ruhe = bekannt ? Math.min(BEKANNT_MS, unterwegsMs(km)) : unterwegsMs(km);
   const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
+  const landung: Etappe[] = ziel.landung ? [{ bild: ziel.landung, text: "Landeanflug", ms: LANDUNG_MS }] : [];
   const mitFahrer: Etappe = { bild: WELT["fahrt-fahrer"], text: "Dein Fahrer fährt, du hast die Hände frei", ms: ruhe, unterlagen: true };
   switch (mittel) {
     case "car":
@@ -49,6 +53,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
       return [
         { bild: gross ? WELT["g700-abheben"] : jet === "jet" ? WELT["challenger-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
+        ...landung,
         ...ankunft,
       ];
     }
@@ -59,7 +64,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
         ...ankunft,
       ];
     default:
-      return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: ruhe, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: ruhe, unterlagen: true }, ...ankunft];
+      return [mittel === "train" ? { bild: WELT.zug, text: "Im Zug, der Laptop auf dem Tisch", ms: ruhe, unterlagen: true } : { bild: WELT.linienflug, text: "Über den Wolken", ms: ruhe, unterlagen: true }, ...(mittel === "train" ? [] : landung), ...ankunft];
   }
 }
 
