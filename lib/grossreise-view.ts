@@ -3,6 +3,7 @@ import { netWorth } from "./game/engine";
 import {
   aktuellesTreffen, antworten, bedingungen, bordSperre, firmaSperre, fuelle, grossreiseRead, reiseFirmen, reiseSperre, reiseWegListe, reiseZahler, REISE, schlafWert, verhandelChance, vorfallText, zielDef, zielSperre, bordzeit,
   type Bordzeit,
+  eigenesHotel,
 } from "./game/grossreise";
 import { REISEZIELE, type ReiseZiel } from "./game/grossreise-texte";
 import type { Figur } from "./game/fall-regeln";
@@ -38,7 +39,7 @@ export interface PlanView {
   sperre: string | null;
   tage: number;
   hotel: number;
-  ziele: { id: ReiseZiel; name: string; grund: string; bringt: string; km: number; stunden: number; bord: number; kennt: string; sperre: string | null; eingeladen: boolean; firmen: { id: string; name: string; wert: string; sperre: string | null }[]; wege: { id: string; name: string; dauer: string; tage: number; kosten: number; schlaf: number; sperre: string | null }[] }[];
+  ziele: { id: ReiseZiel; name: string; grund: string; bringt: string; km: number; stunden: number; bord: number; kennt: string; sperre: string | null; eingeladen: boolean; eigenesHotel: string | null; firmen: { id: string; name: string; wert: string; sperre: string | null }[]; wege: { id: string; name: string; dauer: string; tage: number; kosten: number; schlaf: number; sperre: string | null }[] }[];
   zahler: { id: string; name: string; cash: number }[];
   leute: { id: string; name: string; rolle: string }[];
   einladung: { ziel: ReiseZiel; startupId: string; text: string } | null;
@@ -57,6 +58,7 @@ export function planView(state: GameState): PlanView {
     ziele: REISEZIELE.map((d) => ({
       id: d.id,
       name: d.name,
+      eigenesHotel: eigenesHotel(state, d.id)?.name ?? null,
       grund: d.grund,
       bringt: d.bringt,
       km: vonZuhause(state, CITIES[d.id]!).km,

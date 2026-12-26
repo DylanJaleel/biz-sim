@@ -58,6 +58,47 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-24-hotels",
+    date: "2027-03-24",
+    title: "Hotels selbst führen",
+    items: [
+      {
+        title: "Dein Haus, deine Preise",
+        text: "Statt ein Hotel zu verpachten, führst du es selbst: Direktion einstellen, Preise für volle und ruhige Monate, Service und Ausbau. Palma ist im August voll und im Februar leer, Frankfurt lebt von Messen.",
+        where: "Menü › Vermögen anlegen › Hotels",
+        href: "/hotels",
+        isNew: true,
+      },
+      {
+        title: "Hör auf deine Gäste",
+        text: "Klingt eine Bewertung seltsam, stimmt im Haus etwas nicht. Lass an der richtigen Stelle suchen oder fahr selbst hin. Etwa alle paar Monate braucht die Direktion eine Entscheidung von dir, und die Folge kommt später.",
+        where: "Auf der Seite deines Hotels",
+        isNew: true,
+      },
+      {
+        title: "Name über der Tür und Hotelgruppe",
+        text: "Eigener Name oder eine große Marke mit Gebühr und Regeln. Ab drei Häusern mit einem vollen Jahr gründest du eine Gruppe: eine echte Firma, die du verkaufen oder an die Börse bringen kannst.",
+        where: "Menü › Vermögen anlegen › Hotels",
+        href: "/hotels",
+        isNew: true,
+      },
+      {
+        title: "Deine Baustelle in echt",
+        text: "Statt der Zeichnung siehst du jetzt die Baustelle selbst: Grube, Rohbau, Kräne und Netze, Glas, das nach oben wächst, und das fertige Haus.",
+        where: "Menü › Vermögen anlegen › Bauprojekte",
+        href: "/bauen",
+        isNew: false,
+      },
+      {
+        title: "Zwölf Wagen neu fotografiert",
+        text: "Unter anderem Aventador SVJ, 812, 488 Pista, Sián, 911 Turbo S, DB11, M4, RS 5 und Golf: genauer modelliert und in warmem Licht.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-23-immobilien",
     date: "2027-03-23",
     title: "Immobilien neu gerechnet",

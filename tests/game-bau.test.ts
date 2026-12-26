@@ -1,7 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { anhoerungChance, AUSBAU, bauRead, bauWert, rechnung, type Bauprojekt, type Grundstueck, type Plan } from "@/lib/game/bau";
 import { KLASSE, NACHBARN, NUTZUNG, ORTE, VORFAELLE } from "@/lib/game/bau-texte";
-import { bauView, projektView } from "@/lib/game/bau-view";
+import { baustelle, bauView, projektView } from "@/lib/game/bau-view";
 import { netWorth } from "@/lib/game/engine";
 import { estateRead } from "@/lib/game/estate";
 import type { BauAction } from "@/lib/game/bau";
@@ -39,6 +40,13 @@ function bisFertig(s: GameState): GameState {
 }
 
 describe("Bauprojekte", () => {
+  it("zeigt zu jedem Baufortschritt ein Bild, das es gibt", () => {
+    const bilder = [5, 20].flatMap((etagen) => [0, 0.2, 0.5, 0.8].map((stand) => baustelle({ phase: "bau", stand, etagen })!.bild).concat(baustelle({ phase: "fertig", stand: 1, etagen })!.bild));
+    expect(new Set(bilder).size).toBe(10);
+    for (const b of bilder) expect(existsSync(`public/boardroom/${b}.webp`), b).toBe(true);
+    expect(baustelle({ phase: "entwurf", stand: 0, etagen: 5 })).toBeNull();
+  });
+
   it("führt vom Grundstück bis zum Verkauf am Stück, und das Geld stimmt", () => {
     let s = bisBau(start());
     expect(eins(s).eigen).toBeGreaterThan(eins(s).land);

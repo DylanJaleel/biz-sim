@@ -53,7 +53,7 @@ export const KLASSE: Record<Klasse, { name: string; text: string; kosten: number
 export const NUTZUNG: Record<Nutzung, { name: string; kosten: number; text: string }> = {
   wohnen: { name: "Wohnungen", kosten: 1, text: "Einzeln verkaufen, auch schon vor dem Bau. Oder vermieten." },
   buero: { name: "Bürohaus", kosten: 0.96, text: "Vermieten und behalten oder mit Mieter verkaufen." },
-  hotel: { name: "Hotel", kosten: 1.1, text: "Du verpachtest es an einen Betreiber. Selbst führen kommt später." },
+  hotel: { name: "Hotel", kosten: 1.1, text: "An einen Betreiber verpachten oder nach der Eröffnung selbst führen." },
 };
 
 export type ArchitektId = "kranz" | "halden" | "aumont";

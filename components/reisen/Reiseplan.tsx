@@ -37,7 +37,7 @@ export function Reiseplan({ v, revision }: { v: PlanView; revision: number }) {
   const offen = ziel.wege.filter((w) => !w.sperre);
   const weg = offen.find((w) => w.id === wegWahl) ?? [...offen].sort((a, b) => a.tage - b.tage || a.kosten - b.kosten)[0]!;
   const [mit, setMit] = useState("");
-  const kosten = weg.kosten + (ziel.eingeladen ? 0 : v.hotel);
+  const kosten = weg.kosten + (ziel.eingeladen || ziel.eigenesHotel ? 0 : v.hotel);
   const [payerWahl, setPayer] = useState("");
   const payer = v.zahler.find((z) => z.id === payerWahl) ?? v.zahler.find((z) => z.id !== "p" && z.cash >= kosten) ?? v.zahler[0]!;
   const fehlt = kosten - payer.cash;
@@ -121,7 +121,7 @@ export function Reiseplan({ v, revision }: { v: PlanView; revision: number }) {
           <span className="btn__days">{v.tage + weg.tage} Tage</span>
         </button>
       </div>
-      <p className={zu || fehlt > 0 ? "is-warn" : "muted"}>{zu ?? (fehlt > 0 ? `Dort fehlen ${eur(fehlt)}. Wähle einen anderen Weg oder eine andere Kasse.` : ziel.eingeladen ? "Das Hotel zahlen die Gastgeber." : `Darin sind ${eur(v.hotel)} für Hotel und Begleitung vor Ort.`)}</p>
+      <p className={zu || fehlt > 0 ? "is-warn" : "muted"}>{zu ?? (fehlt > 0 ? `Dort fehlen ${eur(fehlt)}. Wähle einen anderen Weg oder eine andere Kasse.` : ziel.eigenesHotel ? `Du wohnst im eigenen Haus, dem ${ziel.eigenesHotel}, und siehst nebenbei nach dem Rechten.` : ziel.eingeladen ? "Das Hotel zahlen die Gastgeber." : `Darin sind ${eur(v.hotel)} für Hotel und Begleitung vor Ort.`)}</p>
       {error && (
         <p className="action__error" role="alert">
           {error}

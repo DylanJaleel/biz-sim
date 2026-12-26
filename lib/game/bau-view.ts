@@ -10,6 +10,14 @@ const KLASSEN = Object.keys(KLASSE) as Klasse[];
 const VORVERKAUF: Vorverkauf[] = [0, 30, 60];
 
 export type Haus = Pick<Bauprojekt, "hoehe" | "etage" | "lage"> & { etagen: number; stand: number; klasse?: Klasse; architekt?: ArchitektId; nutzung?: Nutzung };
+/** Welches Bild der Baustelle zum Fortschritt passt. Bis zum ersten Spatenstich zeigt die Seite den Entwurf als Zeichnung. */
+export function baustelle(p: Pick<Bauprojekt, "phase" | "stand" | "etagen">): { bild: string; text: string } | null {
+  if (p.phase !== "bau" && p.phase !== "fertig" && p.phase !== "verkauf") return null;
+  const typ = p.etagen > 14 ? "hoch" : "flach";
+  const s = p.phase === "bau" ? (p.stand ?? 0) : 1;
+  const [stufe, text] = s >= 1 ? ["fertig", "Fertig"] : s >= 0.68 ? ["fassade", "Die Fassade wächst nach oben"] : s >= 0.4 ? ["kran", "Der Rohbau steht, innen beginnt der Ausbau"] : s >= 0.14 ? ["rohbau", "Etage um Etage"] : ["grube", "Die Baugrube wird ausgehoben"];
+  return { bild: `bau-${typ}-${stufe}`, text };
+}
 const hausVon = (p: Bauprojekt): Haus => ({ hoehe: p.hoehe, etage: p.etage, lage: p.lage, etagen: p.etagen, stand: p.phase === "fertig" || p.phase === "verkauf" ? 1 : (p.stand ?? 0), klasse: p.klasse, architekt: p.architekt, nutzung: p.nutzung });
 
 /** Beste Rechnung bei einer Etagenzahl: So siehst du, was höher bauen bringt. */
@@ -80,7 +88,7 @@ export function bauView(state: GameState, worth: number) {
         haus: { hoehe: g.hoehe, etage: g.etage, lage: g.lage, etagen: g.hoehe, stand: 0 } satisfies Haus,
       };
     }),
-    projekte: z.projekte.map((p) => ({ id: p.id, name: p.name, ...platz(p), phase: PHASE[p.phase], ...naechstes(p, state.month), eigen: p.eigen, kredit: schuld(p), haus: hausVon(p) })),
+    projekte: z.projekte.map((p) => ({ id: p.id, name: p.name, ...platz(p), phase: PHASE[p.phase], ...naechstes(p, state.month), eigen: p.eigen, kredit: schuld(p), haus: hausVon(p), baustelle: baustelle(p) })),
     fertig: z.fertig.slice(0, 6).map((f) => ({ ...f, stadt: ortDef(f.ort).name, was: NUTZUNG[f.nutzung].name })),
     summe: { zahl: z.fertig.length, gewinn: z.fertig.reduce((n, f) => n + f.gewinn, 0) },
   };
@@ -118,6 +126,7 @@ export function projektView(state: GameState, id: string) {
     schritt: PHASEN.indexOf(PHASE[p.phase]),
     ...naechstes(p, state.month),
     haus: hausVon(p),
+    baustelle: baustelle(p),
     konto: zahler?.name ?? "Privat",
     kasse,
     eigen: p.eigen,

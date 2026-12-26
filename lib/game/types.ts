@@ -631,7 +631,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
+  action?: "hotel" | "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1755,6 +1755,8 @@ export type GameAction =
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
   | import("./bau").BauAction
+  | import("./hotel").HotelAction
+  | import("./hotel-gruppe").GruppeAction
   | import("./marke").MarkeAction
   | import("./fuhrpark").FuhrparkAction
   | import("./ehemalige").EhemaligAction

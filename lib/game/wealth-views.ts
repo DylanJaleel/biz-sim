@@ -1,3 +1,4 @@
+import { gefuehrt, inGruppe, jahresLauf } from "./hotel";
 import { markenMiete } from "./marke";
 import { careerOf } from "./career";
 import { monthLabel } from "./config";
@@ -117,6 +118,8 @@ export interface OfferView extends EstateOffer {
 }
 
 export interface PropertyView {
+  /** Hotels: selbst geführt, an die eigene Gruppe oder an einen Fremden verpachtet. */
+  hotel: "selbst" | "gruppe" | "pacht" | null;
   gebaut: string | null;
   /** Name der Holding, der das Objekt gehört (sonst dir privat). */
   owner?: string;
@@ -208,7 +211,10 @@ export function ltvSteps(max: number): number[] {
 function propertyView(state: GameState, p: Property): PropertyView {
   const def = KINDS[p.kind];
   const value = propertyValue(p, state.month);
-  const rentMonth = p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p)));
+  // Ein selbst geführtes Hotel zahlt keine Miete, sondern verdient: im Schnitt der letzten zwölf Monate, am Anfang nach Plan.
+  const hotel = gefuehrt(state).find((h) => h.id === p.id);
+  const lauf = hotel?.betrieb.verlauf.slice(-12) ?? [];
+  const rentMonth = hotel ? Math.round(lauf.length >= 6 ? lauf.reduce((n, l) => n + l.ergebnis, 0) / lauf.length : jahresLauf(state, hotel, hotel.betrieb.ruf).ergebnis / 12) : p.kind === "penthouse" ? 0 : Math.round((p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p)));
   const upkeepMonth = Math.round(((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1));
   const city = estateCity(p.city);
   const loan = p.loan;
@@ -233,6 +239,7 @@ function propertyView(state: GameState, p: Property): PropertyView {
     monthsLeft: loan ? loan.until - state.month + 1 : null,
     rateToday: loan ? marketRate(state.month, loan.binding) + def.spread : null,
     rentMonth,
+    hotel: hotel ? "selbst" : inGruppe(state, p) ? "gruppe" : p.kind === "hotel" ? "pacht" : null,
     upkeepMonth,
     cashflow: rentMonth - upkeepMonth - (loan?.payment ?? 0),
     occupancy: p.occupancy ?? 1,
@@ -257,7 +264,7 @@ function propertyView(state: GameState, p: Property): PropertyView {
           lettingMonths: lettingMonths(state, p),
           shock: p.shock && p.shock.until >= state.month ? p.shock.label : null,
           shockUntil: p.shock && p.shock.until >= state.month ? monthLabel(p.shock.until) : null,
-          icr: loan && loan.balance > 0 ? ((p.rent / 12) * (p.occupancy ?? 1) - upkeepMonth) / ((loan.balance * loan.rate) / 12) : null,
+          icr: loan && loan.balance > 0 ? ((hotel ? rentMonth : (p.rent / 12) * (p.occupancy ?? 1)) - upkeepMonth) / ((loan.balance * loan.rate) / 12) : null,
         }
       : null,
   };

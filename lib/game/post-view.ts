@@ -1,3 +1,4 @@
+import { fallOf, gefuehrt } from "./hotel";
 import { VORFAELLE } from "./bau-texte";
 import { monthLabel } from "./config";
 import { clubRead } from "./consortium";
@@ -56,6 +57,12 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const k = state.marke;
     const bis = k?.skandal?.month === m.month ? k.skandal.bis : k?.anfrage?.month === m.month ? k.anfrage.month + 1 : null;
     return bis !== null && bis >= state.month ? { until: bis } : null;
+  }
+  if (m.action === "hotel") {
+    const p = gefuehrt(state).find((x) => m.subject.startsWith(`${x.name}:`));
+    if (!p || m.month < state.month - 2) return null;
+    if (p.betrieb.fall && m.subject.endsWith(fallOf(p.betrieb.fall.id).titel)) return { until: p.betrieb.fall.bis };
+    return m.subject.endsWith("Meine Kündigung") && !p.betrieb.direktion ? { until: state.month + 1 } : null;
   }
   if (m.action === "bau") {
     const p = state.bau?.projekte.find((x) => m.subject.startsWith(x.name));

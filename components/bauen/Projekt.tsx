@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
@@ -29,13 +30,29 @@ export function Projekt({ v, revision, tage }: P) {
       </ol>
       <div className="bau__buehne">
         <div className="bau__links">
-        <div className="bau__blatt bau__blatt--gross">
-          <Zeichnung haus={haus} erlaubt={erlaubt} titel={`${v.name}: ${haus.etagen} Etagen`} />
-          <p>
-            <b>{haus.etagen} Etagen</b>
-            {erlaubt !== undefined && haus.etagen > erlaubt && <small>Die orange Linie zeigt, was heute erlaubt ist.</small>}
-          </p>
-        </div>
+        {v.baustelle ? (
+          <figure className="bau__foto">
+            <span>
+              <Image src={`/boardroom/${v.baustelle.bild}.webp`} alt={`${v.name}: ${v.baustelle.text}`} fill priority sizes="(max-width: 1000px) 100vw, 680px" />
+            </span>
+            <figcaption>
+              <b>{v.baustelle.text}</b>
+              <small>{haus.etagen} Etagen geplant</small>
+            </figcaption>
+            <details>
+              <summary>Entwurf ansehen</summary>
+              <Zeichnung haus={haus} titel={`Entwurf: ${v.name}, ${haus.etagen} Etagen`} />
+            </details>
+          </figure>
+        ) : (
+          <div className="bau__blatt bau__blatt--gross">
+            <Zeichnung haus={haus} erlaubt={erlaubt} titel={`${v.name}: ${haus.etagen} Etagen`} />
+            <p>
+              <b>{haus.etagen} Etagen</b>
+              {erlaubt !== undefined && haus.etagen > erlaubt && <small>Die orange Linie zeigt, was heute erlaubt ist.</small>}
+            </p>
+          </div>
+        )}
       <section className="panel" aria-labelledby="bau-log">
         <h2 id="bau-log" className="panel__title">
           Bautagebuch
@@ -397,7 +414,7 @@ function Baustelle({ v, b, revision }: { v: ProjektView; b: NonNullable<ProjektV
 const WEG = {
   einzeln: { name: "Wohnungen einzeln verkaufen", text: "Der beste Preis. Dauert etwa sechs Monate, in denen der Markt sich drehen kann." },
   investor: { name: "Am Stück verkaufen", text: "Ein Fonds nimmt das ganze Haus. Das Geld ist sofort da." },
-  behalten: { name: "Behalten und vermieten", text: "Das Haus kommt in deinen Bestand, aus dem Baukredit wird eine Hypothek." },
+  behalten: { name: "Behalten und vermieten", text: "Das Haus kommt in deinen Bestand, aus dem Baukredit wird eine Hypothek. Ein Hotel kannst du danach unter „Hotels“ selbst führen." },
 } as const;
 
 function Eroeffnung({ v, f, revision, tage }: P & { f: NonNullable<ProjektView["fertig"]> }) {

@@ -1,4 +1,5 @@
 import { AUSBAU, type Ausbau } from "./bau";
+import { AUSBAU as HOTEL_AUSBAU, NAMEN, ORT_IM_HAUS, SERVICE, type AusbauId, type Name as HotelName, type OrtImHaus, type Service } from "./hotel-texte";
 import { ARCHITEKTEN, KLASSE, NUTZUNG, ZUSAGEN, type ArchitektId, type Klasse, type Nutzung, type Zusage } from "./bau-texte";
 import { GIPFEL } from "./gipfel-texte";
 import { PE } from "./pe";
@@ -547,6 +548,20 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "antwort") return [0, 1, 2].includes(a.wahl as number) ? { type: "mond", move: "antwort", wahl: a.wahl as 0 } : null;
       if (a.move === "verkaufen") return [25, 50, 100].includes(a.teil as number) ? { type: "mond", move: "verkaufen", teil: a.teil as 25 } : null;
       return a.move === "nochmal" || a.move === "aufhoeren" ? { type: "mond", move: a.move } : null;
+    case "hotelgruppe":
+      if (a.move === "dazu") return id(a.id) ? { type: "hotelgruppe", move: "dazu", id: a.id } : null;
+      return a.move === "gruenden" && typeof a.name === "string" && id(a.payer) && Array.isArray(a.haeuser) && a.haeuser.length <= 20 && a.haeuser.every((x) => id(x)) ? { type: "hotelgruppe", move: "gruenden", name: a.name.trim().slice(0, 32), haeuser: a.haeuser as string[], payer: a.payer } : null;
+    case "hotel": {
+      if (!id(a.id)) return null;
+      const move = a.move;
+      if (move === "uebernehmen" || move === "direktion") return id(a.direktion) ? { type: "hotel", move, id: a.id, direktion: a.direktion } : null;
+      if (move === "fuehren") return Number.isInteger(a.hoch) && Number.isInteger(a.ruhig) && Object.hasOwn(SERVICE, String(a.service)) ? { type: "hotel", move, id: a.id, hoch: a.hoch as number, ruhig: a.ruhig as number, service: a.service as Service } : null;
+      if (move === "name") return Object.hasOwn(NAMEN, String(a.name)) ? { type: "hotel", move, id: a.id, name: a.name as HotelName } : null;
+      if (move === "ausbau") return Object.hasOwn(HOTEL_AUSBAU, String(a.ausbau)) ? { type: "hotel", move, id: a.id, ausbau: a.ausbau as AusbauId } : null;
+      if (move === "suchen") return Object.hasOwn(ORT_IM_HAUS, String(a.wo)) ? { type: "hotel", move, id: a.id, wo: a.wo as OrtImHaus } : null;
+      if (move === "fall") return [0, 1, 2].includes(a.wahl as number) ? { type: "hotel", move, id: a.id, wahl: a.wahl as 0 } : null;
+      return move === "beheben" || move === "besuchen" || move === "verpachten" ? { type: "hotel", move, id: a.id } : null;
+    }
     case "bau": {
       if (!id(a.id)) return null;
       const move = a.move;

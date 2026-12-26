@@ -1,3 +1,4 @@
+import { gefuehrt, warDa } from "./hotel";
 import { reisekosten } from "./fluss";
 import { REISEZIELE, VORFAELLE, type Fakt, type ReiseZiel, type Treffen, type VorfallId } from "./grossreise-texte";
 import { mnaRandom } from "./lbo";
@@ -247,6 +248,9 @@ export function playGrossreise(ctx: Ctx, a: GrossreiseAction): void {
   heim(ctx, g, false, g.angebot ? "Du hast abgelehnt und bist im Guten gegangen." : "Es kam kein Angebot. Beim nächsten Mal kennt man dich dort schon.");
 }
 
+/** Dein eigenes Haus am Ziel: Dort wohnst du, statt Zimmer zu bezahlen. */
+export const eigenesHotel = (state: GameState, ziel: string) => gefuehrt(state).find((p) => p.city === ziel);
+
 function los(ctx: Ctx, a: Extract<GrossreiseAction, { move: "los" }>): void {
   const { state } = ctx;
   const why = reiseSperre(state, ctx.worth()) ?? zielSperre(state, a.ziel);
@@ -264,10 +268,12 @@ function los(ctx: Ctx, a: Extract<GrossreiseAction, { move: "los" }>): void {
   }
   const g = zustand(state);
   const eingeladen = g.einladung?.ziel === a.ziel && g.einladung.bis >= state.month;
-  const kosten = weg.cost + (eingeladen ? 0 : REISE.hotel);
+  const eigenes = eigenesHotel(state, a.ziel);
+  const kosten = weg.cost + (eingeladen || eigenes ? 0 : REISE.hotel);
   const payer = zahle(ctx, a.payer, kosten);
   if (!payer) reisekosten(state, kosten);
   ctx.spend("event", `Große Reise: ${zielDef(a.ziel).name}`, REISE.tage + weg.days);
+  if (eigenes) warDa(state, eigenes);
   const r = mnaRandom(state, `reise|${state.month}|${a.ziel}`);
   const misch = <T>(l: readonly T[]) => l.map((x) => ({ x, k: r() })).sort((p, q) => p.k - q.k).map((p) => p.x);
   // Neue Gesichter zuerst, dann wieder die alten.

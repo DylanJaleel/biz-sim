@@ -221,6 +221,8 @@ import { markeMonat, playMarke } from "./marke";
 import { bekommt, fuhrparkMonat, gibtAb, playFuhrpark, serviceVonSelbst } from "./fuhrpark";
 import { istVergeben, klasseVon } from "./wagen-regeln";
 import { bauMonat, bauWert, playBau } from "./bau";
+import { hotelMonat, playHotel } from "./hotel";
+import { playGruppe } from "./hotel-gruppe";
 import { mondMonat, mondWert, playMond } from "./mond";
 import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { peMonat, peWert, playPe } from "./pe";
@@ -748,6 +750,12 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "mond":
       playMond(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "hotel":
+      playHotel(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "hotelgruppe":
+      playGruppe(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "bau":
       playBau(ctxOf(state), action);
@@ -2434,6 +2442,8 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Mondprojekt");
   bauMonat(mna, notes);
   konto("Bauprojekte");
+  hotelMonat(mna, notes);
+  konto("Hotels");
   ehemaligeMonat(mna, notes);
   const regimeBefore = state.market.regime;
   holdingDepotPayouts(state, month);

@@ -47,6 +47,7 @@ export interface NavState {
   /** Das Mondprojekt wartet auf eine Entscheidung. */
   mondTasks?: number;
   bauTasks?: number;
+  hotelTasks?: number;
   /** Skandal oder Anfrage rund um deinen Namen. */
   markeTasks?: number;
   /** Fragen von Fonds und aus gekauften Sparten. */
@@ -208,6 +209,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: "building",
     description: "Grundstück kaufen, entwerfen, bauen, eröffnen",
     badge: (s) => s.bauTasks || null,
+    badgeTone: "accent",
+  },
+  {
+    href: "/hotels",
+    label: "Hotels",
+    group: "assets",
+    icon: "building",
+    description: "Eigene Häuser führen, ausbauen, Gruppe gründen",
+    badge: (s) => s.hotelTasks || null,
     badgeTone: "accent",
   },
   { href: "/anlagen", label: "Anlagen", group: "assets", icon: "chart", description: "Wind, Solar, Rechenzentren, Private Credit" },

@@ -111,6 +111,9 @@ export interface Property {
   anchorShare?: number;
   /** Makler sucht einen neuen Ankermieter bis Ende dieses Monats. */
   letting?: number;
+  /** Hotels, die du selbst führst (hotel.ts), und die Gruppe, an die du verpachtet hast. */
+  betrieb?: import("./hotel").Betrieb;
+  gruppe?: string;
   /** Branchenkrise (Homeoffice, Einzelhandel): Abschlag auf Wert und Neuvermietung bis Ende dieses Monats. */
   shock?: { until: number; label: string };
   /** Die Bank hat den Bruch der Zinsdeckung (Covenant) in diesem Monat schon angemahnt. */

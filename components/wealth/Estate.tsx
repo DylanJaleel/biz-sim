@@ -164,7 +164,9 @@ export async function Estate() {
                       </small>
                       {p.premium && (
                         <small>
-                          {p.premium.tenant ? (
+                          {p.hotel === "selbst" ? (
+                            "Von dir selbst geführt"
+                          ) : p.premium.tenant ? (
                             <>
                               Anker {p.premium.tenant}, Bonität {p.premium.grade}, {pct(p.premium.share, 0)} der Miete bis {p.premium.until}
                               {p.premium.walt !== null && ` (noch ${p.premium.walt.toLocaleString("de-DE", { maximumFractionDigits: 1 })} Jahre)`}
@@ -224,11 +226,16 @@ export async function Estate() {
                       <small>Cashflow im Monat</small>
                       <b className={p.cashflow < 0 ? "neg" : "pos"}>{eur(p.cashflow)}</b>
                       <small>
-                        {p.kind === "penthouse" ? "Wohnsitz und Büro" : `Miete ${eur(p.rentMonth)}`} · Rate {eur(p.payment)}
+                        {p.kind === "penthouse" ? "Wohnsitz und Büro" : `${p.hotel === "selbst" ? "Hotelbetrieb" : "Miete"} ${eur(p.rentMonth)}`} · Rate {eur(p.payment)}
                       </small>
                     </div>
                     <div className="wl-row-actions">
-                      {p.premium && !p.premium.tenant && !p.premium.letting && (
+                      {(p.hotel === "selbst" || p.hotel === "pacht") && (
+                        <Link className="btn btn--sm" href={p.hotel === "selbst" ? `/hotels/${p.id}` : "/hotels"}>
+                          {p.hotel === "selbst" ? "Hotel führen" : "Selbst führen?"}
+                        </Link>
+                      )}
+                      {p.premium && p.hotel !== "selbst" && !p.premium.tenant && !p.premium.letting && (
                         <ActionButton
                           action={{ type: "estate", move: "relet", propertyId: p.id }}
                           revision={revision}

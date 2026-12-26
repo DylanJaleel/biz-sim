@@ -116,3 +116,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Übergibt ein neues System Dinge an ein altes (Haus, Firma, Kredit): Einheit prüfen (Monat oder Jahr, Anteil oder Prozent) und danach die alte Seite im Browser ansehen.
 - Jede Anlageklasse einmal zehn Jahre durchrechnen (kaufen, halten, verkaufen, mit und ohne Kredit) und neben die anderen legen. Verliert man fast immer, stimmt das Modell nicht. Test: tests/game-immomarkt.test.ts.
 - Was den Wert des Bestands bewegt (Zins, Klima), muss auch den Preis neuer Angebote bewegen.
+- Regler mit einer Stellung, die immer gewinnt, ist keine Entscheidung: alle Kombinationen je Ort durchrechnen und prüfen, dass die beste wechselt. Test: tests/game-hotel.test.ts.
+- Ausbauten auf Rendite je Ort prüfen: Wo sie passen 10 bis 25 %, wo nicht wenige Prozent.

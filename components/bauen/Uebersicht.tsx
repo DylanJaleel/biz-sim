@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
@@ -24,8 +25,12 @@ export function Uebersicht({ v, revision, tage }: { v: BauView; revision: number
             {v.projekte.map((p) => (
               <li key={p.id}>
                 <Link href={`/bauen/${p.id}`}>
-                  <span className="bau__blatt">
-                    <Zeichnung haus={p.haus} titel={`Zeichnung von ${p.name}`} klein />
+                  <span className={p.baustelle ? "bau__blatt bau__blatt--foto" : "bau__blatt"}>
+                    {p.baustelle ? (
+                      <Image src={`/boardroom/${p.baustelle.bild}.webp`} alt={p.baustelle.text} fill sizes="(max-width: 700px) 100vw, 420px" />
+                    ) : (
+                      <Zeichnung haus={p.haus} titel={`Zeichnung von ${p.name}`} klein />
+                    )}
                   </span>
                   <span className="bau__karte">
                     <small>{p.phase}</small>

@@ -1,4 +1,5 @@
 import { markenMiete } from "./marke";
+import { hotelErtrag, jahresLauf } from "./hotel";
 import { fluss } from "./fluss";
 import { monthLabel } from "./config";
 import { addEinlage, book, bookEstateSale, bookRent, holdingList, holdingsOf, TAX } from "./tax";
@@ -438,7 +439,7 @@ function drawGrade(r: () => number, good = false): TenantGrade {
   return x < 0.45 ? "A" : x < 0.85 ? "B" : "C";
 }
 
-function newLease(r: () => number, kind: PremiumKind, month: number, share: number, years: [number, number], good = false, free = 0): Lease {
+export function newLease(r: () => number, kind: PremiumKind, month: number, share: number, years: [number, number], good = false, free = 0): Lease {
   const grade = drawGrade(r, good);
   const lease: Lease = { tenant: pickOf(r, PREMIUM[kind].tenants[grade]), grade, share, until: month + 12 * (years[0] + Math.floor(r() * (years[1] - years[0] + 1))) - 1 };
   if (free > 0) lease.free = month + free;
@@ -528,8 +529,10 @@ export function propertyValue(p: Property, month: number): number {
  * Große Objekte: Ein Käufer rechnet die leere Ankerfläche (Neuvermietung kostet Zeit und Geld),
  * eine kurze Restlaufzeit des Ankervertrags (WALT) und eine Branchenkrise vom Wert ab.
  */
-export function premiumFactor(p: Pick<Property, "kind" | "lease" | "anchorShare" | "shock">, month: number): number {
+export function premiumFactor(p: Pick<Property, "kind" | "lease" | "anchorShare" | "shock" | "betrieb">, month: number): number {
   if (!isPremium(p.kind)) return 1;
+  // Selbst geführt: Der Käufer übernimmt das Geschäft mit und zahlt für das, was es verdient.
+  if (p.betrieb) return Math.max(0.55, Math.min(1.7, 0.68 + p.betrieb.guete * 0.42)) * (p.shock && p.shock.until >= month ? 0.9 : 1);
   const share = p.anchorShare ?? 0;
   let f = 1;
   if (!p.lease) f -= share * 0.6;
@@ -747,11 +750,16 @@ export function extendedCut(state: GameState, holdingId: string): boolean {
   if (!h || h.companies.length > 0 || (h.perks ?? []).length > 0) return false;
   // A stake in a trading partnership (wind farm, data centre) is harmful for the extended cut.
   if ((state.wealth?.alt?.infra ?? []).some((x) => x.owner === holdingId)) return false;
-  return !estateRead(state).owned.some((p) => p.owner === holdingId && p.kind === "penthouse");
+  // Ein Hotel zu führen ist ein Gewerbe: Die Kürzung geht für die ganze Holding verloren.
+  return !estateRead(state).owned.some((p) => p.owner === holdingId && (p.kind === "penthouse" || p.betrieb));
 }
 
+/** Was der Eigentümer gerade auf dem Konto hat. */
+export const ownerCash = (state: GameState, p: Pick<Property, "owner">): number => (ownerHolding(state, p) ?? state).cash;
+export const hatHotel = (p: Property): p is Property & { betrieb: NonNullable<Property["betrieb"]> } => p.kind === "hotel" && p.betrieb !== undefined;
+
 /** Pays from the owner of a property: your account or the holding's (you put in what it lacks). */
-function payFor(state: GameState, p: Pick<Property, "owner">, amount: number): void {
+export function payFor(state: GameState, p: Pick<Property, "owner">, amount: number): void {
   const h = ownerHolding(state, p);
   if (!h) {
     state.cash -= amount;
@@ -1045,7 +1053,7 @@ export function renovationCost(p: Property, month: number): number {
 /** Große Objekte lassen sich auch neuwertig repositionieren, wenn eine Krise drückt oder der Anker fehlt. */
 export function canRenovate(p: Property, month: number): boolean {
   if (p.renovating !== undefined && p.renovating >= month) return false;
-  return p.condition < 5 || (isPremium(p.kind) && (!p.lease || (p.shock !== undefined && p.shock.until >= month)));
+  return p.condition < 5 || (isPremium(p.kind) && ((!p.lease && !p.betrieb) || (p.shock !== undefined && p.shock.until >= month)));
 }
 
 export function renovateProperty(ctx: Ctx, propertyId: string): void {
@@ -1083,6 +1091,7 @@ export function reletProperty(ctx: Ctx, propertyId: string): void {
   const p = estateOf(state).owned.find((x) => x.id === propertyId);
   if (!p) ctx.fail("Dieses Objekt gehört dir nicht.");
   if (!isPremium(p.kind)) ctx.fail("Einen Makler für den Ankermieter brauchen nur große Objekte.");
+  if (p.betrieb) ctx.fail("Dieses Hotel führst du selbst.");
   if (p.lease) ctx.fail(`Die Fläche ist an ${p.lease.tenant} vermietet.`);
   if (p.letting !== undefined) ctx.fail("Der Makler sucht schon.");
   if (p.renovating !== undefined && p.renovating >= state.month) ctx.fail("Während des Umbaus vermietet der Makler nicht. Nach dem Umbau kommt ein neuer Anker von selbst.");
@@ -1128,12 +1137,13 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
     const r = netRandom(state.seed, `estate|${p.id}|${month}`);
     const building = p.renovating !== undefined && p.renovating >= month;
     const premium = premiumKind(p.kind);
-    if (premium) leaseMonth(ctx, p, premium, month, building, notes);
+    const hotel = hatHotel(p) ? hotelErtrag(state, p, month) : null;
+    if (premium && hotel === null) leaseMonth(ctx, p, premium, month, building, notes);
     const vacancy = Math.max(0, Math.min(0.6, def.vacancy[state.market.regime] * COND_VACANCY[p.condition]! + (r() - 0.5) * def.noise + (building ? RENOVATION.vacancy : 0)));
     // Large objects: the anchor's floor is let or empty as a whole, only the small tenants follow the market.
     const share = p.anchorShare ?? 0;
-    p.occupancy = p.kind === "penthouse" ? 1 : premium ? (p.lease ? share : 0) + (1 - share) * (1 - vacancy) : 1 - vacancy;
-    const rent = p.kind === "penthouse" ? 0 : (p.rent / 12) * payingShare(p, month) * (1 + markenMiete(state, p));
+    if (hotel === null) p.occupancy = p.kind === "penthouse" ? 1 : premium ? (p.lease ? share : 0) + (1 - share) * (1 - vacancy) : 1 - vacancy;
+    const rent = hotel !== null ? hotel : p.kind === "penthouse" ? 0 : (p.rent / 12) * payingShare(p, month) * (1 + markenMiete(state, p));
     const value = propertyValue(p, month);
     const upkeep = ((value * def.upkeep) / 12) * (p.condition <= 2 ? 1.3 : 1);
     let pay = 0;
@@ -1163,12 +1173,12 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
       if (premium) {
         // Repositioned: the crisis no longer weighs on this building, and an empty anchor floor finds a good tenant.
         delete p.shock;
-        if (!p.lease) {
+        if (!p.lease && !p.betrieb) {
           delete p.letting;
           p.lease = newLease(netRandom(state.seed, `estate|repo|${p.id}|${month}`), premium, month + 1, share, [8, 12], true, 3);
         }
         notes.push(
-          `${p.name}: Der Umbau ist fertig. Zustand jetzt ${CONDITION_LABEL[p.condition]}, Miete plus ${Math.round(RENOVATION.rent * 100)} %, Ankermieter ${p.lease.tenant} bis ${monthLabel(p.lease.until)}.`,
+          `${p.name}: Der Umbau ist fertig. Zustand jetzt ${CONDITION_LABEL[p.condition]}, Miete plus ${Math.round(RENOVATION.rent * 100)} %${p.lease ? `, Ankermieter ${p.lease.tenant} bis ${monthLabel(p.lease.until)}` : ""}.`,
         );
       } else notes.push(`${p.name}: Die Sanierung ist fertig. Zustand jetzt ${CONDITION_LABEL[p.condition]}, die Miete steigt um ${Math.round(RENOVATION.rent * 100)} %.`);
     } else if (month - (p.worn ?? p.bought) >= WEAR_MONTHS && p.condition > 1) {
@@ -1177,7 +1187,7 @@ export function estateMonth(ctx: Ctx, month: number, income: IncomeLines, notes:
       notes.push(`${p.name}: Die Jahre zeigen Spuren. Zustand jetzt ${CONDITION_LABEL[p.condition]}, Leerstand und Instandhaltung steigen.`);
     }
     if (p.loan) refinance(ctx, p, month, notes);
-    if (premium && p.loan && month % 3 === 0) covenantCheck(ctx, p, month, ((p.rent / 12) * (p.occupancy ?? 1) - upkeep) * 12, notes);
+    if (premium && p.loan && month % 3 === 0) covenantCheck(ctx, p, month, (hatHotel(p) ? jahresLauf(state, p, p.betrieb.ruf).ergebnis / 12 - upkeep : (p.rent / 12) * (p.occupancy ?? 1) - upkeep) * 12, notes);
   }
   if (taxable !== 0) bookRent(state, taxable);
   // In a holding: the rent stays there, taxed with corporate tax (and trade tax unless the extended cut applies).
@@ -1425,7 +1435,7 @@ export function estateTotals(state: GameState): EstateTotals {
     value += v;
     debt += p.loan?.balance ?? 0;
     if (p.kind !== "penthouse") {
-      rentMonth += (p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p));
+      rentMonth += hatHotel(p) ? jahresLauf(state, p, p.betrieb.ruf).ergebnis / 12 : (p.rent / 12) * payingShare(p, state.month) * (1 + markenMiete(state, p));
       investValue += v;
       units += p.units;
     }

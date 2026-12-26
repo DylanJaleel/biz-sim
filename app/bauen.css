@@ -44,6 +44,15 @@
 .bau__schritte .is-jetzt { border-color: #fff; color: #fff; font-weight: 650; }
 .bau__buehne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
 .bau__links { display: grid; gap: 20px; }
+.bau__projekte .bau__blatt--foto { position: relative; padding: 0; }
+.bau__blatt--foto img, .bau__foto img { object-fit: cover; }
+.bau__foto { margin: 0; border-radius: 20px; background: #0c323c; color: #e8f3f5; overflow: hidden; }
+.bau__foto > span { position: relative; display: block; aspect-ratio: 16 / 9; }
+.bau__foto figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; padding: 16px 20px 12px; }
+.bau__foto small { color: #b9d3d8; }
+.bau__foto details { padding: 0 20px 16px; }
+.bau__foto summary { min-height: 32px; cursor: pointer; }
+.bau__foto .bauz { height: auto; max-height: 420px; }
 .bau__blatt--gross { display: grid; padding: 16px; color: #e8f3f5; }
 .bau__blatt--gross .bauz { height: auto; max-height: 520px; }
 .bau .bau__tun > .panel__title { margin: 0; }
