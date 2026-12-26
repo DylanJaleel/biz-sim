@@ -59,6 +59,15 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-26-landhaus",
+    date: "2027-03-26",
+    title: "Gut Eichenhain von innen",
+    items: [
+      { title: "Eigene Räume im Landhaus", text: "Balken an der Decke, Bruchstein, Ledersofa und ein Kamin mitten im Raum. Draußen liegen Koppel, Buchsgarten und eine Feuerstelle, abends leuchtet alles.", where: "Zuhause, wenn du auf Gut Eichenhain wohnst", href: "/wohnen", isNew: true },
+      { title: "Hotels in voller Schärfe", text: "Lobby, Pool, Bar, Suite und alle anderen Ansichten sind neu gerechnet.", where: "Menü › Vermögen anlegen › Hotels", href: "/hotels", isNew: false },
+    ],
+  },
+  {
     id: "2027-03-25-villa",
     date: "2027-03-25",
     title: "Bau dein eigenes Haus",
