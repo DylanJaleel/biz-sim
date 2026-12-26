@@ -15,7 +15,10 @@ import { holdingsOf } from "@/lib/game/tax";
 import { TOERN, toernRead, toernSperre } from "@/lib/game/toern";
 import { CITIES, cityOf, gigStats, vehicleOf } from "@/lib/game/travel";
 import type { GameState, Metrics } from "@/lib/game/types";
+import { halte } from "@/lib/game/route";
 import { hausIn, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
+import { STAEDTE } from "./stadt-orte";
+import { stadtZahl } from "./stadt-view";
 
 // Was auf der Europakarte steht: Häuser, Firmen, Standorte, Vorschläge. Lagen in Prozent des Kartenbilds.
 
@@ -124,6 +127,8 @@ export interface KarteView {
   /** Deine Baustellen in Europa. */
   bauten: { id: string; name: string; x: number; y: number; km: number; text: string; offen: boolean }[];
   vorschlaege: KarteVorschlag[];
+  /** Städte, die du von oben sehen kannst, und wie viel dir dort gehört. */
+  staedte: { id: string; name: string; x: number; y: number; zahl: number; ruf: boolean; wohnt: boolean }[];
   /** Der Kreis um dein Zuhause, in dem ein Termin keinen Reisetag kostet, als SVG-Punkte (0 bis 1000). */
   region: string;
   regionKm: number;
@@ -162,6 +167,7 @@ export function karteView(state: GameState): KarteView {
   const t = toernRead(state);
   const monat = kalenderMonat(state.month);
   const liegt = t.fahrt && t.fahrt.route !== "mallorca" ? (t.fahrt.route === "monaco" ? "Monaco" : "Porto Cervo") : "Palma";
+  const anstehend = halte(state);
   const regionKm = w.lives ? HAUS_ORT[w.lives].region : 60;
   return {
     fern: Object.entries(FERN_ORTE).map(([id, o]) => {
@@ -224,6 +230,7 @@ export function karteView(state: GameState): KarteView {
         },
       ];
     }),
+    staedte: STAEDTE.map((c) => ({ id: c.id, name: c.name, ...aufKarte(ortVon(c.name)), zahl: stadtZahl(state, c.name), ruf: anstehend.some((h) => h.ort === c.name && h.dringend), wohnt: zuhause.name === c.name })),
     bauten: bauView(state, 0)
       .projekte.filter((p) => p.stadt !== "New York")
       .map((p) => ({ id: p.id, name: p.name, ...lage(p.stadt), text: p.text, offen: p.offen })),

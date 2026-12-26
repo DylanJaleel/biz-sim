@@ -289,6 +289,20 @@ const VORLAGEN: Vorlage[] = [
   },
 ];
 
+// Wer in deinen Firmen anruft, hat einen Namen und behält ihn: je Firma und Stelle immer derselbe.
+const LEUTE = {
+  f: ["Carla Brandt", "Mira Sahin", "Judith Kern", "Leonie Pahl", "Nadja Wirth", "Sophie Lenz", "Aylin Demir", "Ruth Haas"],
+  m: ["Jan Petersen", "Emre Aksoy", "Lukas Thoma", "Henrik Voigt", "Paul Schirmer", "Nils Harder", "Samir Haddad", "Georg Winkler"],
+};
+const STELLEN = new Set(["Finanzleitung", "Vertriebsleitung", "Technikleitung", "Schichtleitung", "Geschäftsführung", "Einkauf"]);
+function mitNamen(p: { name: string; rolle: string; figur: Figur }, s?: Startup) {
+  if (!s || !STELLEN.has(p.name)) return p;
+  let h = 7;
+  for (const c of s.id + p.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const l = p.figur.startsWith("f") ? LEUTE.f : LEUTE.m;
+  return { ...p, name: l[h % l.length]!, rolle: `${p.name}, ${p.rolle}` };
+}
+
 const geldText = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €` : `${(Math.round(v / 1000) * 1000).toLocaleString("de-DE")} €`);
 
 /** Was auf dieser Fahrt passiert, oder nichts. Für einen Auftrag immer dasselbe, bis er erledigt ist. */
@@ -314,7 +328,8 @@ export function unterwegsFuer(state: GameState, gig: Gig, r: () => number, weg?:
     team: s ? String(Math.round(s.metrics.team)) : "",
     kontakt: p?.name ?? "",
   };
-  const fall = { id: v.id, medium: v.medium, kind: "unterwegs", person: v.person ?? { name: p!.name, rolle: `${p!.role}, ${p!.org}`, figur: figurFuer(p!.name, p!.female) }, titel: v.person?.name ?? p!.name, lage: v.lage, vorab: "", start: "anfang", knoten: { anfang: { art: "wahl", sagt: v.sagt, wege: v.wege }, ...v.dann } } satisfies Unterwegs;
+  const wer = v.person && mitNamen(v.person, s);
+  const fall = { id: v.id, medium: v.medium, kind: "unterwegs", person: wer ?? { name: p!.name, rolle: `${p!.role}, ${p!.org}`, figur: figurFuer(p!.name, p!.female) }, titel: wer?.name ?? p!.name, lage: v.lage, vorab: "", start: "anfang", knoten: { anfang: { art: "wahl", sagt: v.sagt, wege: v.wege }, ...v.dann } } satisfies Unterwegs;
   const text = JSON.stringify(fall).replace(/\{(firma|kasse|monate|kunde|team|kontakt)\}/g, (_m, k: string) => werte[k]!.replace(/["\\]/g, ""));
   return { ...(JSON.parse(gendered(text, p?.female ?? false)) as Unterwegs), ...(c ? { kontaktId: c.id } : {}) };
 }

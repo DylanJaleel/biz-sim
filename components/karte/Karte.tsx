@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import type { KarteStandort, KarteView, KarteVorschlag } from "@/lib/karte-view";
+import { ordne } from "@/lib/karte-ordnung";
 import { Entscheidung } from "./Entscheidung";
 import { Sitz } from "./Sitz";
 import { Welt } from "./Welt";
@@ -33,9 +34,6 @@ function gruppen(punkte: Punkt[], abstand: number): Punkt[][] {
   }
   return g;
 }
-
-/** Liegt knapp darunter ein zweiter Ort, wandert das Schild nach oben, damit beide lesbar bleiben. */
-const schildOben = (p: { x: number; y: number }, alle: readonly { x: number; y: number }[], abstand: number) => alle.some((q) => q !== p && Math.abs(q.x - p.x) < abstand * 1.5 && q.y >= p.y && q.y - p.y < abstand && (q.y > p.y || q.x > p.x));
 
 /** Alle Häuser, Firmen und Standorte, die nächsten zuerst. */
 function Orte({ view, wahl, onOrt }: { view: KarteView; wahl: string[]; onOrt: (id: string, p: { x: number; y: number }) => void }) {
@@ -159,7 +157,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
   const [stadt, setStadt] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0);
   const [welt, setWelt] = useState(start === "welt");
-  const ziel = useRef<{ x: number; y: number }>({ x: 44, y: 36 });
+  const ziel = useRef<{ x: number; y: number }>({ x: 44, y: 30 });
   const feld = useRef<HTMLDivElement>(null);
   const tafel = useRef<HTMLElement>(null);
   const zug = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
@@ -200,8 +198,36 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     setOffen(null);
   };
   const abstand = 5600 / (breite * z);
+  // Jede Nadel und jedes Schild sucht sich einen freien Platz. Städte zuerst, sie bleiben genau an ihrem Ort.
+  useLayoutEffect(() => {
+    const f = feld.current;
+    const r = f?.parentElement;
+    if (!f || !r) return;
+    const o = f.getBoundingClientRect();
+    const relativ = (e: Element) => {
+      const q = e.getBoundingClientRect();
+      return [q.left - o.left, q.top - o.top, q.right - o.left, q.bottom - o.top] as const;
+    };
+    const alle = [...f.querySelectorAll<HTMLElement>(".stadttor, .nadel")].sort((a, b) => Number(b.matches(".stadttor")) - Number(a.matches(".stadttor")));
+    alle.forEach((e) => (e.style.margin = "0"));
+    const platz = ordne(
+      alle.map((e) => {
+        const q = relativ(e);
+        const t = e.querySelector("span");
+        return { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, d: e.querySelector("i")?.offsetWidth ?? 20, b: t?.offsetWidth ?? 0, h: t?.offsetHeight ?? 0 };
+      }),
+      [4, 4, f.clientWidth - 4, f.clientHeight - 4],
+      [...r.querySelectorAll(".karte__wahl, .karte__zoom")].map(relativ),
+    );
+    alle.forEach((e, i) => {
+      e.style.margin = `${platz[i]!.dy}px 0 0 ${platz[i]!.dx}px`;
+      e.dataset.seite = platz[i]!.seite;
+    });
+  });
   const vorschlag: KarteVorschlag | undefined = view.vorschlaege.find((v) => v.id === offen);
-  const feste: Punkt[] = [...view.haeuser.map((h) => ({ ...h, art: "haus" as const })), ...view.firmen.map((f) => ({ ...f, art: "firma" as const }))];
+  // Was in einer modellierten Stadt liegt, steckt hinter ihrer Nadel. Nur was du gerade ausgewählt hast, steht noch einzeln da.
+  const inStadt = new Set(view.staedte.map((c) => c.name));
+  const feste: Punkt[] = [...view.haeuser.map((h) => ({ ...h, art: "haus" as const })), ...view.firmen.map((f) => ({ ...f, art: "firma" as const }))].filter((p) => !inStadt.has(p.ort));
   const gewaehlt = (id: string) => wahl.includes(id);
   const standort = view.standorte.find((s) => gewaehlt(s.id));
   const sitz = view.sitze.find((s) => gewaehlt(s.id));
@@ -263,7 +289,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   <button
                     key={p.id}
                     type="button"
-                    className={`nadel nadel--${haus ? "haus" : "firma"}${wohnt ? " ist-zuhause" : ""}${an ? " ist-an" : ""}${schildOben(p, view.sitze, abstand) ? " ist-daneben" : ""}`}
+                    className={`nadel nadel--${haus ? "haus" : "firma"}${wohnt ? " ist-zuhause" : ""}${an ? " ist-an" : ""}`}
                     style={{ left: `${p.x}%`, top: `${p.y}%` }}
                     aria-pressed={an}
                     aria-label={viele ? `${g.length} Orte` : undefined}
@@ -278,11 +304,23 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   </button>
                 );
               })}
+              {view.staedte.map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/karte?stadt=${c.id}`}
+                  className={`stadttor stadttor--${c.id}${c.ruf ? " ist-ruf" : ""}${c.zahl > 0 ? " ist-voll" : ""}${c.wohnt ? " ist-zuhause" : ""}`}
+                  style={{ left: `${c.x}%`, top: `${c.y}%` }}
+                  aria-label={`${c.name} von oben ansehen${c.zahl > 0 ? `, ${c.zahl} ${c.zahl === 1 ? "Ort" : "Orte"}` : ""}${c.ruf ? ", hier wirst du gebraucht" : ""}`}
+                >
+                  <i>{c.ruf ? "!" : c.zahl > 0 ? c.zahl : ""}</i>
+                  {(c.zahl > 0 || c.ruf || zoom > 0) && <span>{c.name}</span>}
+                </Link>
+              ))}
               {view.standorte.map((s) => (
                 <button
                   key={s.id}
                   type="button"
-                  className={`nadel nadel--standort ist-${s.status === "aufbau" ? "bau" : s.stufe}${s.anlass ? " ist-ruf" : ""}${gewaehlt(s.id) ? " ist-an" : ""}${schildOben(s, view.standorte, abstand) ? " ist-oben" : ""}`}
+                  className={`nadel nadel--standort ist-${s.status === "aufbau" ? "bau" : s.stufe}${s.anlass ? " ist-ruf" : ""}${gewaehlt(s.id) ? " ist-an" : ""}`}
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   aria-pressed={gewaehlt(s.id)}
                   onClick={() => {
@@ -323,7 +361,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                 </button>
               )}
               {vorschlag?.staedte.map((c) => (
-                <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}${schildOben(c, vorschlag.staedte, abstand) ? " ist-oben" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
+                <button key={c.id} type="button" className={`nadel nadel--plan${stadt === c.id ? " ist-an" : ""}`} style={{ left: `${c.x}%`, top: `${c.y}%` }} aria-pressed={stadt === c.id} onClick={() => setStadt(c.id)}>
                   <i />
                   <span>{c.ort}</span>
                 </button>
@@ -334,7 +372,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
             <button type="button" onClick={() => zu(zoom + 1)} disabled={zoom === ZOOM.length - 1} aria-label="Näher">
               +
             </button>
-            <button type="button" onClick={() => zu(zoom - 1)} disabled={zoom === 0} aria-label="Weiter weg">
+            <button type="button" onClick={() => (zoom === 0 ? setWelt(true) : zu(zoom - 1))} aria-label={zoom === 0 ? "Zur Weltkarte" : "Weiter weg"}>
               −
             </button>
           </div>

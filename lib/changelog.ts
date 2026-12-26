@@ -59,6 +59,39 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-01-staedte",
+    date: "2027-04-01",
+    title: "Deine Städte von oben, neuer Innenraum im Wagen",
+    items: [
+      {
+        title: "Sieben Städte aus echten Kartendaten",
+        text: "Hamburg, Köln, Berlin, Frankfurt, München, London und Paris stehen dort, wo sie wirklich stehen. Tippe auf der Karte auf eine Stadt, dann bist du mittendrin.",
+        where: "Menü › Meine Firmen › Karte",
+        isNew: true,
+        href: "/karte",
+      },
+      {
+        title: "Jede Firma hat jetzt eine Adresse",
+        text: "Firmen, Häuser, Hotels und Baustellen leuchten an ihrem Platz. Tippst du sie an, siehst du die Zahlen und was gerade ansteht.",
+        where: "Auf der Karte, in jeder Stadt",
+        isNew: true,
+        href: "/karte",
+      },
+      {
+        title: "Was auf dieselbe Reise passt",
+        text: "In jeder Stadt steht, welche Termine in der Nähe liegen. Von dort kommst du direkt in die Routenplanung.",
+        where: "Auf der Karte, in jeder Stadt",
+        isNew: true,
+      },
+      {
+        title: "Fahrt mit Chauffeur",
+        text: "Der Innenraum ist ganz neu: helles Leder mit Nähten, Holz, Bildschirme und eine Waldstraße, die wirklich an dir vorbeizieht.",
+        where: "Bei jeder Fahrt mit Fahrer",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-31-vitrine",
     date: "2027-03-31",
     title: "Vitrine in der Wand, Begleitung im Jet",
@@ -1295,14 +1328,14 @@ export const RELEASES: Release[] = [
         title: "Weltkarte für deine Fernreisen",
         text: "Oben links auf der Karte wechselst du auf „Welt“. Du siehst New York, Dubai, Singapur und Tokio mit Flugweg und Flugzeit, und wer dich gerade dorthin einlädt.",
         href: "/karte",
-        where: "Menü › Meine Firmen › Europakarte",
+        where: "Menü › Meine Firmen › Karte",
         isNew: true,
       },
       {
         title: "Abends wird die Karte dunkel",
         text: "Sind alle Tage des Monats verplant, wechselt die Karte in die Nacht. Deine Yacht hat jetzt auch einen Platz darauf, mit den Zielen, die sie anlaufen kann.",
         href: "/karte",
-        where: "Menü › Meine Firmen › Europakarte",
+        where: "Menü › Meine Firmen › Karte",
         isNew: false,
       },
       {
@@ -1327,7 +1360,7 @@ export const RELEASES: Release[] = [
       {
         title: "Wer führt sie?",
         text: "Die Holding steht jetzt auf der Europakarte. Du wählst zwischen Treuhandbüro, eigenem Büro und früherer Bankdirektion. Je besser sich belegen lässt, dass dort entschieden wird, desto sicherer ist der Steuervorteil.",
-        where: "Menü › Meine Firmen › Europakarte",
+        where: "Menü › Meine Firmen › Karte",
         href: "/karte",
         isNew: true,
       },
@@ -1701,7 +1734,7 @@ export const RELEASES: Release[] = [
         title: "Die Europakarte",
         text: "Alle deine Firmen, Häuser und Standorte liegen an ihrem echten Ort. Du siehst, wie weit es ist und womit sich die Reise lohnt.",
         href: "/karte",
-        where: "Menü › Meine Firmen › Europakarte",
+        where: "Menü › Meine Firmen › Karte",
         isNew: true,
       },
       {

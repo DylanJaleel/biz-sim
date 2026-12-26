@@ -61,6 +61,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
       return [
         { bild: WELT["heli-abheben"], text: "Abheben", ms: FAHRT_MS },
         { bild: WELT["heli-kabine"], text: "300 Meter über dem Stau", ms: ruhe, unterlagen: true },
+        ...landung,
         ...ankunft,
       ];
     default:

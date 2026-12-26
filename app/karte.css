@@ -3,10 +3,11 @@
 .karte-seite .page__title { margin-bottom: 16px; }
 .karte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 18px; align-items: stretch; }
 .karte__rahmen { position: relative; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #74aab4; }
-.karte__feld { overflow: auto; aspect-ratio: 1.3; max-height: calc(100dvh - var(--topbar) - 110px); width: 100%; scrollbar-width: none; cursor: grab; overscroll-behavior: contain; }
+.karte__feld { overflow: auto; aspect-ratio: 1.12; max-height: calc(100dvh - var(--topbar) - 110px); width: 100%; scrollbar-width: none; cursor: grab; overscroll-behavior: contain; }
 .karte__feld::-webkit-scrollbar { display: none; }
 .karte__feld:active { cursor: grabbing; }
-.karte__blatt { position: relative; aspect-ratio: 1.3; background: url("/welt/karte-europa.webp") center / 100% 100%; user-select: none; }
+/* Das Blatt füllt auch ein höheres Feld: dann schiebt man es seitlich. */
+.karte__blatt { position: relative; aspect-ratio: 1.3; min-width: min(116.1%, calc((100dvh - var(--topbar) - 110px) * 1.3)); background: url("/welt/karte-europa.webp") center / 100% 100%; user-select: none; }
 .karte__blatt > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .karte__region { fill: rgba(255, 255, 255, 0.34); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .karte__bogen { fill: none; stroke: var(--bogen, var(--accent)); stroke-width: 2; opacity: 0.75; }
@@ -48,7 +49,7 @@
 .karte__rahmen[data-abend] .karte__region { fill: rgba(191, 230, 234, 0.16); stroke: #bfe6ea; }
 .karte__blatt--welt { --bogen: var(--c1); background-image: url("/welt/karte-welt.webp"); }
 .karte__rahmen[data-abend] .karte__blatt--welt { --bogen: #fff; background-image: url("/welt/karte-welt-nacht.webp"); }
-.karte__wahl { position: absolute; left: 14px; top: 14px; z-index: 5; display: flex; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.94); box-shadow: var(--shadow-lift); }
+.karte__wahl { position: absolute; left: 14px; bottom: 14px; z-index: 5; display: flex; padding: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.94); box-shadow: var(--shadow-lift); }
 .karte__wahl button { position: relative; min-height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: var(--ink); font: 650 14px/1 var(--font-body); cursor: pointer; }
 .karte__wahl button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .karte__wahl i { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 99px; background: var(--disagree); }
@@ -88,8 +89,6 @@
 .orte i[data-licht="yellow"] { background: var(--maybe); }
 .orte i[data-licht="red"] { background: var(--disagree); }
 .orte i[data-licht="bau"] { background: var(--c3); }
-.nadel.ist-daneben span { top: 50%; left: calc(50% + 18px); transform: translateY(-50%); }
-.nadel.ist-oben span { top: auto; bottom: calc(50% + 14px); }
 .ort { display: grid; gap: 16px; }
 .ort h2, .plan h2 { font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
 .ort header p, .ort__hinweis { color: var(--muted); margin: 4px 0 0; }
@@ -152,8 +151,67 @@
 }
 @media (prefers-reduced-motion: reduce) { .nadel--standort.ist-ruf i { animation: none; } }
 @media (max-height: 500px) {
-  .karte__wahl { top: auto; bottom: 14px; }
 }
 .nadel--bau { z-index: 2; color: inherit; text-decoration: none; }
 .nadel--bau i { width: 26px; height: 26px; border-radius: 7px; background: #d58a1f; color: #fff; font-size: 0.7rem; }
 .nadel--bau.ist-ruf i { font-size: 0.95rem; font-weight: 700; }
+
+/* Stadt von oben (components/karte/Stadt.tsx) */
+.stadt__blatt { position: relative; user-select: none; }
+.stadt__blatt img { display: block; width: 100%; height: 100%; max-width: none; }
+/* Der Rand läuft weich aus, damit der Ausschnitt ohne Kante im Bild sitzt. */
+.stadt__blatt .stadt__bau { position: absolute; }
+.stadt__zurueck { position: absolute; left: 14px; top: 14px; z-index: 6; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 99px; background: rgba(255, 255, 255, 0.94); box-shadow: var(--shadow-lift); color: var(--ink); font-weight: 650; text-decoration: none; }
+.karte__zoom a { display: grid; place-items: center; width: 44px; height: 44px; border-top: 1px solid var(--line); background: rgba(255, 255, 255, 0.94); color: var(--ink); font-size: 22px; text-decoration: none; }
+.nadel--ort { width: 48px; height: 48px; }
+.nadel--ort i { width: 30px; height: 30px; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, 0.45); }
+.nadel--ort::after { content: ""; position: absolute; top: calc(50% + 13px); left: 50%; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 0 0 2px 2px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
+.nadel--ort span { top: auto; bottom: calc(50% + 20px); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.nadel--ort.ist-links span { left: 4px; transform: none; }
+.nadel--ort.ist-rechts span { left: auto; right: 4px; transform: none; }
+.nadel--ort[data-licht="green"] i { background: var(--agree); }
+.nadel--ort[data-licht="yellow"] i { background: var(--maybe); }
+.nadel--ort[data-licht="red"] i { background: var(--disagree); }
+.nadel--ort[data-art="haus"] i { background: #fff; color: var(--accent); border-color: var(--accent); }
+.nadel--ort[data-art="hotel"] i, .nadel--ort[data-art="immobilie"] i, .nadel--ort[data-art="fertig"] i { border-radius: 8px; background: var(--c1); }
+.nadel--ort[data-art="bau"] i { border-radius: 8px; background: #d58a1f; }
+.nadel--ort.ist-ruf { z-index: 3; }
+.nadel--ort.ist-ruf i { background: var(--disagree); color: #fff; animation: nadel-ruf 1.8s ease-out infinite; }
+.nadel--ort.ist-an i { transform: scale(1.18); }
+.stadt__alle { padding: 0 0 4px; min-height: 40px; }
+.stadt__eintrag { justify-items: stretch; }
+.stadt__eintrag > .btn { justify-self: start; }
+.stadt__eintrag + .stadt__eintrag { padding-top: 18px; }
+.stadt .ort__anlass[data-ruhig] { background: var(--surface-2); }
+.stadt__rufe { margin-top: 0; }
+.stadt .orte i:not(:empty) { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--c1); color: #fff; font-size: 11px; }
+.stadt .orte i[data-art="haus"] { background: none; color: var(--accent); font-size: 17px; }
+.stadt .orte i[data-art="bau"] { background: #d58a1f; }
+.stadt .orte i[data-art="termin"] { background: var(--disagree); }
+.stadt .orte i[data-licht="yellow"]:empty { background: var(--maybe); }
+.stadt .orte > .btn { margin-top: 8px; }
+.stadt__nah { display: block; padding: 8px 10px; border-radius: 10px; color: inherit; text-decoration: none; }
+.stadt__nah:hover { background: var(--surface-2); }
+.stadt__andere { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.stadt__andere a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; }
+.stadt__andere a:hover { border-color: var(--accent); }
+.stadt__andere small { min-width: 20px; padding: 2px 6px; border-radius: 99px; background: var(--accent); color: #fff; text-align: center; font-size: 12px; }
+.stadttor { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); text-decoration: none; }
+.stadttor i { display: grid; place-items: center; width: 16px; height: 16px; border: 3px solid var(--c1); border-radius: 5px; background: #fff; box-shadow: 0 2px 6px rgba(8, 43, 52, 0.35); font: 700 13px/1 var(--font-body); }
+.stadttor.ist-voll i, .stadttor.ist-ruf i { width: 28px; height: 28px; border: 2.5px solid #fff; border-radius: 8px; background: var(--c1); color: #fff; }
+.stadttor.ist-zuhause i { background: var(--accent); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.55), 0 2px 6px rgba(8, 43, 52, 0.35); }
+.stadttor.ist-ruf { z-index: 3; }
+.stadttor.ist-ruf i { background: var(--disagree); animation: nadel-ruf 1.8s ease-out infinite; }
+.stadttor span { position: absolute; top: 50%; left: calc(50% + 19px); transform: translateY(-50%); padding: 3px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 1px 4px rgba(8, 43, 52, 0.25); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.stadttor:hover span { background: var(--c1); color: #fff; }
+.stadttor:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { .nadel--ort.ist-ruf i, .stadttor.ist-ruf i { animation: none; } }
+/* Auf welcher Seite das Schild sitzt, entscheidet lib/karte-ordnung.ts. */
+:is(.nadel, .stadttor)[data-seite] { --ab: 14px; }
+.stadttor.ist-voll[data-seite], .stadttor.ist-ruf[data-seite] { --ab: 19px; }
+:is(.nadel--sitz, .nadel--yacht, .nadel--bau, .nadel--haus, .nadel--firma)[data-seite] { --ab: 18px; }
+:is(.nadel, .stadttor)[data-seite="rechts"] span { inset: 50% auto auto calc(50% + var(--ab)); transform: translateY(-50%); }
+:is(.nadel, .stadttor)[data-seite="links"] span { inset: 50% calc(50% + var(--ab)) auto auto; transform: translateY(-50%); }
+:is(.nadel, .stadttor)[data-seite="unten"] span { inset: calc(50% + var(--ab)) auto auto 50%; transform: translateX(-50%); }
+:is(.nadel, .stadttor)[data-seite="oben"] span { inset: auto auto calc(50% + var(--ab)) 50%; transform: translateX(-50%); }
+@media (max-height: 500px) { .stadt__zurueck { top: auto; bottom: 14px; } }

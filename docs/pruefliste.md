@@ -129,3 +129,6 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Wer eine Trefferquote nennt, misst sie im Spiel nach (je Gebiet, Anfang und Endausbau) und zeigt nie mehr, als wirklich eintrifft. Test: tests/ki.test.ts.
 - Was fest zum Raum gehört (Vitrine, Bilder), wird ins Raumbild gemalt (`Rundblick.wand`), HTML darüber ist nur die Taste. Langsam vorbeidrehen, bis nur noch ein Rand zu sehen ist: Springt oder zittert etwas?
 - Blick aus einem Fahrzeug: Die Kamera sitzt auf einem echten Sitz, nie im Gang zwischen zweien. Niemand lehnt durch eine Rückenlehne, Bildschirme sind ganz zu sehen, Gefäße sind offen und haben Inhalt. Nach einem Fund alle Kabinen und Wagen auf dasselbe prüfen.
+- Nadeln auf Stadtbildern: Kamera im Spiel (`lib/stadt-orte.ts`) und beim Rechnen müssen dieselben Werte haben. Eine bekannte Stelle (Elbphilharmonie, Dom) gegenprüfen.
+- Städte aus Kartendaten einmal in voller Größe ansehen: schwarze Löcher in Parks (doppelte Flächen), fehlende Bäume, Wahrzeichen am richtigen Ort und erkennbar.
+- Auf jeder Karte gehört zu einem Ort genau eine Nadel. Zwei Zeichen für dieselbe Stadt liegen sonst übereinander.

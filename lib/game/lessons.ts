@@ -1344,7 +1344,7 @@ export const LESSONS: Lesson[] = [
       "Eine Holding in Luxemburg zahlt dort rund 25 % auf ihre Erträge. Hat sie keine echte Substanz, also kein eigenes Büro und keinen Geschäftsführer vor Ort, rechnet das deutsche Finanzamt ihre passiven Erträge (Zinsen, Mieten, Kursgewinne) dir privat zu und besteuert sie mit deinem persönlichen Satz, die Steuer in Luxemburg wird angerechnet. Briefkastenfirmen lohnen sich also nicht.",
     rule: "Ohne Substanz: passive Erträge × 47,5 % (abzüglich Luxemburger Steuer). Mit Substanz: rund 25 % statt rund 30 % in Deutschland, dafür Büro und Geschäftsführer.",
     example: "Eine Luxemburger Holding mit 60 Mio. € im Depot verdient 3 Mio. € im Jahr. Mit Substanz spart sie gut 140.000 € gegenüber Deutschland, ihr Büro kostet 180.000 €. Richtig rechnet es sich erst nach einem Wegzug nach Dubai: Ausschüttungen aus Luxemburg sind dort steuerfrei.",
-    inGame: "Unter Holding › Struktur gründest du eine Luxemburger Holding. Auf der Europakarte entscheidest du, wer sie dort führt, und fährst zu Versammlungen und Prüfungen.",
+    inGame: "Unter Holding › Struktur gründest du eine Luxemburger Holding. Auf der Karte entscheidest du, wer sie dort führt, und fährst zu Versammlungen und Prüfungen.",
   },
   {
     id: "ankermieter",

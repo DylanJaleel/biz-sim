@@ -155,7 +155,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: (s) => s.peTasks || null,
     badgeTone: "accent",
   },
-  { href: "/karte", label: "Europakarte", group: "firms", icon: "map", description: "Firmen, Häuser und Standorte im Ausland" },
+  { href: "/karte", label: "Karte", group: "firms", icon: "map", description: "Welt, Europa und deine Städte von oben" },
   {
     href: "/studio",
     label: "Venture Studio",
