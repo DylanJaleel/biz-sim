@@ -221,6 +221,7 @@ import { markeMonat, playMarke } from "./marke";
 import { bekommt, fuhrparkMonat, gibtAb, playFuhrpark, serviceVonSelbst } from "./fuhrpark";
 import { istVergeben, klasseVon } from "./wagen-regeln";
 import { bauMonat, bauWert, playBau } from "./bau";
+import { playVilla, villaMonat } from "./villa";
 import { hotelMonat, playHotel } from "./hotel";
 import { playGruppe } from "./hotel-gruppe";
 import { mondMonat, mondWert, playMond } from "./mond";
@@ -756,6 +757,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       return { state, result: { kind: "none" } };
     case "hotelgruppe":
       playGruppe(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
+    case "villa":
+      playVilla(ctxOf(state), action);
       return { state, result: { kind: "none" } };
     case "bau":
       playBau(ctxOf(state), action);
@@ -2440,6 +2444,8 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Die ganz Großen");
   mondMonat(mna, notes);
   konto("Mondprojekt");
+  villaMonat(mna, notes);
+  konto("Dein eigenes Haus");
   bauMonat(mna, notes);
   konto("Bauprojekte");
   hotelMonat(mna, notes);

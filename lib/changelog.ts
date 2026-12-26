@@ -14,6 +14,7 @@ import { STANDORT } from "./game/standort-regeln";
 import { rang } from "./game/ruf";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
+import { VILLA } from "./game/villa";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
 
 // „Das ist neu“: Was bei jedem Update dazugekommen ist. Neues Release IMMER OBEN eintragen
@@ -57,6 +58,16 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-03-25-villa",
+    date: "2027-03-25",
+    title: "Bau dein eigenes Haus",
+    items: [
+      { title: "Vom Bauplatz bis zum Schlüssel", text: "An der Elbe, auf Mallorca oder in Kitzbühel: Du suchst das Grundstück aus, wählst Stil und Räume und wohnst danach dort. Jeder Ort hat eigene Nachbarn und kurze Wege zu anderen Terminen.", where: "Menü › Privat › Wohnen", href: "/wohnen", isNew: true, unlock: (s) => (rang(s) >= VILLA.ab ? null : `ab Ruf ${VILLA.ab}`) },
+      { title: "Rundgang durch den Rohbau", text: "Bevor du die zweite Rate zahlst, gehst du mit dem Polier durch. Drei von fünf Stellen schafft ihr. Was du übersiehst, zahlst du später selbst.", where: "Auf deiner Baustelle, sobald der Rohbau steht", href: "/wohnen", isNew: true },
+      { title: "Räume, die etwas bringen", text: "Weinkeller, Spa, Gästehaus, Sitzungssaal, Tiefgarage, Landeplatz oder Pool: Jeder Raum wirkt dort weiter, wo du ihn nutzt, zum Beispiel beim Abendessen oder in der Quartalsrunde.", where: "Beim Entwurf deines Hauses", href: "/wohnen", isNew: true },
+    ],
+  },
   {
     id: "2027-03-24-hotels",
     date: "2027-03-24",

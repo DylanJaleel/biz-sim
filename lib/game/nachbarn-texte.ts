@@ -329,6 +329,174 @@ export const NACHBARN: NachbarDef[] = [
       },
     ],
   },
+  {
+    id: "wiebold",
+    haus: "elbe",
+    name: "Friederike Wiebold",
+    female: true,
+    rolle: "Reederin in vierter Generation",
+    kann: "Ihre Schiffe brauchen alles, und sie entscheidet allein, bei wem",
+    gabe: "grosskunde",
+    abende: [
+      {
+        frage: "„Einer meiner Kapitäne liegt mit 9.000 Containern vor Rotterdam fest, weil ein Kranführer streikt. Morgen früh rufen alle an. Was sage ich ihnen?“",
+        wahl: [
+          { label: "Alle selbst anrufen, bevor sie es tun", text: "Kostet nichts als eine Nacht. Dafür 8 Form", antwort: "Um sechs Uhr früh steht sie mit dem Telefon auf der Terrasse. Sie winkt dir zu.", naehe: 20, form: -8, folge: { in: 2, text: "Kein einziger Kunde ist Friederike Wiebold abgesprungen. „Ihr Rat war unbequem, also war er richtig“, schreibt sie.", naehe: 8 } },
+          { label: "Den Streikenden mehr bieten", text: "Schnell gelöst. Beim nächsten Mal wissen alle, dass sie zahlt", antwort: "„Das macht mein Bruder auch immer.“ Es klingt nicht wie ein Lob.", naehe: 6 },
+          { label: "Abwarten", text: "Vielleicht ist es morgen vorbei, vielleicht nicht", antwort: "„Abwarten kann ich allein.“", naehe: -4 },
+        ],
+      },
+      {
+        auftakt: ["„Seit Rotterdam rufe ich immer zuerst an.“", "„Der nächste Streik kam übrigens nach drei Wochen.“", "„Der Streik hat elf Tage gedauert. Elf.“"],
+        frage: "Sie legt dir eine Zeichnung hin: ein Frachter mit Segeln aus Stahl, zwölf Prozent weniger Diesel. „Die Werft will 250.000 € für den Prototyp. Meine Bank lacht. Lachen Sie auch?“",
+        wahl: [
+          { label: "250.000 € dazugeben", text: "Kostet 250.000 €. Fährt das Schiff, bekommst du mehr zurück", antwort: "Sie sagt nichts und schenkt nach. Bis zum Rand.", naehe: 22, geld: -250_000, folge: { chance: 0.6, gut: { in: 9, text: "Der Frachter mit den Stahlsegeln ist in Santos angekommen, 13 Prozent weniger Diesel. Zwei Reedereien haben bestellt. Dein Anteil: 420.000 €.", geld: 420_000, naehe: 10 }, schlecht: { in: 9, text: "Im Sturm vor Biskaya ist ein Segel gebrochen. Friederike Wiebold baut weiter, dein Geld ist weg. „Danke, dass Sie nicht gelacht haben.“", naehe: 12 } } },
+          { label: "Ihr eine deiner Firmen vorstellen", text: "Kostet 5.000 €. Deine Ingenieure prüfen die Zeichnung", antwort: "„Leute, die rechnen können. Endlich.“", naehe: 14, geld: -5_000 },
+          { label: "Ehrlich abraten", text: "Kostet nichts. Sie baut es wahrscheinlich trotzdem", antwort: "„Mein Großvater hat auch abgeraten bekommen.“ Sie rollt die Zeichnung zusammen.", naehe: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "osei",
+    haus: "elbe",
+    name: "Daniel Osei",
+    female: false,
+    rolle: "Chefredakteur eines Wirtschaftsmagazins",
+    kann: "Hört als Erster, wer etwas gründet, und stellt dich vor",
+    gabe: "junge",
+    abende: [
+      {
+        frage: "„Ich habe Unterlagen über einen Bekannten von Ihnen. Nichts Schönes. Drucke ich es, ist er erledigt. Drucke ich es nicht, tut es ein anderer.“",
+        wahl: [
+          { label: "„Drucken Sie, was stimmt“", text: "Der Bekannte wird es dir übel nehmen, er nicht. Bringt Ruf", antwort: "Er schaut dich lange an. „Die meisten hätten jetzt gefragt, wer es ist.“", naehe: 20, ruf: 1 },
+          { label: "Um eine Woche Aufschub bitten", text: "Der Bekannte kann sich erklären. Er schuldet dir nichts", antwort: "„Eine Woche. Aber nur, weil Ihr Wein gut ist.“", naehe: 6 },
+          { label: "Fragen, was es kostet", text: "Falls er käuflich ist, erfährst du es jetzt", antwort: "Es wird sehr still am Kamin.", naehe: -20 },
+        ],
+      },
+      {
+        auftakt: ["„Die Geschichte ist erschienen. Alles hat gestimmt.“", "„Ihr Bekannter hat sich in der Woche selbst angezeigt. Klug.“", "„Ich habe überlegt, ob ich noch einmal komme.“"],
+        frage: "Sein Verlag will das Magazin verkaufen, an einen Mann, der sich vor allem für eine freundliche Presse interessiert. „Uns fehlen 80.000 €, dann kauft die Redaktion es selbst.“",
+        wahl: [
+          { label: "80.000 € schenken, ohne Bedingung", text: "Kostet 80.000 €. Du bekommst nichts dafür, und genau das merkt er sich", antwort: "„Ohne Bedingung“, wiederholt er. „Das drucke ich nicht einmal.“", naehe: 24, geld: -80_000, folge: { in: 4, text: "Das Magazin gehört jetzt seiner Redaktion. Im Impressum steht eine Liste mit Freunden des Hauses. Du bist der dritte Name.", ruf: 1, naehe: 6 } },
+          { label: "80.000 € als Darlehen", text: "Kostet 80.000 €. In einem Jahr bekommst du 84.000 € zurück", antwort: "„Fair. Mit Unterschrift, bitte.“", naehe: 12, geld: -80_000, folge: { in: 12, text: "Die Redaktion hat dein Darlehen zurückgezahlt, auf den Tag genau.", geld: 84_000 } },
+          { label: "Dich heraushalten", text: "Kostet nichts. Ein Investor und eine Zeitung, das sieht nie gut aus", antwort: "„Da haben Sie wahrscheinlich recht.“", naehe: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ferrer",
+    haus: "kueste",
+    name: "Catalina Ferrer",
+    female: true,
+    rolle: "Hotelierfamilie mit vierzig Häusern am Mittelmeer",
+    kann: "Öffnet deinen Firmen in Spanien jede Tür",
+    gabe: "standort",
+    abende: [
+      {
+        frage: "„Der Bürgermeister will die Bucht für Yachten sperren. Gut für das Wasser, schlecht für uns beide. Morgen ist die Sitzung. Kommen Sie mit?“",
+        wahl: [
+          { label: "Für die Sperrung sprechen", text: "Du ankerst künftig weiter draußen. Der Ort vergisst dir das nicht", antwort: "Sie stutzt, dann lacht sie. „Mit Ihnen habe ich nicht gerechnet.“", naehe: 12, folge: { in: 3, text: "In der Bucht wächst wieder Seegras. Die Lokalzeitung zeigt ein Foto von dir im Gemeinderat, und Catalina Ferrer hat ihre Meinung geändert.", ruf: 1, naehe: 12 } },
+          { label: "Bojen statt Anker vorschlagen", text: "Kostet 30.000 €. Boote ja, Anker im Seegras nein", antwort: "„Das ist so vernünftig, dass es niemandem eingefallen ist.“", naehe: 20, geld: -30_000 },
+          { label: "Zu Hause bleiben", text: "Kostet nichts. Es ist nicht deine Sitzung", antwort: "„Natürlich. Es ist auch nur Ihre Bucht.“", naehe: -4 },
+        ],
+      },
+      {
+        auftakt: ["„Mein Vater spricht nicht mehr mit mir. Das Wasser war noch nie so klar.“", "„Jedes Boot hängt an einer Boje. Ihr Name steht auf keiner davon, das wollte ich so.“", "„Die Bucht ist gesperrt. Sie sehen, es ging auch ohne Sie.“"],
+        frage: "Ihr Bruder hat ohne sie zu fragen das älteste Hotel der Familie verpfändet. „Am Sonntag essen alle zusammen. Soll ich es am Tisch sagen?“",
+        wahl: [
+          { label: "Vorher allein mit ihm reden", text: "Vielleicht gibt er es zu, vielleicht warnt es ihn", antwort: "„Er ist mein kleiner Bruder“, sagt sie. „Das macht es nicht leichter.“", naehe: 14, folge: { chance: 0.7, gut: { in: 2, text: "Catalina Ferrers Bruder hat die Papiere selbst auf den Tisch gelegt. Das Hotel gehört wieder der Familie.", naehe: 14 }, schlecht: { in: 2, text: "Ihr Bruder hat noch in der Nacht seinen Anwalt angerufen. Es dauert jetzt länger, aber Catalina Ferrer macht dir keinen Vorwurf.", naehe: -2 } } },
+          { label: "Am Tisch, vor allen", text: "Danach weiß es jeder. Zurück geht es nicht mehr", antwort: "„So machen es die Männer in meiner Familie.“ Sie überlegt.", naehe: 8 },
+          { label: "Ihr deinen Anwalt schicken", text: "Kostet 12.000 €. Leise und gründlich", antwort: "„Gründlich ist gut.“", naehe: 16, geld: -12_000 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "vandermeer",
+    haus: "kueste",
+    name: "Ruben van der Meer",
+    female: false,
+    rolle: "Hat drei Firmen verkauft und langweilt sich",
+    kann: "Kauft aus Langeweile und zahlt gut",
+    gabe: "kaeufer",
+    abende: [
+      {
+        frage: "Er steht barfuß in deiner Küche. „Ich segle, ich koche, ich lese. Um elf Uhr vormittags bin ich mit allem fertig. Wie halten Sie das aus?“",
+        wahl: [
+          { label: "Ihn in eine deiner Firmen mitnehmen", text: "Kostet 2.500 € für den Flug. Er wird sich einmischen", antwort: "Er zieht zum ersten Mal seit Monaten Schuhe an.", naehe: 20, geld: -2_500, folge: { in: 2, text: "Ruben van der Meer war drei Tage bei einer deiner Firmen und hat allen Fragen gestellt, auf die niemand eine Antwort hatte. Er will wiederkommen.", naehe: 10 } },
+          { label: "Morgen früh mit ihm laufen gehen", text: "Kostet nichts, bringt aber 6 Form weniger, er war einmal Zehnkämpfer", antwort: "Nach acht Kilometern hört er auf zu reden. Nach zwölf du.", naehe: 14, form: -6 },
+          { label: "„Genießen Sie es doch“", text: "Kostet nichts. Das sagen ihm alle", antwort: "„Das sagt mein Arzt auch.“", naehe: 2 },
+        ],
+      },
+      {
+        auftakt: ["„Ihre Leute haben mir gefehlt. Das ist mir noch nie passiert.“", "„Ich laufe jetzt jeden Morgen. Sie auch?“", "„Ich habe ein Boot gekauft. Es hilft nicht.“"],
+        frage: "Er hat eine Serviette vollgeschrieben: eine App, mit der man Boote teilt. „Ich brauche jemanden, der mir sagt, dass das Unsinn ist. Oder dass es keiner ist.“",
+        wahl: [
+          { label: "„Es ist Unsinn“", text: "Er hat danach gefragt. Trotzdem ein Risiko", antwort: "Er lacht, bis ihm die Tränen kommen. „Danke. Das hat seit dem Verkauf niemand mehr zu mir gesagt.“", naehe: 24 },
+          { label: "50.000 € darauf wetten", text: "Kostet 50.000 €. Er ist gut darin, Dinge zu verkaufen", antwort: "„Hand drauf. Ab morgen stehe ich um sechs auf.“", naehe: 16, geld: -50_000, folge: { chance: 0.4, gut: { in: 10, text: "Ein Charterportal hat die Boots-App gekauft. Ruben van der Meer überweist dir 180.000 € und sucht schon die nächste Serviette.", geld: 180_000, naehe: 8 }, schlecht: { in: 10, text: "Die Boots-App hatte 41 Nutzer, davon waren neun seine Cousins. Dein Geld ist weg, seine Laune ist bestens.", naehe: 8 } } },
+          { label: "„Interessant“", text: "Kostet nichts. Er weiß, was das Wort bedeutet", antwort: "„Interessant“, wiederholt er und faltet die Serviette zusammen.", naehe: -3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "hochfilzer",
+    haus: "hang",
+    name: "Leni Hochfilzer",
+    female: true,
+    rolle: "Führt die Bergbahn und den halben Ort",
+    kann: "Kennt gute Leute, die in die Berge wollen, und schickt sie zu dir",
+    gabe: "leute",
+    abende: [
+      {
+        frage: "„Der Schnee bleibt aus. Ich kann für 60.000 € Kanonen mieten oder den Lift zulassen. Drei Pensionen hängen daran, und das Wasser fehlt dann im Bach.“",
+        wahl: [
+          { label: "Die Pensionen unterstützen, Lift zu", text: "Kostet 20.000 €. Der Bach bleibt, und keiner geht pleite", antwort: "„So habe ich das noch nicht gerechnet.“ Sie schüttelt dir die Hand, fest.", naehe: 24, geld: -20_000, folge: { in: 2, text: "Im Februar kamen 80 Zentimeter Neuschnee. Im Ort erzählt man, wer den Pensionen über den Winter geholfen hat.", ruf: 1, naehe: 6 } },
+          { label: "Zu den Kanonen raten", text: "Kostet dich nichts. Es ist ihr Geld und ihr Bach", antwort: "„Das hätte ich auch ohne Sie gewusst.“", naehe: 4 },
+          { label: "Mit ihr hinaufgehen und schauen", text: "Kostet einen langen Aufstieg und 10 Form", antwort: "Oben sagt ihr beide eine Stunde lang nichts. Dann weiß sie es.", naehe: 18, form: -10 },
+        ],
+      },
+      {
+        auftakt: ["„Die Pensionen sind voll. Alle drei.“", "„Die Kanonen haben zwei Wochen gehalten. Dann kam der Föhn.“", "„Ich gehe jetzt jeden Sonntag hinauf. Allein ist es auch schön.“"],
+        frage: "Ein Konzern bietet für die Bergbahn das Doppelte ihres Werts. Er will ein Chalet-Dorf bauen, 200 Betten, direkt unter deinem Haus. „Sie wären reich an der Aussicht vorbei“, sagt sie trocken.",
+        wahl: [
+          { label: "„Verkaufen Sie nicht“", text: "Ehrlich gesagt sprichst du auch für dich", antwort: "„Wenigstens geben Sie es zu.“", naehe: 12 },
+          { label: "Eine Genossenschaft vorschlagen", text: "Kostet 40.000 € für deinen Anteil. Der Ort kauft die Bahn selbst", antwort: "Sie rechnet auf dem Bierdeckel. Dann ruft sie den Bürgermeister an.", naehe: 24, geld: -40_000, folge: { in: 6, text: "312 Leute aus dem Ort besitzen jetzt die Bergbahn. Deine erste Ausschüttung: 3.500 € und eine Jahreskarte.", geld: 3_500, naehe: 8, ruf: 1 } },
+          { label: "Ihr zum Verkauf raten", text: "Der Preis ist gut. Die Aussicht wäre es nicht mehr", antwort: "„Dann sagen Sie das meinem Vater.“ Er sitzt am Nebentisch.", naehe: -8 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "castelbarco",
+    haus: "hang",
+    name: "Vittorio Castelbarco",
+    female: false,
+    rolle: "Verwaltet das Geld von sechs alten Familien",
+    kann: "Weiß, welche Familie leise verkaufen will",
+    gabe: "firma",
+    abende: [
+      {
+        frage: "Er dreht sein Glas. „Eine meiner Familien will aus einer Firma heraus, ohne dass es jemand merkt. Ich dürfte Ihnen das nicht erzählen. Warum erzähle ich es Ihnen?“",
+        wahl: [
+          { label: "„Um zu sehen, ob ich es weitersage“", text: "Kostet nichts. Du musst dann wirklich schweigen", antwort: "Er hebt das Glas. „Die meisten fragen nach dem Namen der Firma.“", naehe: 22 },
+          { label: "Nach dem Preis fragen", text: "Direkt. Bei alten Familien gilt das als schlechtes Benehmen", antwort: "„Sehen Sie“, sagt er freundlich, „jetzt weiß ich mehr als vorher.“", naehe: -8 },
+          { label: "Das Thema wechseln", text: "Höflich. Er merkt, dass du es gemerkt hast", antwort: "Ihr redet über Lawinen. Er wirkt zufrieden.", naehe: 10 },
+        ],
+      },
+      {
+        auftakt: ["„Sie haben geschwiegen. Ich habe es überprüft.“", "„Reden wir heute über etwas ohne Preis.“", "„Lawinen. Sie erinnern sich. Heute wird es ernster.“"],
+        frage: "Eine seiner Familien streitet um ein Gemälde, das keiner aufhängen und jeder haben will. „Drei Geschwister, ein Bild. Was tut man?“",
+        wahl: [
+          { label: "Einem Museum leihen", text: "Keiner gewinnt, keiner verliert", antwort: "„Und an der Wand steht der Name der Mutter.“ Er schreibt es sich auf.", naehe: 20, folge: { in: 4, text: "Das Bild hängt in Innsbruck. Zur Eröffnung sind alle drei Geschwister gekommen, zum ersten Mal seit sieben Jahren. Vittorio Castelbarco hat erzählt, von wem die Idee war.", ruf: 1, naehe: 8 } },
+          { label: "Bieten lassen, der Höchste bekommt es", text: "Schnell und fair. Der Streit bleibt", antwort: "„So spricht jemand, der Firmen kauft.“", naehe: 6 },
+          { label: "Es selbst kaufen", text: "Kostet 90.000 €. In einem Jahr ist es 95.000 € wert, und Ruhe ist auch", antwort: "Er lacht zum ersten Mal laut.", naehe: 16, geld: -90_000, folge: { in: 12, text: "Die jüngste Schwester hat dir das Gemälde wieder abgekauft, für 95.000 €. Sie hat es aufgehängt.", geld: 95_000, naehe: 4 } },
+        ],
+      },
+    ],
+  },
 ];
 
 /** Monate im Jahr (1 bis 12), in denen an einem Ort alle da sind. */
@@ -338,4 +506,7 @@ export const SAISON: Record<HausId, { monate: number[]; name: string }> = {
   provence: { monate: [6, 7, 8, 9], name: "Lavendel und Festivals" },
   modern: { monate: [3, 4, 5, 6], name: "Frühling an der Küste" },
   toskana: { monate: [8, 9, 10], name: "Weinlese" },
+  elbe: { monate: [5, 6, 7, 8], name: "Sommer an der Elbe" },
+  kueste: { monate: [5, 6, 7, 8, 9], name: "Bootssaison" },
+  hang: { monate: [12, 1, 2, 3], name: "Skisaison" },
 };

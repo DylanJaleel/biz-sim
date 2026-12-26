@@ -192,8 +192,14 @@ export const PLATZ: Record<Parkplatz, { name: string; ort: string; zahl: number 
   provence: { name: "Garage in der Provence", ort: HAUS_ORT.provence.name, zahl: 5 },
   modern: { name: "Garage in Marbella", ort: HAUS_ORT.modern.name, zahl: 6 },
   toskana: { name: "Scheune in der Toskana", ort: HAUS_ORT.toskana.name, zahl: 6 },
+  elbe: { name: "Garage an der Elbe", ort: HAUS_ORT.elbe.name, zahl: 4 },
+  kueste: { name: "Garage auf Mallorca", ort: HAUS_ORT.kueste.name, zahl: 4 },
+  hang: { name: "Garage in Kitzbühel", ort: HAUS_ORT.hang.name, zahl: 4 },
   halle: { name: "Sammlerhalle", ort: "Köln", zahl: Infinity },
 };
+const TIEFGARAGE = 14;
+/** Stellplätze an einem Ort; eine selbst gebaute Tiefgarage fasst mehr. */
+export const plaetzeIn = (state: Pick<GameState, "lifestyle">, wo: Parkplatz): number => (wohnRead(state).owned.some((h) => h.id === wo && h.eigen?.raeume.includes("garage")) ? TIEFGARAGE : PLATZ[wo].zahl);
 /** Miete je Wagen und Monat in der Halle. */
 export const HALLE_MIETE = 180;
 

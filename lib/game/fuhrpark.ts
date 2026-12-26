@@ -10,7 +10,7 @@ import { OP, trustOf } from "./team";
 import { chauffeurCar, garageOf, vehicleOf, type VehicleDef } from "./travel";
 import type { GameState } from "./types";
 import {
-  anlassVon, istVergeben, istWeg, klasseVon, passungFolge, passungVon, PLATZ, SELTEN, SERVICE, serviceFaellig, serviceKosten, stehtIn, ueberfuehrung, WERT, zuhause,
+  anlassVon, istVergeben, istWeg, klasseVon, passungFolge, passungVon, PLATZ, plaetzeIn, SELTEN, SERVICE, serviceFaellig, serviceKosten, stehtIn, ueberfuehrung, WERT, zuhause,
   type FuhrparkState, type Parkplatz, type WagenStand,
 } from "./wagen-regeln";
 import { mnaRandom } from "./lbo";
@@ -50,7 +50,7 @@ export const vermietbar = (v: VehicleDef) => v.kind === "heli" || v.id === "jet"
 
 /** Freie Stellplätze an einem Ort. Dienstwagen stehen bei deinen Leuten. */
 export function freiePlaetze(state: GameState, wo: Parkplatz): number {
-  return PLATZ[wo].zahl - garageOf(state).filter((v) => amBoden(v) && !istVergeben(state, v.id) && stehtIn(state, v.id) === wo).length;
+  return plaetzeIn(state, wo) - garageOf(state).filter((v) => amBoden(v) && !istVergeben(state, v.id) && stehtIn(state, v.id) === wo).length;
 }
 
 /** Legt den Zustand an und gibt jedem Fahrzeug aus älteren Spielständen einen Lebenslauf. */

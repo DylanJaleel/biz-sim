@@ -118,3 +118,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Was den Wert des Bestands bewegt (Zins, Klima), muss auch den Preis neuer Angebote bewegen.
 - Regler mit einer Stellung, die immer gewinnt, ist keine Entscheidung: alle Kombinationen je Ort durchrechnen und prüfen, dass die beste wechselt. Test: tests/game-hotel.test.ts.
 - Ausbauten auf Rendite je Ort prüfen: Wo sie passen 10 bis 25 %, wo nicht wenige Prozent.
+- Nach dem Höhepunkt (Einzug, Kauf, Eröffnung) landet man dort, wo man ihn sieht, nicht wieder auf der Übersicht.
+- Geld, das in etwas Laufendem steckt (Baustelle, Anzahlung), zählt sofort zum Vermögen. Test je neuem Projekt: Vermögen direkt vor und nach der Zahlung vergleichen.

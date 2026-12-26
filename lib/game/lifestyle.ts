@@ -5,7 +5,7 @@ import type { ConsumptionKind } from "./tax-types";
 import { calIndex } from "./tax";
 import { hausWeg, ziehtMit } from "./fuhrpark";
 import { garageUpkeep } from "./travel";
-import { hatMoebel, hausErloes, hausOf, istFest, LEER, moebelOf, umzugTage, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
+import { HAEUSER, hatMoebel, hausErloes, hausIn, hausOf, istFest, LEER, moebelOf, umzugTage, wohnRead, wohnWert, type HausId, type WohnState } from "./wohnen";
 import type { GameState, IncomeLines } from "./types";
 import { rang } from "./ruf";
 
@@ -425,8 +425,8 @@ function wohnOf(state: GameState): WohnState {
 }
 
 export function hausBlocker(state: GameState, id: HausId, payer: Payer | null = "p"): string | null {
-  const def = hausOf(id);
-  if (!def) return "Dieses Haus gibt es nicht.";
+  const def = HAEUSER.find((h) => h.id === id);
+  if (!def) return "Dieses Haus gibt es nicht zu kaufen.";
   if (wohnRead(state).owned.some((h) => h.id === id)) return "Das Haus gehört dir schon.";
   if (rang(state) < def.ruf) return `Der Makler zeigt es ab ${def.ruf} Ruf.`;
   return short(state, payer, def.preis) ? "Dafür reicht das Konto nicht." : null;
@@ -457,7 +457,7 @@ function zieheUm(ctx: Ctx, id: HausId | "penthouse"): void {
   const w = wohnOf(ctx.state);
   if ((w.lives ?? "penthouse") === id) return;
   const tage = umzugTage(w.lives, id);
-  if (tage > 0 && (id === "penthouse" || w.owned.some((h) => h.id === id))) ctx.spend("estate", id === "penthouse" ? "Zurück ins Penthouse" : `Reise nach ${hausOf(id)!.name}`, tage);
+  if (tage > 0 && (id === "penthouse" || w.owned.some((h) => h.id === id))) ctx.spend("estate", id === "penthouse" ? "Zurück ins Penthouse" : `Reise nach ${hausIn(ctx.state, id)!.name}`, tage);
   if (id === "penthouse") {
     delete w.lives;
     ziehtMit(ctx.state);
@@ -483,7 +483,7 @@ function stelleHin(ctx: Ctx, id: string): void {
 /** Was der Wohnsitz im Lauf des Jahres bewirkt. */
 function wohnMonat(ctx: Ctx, month: number, notes: string[]): void {
   const { state } = ctx;
-  const def = wohnRead(state).lives && hausOf(wohnRead(state).lives!);
+  const def = wohnRead(state).lives && hausIn(state, wohnRead(state).lives!);
   if (!def) return;
   if (def.id === "land" && state.wealth?.dynasty && month % 3 === 0) {
     cohesion(state, 1);
@@ -525,8 +525,9 @@ export function playLifestyle(ctx: Ctx, action: LifestyleAction): void {
 /** What the Lebensstil assets count for in net worth: boat and team at resale. */
 export function lifestyleValue(state: GameState): number {
   const ls = state.lifestyle;
-  if (!ls) return 0;
+  // Auch ohne Haus oder Yacht: Eine Baustelle ist schon etwas wert.
   let sum = wohnWert(state);
+  if (!ls) return sum;
   if (ls.yacht) sum += Math.round(YACHTS[ls.yacht.id].price * YACHTS[ls.yacht.id].resale);
   if (ls.winery) sum += ls.winery.value;
   if (ls.racing) sum += Math.round(RACING[ls.racing.tier].price * RACING[ls.racing.tier].resale);
@@ -550,7 +551,7 @@ export function monthlyCosts(state: GameState): CostLine[] {
   if (ls.yacht) out.push({ id: "yacht", label: "Yacht: Crew, Liegeplatz, Wartung", amount: YACHTS[ls.yacht.id].upkeep, show: 1 });
   if (ls.winery) out.push({ id: "winery", label: "Weingut: Kellerei und Lohn", amount: WINERY.upkeep, show: 0.5 });
   for (const h of ls.wohnen?.owned ?? []) {
-    const def = hausOf(h.id)!;
+    const def = hausIn(state, h.id)!;
     out.push({ id: `haus-${h.id}`, label: `${def.name}: Personal, Garten, Heizung`, amount: def.unterhalt, show: 0.3 });
   }
   if (ls.racing) out.push({ id: "racing", label: "Rennstall: Team und Transport", amount: RACING[ls.racing.tier].upkeep, show: 1 });

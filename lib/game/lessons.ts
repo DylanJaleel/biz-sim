@@ -725,6 +725,14 @@ export const LESSONS: Lesson[] = [
     inGame: "Beim Mondprojekt gibst du jede Etappe einzeln frei und kannst nach jedem Test aufhören. Was die Chance hebt, steht vor jeder Entscheidung dabei.",
   },
   {
+    id: "eigenes_haus",
+    title: "Erst prüfen, dann zahlen",
+    summary: "Ein Haus zahlt man in Raten, immer für das, was schon steht. Solange die nächste Rate offen ist, hat die Baufirma einen guten Grund, Mängel schnell zu beheben. Ist alles bezahlt, wird es mühsam.",
+    rule: "Geld fließt nach der Leistung, nie davor",
+    example: "Ein Riss in der Kellerwand kostet im Rohbau ein paar Tage Arbeit. Zwei Jahre später sind Boden und Möbel nass, und die Reparatur kostet 5 % der Bausumme.",
+    inGame: "Der Polier lädt dich zum Rundgang ein, wenn der Rohbau steht. Du schaffst drei von fünf Stellen. Hör genau hin, was er nebenbei sagt.",
+  },
+  {
     id: "hotelbetrieb",
     title: "Pacht oder selbst führen",
     summary: "Ein Pächter zahlt jeden Monat dasselbe, egal wie voll das Haus ist. Führst du es selbst, gehört dir alles, was übrig bleibt, im August wie im Februar. Im Schnitt ist das mehr, dafür trägst du schlechte Jahre selbst.",
@@ -1498,6 +1506,7 @@ export const CURRICULUM = [
   "mondprojekt",
   "ehemalige",
   "hotelbetrieb",
+  "eigenes_haus",
   "hotelmarke",
   "hotelsteuer",
   "betrieb_und_haus",

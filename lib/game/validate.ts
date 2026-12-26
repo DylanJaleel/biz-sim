@@ -1,3 +1,4 @@
+import { RAEUME, type RaumExtra } from "./villa-texte";
 import { AUSBAU, type Ausbau } from "./bau";
 import { AUSBAU as HOTEL_AUSBAU, NAMEN, ORT_IM_HAUS, SERVICE, type AusbauId, type Name as HotelName, type OrtImHaus, type Service } from "./hotel-texte";
 import { ARCHITEKTEN, KLASSE, NUTZUNG, ZUSAGEN, type ArchitektId, type Klasse, type Nutzung, type Zusage } from "./bau-texte";
@@ -562,6 +563,15 @@ export function parseAction(input: unknown): GameAction | null {
       if (move === "fall") return [0, 1, 2].includes(a.wahl as number) ? { type: "hotel", move, id: a.id, wahl: a.wahl as 0 } : null;
       return move === "beheben" || move === "besuchen" || move === "verpachten" ? { type: "hotel", move, id: a.id } : null;
     }
+    case "villa": {
+      const type = "villa" as const;
+      if (a.move === "kaufen") return oneOf(EIGEN_IDS, a.haus) && (a.platz === 0 || a.platz === 1) && (a.payer === undefined || id(a.payer)) ? { type, move: "kaufen", haus: a.haus, platz: a.platz, payer: a.payer ?? "p" } : null;
+      if (a.move === "planen") return oneOf(["beton", "stein", "weiss"] as const, a.stil) && Array.isArray(a.raeume) && a.raeume.length <= RAUM_IDS.length && a.raeume.every((x) => oneOf(RAUM_IDS, x)) ? { type, move: "planen", stil: a.stil, raeume: a.raeume as RaumExtra[] } : null;
+      if (a.move === "fall") return a.wahl === 0 || a.wahl === 1 || a.wahl === 2 ? { type, move: "fall", wahl: a.wahl } : null;
+      if (a.move === "sehen") return oneOf(["dach", "fenster", "terrasse", "treppe", "keller"] as const, a.stelle) ? { type, move: "sehen", stelle: a.stelle } : null;
+      if (a.move === "einziehen") return typeof a.name === "string" && a.name.length <= 60 && oneOf(["nachbarn", "partner", "presse"] as const, a.fest) ? { type, move: "einziehen", name: a.name, fest: a.fest } : null;
+      return a.move === "weiter" || a.move === "aufgeben" ? { type, move: a.move } : null;
+    }
     case "bau": {
       if (!id(a.id)) return null;
       const move = a.move;
@@ -840,7 +850,9 @@ function parseConsortium(a: Record<string, unknown>): ConsortiumAction | null {
 
 const SCOUT_BUDGETS: readonly ScoutBudget[] = ["klein", "mittel", "gross", "sehrgross", "riesig"];
 const BUY_ITEMS: readonly string[] = ["yacht-motor", "yacht-super", "winery", "racing-kunden", "racing-werk"];
-const HAUS_IDS: readonly HausId[] = HAEUSER.map((h) => h.id);
+const EIGEN_IDS = ["elbe", "kueste", "hang"] as const;
+const HAUS_IDS: readonly HausId[] = [...HAEUSER.map((h) => h.id), ...EIGEN_IDS];
+const RAUM_IDS: readonly RaumExtra[] = RAEUME.map((r) => r.id);
 const SELL_ITEMS: readonly SellItem[] = ["yacht", "winery", "racing"];
 
 /** Die Quartalsrunde (runde.ts). */

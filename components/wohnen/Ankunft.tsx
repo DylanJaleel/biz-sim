@@ -33,9 +33,9 @@ export function Einziehen({ id, revision, tage }: { id: HausId; revision: number
 }
 
 /** Dein Wagen rollt in die Einfahrt, danach stehst du in der Halle. */
-export function Ankunft({ haus, name, wagen }: { haus: HausId; name: string; wagen?: string }) {
+export function Ankunft({ haus, name, wagen, bild }: { haus: HausId; name: string; wagen?: string; bild?: string }) {
   const [da, setDa] = useState(false);
-  const b = einfahrtBilder(haus, name, wagen);
+  const b = einfahrtBilder(haus, name, wagen, bild);
   const fertig = () => {
     setDa(true);
     // Neu laden oder zurückgehen spielt die Ankunft nicht noch einmal.

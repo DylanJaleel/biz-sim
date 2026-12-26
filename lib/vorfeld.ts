@@ -50,7 +50,8 @@ export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild
 export const EINFAHRT: readonly HausId[] = ["stadt", "land", "provence", "modern", "toskana"];
 
 /** Ankunft zuhause: dieselben Wagenfilme, dahinter steht dein Haus. */
-export function einfahrtBilder(haus: HausId, name: string, wagen?: string): { platz: WeltBild; rollt?: string } | null {
+export function einfahrtBilder(haus: HausId, name: string, wagen?: string, bild?: string): { platz: WeltBild; rollt?: string } | null {
+  if (bild) return { platz: { img: bild, alt: `Vor ${name}` } };
   if (!EINFAHRT.includes(haus)) return null;
   return { platz: { img: `/welt/einfahrt-${haus}.webp`, alt: `Einfahrt von ${name}` }, rollt: wagen && ROLLT.includes(wagen) ? `/welt/rollt-${wagen}.mp4` : undefined };
 }

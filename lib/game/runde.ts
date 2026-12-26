@@ -1,3 +1,4 @@
+import { hatRaum } from "./wohnen";
 import { kundenSatz } from "./kunden";
 import { assistenzDef, assistenzName, STUFEN } from "./assistenz";
 import { monthName } from "./config";
@@ -446,6 +447,7 @@ export function playRunde(ctx: Ctx, a: RundeAction): void {
     if (a.wie === "hin" && !fahrtZu(state, "runde", RUNDE.ort).nah) for (const m of state.team) m.trust = klemm(trustOf(m) + RUNDE.besuch);
     if (a.wie === "hin") reiseHin(ctx, "runde", RUNDE.ort, "Quartalsrunde", "runde", RUNDE.tage, monthDays(state) - state.daysUsed);
     if (a.wie === "her") {
+      if (hatRaum(state, "saal")) for (const m of state.team) m.trust = klemm(trustOf(m) + RUNDE.besuch);
       const kosten = teamFlug(state);
       if (state.cash < kosten) return ctx.fail(`Für die Flüge deines Teams brauchst du privat ${eur(kosten)}.`);
       state.cash -= kosten;

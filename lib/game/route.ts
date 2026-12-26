@@ -1,3 +1,4 @@
+import { hatRaum } from "./wohnen";
 import { clubRead } from "./consortium";
 import { ACQUIRE_DAYS } from "./mna-config";
 import { ACTION_DAYS } from "./config";
@@ -102,7 +103,7 @@ export function halte(state: GameState): Halt[] {
       tage: RUNDE.tage,
       href: "/quartalsrunde",
       bringt: `Du kommst zu deinem Team: Vertrauen +${RUNDE.besuch} bei allen.`,
-      ohne: "Dein Team fliegt zu dir.",
+      ohne: hatRaum(state, "saal") ? `Dein Team kommt in deinen Sitzungssaal: Vertrauen +${RUNDE.besuch}, du zahlst die Flüge.` : "Dein Team fliegt zu dir.",
       dringend: true,
     });
   for (const r of state.rounds) {

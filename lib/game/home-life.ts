@@ -6,6 +6,7 @@ import { templateOf } from "./content";
 import { runwayMonths } from "./sim";
 import { fill } from "./templates";
 import type { BoardItem, GameState, IncomeLines } from "./types";
+import { hatRaum } from "./wohnen";
 
 // Zuhause leben: Neben den Arbeitstagen hat jeder Monat vier Abende. Du verteilst sie auf
 // Gäste, Familie, Sport, Akten und Anrufe. Wer sich nie ausruht, hat im nächsten Monat
@@ -54,7 +55,9 @@ export const WINES: WineDef[] = [
 ];
 export const KISTE = 6;
 export const KELLER_VERKAUF = 0.88;
-const KELLER = { penthouse: 60, haus: 240 };
+const KELLER = { penthouse: 60, haus: 240, saal: 600 };
+/** Was die besonderen Räume deines eigenen Hauses an einem Abend ausmachen. */
+const EXTRA = { speise: 8, gaeste: 1.5, sport: 8, form: 3 };
 
 export const MENUS: Record<MenuId, { name: string; text: string; preis: number; punkte: number }> = {
   einfach: { name: "Selbst gekocht", text: "Pasta, gutes Olivenöl, viel Zeit zum Reden.", preis: 150, punkte: 0 },
@@ -141,7 +144,7 @@ export const dinnerAbende = (h: HomeState) => (h.staff.includes("koch") ? 1 : 2)
 export const menuPreis = (h: HomeState, m: MenuId) => (m === "fein" && h.staff.includes("koch") ? 0 : MENUS[m].preis);
 export const wineOf = (id: string) => WINES.find((w) => w.id === id);
 
-export const kellerPlatz = (state: GameState) => (state.lifestyle?.wohnen?.owned.length ? KELLER.haus : KELLER.penthouse);
+export const kellerPlatz = (state: GameState) => (state.lifestyle?.wohnen?.owned.some((h) => h.eigen?.raeume.includes("speise")) ? KELLER.saal : state.lifestyle?.wohnen?.owned.length ? KELLER.haus : KELLER.penthouse);
 export const flaschen = (h: HomeState) => h.cellar.reduce((n, c) => n + c.bottles, 0);
 /** Was eine Flasche heute wert ist. */
 export const flaschenWert = (w: WineDef, monate: number) => Math.round(w.preis * (1 + w.wachstum) ** (Math.max(0, monate) / 12));
@@ -263,7 +266,7 @@ function startDinner(ctx: Ctx, a: Extract<HomeAction, { move: "dinner" }>): void
     guests,
     menu: a.menu,
     ...(w ? { wine: w.id } : {}),
-    moods: guests.map((g, i) => clamp(42 + contactRead(state, g).warmth / 10 + MENUS[a.menu].punkte + wein + (w?.passt.includes(traits[i]!) ? 7 : 0))),
+    moods: guests.map((g, i) => clamp(42 + contactRead(state, g).warmth / 10 + MENUS[a.menu].punkte + (hatRaum(state, "speise") ? EXTRA.speise : 0) + wein + (w?.passt.includes(traits[i]!) ? 7 : 0))),
     // Bei einem einzigen Gast gibt es keine Sitzordnung.
     step: guests.length > 1 ? 0 : 1,
     topics: topics.sort(() => r() - 0.5),
@@ -440,7 +443,8 @@ function finish(ctx: Ctx, h: HomeState, d: Dinner): void {
   const guests = d.guests.map((id, i) => {
     const c = contactOf(state, id)!;
     const mood = Math.round(d.moods[i]!);
-    const warmth = Math.round(clamp((mood - 48) / 3, -8, 15));
+    const kern = clamp((mood - 48) / 3, -8, 15);
+    const warmth = Math.round(kern > 0 && hatRaum(state, "gaeste") ? kern * EXTRA.gaeste : kern);
     c.warmth = clamp(c.warmth + warmth);
     if (mood >= 80) addBal(c, 1);
     h.hosted[id] = state.month;
@@ -477,7 +481,7 @@ export function playHome(ctx: Ctx, a: HomeAction): void {
       return answer(ctx, a.choice);
     case "solo": {
       const h = abende(ctx, 1);
-      if (a.what === "sport") h.form = clamp(h.form + (h.staff.includes("trainer") ? 22 : 14));
+      if (a.what === "sport") h.form = clamp(h.form + (h.staff.includes("trainer") ? 22 : 14) + (hatRaum(state, "spa") ? EXTRA.sport : 0));
       else {
         h.form = clamp(h.form + 6);
         const familie = state.wealth?.dynasty;
@@ -549,7 +553,7 @@ export function homeMonth(ctx: Ctx, income: IncomeLines, notes: string[]): void 
   const lohn = personalKosten(state);
   state.cash -= lohn;
   if (lohn > 0) income.lifestyle = (income.lifestyle ?? 0) - lohn;
-  h.form = clamp(h.form + (ABENDE - h.used) * 3 - (h.staff.includes("haushalt") ? 5 : 10) - (state.daysUsed >= 20 ? 4 : 0));
+  h.form = clamp(h.form + (ABENDE - h.used) * 3 - (h.staff.includes("haushalt") ? 5 : 10) + (hatRaum(state, "spa") ? EXTRA.form : 0) - (state.daysUsed >= 20 ? 4 : 0));
   h.bonus = h.form >= FORM_FIT ? 1 : h.form < FORM_MUEDE ? -1 : 0;
   if (h.bonus === 1) notes.push("Du bist ausgeruht und fit: im neuen Monat ein Arbeitstag mehr.");
   if (h.bonus === -1) notes.push("Du bist erschöpft: im neuen Monat ein Arbeitstag weniger. Gönn dir freie Abende oder Sport.");

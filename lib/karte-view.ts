@@ -15,7 +15,7 @@ import { holdingsOf } from "@/lib/game/tax";
 import { TOERN, toernRead, toernSperre } from "@/lib/game/toern";
 import { CITIES, cityOf, gigStats, vehicleOf } from "@/lib/game/travel";
 import type { GameState, Metrics } from "@/lib/game/types";
-import { hausOf, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
+import { hausIn, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
 
 // Was auf der Europakarte steht: Häuser, Firmen, Standorte, Vorschläge. Lagen in Prozent des Kartenbilds.
 
@@ -191,7 +191,7 @@ export function karteView(state: GameState): KarteView {
     abend: daysLeft(state) <= 0,
     haeuser: [
       { id: "stadt", name: "Penthouse", ...lage("Köln"), wohnt: !w.lives },
-      ...w.owned.map((h) => ({ id: h.id, name: hausOf(h.id)?.name ?? "Haus", ...lage(HAUS_ORT[h.id].name), wohnt: w.lives === h.id })),
+      ...w.owned.map((h) => ({ id: h.id, name: hausIn(state, h.id)?.name ?? "Haus", ...lage(HAUS_ORT[h.id].name), wohnt: w.lives === h.id })),
     ].map((h, i) => (i === 0 ? { ...h, id: "penthouse" } : h)),
     firmen: firmen.map((s) => ({ id: s.id, name: s.name, ...lage(s.names.city), anteil: s.stake, umsatz: Math.round(s.metrics.revenue), wert: reihe.get(s.id)?.value ?? 0, licht: reihe.get(s.id)?.light ?? "green", blocker: standortBlocker(state, s) })),
     standorte: st.liste.flatMap((x) => {

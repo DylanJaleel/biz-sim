@@ -1,4 +1,4 @@
-import { HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
+import { hatRaum, HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
 import { FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
@@ -721,7 +721,7 @@ export function wegZumNotar(state: GameState, halt?: string): Anreiseweg & { nah
 const NAH_KM = 60;
 
 /** So weit fliegt ein Hubschrauber sinnvoll; darunter lohnt sich das Einsteigen nicht. */
-export const HELI = { von: 40, bis: 300, charterRuf: 60, charter: { local: 3_200, national: 6_800, international: 9_900 } } as const;
+export const HELI = { von: 40, bis: 300, landeplatz: 0.7, charterRuf: 60, charter: { local: 3_200, national: 6_800, international: 9_900 } } as const;
 
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
 function heliWeg(state: GameState, city: City, km: number): TravelOption[] {
@@ -733,7 +733,7 @@ function heliWeg(state: GameState, city: City, km: number): TravelOption[] {
       name: eigener ? eigener.name : "Hubschrauber, gemietet",
       mode: "heli",
       days: 0,
-      cost: streckenKosten(eigener?.trip ?? HELI.charter, km),
+      cost: Math.round(streckenKosten(eigener?.trip ?? HELI.charter, km) * (hatRaum(state, "heli") ? HELI.landeplatz : 1)),
       // Zu kurz und zu laut, um unterwegs zu lesen.
       prep: false,
       rest: true,

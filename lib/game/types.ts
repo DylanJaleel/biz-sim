@@ -631,7 +631,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "hotel" | "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
+  action?: "villa" | "hotel" | "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -1451,6 +1451,8 @@ export interface GameState {
   mond?: import("./mond").MondState;
   /** Grundstücke und Bauprojekte (bau.ts). */
   bau?: import("./bau").BauState;
+  /** Dein selbst gebautes Haus (villa.ts). */
+  villa?: import("./villa").VillaState;
   /** Dein Name als Marke auf Firmen, Häusern und Jet (marke.ts). */
   marke?: import("./marke").MarkeState;
   ehemalige?: import("./ehemalige").EhemaligeState;
@@ -1755,6 +1757,7 @@ export type GameAction =
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction
   | import("./bau").BauAction
+  | import("./villa").VillaAction
   | import("./hotel").HotelAction
   | import("./hotel-gruppe").GruppeAction
   | import("./marke").MarkeAction

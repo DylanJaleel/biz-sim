@@ -5,7 +5,7 @@ import { bekanntRead, istSaison, nachbarAbend, nachbarnVon, nachbarSperre, VERTR
 import { SAISON } from "./game/nachbarn-texte";
 import { personOf, TRAIT_LABEL } from "./game/network";
 import type { GameState } from "./game/types";
-import { hausOf, wohnRead, type HausId } from "./game/wohnen";
+import { hausIn, wohnRead, type HausId } from "./game/wohnen";
 
 // Alles, was die Räume zuhause über deine Abende zeigen. Nur Ablesungen, als einfache Daten für den Browser.
 
@@ -67,7 +67,7 @@ function nachbarnView(state: GameState): NachbarnView | undefined {
   if (!haus) return undefined;
   const vergeben: Figur[] = [];
   return {
-    ort: hausOf(haus)!.ort,
+    ort: hausIn(state, haus)!.ort,
     saison: istSaison(haus, state.month) ? `Gerade ist Saison: ${saisonText(haus)}. Alle sind da.` : `Saison ist wieder zu ${saisonText(haus)}. Bis dahin trefft ihr euch seltener.`,
     leute: nachbarnVon(haus).map((n) => {
       const b = bekanntRead(state, n.id);

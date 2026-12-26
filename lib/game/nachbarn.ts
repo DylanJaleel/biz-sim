@@ -11,7 +11,7 @@ import { landOf, type LandId } from "./standort-regeln";
 import { standortRead } from "./standorte";
 import type { GameState, IncomeLines, Startup } from "./types";
 import { saleValue } from "./venture";
-import { hausOf, wohnRead, type HausId } from "./wohnen";
+import { hausIn, wohnRead, type HausId } from "./wohnen";
 
 // Nachbarn: Wer in einem deiner Häuser wohnt, trifft dort Leute, die es sonst nirgends gibt. Zwei Abende
 // mit jeder Person, jeder mit einer Entscheidung, die Monate später nachwirkt. Wer dir danach vertraut,
@@ -36,7 +36,7 @@ export const VERTRAUT = 60;
 const PAUSE_SAISON = 1;
 const PAUSE_SONST = 4;
 const GABE_PAUSE = 12;
-const LAND: Partial<Record<HausId, LandId>> = { provence: "fr", toskana: "it", modern: "es" };
+const LAND: Partial<Record<HausId, LandId>> = { provence: "fr", toskana: "it", modern: "es", kueste: "es", hang: "at" };
 
 const klemm = (v: number) => Math.max(0, Math.min(100, v));
 
@@ -57,7 +57,7 @@ export function nachbarAbend(state: Pick<GameState, "lifestyle">, id: string): (
 export function nachbarSperre(state: GameState, id: string): string | null {
   const def = nachbarOf(id);
   if (!def) return "Diese Person gibt es nicht";
-  if (wohnRead(state).lives !== def.haus) return `Dafür musst du in ${hausOf(def.haus)!.name} wohnen`;
+  if (wohnRead(state).lives !== def.haus) return `Dafür musst du in ${hausIn(state, def.haus)!.name} wohnen`;
   if (!nachbarAbend(state, id)) return "Ihr kennt euch schon gut";
   const b = bekanntRead(state, id);
   const pause = istSaison(def.haus, state.month) ? PAUSE_SAISON : PAUSE_SONST;
@@ -72,7 +72,7 @@ export function spieleNachbar(ctx: Ctx, id: string, choice: number): void {
   const w = nachbarAbend(state, id)!.wahl[choice]!;
   const wohnen = state.lifestyle!.wohnen!;
   const alle = (wohnen.nachbarn ??= {});
-  const b = (alle[id] ??= { naehe: START, wahl: [], zuletzt: state.month, antwort: "", folgen: [] });
+  const b = (alle[id] ??= { naehe: klemm(START + (wohnen.owned.find((h) => h.id === def.haus)?.eigen?.naehe ?? 0)), wahl: [], zuletzt: state.month, antwort: "", folgen: [] });
   b.naehe = klemm(b.naehe + w.naehe);
   b.wahl.push(choice);
   b.zuletzt = state.month;

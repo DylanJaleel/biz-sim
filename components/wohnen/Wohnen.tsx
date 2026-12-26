@@ -5,7 +5,10 @@ import { hausBlocker } from "@/lib/game/lifestyle";
 import { nachbarnVon } from "@/lib/game/nachbarn";
 import { holdingsOf } from "@/lib/game/tax";
 import { moebelIn } from "@/lib/heim";
-import { HAEUSER, hatMoebel, hausErloes, hausOf, MOEBEL, PLAETZE, stehtDa, umzugTage, wohnRead, type Platz } from "@/lib/game/wohnen";
+import { landPreis, villaAufgaben, villaRead } from "@/lib/game/villa";
+import { ORTE } from "@/lib/game/villa-texte";
+import { villaBild } from "@/lib/game/villa-view";
+import { eigenesHaus, HAEUSER, hatMoebel, hausErloes, hausIn, MOEBEL, PLAETZE, stehtDa, umzugTage, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { saisonText } from "@/lib/home-view";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -15,13 +18,18 @@ import { WealthTabs } from "@/components/wealth/WealthTabs";
 
 // Wohnen: Häuser kaufen und einziehen, Möbel aussuchen. Beides siehst du danach zuhause.
 
-const datei = (id: string) => `/boardroom/haus-${id}.webp`;
 
 export async function Wohnen() {
   const { state, revision } = await currentGame();
   const w = wohnRead(state);
   const mitHolding = holdingsOf(state).length > 0;
-  const wohnt = w.lives ? hausOf(w.lives) : undefined;
+  const wohnt = w.lives ? hausIn(state, w.lives) : undefined;
+  const eigene = w.owned.filter((h) => h.eigen).map((h) => hausIn(state, h.id)!);
+  const bild = (id: string) => {
+    const e = eigenesHaus(w, id);
+    return e ? villaBild(e.id, e.stil) : `/boardroom/haus-${id}.webp`;
+  };
+  const baut = villaRead(state).bau;
   return (
     <div className="page">
       <header className="page__head">
@@ -51,14 +59,32 @@ export async function Wohnen() {
               </ActionButton>
             </p>
           )}
-          {HAEUSER.map((h) => {
+          <Link className="haus haus--bauen" href="/wohnen/bauen">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+            <img src={baut ? `/boardroom/villa-${baut.haus}-${baut.phase === "entwurf" || baut.phase === "roh" ? "grube" : "rohbau"}.webp` : "/boardroom/villa-kueste-rohbau.webp"} alt="" loading="lazy" width={1600} height={900} />
+            <span className="haus__text">
+              <span className="haus__gross">{baut ? "Deine Baustelle" : "Selbst bauen"}</span>
+              <span>{baut ? (villaAufgaben(state) > 0 ? "Auf der Baustelle wartet jemand auf dich." : "Es wird gearbeitet.") : "Den Bauplatz, den Stil und die Räume bestimmst du. Vor der zweiten Rate gehst du selbst durch den Rohbau."}</span>
+              {!baut && (
+                <span className="haus__orte">
+                  {ORTE.map((o) => (
+                    <span key={o.id}>
+                      <b>{o.ort}</b> ab {eur(Math.min(...o.plaetze.map(landPreis)))}
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span className="btn btn--sm">{baut ? "Zur Baustelle" : "Bauplätze ansehen"}</span>
+            </span>
+          </Link>
+          {[...eigene, ...HAEUSER].map((h) => {
             const besitz = w.owned.find((x) => x.id === h.id);
             const sperre = hausBlocker(state, h.id, mitHolding ? null : "p");
             const kauf = { type: "lifestyle", move: "haus", id: h.id } as const;
             return (
               <article key={h.id} className="haus">
                 {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-                <img src={datei(h.id)} alt={`${h.name}, ${h.ort}`} loading="lazy" width={1600} height={900} />
+                <img src={bild(h.id)} alt={`${h.name}, ${h.ort}`} loading="lazy" width={1600} height={900} />
                 <div className="haus__text">
                   <h2>{h.name}</h2>
                   {w.lives === h.id && <p className="haus__hier">Hier wohnst du gerade</p>}

@@ -1,4 +1,5 @@
 import { fallOf, gefuehrt } from "./hotel";
+import { villaFall } from "./villa";
 import { VORFAELLE } from "./bau-texte";
 import { monthLabel } from "./config";
 import { clubRead } from "./consortium";
@@ -57,6 +58,12 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const k = state.marke;
     const bis = k?.skandal?.month === m.month ? k.skandal.bis : k?.anfrage?.month === m.month ? k.anfrage.month + 1 : null;
     return bis !== null && bis >= state.month ? { until: bis } : null;
+  }
+  if (m.action === "villa") {
+    const b = state.villa?.bau;
+    // Offen, solange genau das noch wartet, wovon die Nachricht spricht.
+    const offen = b && (b.fall ? m.subject.endsWith(villaFall(b.fall).titel) : (b.phase === "rundgang" && m.subject.startsWith("Der Rohbau")) || (b.phase === "schluessel" && m.subject === "Ihr Haus ist fertig"));
+    return offen ? { until: state.month } : null;
   }
   if (m.action === "hotel") {
     const p = gefuehrt(state).find((x) => m.subject.startsWith(`${x.name}:`));

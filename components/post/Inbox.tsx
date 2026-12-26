@@ -277,6 +277,11 @@ export function Inbox({
               Zu Private Equity
             </Link>
           )}
+          {mail.action === "villa" && (
+            <Link className="btn btn--primary" href="/wohnen/bauen">
+              Zu deinem Haus
+            </Link>
+          )}
           {mail.action === "hotel" && (
             <Link className="btn btn--primary" href="/hotels">
               Zu den Hotels

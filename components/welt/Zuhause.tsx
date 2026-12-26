@@ -4,7 +4,8 @@ import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
 import { ANLASS, istVergeben, klasseVon, passungen, PLATZ, stehtIn, zuhause as zuhauseIn } from "@/lib/game/wagen-regeln";
 import { garageOf, resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
-import { hatMoebel, hausOf, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
+import { villaBild } from "@/lib/game/villa-view";
+import { eigenesHaus, hatMoebel, hausIn, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
 import { moebelIn, raumAus, STELLPLAETZE } from "@/lib/heim";
@@ -33,6 +34,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   const mitHolding = holdingsOf(state).length > 0;
   const wohnen = wohnRead(state);
   const wohnsitz = wohnen.lives;
+  const eigen = eigenesHaus(wohnen, wohnsitz);
   const moebel = (Object.keys(PLAETZE) as Platz[]).map((platz) => ({
     platz,
     name: PLAETZE[platz],
@@ -68,7 +70,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   });
   return (
     <>
-    {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausOf(wohnsitz)!.name} wagen={deinWagen(state)?.wagen} />}
+    {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausIn(state, wohnsitz)!.name} wagen={deinWagen(state)?.wagen} bild={eigen && villaBild(eigen.id, eigen.stil, true)} />}
     <Heim
       key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}`}
       start={start}
@@ -77,7 +79,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       ausblick={monthOutlook(state)}
       view={{
         haus: wohnsitz ?? "penthouse",
-        hausName: (wohnsitz && hausOf(wohnsitz)?.name) || "Dein Penthouse",
+        hausName: (wohnsitz && hausIn(state, wohnsitz)?.name) || "Dein Penthouse",
         moebel,
         monat: v.monat,
         frei,

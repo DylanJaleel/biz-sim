@@ -48,6 +48,8 @@ export interface NavState {
   mondTasks?: number;
   bauTasks?: number;
   hotelTasks?: number;
+  /** Auf der Baustelle deines eigenen Hauses wartet jemand auf dich. */
+  villaTasks?: number;
   /** Skandal oder Anfrage rund um deinen Namen. */
   markeTasks?: number;
   /** Fragen von Fonds und aus gekauften Sparten. */
@@ -297,7 +299,7 @@ export const NAV_ITEMS: NavItem[] = [
     badgeTone: "alert",
   },
   { href: "/finanzen", label: "Privatfinanzen", group: "life", icon: "coins", description: "Was dein Leben kostet, dein Gehalt und wie lange das Geld reicht" },
-  { href: "/wohnen", label: "Wohnen", group: "life", icon: "house", description: "Häuser kaufen, umziehen und einrichten" },
+  { href: "/wohnen", label: "Wohnen", group: "life", icon: "house", description: "Häuser kaufen, selbst bauen und einrichten", badge: (s) => s.villaTasks || null },
   { href: "/fuhrpark", label: "Fuhrpark", group: "life", icon: "car", description: "Fahrzeuge kaufen und fahren" },
   {
     href: "/lebensstil",

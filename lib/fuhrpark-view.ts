@@ -4,7 +4,7 @@ import { freiePlaetze, FUHRPARK, kontaktSperre, seltenSperre, vermietbar, wagenK
 import { holdingsOf } from "./game/tax";
 import { garageOf, resaleValue, rideOf, VEHICLES, vehicleOf, type VehicleDef } from "./game/travel";
 import type { GameState } from "./game/types";
-import { ANLASS, HALLE_MIETE, istWeg, klasseVon, passungen, PLATZ, SERVICE, serviceFaellig, serviceKosten, standVon, stehtIn, ueberfuehrung, WERT, zuhause } from "./game/wagen-regeln";
+import { ANLASS, HALLE_MIETE, istWeg, klasseVon, passungen, PLATZ, plaetzeIn, SERVICE, serviceFaellig, serviceKosten, standVon, stehtIn, ueberfuehrung, WERT, zuhause } from "./game/wagen-regeln";
 
 // Was die Fuhrpark-Seite zeigt: nur fertige Werte, damit die Seite im Browser keine Regeln lädt.
 
@@ -83,7 +83,7 @@ export function fuhrparkView(state: GameState) {
     flieger,
     fahrer,
     kuemmert: fahrer ? "Dein Fahrer" : state.assistenz ? "Deine Assistenz" : null,
-    platz: { name: PLATZ[hier].name, frei: freiePlaetze(state, hier), zahl: PLATZ[hier].zahl },
+    platz: { name: PLATZ[hier].name, frei: freiePlaetze(state, hier), zahl: plaetzeIn(state, hier) },
     halle: HALLE_MIETE,
     team: state.team.map((m) => ({ id: m.id, name: m.name, hat: wagen.some((w) => w.team === m.id) })),
     ankunft: (f?.ankunft ?? []).map((x) => ({ ...x, wann: monthLabel(x.month) })),

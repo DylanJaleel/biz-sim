@@ -1,11 +1,14 @@
 import { kalenderMonat } from "./config";
 import { luftlinie, ortVon } from "./orte";
 import type { GameState } from "./types";
+import { ORTE, RAEUME, STILE, type RaumExtra, type Stil } from "./villa-texte";
 
-// Wohnen: fünf Häuser zum Kaufen und Einziehen, dazu Möbel, die danach im Wohnzimmer stehen.
+// Wohnen: fünf Häuser zum Kaufen und Einziehen, drei Bauplätze für ein eigenes (villa.ts), dazu Möbel, die danach im Wohnzimmer stehen.
 // Hier stehen nur Daten und Ablesungen; gekauft und bezahlt wird in lifestyle.ts.
 
-export type HausId = "stadt" | "land" | "provence" | "modern" | "toskana";
+/** Bauplätze für das selbst gebaute Haus. */
+export type EigenId = "elbe" | "kueste" | "hang";
+export type HausId = "stadt" | "land" | "provence" | "modern" | "toskana" | EigenId;
 export type Platz = "sofa" | "sessel" | "lampe" | "arbeit";
 
 export interface HausDef {
@@ -87,6 +90,9 @@ export const HAUS_ORT: Record<HausId, { name: string; region: number; land?: str
   provence: { name: "Gordes", region: 420, land: ["lyon", "paris"] },
   modern: { name: "Marbella", region: 650, land: ["madrid", "barcelona"] },
   toskana: { name: "Val d’Orcia", region: 480, land: ["mailand", "bologna"] },
+  elbe: { name: "Hamburg", region: 300, land: ["koeln", "wuppertal", "berlin", "frankfurt", "muenchen"] },
+  kueste: { name: "Port d’Andratx", region: 700, land: ["madrid", "barcelona"] },
+  hang: { name: "Kitzbühel", region: 200, land: ["wien", "graz"] },
 };
 
 /** Arbeitstage, die der Umzug kostet: in der Gegend keiner, ans Mittelmeer und zurück einer. */
@@ -131,8 +137,17 @@ export const MOEBEL: MoebelDef[] = [
   { id: "arbeit-duo", platz: "arbeit", name: "Zwei Monitore", von: "Je zwei Ansichten zum Umschalten", preis: 0, dabei: true },
 ];
 
+/** Was du selbst entworfen hast; steht am Haus, solange es dir gehört. */
+export interface Eigenbau {
+  name: string;
+  stil: Stil;
+  raeume: RaumExtra[];
+  platz: 0 | 1;
+  /** Wie gut die Nachbarn vom ersten Tag an auf dich zu sprechen sind. */
+  naehe: number;
+}
 export interface WohnState {
-  owned: { id: HausId; bought: number; paid: number }[];
+  owned: { id: HausId; bought: number; paid: number; eigen?: Eigenbau }[];
   /** Wo du wohnst; ohne Angabe im Penthouse in der Stadt. */
   lives?: HausId;
   /** Gekaufte Möbel und was gerade steht. */
@@ -144,7 +159,46 @@ export interface WohnState {
 
 export const LEER: WohnState = { owned: [], moebel: [], steht: {} };
 
-export const hausOf = (id: string): HausDef | undefined => HAEUSER.find((h) => h.id === id);
+/** Haus aus dem Katalog der Makler; Bauplätze erscheinen hier mit ihrem Ort als Namen. */
+export const hausOf = (id: string): HausDef | undefined => HAEUSER.find((h) => h.id === id) ?? ORTE.filter((o) => o.id === id).map((o) => eigenHaus(o.id, { name: `Haus in ${HAUS_ORT[o.id].name}`, stil: "stein", raeume: [], platz: 0, naehe: 0 }, 0))[0];
+
+const UNTERHALT_EIGEN = 14_000;
+/** Das selbst gebaute Haus, wie es alle anderen Seiten brauchen. */
+export function eigenHaus(id: EigenId, e: Eigenbau, wert: number): HausDef {
+  const o = ORTE.find((x) => x.id === id)!;
+  const stil = STILE.find((x) => x.id === e.stil)!;
+  const raeume = RAEUME.filter((r) => e.raeume.includes(r.id));
+  const pool = e.raeume.includes("pool");
+  return {
+    id,
+    name: e.name,
+    ort: o.ort,
+    text: `${stil.name}, gebaut nach deinem Entwurf${raeume.length > 0 ? `, mit ${raeume.map((r) => r.name).join(", ")}` : ""}.`,
+    nutzen: o.bringt,
+    preis: wert,
+    unterhalt: Math.round((UNTERHALT_EIGEN + raeume.reduce((n, r) => n + r.unterhalt, 0)) * stil.unterhalt),
+    ruf: 0,
+    fest: { gaeste: pool ? 6 : 3, waerme: pool ? 9 : 6, ruf: e.stil === "beton" ? 2 : 0 },
+  };
+}
+
+/** Das Haus, wie es bei dir steht: gekauft aus dem Katalog oder selbst gebaut. */
+export function hausIn(state: Pick<GameState, "lifestyle">, id: string): HausDef | undefined {
+  const h = wohnRead(state).owned.find((x) => x.id === id);
+  return h?.eigen ? eigenHaus(h.id as EigenId, h.eigen, h.paid) : hausOf(id);
+}
+
+/** Ort und Stil, wenn dieses Haus selbst gebaut ist: Danach richtet sich sein Bild. */
+export function eigenesHaus(w: WohnState, id: string | undefined): { id: EigenId; stil: Stil } | undefined {
+  const h = w.owned.find((x) => x.id === id);
+  return h?.eigen ? { id: h.id as EigenId, stil: h.eigen.stil } : undefined;
+}
+
+/** Steht dieser besondere Raum in dem Haus, in dem du gerade wohnst? */
+export function hatRaum(state: Pick<GameState, "lifestyle">, raum: RaumExtra): boolean {
+  const w = wohnRead(state);
+  return w.lives !== undefined && (w.owned.find((h) => h.id === w.lives)?.eigen?.raeume.includes(raum) ?? false);
+}
 export const moebelOf = (id: string): MoebelDef | undefined => MOEBEL.find((m) => m.id === id);
 export const wohnRead = (state: Pick<GameState, "lifestyle">): WohnState => state.lifestyle?.wohnen ?? LEER;
 
@@ -156,7 +210,9 @@ export function hausWert(h: { paid: number; bought: number }, month: number): nu
 export const hausErloes = (h: { paid: number; bought: number }, month: number) => Math.round(hausWert(h, month) * HAUS_VERKAUF);
 
 export function wohnWert(state: GameState): number {
-  return wohnRead(state).owned.reduce((sum, h) => sum + hausErloes(h, state.month), 0);
+  // Ein halb fertiges Haus ist weniger wert, als bisher hineingeflossen ist.
+  const bau = state.villa?.bau;
+  return wohnRead(state).owned.reduce((sum, h) => sum + hausErloes(h, state.month), 0) + (bau ? Math.round(bau.land * 0.92 + bau.bezahlt * 0.85) : 0);
 }
 
 export const hatMoebel = (w: WohnState, m: MoebelDef) => m.dabei === true || w.moebel.includes(m.id);
