@@ -167,8 +167,6 @@
 .nadel--ort i { width: 30px; height: 30px; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, 0.45); }
 .nadel--ort::after { content: ""; position: absolute; top: calc(50% + 13px); left: 50%; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 0 0 2px 2px; background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
 .nadel--ort span { top: auto; bottom: calc(50% + 20px); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.nadel--ort.ist-links span { left: 4px; transform: none; }
-.nadel--ort.ist-rechts span { left: auto; right: 4px; transform: none; }
 .nadel--ort[data-licht="green"] i { background: var(--agree); }
 .nadel--ort[data-licht="yellow"] i { background: var(--maybe); }
 .nadel--ort[data-licht="red"] i { background: var(--disagree); }
@@ -210,6 +208,9 @@
 :is(.nadel, .stadttor)[data-seite] { --ab: 14px; }
 .stadttor.ist-voll[data-seite], .stadttor.ist-ruf[data-seite] { --ab: 19px; }
 :is(.nadel--sitz, .nadel--yacht, .nadel--bau, .nadel--haus, .nadel--firma)[data-seite] { --ab: 18px; }
+.nadel--ort[data-seite] { --ab: 21px; }
+.nadel--ort[data-seite="unten"] { --ab: 32px; }
+:is(.nadel, .stadttor)[data-ohne] span { visibility: hidden; }
 :is(.nadel, .stadttor)[data-seite="rechts"] span { inset: 50% auto auto calc(50% + var(--ab)); transform: translateY(-50%); }
 :is(.nadel, .stadttor)[data-seite="links"] span { inset: 50% calc(50% + var(--ab)) auto auto; transform: translateY(-50%); }
 :is(.nadel, .stadttor)[data-seite="unten"] span { inset: calc(50% + var(--ab)) auto auto 50%; transform: translateX(-50%); }

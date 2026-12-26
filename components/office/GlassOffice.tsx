@@ -53,7 +53,7 @@ function greeting(): string {
 }
 
 const shortMonth = (m: number) => monthName(m).slice(0, 3);
-const mio = (v: number) => (Math.abs(v) >= 1_000_000 ? `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.` : Math.abs(v) >= 1000 ? `${Math.round(v / 1000).toLocaleString("de-DE")} Tsd.` : `${Math.round(v)}`);
+const mio = (v: number) => (Math.abs(v) >= 999_500_000 ? eurShort(v) : (Math.abs(v) >= 1_000_000 ? `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.` : Math.abs(v) >= 1000 ? `${Math.round(v / 1000).toLocaleString("de-DE")} Tsd.` : `${Math.round(v)}`));
 
 export async function GlassOffice() {
   const { state, revision } = await currentGame();

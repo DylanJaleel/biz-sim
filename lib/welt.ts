@@ -64,13 +64,6 @@ export const WELT = {
   "ankunft-dubai": { img: "/welt/ankunft-dubai.webp", alt: "Landeanflug auf Dubai: Der Burj Khalifa im Abendlicht, dahinter geht die Sonne über dem Golf unter" },
   "ankunft-tokio": { img: "/welt/ankunft-tokio.webp", alt: "Landeanflug auf Tokio: Der Tokyo Tower leuchtet, am Horizont steht der Fuji" },
   "ankunft-singapur": { img: "/welt/ankunft-singapur.webp", alt: "Landeanflug auf Singapur: Marina Bay Sands und die leuchtenden Supertrees in der Dämmerung" },
-  "ankunft-hamburg": { img: "/welt/ankunft-hamburg.webp", alt: "Landeanflug auf Hamburg: Elbphilharmonie und Speicherstadt im Abendlicht" },
-  "ankunft-koeln": { img: "/welt/ankunft-koeln.webp", alt: "Landeanflug auf Köln: Der Dom am Rhein im Abendlicht, davor die Hohenzollernbrücke" },
-  "ankunft-berlin": { img: "/welt/ankunft-berlin.webp", alt: "Landeanflug auf Berlin: Die Stadt leuchtet, darüber ragt der Fernsehturm" },
-  "ankunft-frankfurt": { img: "/welt/ankunft-frankfurt.webp", alt: "Landeanflug auf Frankfurt: Die Türme der Banken im Abendlicht, davor der Main" },
-  "ankunft-muenchen": { img: "/welt/ankunft-muenchen.webp", alt: "Landeanflug auf München: Frauenkirche und Altstadt im Abendlicht" },
-  "ankunft-london": { img: "/welt/ankunft-london.webp", alt: "Landeanflug auf London: Tower Bridge, die Türme der City und The Shard" },
-  "ankunft-paris": { img: "/welt/ankunft-paris.webp", alt: "Landeanflug auf Paris: Der Eiffelturm an der Seine im Abendlicht" },
   linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
   grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
   "vor-klein": { img: "/welt/vor-klein.webp", vorplatz: "/welt/vorplatz-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
@@ -131,7 +124,7 @@ export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
   return { ankunft: WELT[ankunft], raum: WELT[raum] };
 }
 
-const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur", Hamburg: "ankunft-hamburg", Köln: "ankunft-koeln", Berlin: "ankunft-berlin", Frankfurt: "ankunft-frankfurt", München: "ankunft-muenchen", London: "ankunft-london", Paris: "ankunft-paris" };
+const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur" };
 
 /** Kabinen, in denen der Platz gegenüber besetzt werden kann. */
 const PLATZ = {

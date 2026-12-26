@@ -21,7 +21,7 @@ import type { Anreise } from "@/lib/reise";
 // Gerechnet wird mit derselben Struktur wie beim Kauf (lib/game/lbo.ts).
 
 const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`;
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Mio. €`);
 const p0 = (n: number) => `${Math.round(n * 100)} %`;
 
 export interface TakeoverTableProps {

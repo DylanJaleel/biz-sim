@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { eur } from "@/components/game/format";
+import { useFreiePlaetze } from "./freie-plaetze";
 import { SKYLINE } from "@/lib/stadt-skyline";
 import { STADT_BILD } from "@/lib/stadt-orte";
 import type { StadtPin, StadtTermin, StadtView } from "@/lib/stadt-view";
@@ -90,13 +91,16 @@ export function Stadt({ view }: { view: StadtView }) {
   // Der erste Blick geht dorthin, wo dir etwas gehört.
   const im = view.pins.filter((p) => !p.rand);
   const mitte = useRef(im.length > 0 ? { x: im.reduce((n, p) => n + p.x, 0) / im.length, y: im.reduce((n, p) => n + p.y, 0) / im.length } : { x: 50, y: 52 });
+  const oben = useRef(im.length > 0 ? Math.min(...im.map((p) => p.y)) : 100);
   const zug = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
 
   const ausrichten = () => {
     const f = feld.current;
     if (!f) return;
     f.scrollLeft = (mitte.current.x / 100) * f.scrollWidth - f.clientWidth / 2;
-    f.scrollTop = (mitte.current.y / 100) * f.scrollHeight - f.clientHeight / 2;
+    const t = (mitte.current.y / 100) * f.scrollHeight - f.clientHeight / 2;
+    // Auf dem Handy ist das Bild höher als das Feld: Die oberste Nadel samt Schild bleibt zu sehen.
+    f.scrollTop = zoom === 1 ? Math.min(t, (oben.current / 100) * f.scrollHeight - 84) : t;
   };
   useLayoutEffect(ausrichten, [zoom, breite]);
   useLayoutEffect(() => {
@@ -110,6 +114,7 @@ export function Stadt({ view }: { view: StadtView }) {
     return () => ro.disconnect();
   }, []);
 
+  useFreiePlaetze(feld);
   const zu = (z: number, p?: { x: number; y: number }) => {
     const f = feld.current;
     if (p) mitte.current = p;
@@ -162,7 +167,7 @@ export function Stadt({ view }: { view: StadtView }) {
                 <button
                   key={p.id}
                   type="button"
-                  className={`nadel nadel--ort${ruf ? " ist-ruf" : ""}${an ? " ist-an" : ""}${p.x > 84 ? " ist-rechts" : p.x < 16 ? " ist-links" : ""}`}
+                  className={`nadel nadel--ort${ruf ? " ist-ruf" : ""}${an ? " ist-an" : ""}`}
                   data-art={viele ? "viele" : p.art}
                   data-licht={viele ? undefined : p.licht || undefined}
                   style={{ left: `${p.x}%`, top: `${p.y}%` }}

@@ -15,6 +15,8 @@ export interface Platz {
   dx: number;
   dy: number;
   seite: Seite;
+  /** Kein freier Platz fürs Schild: Es erscheint erst, wenn man näher herangeht. */
+  ohne?: boolean;
 }
 type Kasten = readonly [number, number, number, number];
 
@@ -44,7 +46,11 @@ export function ordne(marken: readonly Marke[], sicht: Kasten, belegt: readonly 
       for (let i = 0; i < (r ? 12 : 1); i++) {
         const dx = Math.round(Math.cos((i * Math.PI) / 6) * r);
         const dy = Math.round(Math.sin((i * Math.PI) / 6) * r);
-        const k = feste.reduce((s, f) => s + flaeche(f, nadel(m, dx, dy)), 0) * 10 + r;
+        const n = nadel(m, dx, dy);
+        const imBild = m.x > sicht[0] && m.x < sicht[2] && m.y > sicht[1] - 6 && m.y < sicht[3];
+        // Unter Bedienknöpfen oder halb hinter dem Rand sieht man eine Nadel nicht.
+        const ab = imBild ? (n[2] - n[0]) * (n[3] - n[1]) - flaeche(n, sicht) : 0;
+        const k = ([...feste, ...belegt].reduce((s, f) => s + flaeche(f, n), 0) + ab) * 10 + r;
         if (k < best.k) best = { dx, dy, k };
       }
     feste.push(nadel(m, best.dx, best.dy));
@@ -52,10 +58,11 @@ export function ordne(marken: readonly Marke[], sicht: Kasten, belegt: readonly 
   });
   // Dann die Schilder: die Seite mit der wenigsten Überdeckung, im Zweifel rechts. Die weiteren Durchgänge kennen auch die späteren.
   const plaetze = orte.map(({ dx, dy }): Platz => ({ dx, dy, seite: "rechts" }));
-  for (const runde of [0, 1, 2, 3])
+  for (const runde of [0, 1, 2, 3, 4, 5])
     marken.forEach((m, i) => {
       if (!m.b) return;
-      const andere = [...belegt, ...feste.filter((_, j) => j !== i), ...marken.flatMap((q, j) => (q.b && (runde ? j !== i : j < i) ? [schild(q, plaetze[j]!)] : []))];
+      const nadeln = feste.filter((_, j) => j !== i);
+      const andere = [...belegt, ...marken.flatMap((q, j) => (q.b && (runde ? j !== i : j < i) ? [schild(q, plaetze[j]!)] : []))];
       const imBild = m.x > sicht[0] && m.x < sicht[2] && m.y > sicht[1] && m.y < sicht[3];
       let k = Infinity;
       let best = plaetze[i]!;
@@ -63,10 +70,17 @@ export function ordne(marken: readonly Marke[], sicht: Kasten, belegt: readonly 
         const p = { ...plaetze[i]!, seite };
         const s = schild(m, p);
         const ab = imBild ? (s[2] - s[0]) * (s[3] - s[1]) - flaeche(s, sicht) : 0;
-        const w = andere.reduce((q, f) => q + flaeche(f, s), 0) + ab * 1.5 + n;
+        const w = andere.reduce((q, f) => q + flaeche(f, s), 0) + nadeln.reduce((q, f) => q + flaeche(f, s), 0) * 3 + ab * 1.5 + n;
         if (w < k) [k, best] = [w, p];
       });
       plaetze[i] = best;
     });
+  // Was sich jetzt noch überdeckt, verliert das Schild, das weiter hinten steht.
+  marken.forEach((m, i) => {
+    if (!m.b) return;
+    const s = schild(m, plaetze[i]!);
+    const eng = [...feste.filter((_, j) => j !== i), ...belegt, ...marken.slice(0, i).flatMap((q, j) => (q.b && !plaetze[j]!.ohne ? [schild(q, plaetze[j]!)] : []))].some((f) => flaeche(f, s) > 24);
+    if (eng) plaetze[i] = { ...plaetze[i]!, ohne: true };
+  });
   return plaetze;
 }

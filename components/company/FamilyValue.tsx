@@ -9,7 +9,7 @@ import type { FamilyValueView } from "@/lib/game/family";
 // Mehrheitsgesellschafter tun, wenn es mehrere Monate schlecht läuft.
 
 const x = (n: number) => (Number.isFinite(n) && n > 0 ? `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×` : "–");
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`);
 const pctText = (n: number) => `${(n * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
 
 export function FamilyValue({ view, startupId, revision, daysLeft }: { view: FamilyValueView; startupId: string; revision: number; daysLeft: number }) {

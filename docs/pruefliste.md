@@ -132,3 +132,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Nadeln auf Stadtbildern: Kamera im Spiel (`lib/stadt-orte.ts`) und beim Rechnen müssen dieselben Werte haben. Eine bekannte Stelle (Elbphilharmonie, Dom) gegenprüfen.
 - Städte aus Kartendaten einmal in voller Größe ansehen: schwarze Löcher in Parks (doppelte Flächen), fehlende Bäume, Wahrzeichen am richtigen Ort und erkennbar.
 - Auf jeder Karte gehört zu einem Ort genau eine Nadel. Zwei Zeichen für dieselbe Stadt liegen sonst übereinander.
+- Beträge ab einer Milliarde stehen als „1,9 Mrd. €“, nie als „1.900,3 Mio. €“. Dafür `eur` aus `components/game/format.ts` nehmen, keine eigenen Helfer.

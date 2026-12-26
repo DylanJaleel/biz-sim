@@ -24,6 +24,11 @@ describe("Nadeln auf der Karte", () => {
     const s = ordne(m, [4, 4, 478, 232], [[14, 176, 170, 222]]).map((p, i) => schild(m[i]!, p));
     s.forEach((a, i) => s.slice(i + 1).forEach((b) => expect(ueber(a, b)).toBe(false)));
   });
+  it("holt eine Nadel hervor, die unter dem Umschalter oder halb hinter dem Rand läge", () => {
+    const [a, b] = ordne([{ x: 86, y: 172, d: 16, b: 46, h: 22 }, { x: 300, y: 6, d: 28, b: 70, h: 22 }], [4, 4, 478, 232], [[14, 176, 170, 222]]);
+    expect(172 + a!.dy + 8).toBeLessThanOrEqual(177);
+    expect(6 + b!.dy - 14).toBeGreaterThanOrEqual(3);
+  });
   it("rückt frühere Nadeln nicht und schneidet am Rand kein Schild ab", () => {
     const p = ordne(marken, SICHT);
     expect(p[0]).toMatchObject({ dx: 0, dy: 0 });

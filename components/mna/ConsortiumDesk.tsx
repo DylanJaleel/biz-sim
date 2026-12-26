@@ -16,7 +16,7 @@ import type { Anreise } from "@/lib/reise";
 // dem Verkäufer, Signing mit Mittelherkunft und danach Beirat, Streit und Exit.
 // Die Server-Seite gibt nur weiter, was du kennst (keine verdeckten Befunde, keine Schmerzgrenze).
 
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`);
 const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
 
 export interface ClubDeskData {

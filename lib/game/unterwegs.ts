@@ -1,3 +1,4 @@
+import { eur } from "@/components/game/format";
 import type { Fall, Figur, Knoten, Weg } from "./fall-regeln";
 import { deineFirma, figurFuer } from "./faelle";
 import { gendered, personOf } from "./network";
@@ -303,7 +304,7 @@ function mitNamen(p: { name: string; rolle: string; figur: Figur }, s?: Startup)
   return { ...p, name: l[h % l.length]!, rolle: `${p.name}, ${p.rolle}` };
 }
 
-const geldText = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €` : `${(Math.round(v / 1000) * 1000).toLocaleString("de-DE")} €`);
+const geldText = (v: number) => (Math.abs(v) >= 999_500_000 ? eur(v) : (v >= 1e6 ? `${(v / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €` : `${(Math.round(v / 1000) * 1000).toLocaleString("de-DE")} €`));
 
 /** Was auf dieser Fahrt passiert, oder nichts. Für einen Auftrag immer dasselbe, bis er erledigt ist. */
 export function unterwegsFuer(state: GameState, gig: Gig, r: () => number, weg?: string): (Unterwegs & { kontaktId?: string }) | null {

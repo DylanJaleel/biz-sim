@@ -182,7 +182,7 @@ export function zeigeWert(k: Kennzahl, v: number): string {
   if (k === "kunde") return `${Math.round(v * 100)} %`;
   if (k === "stimmung") return `${Math.round(v)} von 100`;
   const b = Math.abs(v);
-  return (v < 0 ? "−" : "") + (b >= 1_000_000 ? `${(b / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €` : eur(Math.round(b / 1000) * 1000));
+  return (v < 0 ? "−" : "") + (b >= 999_500_000 ? `${(b / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : b >= 1_000_000 ? `${(b / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €` : eur(Math.round(b / 1000) * 1000));
 }
 
 /** Was in drei Monaten zu erwarten ist, wenn nichts Unerwartetes passiert: so rechnet auch der CFO. */

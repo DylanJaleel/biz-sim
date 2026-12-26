@@ -1,3 +1,4 @@
+import { eur } from "@/components/game/format";
 import { gefuehrt, inGruppe, jahresLauf } from "./hotel";
 import { markenMiete } from "./marke";
 import { careerOf } from "./career";
@@ -630,7 +631,7 @@ export function legacyPage(state: GameState): LegacyPageView {
 /** The office's "next step" card for the new career steps. */
 export function wealthNextStep(state: GameState, title: string): NextStepView | null {
   const worth = netWorth(state);
-  const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+  const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`);
   switch (title) {
     case "Stifter/in":
       return {

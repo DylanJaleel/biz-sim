@@ -17,7 +17,7 @@ const L = 14;
 const R = 62;
 const T = 16;
 const B = 30;
-const zahl = (v: number) => v >= 1_000_000 ? `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.` : v.toLocaleString("de-DE", { minimumFractionDigits: v < 20 ? 2 : 0, maximumFractionDigits: v < 20 ? 2 : 0 });
+const zahl = (v: number) => v >= 999_500_000 ? `${(v / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd.` : v >= 1_000_000 ? `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.` : v.toLocaleString("de-DE", { minimumFractionDigits: v < 20 ? 2 : 0, maximumFractionDigits: v < 20 ? 2 : 0 });
 
 export function Kurschart({ punkte, einstand, name }: { punkte: KursPunkt[]; einstand: number | null; name: string }) {
   const mitNews = punkte.map((p, i) => (p.meldungen.length > 0 ? i : -1)).filter((i) => i >= 0);

@@ -1,3 +1,4 @@
+import { eur } from "@/components/game/format";
 import { bauRead, ortDef } from "@/lib/game/bau";
 import { bauView } from "@/lib/game/bau-view";
 import { cockpitRows } from "@/lib/game/cockpit";
@@ -60,7 +61,6 @@ export interface StadtView {
   andere: { id: string; name: string; zahl: number }[];
 }
 
-const mio = (n: number) => (Math.abs(n) >= 1e6 ? `${(n / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €` : `${Math.round(n).toLocaleString("de-DE")} €`);
 const termin = (h: Halt): StadtTermin => ({ id: h.id, titel: h.titel, wer: h.wer, tage: h.tage, href: h.href, bringt: h.bringt, ohne: h.ohne, dringend: h.dringend });
 const ART = { mfh: "Mehrfamilienhaus", wohnung: "Wohnung", gewerbe: "Gewerbehaus", penthouse: "Penthouse", logistik: "Logistik", buero: "Bürohaus", hotel: "Hotel", center: "Einkaufszentrum", quartier: "Quartier" } as const;
 
@@ -107,8 +107,8 @@ export function stadtView(state: GameState, id: string): StadtView | null {
         art: "firma",
         name: f.name,
         licht: r?.light ?? "green",
-        was: `Du hältst ${f.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`,
-        zahlen: [["Umsatz im Monat", mio(f.metrics.revenue)], ["Dein Anteil", r && r.value > 0 ? mio(r.value) : "–"], ["Leute", Math.round(f.metrics.team).toLocaleString("de-DE")]],
+        was: `Du hältst ${f.stake.toLocaleString("de-DE", { maximumFractionDigits: 1 })}\u00a0%`,
+        zahlen: [["Umsatz im Monat", eur(f.metrics.revenue)], ["Dein Anteil", r && r.value > 0 ? eur(r.value) : "–"], ["Leute", Math.round(f.metrics.team).toLocaleString("de-DE")]],
         wert: r?.value ?? 0,
         href: `/firma/${f.id}`,
         knopf: "Zur Firma",
@@ -120,7 +120,7 @@ export function stadtView(state: GameState, id: string): StadtView | null {
   for (const o of orte) {
     const f = state.startups.find((x) => x.id === o.startupId);
     if (!f) continue;
-    setze(buero.get(o.id)!, { id: o.id, art: "standort", name: `${f.name} ${s.name}`, licht: o.status === "aufbau" ? "yellow" : "green", was: o.status === "aufbau" ? `Wird aufgebaut, ${Math.round(o.fort)} %` : "Auslandsstandort", zahlen: [["Umsatz im Monat", mio(o.umsatz)], ["Geplant", mio(o.ziel)]], wert: 0, href: `/karte?ort=${o.id}`, knopf: "Auf der Europakarte" }, 30);
+    setze(buero.get(o.id)!, { id: o.id, art: "standort", name: `${f.name} ${s.name}`, licht: o.status === "aufbau" ? "yellow" : "green", was: o.status === "aufbau" ? `Wird aufgebaut, ${Math.round(o.fort)} %` : "Auslandsstandort", zahlen: [["Umsatz im Monat", eur(o.umsatz)], ["Geplant", eur(o.ziel)]], wert: 0, href: `/karte?ort=${o.id}`, knopf: "Auf der Europakarte" }, 30);
   }
   for (const h of lose) {
     if (h.art === "objekt") continue;
@@ -148,7 +148,7 @@ export function stadtView(state: GameState, id: string): StadtView | null {
       name: p.name,
       licht: p.condition <= 2 ? "yellow" : "",
       was: `${ART[p.kind]}, ${wem}`,
-      zahlen: [["Wert", mio(propertyValue(p, state.month))], ["Miete im Jahr", mio(p.rent)], ["Kredit", p.loan ? mio(p.loan.balance) : "keiner"]],
+      zahlen: [["Wert", eur(propertyValue(p, state.month))], ["Miete im Jahr", eur(p.rent)], ["Kredit", p.loan ? eur(p.loan.balance) : "keiner"]],
       wert,
       href: hotel && p.betrieb ? "/hotels" : "/immobilien",
       knopf: hotel && p.betrieb ? "Zum Hotel" : "Zu den Immobilien",
@@ -156,7 +156,7 @@ export function stadtView(state: GameState, id: string): StadtView | null {
   }
   for (const h of da.filter((x) => x.art === "objekt")) {
     const o = state.wealth?.estate?.offers.find((x) => h.titel.endsWith(x.name));
-    setze(viertel(o?.district ?? ""), { id: h.id, art: "termin", name: o?.name ?? h.titel, licht: "", was: "Steht zum Verkauf", zahlen: o ? [["Preis", mio(o.price)], ["Miete im Jahr", mio(o.rent)]] : [], wert: 0, href: "/immobilien", knopf: "Zum Angebot" }, 25, [termin(h)]);
+    setze(viertel(o?.district ?? ""), { id: h.id, art: "termin", name: o?.name ?? h.titel, licht: "", was: "Steht zum Verkauf", zahlen: o ? [["Preis", eur(o.price)], ["Miete im Jahr", eur(o.rent)]] : [], wert: 0, href: "/immobilien", knopf: "Zum Angebot" }, 25, [termin(h)]);
   }
 
   const wohnen = [...(s.name === "Köln" ? [{ id: "penthouse", name: "Penthouse", wohnt: !w.lives }] : []), ...w.owned.filter((h) => HAUS_ORT[h.id].name === s.name).map((h) => ({ id: h.id as string, name: hausIn(state, h.id)?.name ?? "Haus", wohnt: w.lives === h.id }))];

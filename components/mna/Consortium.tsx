@@ -4,7 +4,7 @@ import { currentGame } from "@/lib/current-game";
 import { monthLabel, monthName } from "@/lib/game/config";
 import { clubFundAmount, clubView, CONSORTIUM, knownEbitda, type ClubExitKind, type ClubStatus } from "@/lib/game/consortium";
 import { daysLeft } from "@/lib/game/engine";
-import { eur } from "@/components/game/format";
+import { eur, eurShort } from "@/components/game/format";
 import { LineChart } from "@/components/ui/Charts";
 import { ConsortiumDesk } from "./ConsortiumDesk";
 import { fahrtVon } from "@/lib/reise";
@@ -34,7 +34,7 @@ const EXIT: Record<ClubExitKind, string> = {
   insolvency: "Insolvenz",
 };
 const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 0 })} Mio.`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eurShort(n) : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 0 })} Mio.`);
 
 export async function Consortium({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,3 +1,4 @@
+import { eur } from "@/components/game/format";
 import { platformBuilt } from "./career";
 import { ESTATE_CITIES, estateRead, estateTotals, isPremium, MAGNATE_TIERS, PREMIUM_KINDS } from "./estate";
 import { mnaRead } from "./mna-core";
@@ -210,7 +211,7 @@ export const TROPHIES: TrophyDef[] = [
     earned: (s) => accepted(s).some((x) => !x.ipo),
     detail: (s) => {
       const x = accepted(s).find((e) => !e.ipo);
-      return x ? `${(x.price / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio €` : undefined;
+      return x ? eur(x.price) : undefined;
     },
   },
   {

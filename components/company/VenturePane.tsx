@@ -27,7 +27,7 @@ import { eur, pct } from "@/components/game/format";
 const big = (v: number) =>
   v >= 1_000_000_000 ? `${(v / 1_000_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mrd. €` : `${Math.round(v / 1_000_000).toLocaleString("de-DE")} Mio. €`;
 
-const mio1 = (v: number) => `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+const mio1 = (v: number) => (Math.abs(v) >= 999_500_000 ? eur(v) : `${(v / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`);
 
 export function VenturePane({ state, s, revision }: { state: GameState; s: Startup; revision: number }) {
   const v = ventureView(state, s);

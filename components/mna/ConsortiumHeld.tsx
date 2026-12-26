@@ -10,7 +10,7 @@ import type { ClubDeskData } from "./ConsortiumDesk";
 // Die Firma im Bestand: was gerade eine Antwort braucht, wem sie gehört und was mehr Anteile
 // öffnen, wohin der Lead steuert, woher der Wert kommt und was ein Verkauf heute brächte.
 
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`);
 const plus = (n: number) => `${n >= 0 ? "+" : "−"}${mio(Math.abs(n))}`;
 const x = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
 const proz = (n: number) => `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;

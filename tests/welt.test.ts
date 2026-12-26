@@ -76,7 +76,7 @@ describe("Welt: Reise", () => {
       for (const mittel of ["jet", "flight"] as const) expect(etappen(mittel, { ...wien, landung }, "g700", true).map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);
       expect(etappen("train", { ...wien, landung }).some((e) => e.bild === landung)).toBe(false);
     }
-    for (const s of STAEDTE) {
+    for (const s of STAEDTE.filter((x) => landeanflug(x.name))) {
       const landung = landeanflug(s.name)!;
       expect(modelliert(landung), s.name).toBe(true);
       for (const mittel of ["jet", "heli"] as const) expect(etappen(mittel, { ...wien, landung }, "jet").map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);

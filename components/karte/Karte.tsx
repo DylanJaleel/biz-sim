@@ -5,9 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import type { KarteStandort, KarteView, KarteVorschlag } from "@/lib/karte-view";
-import { ordne } from "@/lib/karte-ordnung";
 import { Entscheidung } from "./Entscheidung";
 import { Sitz } from "./Sitz";
+import { useFreiePlaetze } from "./freie-plaetze";
 import { Welt } from "./Welt";
 
 type Art = "yacht" | "sitz" | "haus" | "firma" | "standort" | "vorschlag";
@@ -198,32 +198,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
     setOffen(null);
   };
   const abstand = 5600 / (breite * z);
-  // Jede Nadel und jedes Schild sucht sich einen freien Platz. Städte zuerst, sie bleiben genau an ihrem Ort.
-  useLayoutEffect(() => {
-    const f = feld.current;
-    const r = f?.parentElement;
-    if (!f || !r) return;
-    const o = f.getBoundingClientRect();
-    const relativ = (e: Element) => {
-      const q = e.getBoundingClientRect();
-      return [q.left - o.left, q.top - o.top, q.right - o.left, q.bottom - o.top] as const;
-    };
-    const alle = [...f.querySelectorAll<HTMLElement>(".stadttor, .nadel")].sort((a, b) => Number(b.matches(".stadttor")) - Number(a.matches(".stadttor")));
-    alle.forEach((e) => (e.style.margin = "0"));
-    const platz = ordne(
-      alle.map((e) => {
-        const q = relativ(e);
-        const t = e.querySelector("span");
-        return { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, d: e.querySelector("i")?.offsetWidth ?? 20, b: t?.offsetWidth ?? 0, h: t?.offsetHeight ?? 0 };
-      }),
-      [4, 4, f.clientWidth - 4, f.clientHeight - 4],
-      [...r.querySelectorAll(".karte__wahl, .karte__zoom")].map(relativ),
-    );
-    alle.forEach((e, i) => {
-      e.style.margin = `${platz[i]!.dy}px 0 0 ${platz[i]!.dx}px`;
-      e.dataset.seite = platz[i]!.seite;
-    });
-  });
+  useFreiePlaetze(feld);
   const vorschlag: KarteVorschlag | undefined = view.vorschlaege.find((v) => v.id === offen);
   // Was in einer modellierten Stadt liegt, steckt hinter ihrer Nadel. Nur was du gerade ausgewählt hast, steht noch einzeln da.
   const inStadt = new Set(view.staedte.map((c) => c.name));
@@ -313,7 +288,7 @@ export function Karte({ view, revision, frei, start }: { view: KarteView; revisi
                   aria-label={`${c.name} von oben ansehen${c.zahl > 0 ? `, ${c.zahl} ${c.zahl === 1 ? "Ort" : "Orte"}` : ""}${c.ruf ? ", hier wirst du gebraucht" : ""}`}
                 >
                   <i>{c.ruf ? "!" : c.zahl > 0 ? c.zahl : ""}</i>
-                  {(c.zahl > 0 || c.ruf || zoom > 0) && <span>{c.name}</span>}
+                  {(c.zahl > 0 || c.ruf || zoom > 0 || breite > 600) && <span>{c.name}</span>}
                 </Link>
               ))}
               {view.standorte.map((s) => (

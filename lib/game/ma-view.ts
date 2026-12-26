@@ -1,3 +1,4 @@
+import { eur } from "@/components/game/format";
 import { clubRead } from "./consortium";
 import { addonFit, fitKnown, type AddonFitLevel } from "./holdco";
 import { addonEv } from "./lbo";
@@ -106,7 +107,7 @@ export interface ZukaufView {
   kasse: number;
 }
 
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? eur(n) : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio. €`);
 
 /** Everything about buying others for one company. Null for companies that are not valued on profit. */
 export function zukaufView(state: GameState, s: Startup): ZukaufView | null {

@@ -1,10 +1,11 @@
+import { eur as milliarden } from "@/components/game/format";
 import { zweiterInteressent } from "./network-life";
 import { mnaRandom } from "./lbo";
 import { between, eur, roundTo, type Ctx } from "./mna-core";
 import { duelOwnerMood, roundsFor } from "./negotiation";
 
 /** Bids differ by a few ten thousand euros: two decimals. */
-const mio = (n: number) => `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €`;
+const mio = (n: number) => (Math.abs(n) >= 999_500_000 ? milliarden(n) : `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} Mio. €`);
 import type { Duel, GameState, RivalState, Startup } from "./types";
 import { rang } from "./ruf";
 
