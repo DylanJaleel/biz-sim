@@ -47,69 +47,114 @@ function mischer(gl: WebGL2RenderingContext): { grund: (q: TexImageSource) => vo
   };
 }
 
+/** Ein Stück der Folge: ein Standbild und der freigestellte Film darüber. */
+export interface Stueck {
+  bild: WeltBild;
+  film: string;
+}
+
 /**
- * Ein freigestellter Film über einem Standbild. Läuft einmal, bleibt auf dem letzten Bild stehen und ruft `onEnde`.
- * `neben` rückt das Bild nach links, damit rechts eine Karte Platz hat. Bei „weniger Bewegung“ steht gleich das letzte Bild da. Lässt sich der Film nicht zeigen, geht es ohne ihn weiter.
+ * Freigestellte Filme über Standbildern, einer nach dem anderen in derselben Fläche. Alle laden von Anfang an,
+ * und das alte Bild bleibt stehen, bis das neue fertig ist: So springt zwischen zwei Stücken nichts.
+ * `stelle` ist das laufende Stück. Jedes läuft einmal, bleibt auf dem letzten Bild stehen und ruft `onEnde`.
+ * `neben` rückt das Bild nach links, damit rechts eine Karte Platz hat. Bei „weniger Bewegung“ steht gleich das letzte Bild da.
+ * Lässt sich ein Film nicht zeigen, geht es ohne ihn weiter.
  */
-export function Freisteller({ bild, film, onEnde, neben }: { bild: WeltBild; film: string; onEnde: () => void; neben?: boolean }) {
+export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; stelle: number; onEnde: () => void; neben?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const spiele = useRef<((n: number) => void) | null>(null);
   const ende = useEffectEvent(onEnde);
+  const start = useEffectEvent(() => spiele.current?.(stelle));
+  const kennung = folge.map((s) => `${s.bild.img} ${s.film}`).join("|");
   useEffect(() => {
     const gl = ref.current?.getContext("webgl2", { alpha: false, antialias: false });
     const m = gl && mischer(gl);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let laeuft = true;
-    let lauf = 0;
+    let dran = -1;
     let uhr: ReturnType<typeof setTimeout> | undefined;
     const fertig = (nach: number) => {
       clearTimeout(uhr);
       uhr = setTimeout(() => laeuft && ende(), nach);
     };
-    const v = document.createElement("video");
-    const grund = new Image();
-    if (!m) fertig(900);
-    else {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      v.muted = true;
-      v.playsInline = true;
-      v.preload = "auto";
-      v.src = film;
-      v.onerror = () => fertig(900);
-      v.onended = () => fertig(250);
-      const zeichne = () => {
-        if (!laeuft) return;
-        m.bild(v.readyState >= 2 ? v : null);
-        lauf = requestAnimationFrame(zeichne);
-      };
-      grund.onerror = () => fertig(0);
-      grund.onload = () => {
-        if (!laeuft) return;
-        m.grund(grund);
-        zeichne();
-        if (still) {
-          v.onloadedmetadata = () => (v.currentTime = Math.max(0, v.duration - 0.05));
-          v.onseeked = () => fertig(1100);
-          v.load();
-        } else v.play().catch(() => fertig(900));
-      };
-      grund.src = bild.img;
+    const stuecke = kennung.split("|").map((k) => {
+      const [img, film] = k.split(" ");
+      const grund = new Image();
+      const v = document.createElement("video");
+      if (m) {
+        grund.src = img;
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = film;
+      }
+      return { grund, v };
+    });
+    spiele.current = (n) => {
+      if (n === dran || !stuecke[n]) return;
+      stuecke[dran]?.v.pause();
+      dran = n;
+      if (!m) return fertig(900);
+      const { grund, v } = stuecke[n];
       // Hängt das Netz, wartet niemand ewig vor einem leeren Vorfeld.
       fertig(12_000);
-    }
+      const da = () => laeuft && dran === n;
+      const bereit = new Promise<void>((ja, nein) => {
+        if (v.readyState >= 2) return ja();
+        v.onloadeddata = () => ja();
+        v.onerror = () => nein(new Error("Film fehlt"));
+      });
+      // Nur ein neues Filmbild wird neu gezeichnet, das spart auf dem Tablet die Hälfte der Arbeit.
+      const zeichne = () => {
+        if (!da()) return;
+        m.bild(v);
+        if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(zeichne);
+        else requestAnimationFrame(zeichne);
+      };
+      Promise.all([grund.decode(), bereit])
+        .then(async () => {
+          if (!da()) return;
+          m.grund(grund);
+          m.bild(v);
+          ref.current?.classList.add("is-da");
+          v.onended = () => da() && fertig(200);
+          zeichne();
+          if (still) {
+            v.onseeked = () => {
+              if (!da()) return;
+              m.bild(v);
+              fertig(1100);
+            };
+            v.currentTime = Math.max(0, v.duration - 0.05);
+          } else await v.play();
+        })
+        .catch(() => da() && fertig(900));
+    };
+    start();
     return () => {
       laeuft = false;
-      cancelAnimationFrame(lauf);
+      spiele.current = null;
       clearTimeout(uhr);
-      v.onerror = v.onended = null;
-      v.removeAttribute("src");
-      v.load();
+      for (const { v } of stuecke) {
+        v.onerror = v.onended = v.onloadeddata = v.onseeked = null;
+        v.removeAttribute("src");
+        v.load();
+      }
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [bild.img, film]);
+  }, [kennung]);
+  useEffect(() => spiele.current?.(stelle), [stelle]);
+  const { bild } = folge[stelle];
   return (
     <div className={neben ? "szene is-neben" : "szene"}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
       <img className="szene__bild" src={bild.img} alt={bild.alt} />
-      <canvas ref={ref} className="szene__clip is-da" width={1920} height={1080} aria-hidden="true" />
+      <canvas ref={ref} className="szene__clip" width={1920} height={1080} aria-hidden="true" />
     </div>
   );
+}
+
+/** Ein einzelner freigestellter Film über einem Standbild. */
+export function Freisteller({ bild, film, onEnde, neben }: Stueck & { onEnde: () => void; neben?: boolean }) {
+  return <Filmfolge folge={[{ bild, film }]} stelle={0} onEnde={onEnde} neben={neben} />;
 }

@@ -7,7 +7,7 @@ import type { MonthOutlook } from "@/lib/game/month-view";
 import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
 import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, STELLPLAETZE, vorSchirm, WAND, type Ding, type Ecke, type RaumId, type Wohnsitz } from "@/lib/heim";
-import { aufEcken, Rundblick } from "@/lib/rundblick";
+import { Rundblick, type Vier } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { reisetageText } from "@/lib/format";
@@ -21,6 +21,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { Monitor } from "./Monitore";
 import { WagenTafel, type WagenView } from "./WagenTafel";
 import { FachTafel, Wand } from "./Wand";
+import { maleWand, WAND_RAND } from "./wandbild";
 
 // Dein Zuhause: du siehst dich um, gehst von Raum zu Raum und nimmst Dinge in die Hand.
 // Das bisherige Spiel lebt im Laptop: ein Klick fährt hinein, „Laptop zuklappen“ wieder heraus.
@@ -150,30 +151,21 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
         knopf.style.visibility = weg ? "hidden" : "";
         if (p && !weg) knopf.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
       }
-      schirme.forEach((mo, i) => {
-        const el = monitore.current[i];
+      const lege = (el: HTMLElement | null | undefined, breit: number, hoch: number, ecken: Vier) => {
         if (!el) return;
-        const [a, b, c, d] = mo.ecken.map(([lon, lat]) => r.ort(lon, lat));
-        el.style.visibility = a && b && c && d ? "" : "hidden";
-        if (a && b && c && d) el.style.transform = aufEcken(mo.w, mo.h, [a, b, c, d]);
-      });
-      const wand = regal.current;
-      if (wand) {
-        const [a, b, c, d] = WAND.ecken.map(([lon, lat]) => r.ort(lon, lat));
-        wand.style.visibility = a && b && c && d ? "" : "hidden";
-        if (a && b && c && d) wand.style.transform = aufEcken(WAND.w, WAND.h, [a, b, c, d]);
-      }
-      const s = schirm.current;
-      if (!s) return;
-      const e = LAPTOP.ecken.map(([lon, lat]) => r.ort(lon, lat));
-      const [a, b, c, d] = e;
-      s.style.visibility = a && b && c && d ? "" : "hidden";
-      if (a && b && c && d) s.style.transform = aufEcken(SCHIRM.w, SCHIRM.h, [a, b, c, d]);
+        const m = r.auf(breit, hoch, ecken);
+        el.style.visibility = m ? "" : "hidden";
+        if (m) el.style.transform = m;
+      };
+      schirme.forEach((mo, i) => lege(monitore.current[i], mo.w, mo.h, mo.ecken));
+      lege(regal.current, WAND.w, WAND.h, WAND.ecken as Vier);
+      lege(schirm.current, SCHIRM.w, SCHIRM.h, LAPTOP.ecken as Vier);
     };
     const r = Rundblick.an(canvas, {
       basis: raumBasis(raum, haus, abend),
       dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
       stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus, abend), ...moebelFeld(m.steht, m.platz) })),
+      wand: raum === "arbeiten" ? { ecken: WAND.ecken as Vier, rand: WAND_RAND, bild: maleWand(view.wand.slice(wandNr * FAECHER, (wandNr + 1) * FAECHER), abend) } : undefined,
       start: vonLaptop ? NAH : raum === "arbeiten" && zurWand && nah === REGAL ? vorWand() : start,
       lat: raumIn(haus, raum).lat ?? HEIM_LAT,
       maxFov: garage ? 64 : HEIM_FOV + 6,
@@ -276,6 +268,12 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
   };
 
   const waende = Math.ceil(view.wand.length / FAECHER);
+  // Das neue Bild erst malen, dann tauschen: Tasten und Vitrine wechseln zusammen.
+  const blaettern = async () => {
+    const n = (wandNr + 1) % waende;
+    blick.current?.setzeWand(await maleWand(view.wand.slice(n * FAECHER, (n + 1) * FAECHER), abend));
+    setWandNr(n);
+  };
   const neueStuecke = view.wand.filter((f) => f.neu).length;
   const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "wand" ? neueStuecke : d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
   const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name) : undefined);
@@ -465,7 +463,7 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
       {nah === REGAL && !tafel && (
         <div className="wand__zu">
           {waende > 1 && (
-            <button type="button" className="btn" onClick={() => setWandNr((n) => (n + 1) % waende)}>
+            <button type="button" className="btn" onClick={blaettern}>
               Weitere<span> Stücke ({wandNr + 1} von {waende})</span>
             </button>
           )}

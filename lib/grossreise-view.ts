@@ -6,13 +6,13 @@ import {
   eigenesHotel,
 } from "./game/grossreise";
 import { REISEZIELE, type ReiseZiel } from "./game/grossreise-texte";
-import type { Figur } from "./game/fall-regeln";
+import { figurFuer, type Figur } from "./game/fall-regeln";
 import { mio } from "./game/mna-core";
 import { contactRead, personOf } from "./game/network";
 import { CITIES, maschineVon, vonZuhause } from "./game/travel";
 import type { GameState } from "./game/types";
 import { companyValue } from "./game/venture";
-import { WELT, type WeltBild } from "./welt";
+import { mitBegleitung, WELT, type WeltBild } from "./welt";
 
 // Große Reisen als einfache Daten für den Browser. Was die Gegenseite hören will, bleibt auf dem Server, bis du das Dossier gelesen hast.
 
@@ -92,7 +92,9 @@ export function unterwegsView(state: GameState): UnterwegsView | null {
   const gross = maschineVon(g.weg.id) === "g700";
   const jet = g.weg.mode === "jet";
   const letzt = g.getan.at(-1);
-  const kabine = !jet ? WELT.linienflug : !gross ? WELT["kabine-jet"] : letzt === "schlafen" ? WELT["g700-suite"] : letzt === "reden" ? WELT["g700-tisch"] : WELT["g700-kabine"];
+  const leer = !jet ? WELT.linienflug : !gross ? WELT["kabine-jet"] : letzt === "schlafen" ? WELT["g700-suite"] : letzt === "reden" ? WELT["g700-tisch"] : WELT["g700-kabine"];
+  const mit = g.mit ? personOf(state, contactRead(state, g.mit)) : undefined;
+  const kabine = mitBegleitung(leer, mit && figurFuer(mit.name, mit.female), mit?.name);
   const t = g.phase === "treffen" ? aktuellesTreffen(g) : undefined;
   const drinnen = g.vorfall === "einladung" ? WELT["presse-foyer"] : kabine;
   return {

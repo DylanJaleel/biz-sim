@@ -3,7 +3,7 @@
 import { WAND } from "@/lib/heim";
 import type { Fach } from "@/lib/wand-view";
 
-// Die Vitrine an der Wand des Arbeitszimmers. Aus der Ferne ein Möbel, aus der Nähe ist jedes Fach antippbar.
+// Die Tasten zur Vitrine: Zu sehen ist sie im Raumbild selbst (wandbild.ts), hier liegt nur, was du antippen kannst.
 
 export function Wand({ faecher, nah, wahl, onNah, waehle, ref }: { faecher: Fach[]; nah: boolean; wahl: number | null; onNah: () => void; waehle: (i: number) => void; ref: (el: HTMLDivElement | null) => void }) {
   return (
@@ -12,29 +12,6 @@ export function Wand({ faecher, nah, wahl, onNah, waehle, ref }: { faecher: Fach
         {faecher.map((f, i) => (
           <li key={f.id} className={f.neu ? "is-neu" : undefined}>
             <button type="button" disabled={f.art === "tuer"} aria-pressed={wahl === i} aria-label={f.gravur ? `${f.name}, ${f.gravur.art} für ${f.gravur.summe}` : f.art === "leer" ? `Nächstes Ziel: ${f.name}` : f.name} onClick={() => waehle(i)}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-              <img src={`/boardroom/tomb/${f.bild}.webp`} alt="" decoding="async" />
-              {f.neu && <span className="wand__neu">Neu</span>}
-              {f.weit !== undefined && (
-                <span className="wand__weit" aria-hidden="true">
-                  Als Nächstes
-                  <b>{f.name}</b>
-                  <span>
-                    <i style={{ width: `${f.weit * 100}%` }} />
-                  </span>
-                </span>
-              )}
-              {f.gravur && (
-                <span className={`wand__gravur wand__gravur--${f.farbe}`} aria-hidden="true">
-                  <b className={f.name.split(/\s+/).some((w) => w.length > 12) ? "is-lang" : undefined}>{f.name}</b>
-                  <strong>{f.gravur.summe}</strong>
-                  <small>
-                    {f.gravur.art}
-                    <br />
-                    {f.gravur.wann}
-                  </small>
-                </span>
-              )}
             </button>
           </li>
         ))}

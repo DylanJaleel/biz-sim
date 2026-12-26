@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { vorfahrtBilder, type Vorfahrt } from "@/lib/vorfeld";
-import { Freisteller } from "@/components/welt/Freisteller";
+import { Filmfolge } from "@/components/welt/Freisteller";
 import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
@@ -26,6 +26,8 @@ const TEXT: Record<Schritt, string> = { vorfahrt: "Dein Wagen rollt aufs Vorfeld
 /** Vorfahrt, offene Tür, Begleitung, Einsteigen. Ein Tipp aufs Bild geht einen Schritt weiter. */
 export function Vorfeld({ fahrt, kosten, team, nutzen, onAbflug }: Props) {
   const b = useMemo(() => vorfahrtBilder(fahrt), [fahrt]);
+  // Vorfahrt und Tür laufen in einer Fläche, damit der Schnitt nicht springt.
+  const folge = useMemo(() => [...(b.rollt ? [{ bild: b.platz, film: b.rollt }] : []), ...(b.tuerFilm ? [{ bild: b.blick, film: b.tuerFilm }] : [])], [b]);
   const waehlen = team.length > 0;
   const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein");
   const [mit, setMit] = useState("");
@@ -43,19 +45,12 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, onAbflug }: Props) {
 
   return (
     <Vollbild label="Auf dem Vorfeld" onEscape={() => (schritt === "wahl" || !waehlen ? onAbflug("") : setSchritt("wahl"))}>
-      {schritt === "vorfahrt" && b.rollt && <Freisteller key="v" bild={b.platz} film={b.rollt} onEnde={zurTuer} />}
-      {schritt === "tuer" && b.tuerFilm && <Freisteller key="t" bild={b.blick} film={b.tuerFilm} onEnde={nachTuer} />}
+      {(schritt === "vorfahrt" || schritt === "tuer") && folge.length > 0 && (
+        <Filmfolge folge={folge} stelle={schritt === "tuer" ? folge.length - 1 : 0} onEnde={schritt === "vorfahrt" && b.tuerFilm ? zurTuer : nachTuer} />
+      )}
       {(schritt === "wahl" || schritt === "rein") && (
         <div className={schritt === "rein" ? "einstieg is-rein" : "einstieg"}>
           <Szene bild={b.blick} fahrt={false} />
-        </div>
-      )}
-      {schritt === "vorfahrt" && (
-        // Was gleich kommt, lädt schon mit.
-        <div hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-          <img src={b.blick.img} alt="" />
-          <video src={b.tuerFilm} preload="auto" muted />
         </div>
       )}
       {schritt === "wahl" ? (

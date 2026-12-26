@@ -1,11 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { newGame, planAgenda } from "@/lib/game/engine";
 import { ESTATE_KINDS, estateImage } from "@/lib/game/estate";
 import { CITIES, GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
-import { landeanflug, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { BESETZT, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
@@ -14,6 +14,16 @@ const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
 const MITTEL: Mittel[] = ["train", "car", "chauffeur", "flight", "jet", ...(HELI_DA ? (["heli"] as const) : [])];
 
 describe("Welt: Bilder", () => {
+  it("wer mitfliegt, sitzt in der Kabine, und niemand liegt ungenutzt bereit", () => {
+    const eingetragen = Object.entries(BESETZT).flatMap(([art, wer]) => wer.map((w) => `${art}-${w}.webp`));
+    expect(readdirSync("public/welt/sitz").sort()).toEqual(eingetragen.sort());
+    const wer = BESETZT.jet[0]!;
+    const kabine = Object.values<WeltBild>(WELT).find((b) => b.img === "/welt/kabine-jet.webp")!;
+    expect(mitBegleitung(kabine, wer, "Marlene").sitz?.img).toBe(`/welt/sitz/jet-${wer}.webp`);
+    expect(mitBegleitung(kabine).sitz).toBeUndefined();
+    expect(mitBegleitung(WELT["g700-tisch"]).img).toBe(WELT["g700-tisch"].img);
+  });
+
   it("trägt nur Dateien ein, die es gibt", () => {
     for (const [name, bild] of Object.entries<WeltBild>(WELT)) {
       if (!HELI_DA && name.startsWith("heli")) continue;

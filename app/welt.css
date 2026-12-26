@@ -21,6 +21,16 @@
   animation: welt-fahrt 9s ease-out both;
 }
 
+/* Sitzt jemand in der Kabine, bewegt sich das Bild mit der Person als Ganzes. */
+.szene--fahrt {
+  animation: welt-fahrt 9s ease-out both;
+}
+
+.szene__sitz {
+  position: absolute;
+  max-width: none;
+}
+
 .szene__clip {
   opacity: 0;
   transition: opacity 0.25s;
@@ -887,6 +897,38 @@
   background: 51% 16% / 310% auto no-repeat #c3c9d0;
 }
 
+/* Videoanruf: Wer anruft, ist groß im Bild, dahinter unscharf ein Büro. */
+.geraet__video {
+  position: relative;
+  height: clamp(120px, 27dvh, 230px);
+  margin: -22px -20px 14px;
+  overflow: hidden;
+  border-radius: 32px 32px 0 0;
+  background: #c3c9d0;
+}
+
+.geraet__video > i {
+  position: absolute;
+  inset: -14px;
+  background: center / cover no-repeat;
+  filter: blur(9px) brightness(1.04);
+}
+
+.geraet__mensch img {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  width: min(330px, 92%);
+  max-width: none;
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.geraet__mensch img.is-da {
+  opacity: 1;
+}
+
 .geraet__kopf :is(small, b, span) {
   display: block;
 }
@@ -1592,6 +1634,7 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .szene--fahrt,
   .szene__bild--fahrt {
     animation: none;
   }
@@ -3213,18 +3256,13 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   }
 }
 
-/* Vitrine im Arbeitszimmer: Nussbaumfächer auf dem Sideboard, per matrix3d an die Wand gestellt. */
+/* Vitrine im Arbeitszimmer: Sie gehört zum Raumbild (wandbild.ts). Hier liegen nur die Tasten darüber. */
 .wand {
   position: absolute;
   top: 0;
   left: 0;
   box-sizing: border-box;
   padding: 34px 28px 30px;
-  background: linear-gradient(#7d6654, #6a5544 30%, #5a4737);
-  box-shadow:
-    inset 0 3px 0 rgb(255 226 196 / 0.22),
-    inset 0 -6px 14px rgb(0 0 0 / 0.4),
-    0 18px 70px 10px rgb(20 12 6 / 0.42);
   transform-origin: 0 0;
   pointer-events: auto;
 }
@@ -3252,75 +3290,11 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   cursor: default;
 }
 
-.wand__faecher img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .wand__faecher button:is(:focus-visible, [aria-pressed="true"])::after {
   content: "";
   position: absolute;
   inset: 9px;
   border: 5px solid #ffd98f;
-}
-
-.wand__gravur {
-  position: absolute;
-  inset: 32.5% 26.5% 15%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #1d160d;
-  text-align: center;
-}
-
-.wand__gravur b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  max-width: 100%;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.15;
-  hyphens: auto;
-  overflow-wrap: anywhere;
-}
-
-.wand__gravur b.is-lang {
-  font-size: 13px;
-}
-
-.wand__gravur strong {
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.wand__gravur small {
-  font-size: 12.5px;
-  line-height: 1.25;
-}
-
-/* Die beiden größten stehen auf einem Sockel und damit höher. */
-.wand__gravur:is(.wand__gravur--gold, .wand__gravur--schwarz) {
-  inset: 24.5% 26.5% 23%;
-}
-
-.wand__gravur--weiss {
-  color: #0e4a58;
-}
-
-.wand__gravur--bronze {
-  color: #fff3e4;
-}
-
-.wand__gravur--schwarz {
-  color: #ecc277;
 }
 
 .wand__ran {
@@ -3360,73 +3334,30 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   }
 }
 
-.wand__neu {
-  position: absolute;
-  top: 9%;
-  left: 50%;
-  padding: 3px 12px;
-  color: #10242a;
-  font-size: 15px;
-  font-weight: 700;
-  background: #fff;
-  border-radius: 999px;
-  transform: translateX(-50%);
-}
-
-.wand__weit {
-  position: absolute;
-  inset: 30% 16% 14%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: center;
-  color: rgb(255 255 255 / 78%);
-  font-size: 13px;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.wand__weit b {
-  color: #fff;
-  font-size: 18px;
-  hyphens: auto;
-}
-
-.wand__weit span {
-  height: 8px;
-  margin-top: 8px;
-  overflow: hidden;
-  background: rgb(255 255 255 / 25%);
-  border-radius: 4px;
-}
-
-.wand__weit i {
-  display: block;
-  height: 100%;
-  background: #e3b768;
-}
-
-/* Das neue Stück wird hingestellt, dann geht das Licht an. */
+/* Über einem neuen Stück geht kurz das Licht an. */
 @media (prefers-reduced-motion: no-preference) {
-  .wand.is-nah .is-neu img {
+  .wand.is-nah .is-neu button::before {
+    content: "";
+    position: absolute;
+    inset: 9px 10px 5px;
+    background: radial-gradient(closest-side, rgb(255 244 220 / 0.85), transparent);
     animation: wand-licht 1.6s ease-out both;
   }
 }
 
 @keyframes wand-licht {
   from {
-    filter: brightness(0.25);
+    opacity: 0;
   }
 
-  45% {
-    filter: brightness(1.55);
+  30% {
+    opacity: 1;
   }
 
   to {
-    filter: none;
+    opacity: 0;
   }
 }
-
 
 /* Aus der Nähe spricht die Vitrine für sich, die übrigen Schilder treten zurück. */
 .heim__dinge:has(.wand.is-nah) .pin {

@@ -33,10 +33,10 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten }: { 
   const [kaputt, setKaputt] = useState<string | null>(null);
   const clip = !still && bild.clip !== kaputt ? bild.clip : undefined;
   return (
-    <div className="szene">
+    <div className={fahrt && bild.sitz ? "szene szene--fahrt" : "szene"}>
       {bild.draussen && <Draussen {...bild.draussen} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-      <img className={fahrt && !clip && !bild.draussen ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
+      <img className={fahrt && !clip && !bild.draussen && !bild.sitz ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
       {clip && (
         <video
           key={clip}
@@ -50,6 +50,12 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten }: { 
           onCanPlay={() => setGeladen(clip)}
           onError={() => setKaputt(clip)}
         />
+      )}
+      {bild.sitz && (
+        <div className="szene__flaeche">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+          <img className="szene__sitz" src={bild.sitz.img} alt="" style={{ left: `${bild.sitz.lage[0]}%`, top: `${bild.sitz.lage[1]}%`, width: `${bild.sitz.lage[2]}%`, height: `${bild.sitz.lage[3]}%` }} />
+        </div>
       )}
       {wand && bild.wand && (
         <div className="szene__flaeche">

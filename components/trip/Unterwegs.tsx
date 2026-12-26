@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
+import { Mensch } from "@/components/welt/Mensch";
+import { spiele } from "@/lib/game/fall-regeln";
+import { WELT } from "@/lib/welt";
 import { Verlauf } from "./Verlauf";
 
 /** Was oben steht und wie die Knöpfe heißen: ablehnen, annehmen, beenden. */
 const ART = {
-  anruf: ["ruft an", "Ablehnen", "Annehmen", "Auflegen"],
+  anruf: ["ruft per Video an", "Ablehnen", "Annehmen", "Auflegen"],
   mail: ["Neue Mail", "Später", "Öffnen", "Zuklappen"],
   nachricht: ["Neue Nachricht", "Später", "Öffnen", "Einstecken"],
   persoenlich: ["spricht dich an", "Jetzt nicht", "Zuhören", "Weiterfahren"],
@@ -17,10 +20,19 @@ export function Unterwegs({ anlass, onFertig }: { anlass: Anlass; onFertig: (zue
   const [zuege, setZuege] = useState<number[] | null>(null);
   const p = anlass.person;
   const [art, ab, an, ende] = ART[anlass.medium];
+  const video = anlass.medium === "anruf";
+  // Wie die Person deine Antworten aufnimmt, sieht man ihr an.
+  const { laune } = spiele(anlass, zuege ?? [], false);
   return (
     <aside className={`geraet geraet--${anlass.medium === "mail" ? "laptop" : "telefon"}`} aria-label={`${p.name}: ${art}`}>
+      {video && (
+        <div className="geraet__video">
+          <i style={{ backgroundImage: `url(${WELT.grossraum.img})` }} />
+          <Mensch id={p.figur} laune={laune} className="geraet__mensch" />
+        </div>
+      )}
       <header className="geraet__kopf">
-        {anlass.medium !== "mail" && (
+        {anlass.medium !== "mail" && !video && (
           <i className="geraet__bild" style={{ backgroundImage: `url(/welt/leute/${p.figur}-neutral.webp)` }} />
         )}
         <div>

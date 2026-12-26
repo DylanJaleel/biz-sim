@@ -62,7 +62,7 @@ export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, strecke, ankun
     );
   if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} />;
   return (
-    <Reise ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
+    <Reise begleitung={team.find((t) => t.id === mit)} ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (
         <Unterwegs
           anlass={anlass}

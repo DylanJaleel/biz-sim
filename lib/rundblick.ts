@@ -16,6 +16,8 @@ interface Optionen {
   dazu?: { basis: string; felder: [number, number][] };
   /** Ausschnitte mit Transparenz (Möbel), die an ihrem Platz über dem Raumbild liegen. */
   stuecke?: { bild: string; lon: [number, number]; lat: [number, number] }[];
+  /** Eine ebene Fläche an der Wand, die zum Raum gehört wie die Tapete: Ecken der Fläche, Bild und sein Rand rundum (Anteil an Breite und Höhe). */
+  wand?: { ecken: Vier; rand: [number, number]; bild: Promise<TexImageSource> };
   /** Unterster und oberster Breitengrad des Bildes. */
   lat: [number, number];
   maxFov: number;
@@ -29,11 +31,13 @@ const RAD = Math.PI / 180;
 const VERTEX = `#version 300 es
 out vec2 u;void main(){vec2 a=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);u=a;gl_Position=vec4(a,0.,1.);}`;
 const FRAGMENT = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D k0,k1,k2,k3,kv;uniform vec4 an;uniform vec2 la,t,w;const float P=3.14159265;
+precision highp float;in vec2 u;out vec4 o;uniform sampler2D k0,k1,k2,k3,kv;uniform vec4 an;uniform vec2 la,t,w,wr;uniform sampler2D kw;uniform mat3 wm;uniform float wd;const float P=3.14159265;
 void main(){vec3 d=normalize(vec3(u*t,1.));float c=cos(w.y),s=sin(w.y);d=vec3(d.x,d.y*c+d.z*s,d.z*c-d.y*s);
 float lon=mod(atan(d.x,d.z)+w.x+P,2.*P),lat=asin(clamp(d.y,-1.,1.));vec2 q=vec2(lon/(2.*P),clamp((lat-la.x)/(la.y-la.x),.001,.999));
 float n=floor(q.x*4.);vec2 r=vec2(clamp(q.x*4.-n,.0002,.9998),1.-q.y);vec3 f=textureLod(kv,vec2(q.x,1.-q.y),0.).rgb;
-if(n<1.){if(an.x>.5)f=textureLod(k0,r,0.).rgb;}else if(n<2.){if(an.y>.5)f=textureLod(k1,r,0.).rgb;}else if(n<3.){if(an.z>.5)f=textureLod(k2,r,0.).rgb;}else if(an.w>.5)f=textureLod(k3,r,0.).rgb;o=vec4(f,1.);}`;
+if(n<1.){if(an.x>.5)f=textureLod(k0,r,0.).rgb;}else if(n<2.){if(an.y>.5)f=textureLod(k1,r,0.).rgb;}else if(n<3.){if(an.z>.5)f=textureLod(k2,r,0.).rgb;}else if(an.w>.5)f=textureLod(k3,r,0.).rgb;if(wd>.5){float cy=cos(w.x),sy=sin(w.x);vec3 m=wm*vec3(d.x*cy+d.z*sy,d.y,d.z*cy-d.x*sy);
+vec2 e=(m.xy/m.z+wr)/(1.+2.*wr);vec4 g=texture(kw,clamp(e,0.,1.));if(m.z>0.&&e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.)f=f*(1.-g.a)+g.rgb;}
+o=vec4(f,1.);}`;
 
 export class Rundblick {
   /** Wohin die Kamera will; der Blick selbst gleitet hinterher. */
@@ -42,6 +46,7 @@ export class Rundblick {
   private gl: WebGL2RenderingContext;
   private orte: Record<string, WebGLUniformLocation | null> = {};
   private da = [0, 0, 0, 0];
+  private wandBild: WebGLTexture | null = null;
   private lebt = true;
   private tempo = 0.085;
   private uhr = performance.now();
@@ -67,9 +72,14 @@ export class Rundblick {
     }
     gl.linkProgram(p);
     gl.useProgram(p);
-    for (const n of ["k0", "k1", "k2", "k3", "kv", "an", "la", "t", "w"]) this.orte[n] = gl.getUniformLocation(p, n);
+    for (const n of ["k0", "k1", "k2", "k3", "kv", "an", "la", "t", "w", "wr", "kw", "wm", "wd"]) this.orte[n] = gl.getUniformLocation(p, n);
     ["k0", "k1", "k2", "k3", "kv"].forEach((n, i) => gl.uniform1i(this.orte[n]!, i));
-    this.lade("v", 4, () => {
+    gl.uniform1i(this.orte.kw!, 5);
+    // Erst wenn auch die Vitrine da ist, geht das Bild auf: Sonst blitzt die leere Wand dahinter durch.
+    const wand = q.wand ? q.wand.bild.then((b) => this.setzeWand(b)).catch(() => {}) : Promise.resolve();
+    this.lade("v", 4, async () => {
+      await wand;
+      if (!this.lebt) return;
       q.bereit();
       for (let i = 0; i < 4; i++) this.lade(String(i), i, () => (this.da[i] = 1));
     });
@@ -135,6 +145,28 @@ export class Rundblick {
     } catch {
       if (this.lebt && einheit === 4) this.q.fehler();
     }
+  }
+
+  /** Neues Bild für die Fläche an der Wand, etwa wenn du zur nächsten Vitrine blätterst. */
+  setzeWand(bild: TexImageSource) {
+    const { gl: g, q } = this;
+    if (!this.lebt || !q.wand) return;
+    g.activeTexture(g.TEXTURE5);
+    if (this.wandBild) g.deleteTexture(this.wandBild);
+    this.wandBild = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.wandBild);
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, bild);
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    const schraeg = g.getExtension("EXT_texture_filter_anisotropic");
+    if (schraeg) g.texParameterf(g.TEXTURE_2D, schraeg.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    g.uniformMatrix3fv(this.orte.wm!, false, umkehr(ebene(q.wand.ecken)).flat());
+    g.uniform2f(this.orte.wr!, ...q.wand.rand);
+    g.uniform1f(this.orte.wd!, 1);
   }
 
   private zeiger() {
@@ -207,6 +239,11 @@ export class Rundblick {
     return projektion(this.ist, this.canvas.clientWidth, this.canvas.clientHeight, lon, lat);
   }
 
+  /** CSS-matrix3d, die w mal h Punkte auf eine Fläche im Raum legt, auch wenn sie halb aus dem Bild ragt. Null, wenn sie ganz hinter dir liegt. */
+  auf(w: number, h: number, ecken: Vier): string | null {
+    return aufFlaeche(this.ist, this.canvas.clientWidth, this.canvas.clientHeight, w, h, ecken);
+  }
+
   zu(blick: Blick, tempo = 0.07) {
     const d = ((((blick.lon - this.ziel.lon) % 360) + 540) % 360) - 180;
     this.tempo = tempo;
@@ -241,27 +278,46 @@ export function projektion(blick: Blick, w: number, h: number, lon: number, lat:
 }
 
 type Punkt = readonly [number, number];
+type Vek = [number, number, number];
+/** Vier Ecken als Länge und Breite: oben links, oben rechts, unten rechts, unten links. */
+export type Vier = readonly [Punkt, Punkt, Punkt, Punkt];
+
+const kreuz = (a: Vek, b: Vek): Vek => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mal = (a: Vek, b: Vek) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const richtung = ([lon, lat]: Punkt): Vek => [Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
 
 /**
- * CSS-matrix3d, die ein Rechteck von w mal h Punkten genau auf vier Ecken legt
- * (oben links, oben rechts, unten rechts, unten links). So sitzt echtes HTML auf
- * dem Bildschirm des Laptops, auch wenn die Kamera schwenkt.
+ * Die Ebene hinter vier Ecken, von dir aus gesehen: Kante nach rechts, Kante nach unten, Ecke oben links.
+ * Der Maßstab ist frei, die Verhältnisse stimmen. Ein Punkt der Fläche ist `u * rechts + v * unten + ecke`.
  */
-export function aufEcken(w: number, h: number, [a, b, c, d]: readonly [Punkt, Punkt, Punkt, Punkt]): string {
-  const dx1 = b[0] - c[0];
-  const dx2 = d[0] - c[0];
-  const dy1 = b[1] - c[1];
-  const dy2 = d[1] - c[1];
-  const sx = a[0] - b[0] + c[0] - d[0];
-  const sy = a[1] - b[1] + c[1] - d[1];
-  const n = dx1 * dy2 - dx2 * dy1;
-  const g = (sx * dy2 - dx2 * sy) / n;
-  const k = (dx1 * sy - sx * dy1) / n;
-  const m = [
-    (b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w,
-    (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h,
-    0, 0, 1, 0,
-    a[0], a[1], 0, 1,
-  ]; // prettier-ignore
-  return `matrix3d(${m.map((v) => v.toFixed(8)).join(",")})`;
+export function ebene(ecken: Vier): [Vek, Vek, Vek] {
+  const [a, b, c, d] = ecken.map(richtung) as [Vek, Vek, Vek, Vek];
+  // a + s·c = p·b + q·d: Die Diagonalen eines Rechtecks treffen sich in der Mitte.
+  const n = mal(b, kreuz(d, c));
+  const p = mal(a, kreuz(d, c)) / n;
+  const q = mal(b, kreuz(a, c)) / n;
+  return [[p * b[0] - a[0], p * b[1] - a[1], p * b[2] - a[2]], [q * d[0] - a[0], q * d[1] - a[1], q * d[2] - a[2]], a];
+}
+
+/** Kehrmatrix zu drei Spalten, wieder als drei Spalten. */
+function umkehr([a, b, c]: [Vek, Vek, Vek]): [Vek, Vek, Vek] {
+  const n = mal(a, kreuz(b, c));
+  const [x, y, z] = [kreuz(b, c), kreuz(c, a), kreuz(a, b)];
+  return [0, 1, 2].map((i) => [x[i]! / n, y[i]! / n, z[i]! / n]) as [Vek, Vek, Vek];
+}
+
+/** Siehe `Rundblick.auf`. */
+export function aufFlaeche(blick: Blick, W: number, H: number, w: number, h: number, ecken: Vier): string | null {
+  const [l, p, t] = [blick.lon * RAD, blick.lat * RAD, Math.tan((blick.fov * RAD) / 2)];
+  const bild = ([x, y, z]: Vek): Vek => {
+    const X = x * Math.cos(l) - z * Math.sin(l);
+    const z1 = z * Math.cos(l) + x * Math.sin(l);
+    const Y = y * Math.cos(p) - z1 * Math.sin(p);
+    const Z = z1 * Math.cos(p) + y * Math.sin(p);
+    return [((X * H) / W / t + Z) * 0.5 * W, (Z - Y / t) * 0.5 * H, Z];
+  };
+  if (ecken.every((e) => bild(richtung(e))[2] < 0.05)) return null;
+  const [r, u, e] = ebene(ecken).map(bild) as [Vek, Vek, Vek];
+  const m = [r[0] / w, r[1] / w, 0, r[2] / w, u[0] / h, u[1] / h, 0, u[2] / h, 0, 0, 1, 0, e[0], e[1], 0, e[2]];
+  return `matrix3d(${m.map((v) => v.toFixed(9)).join(",")})`;
 }

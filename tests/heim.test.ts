@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { HAEUSER, MOEBEL } from "@/lib/game/wohnen";
 import { YACHTS } from "@/lib/game/lifestyle";
-import { LAPTOP, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, wohnsitzVon, type RaumId, type Wohnsitz } from "@/lib/heim";
-import { aufEcken, projektion } from "@/lib/rundblick";
+import { LAPTOP, WAND, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, wohnsitzVon, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { aufFlaeche, projektion, type Vier } from "@/lib/rundblick";
 
 const SELBSTBAU = (["beton", "stein", "weiss"] as const).flatMap((stil) => (["elbe", "kueste", "hang"] as const).map((id) => wohnsitzVon(id, { id, stil })));
 const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id), ...SELBSTBAU];
@@ -51,20 +51,37 @@ describe("Zuhause", () => {
     expect(raumAus("schlafen")).toBe("schlafen");
   });
 
-  it("legt den Bildschirminhalt genau auf die vier Ecken des Laptops", () => {
-    const ecken = LAPTOP.ecken.map(([lon, lat]) => projektion({ lon: -90, lat: -8, fov: 64 }, 1280, 800, lon, lat)!);
-    const [a, b, c, d] = ecken as [[number, number], [number, number], [number, number], [number, number]];
-    const m = aufEcken(640, 412, [a, b, c, d]).slice(9, -1).split(",").map(Number);
-    const auf = (x: number, y: number) => {
-      const w = m[3]! * x + m[7]! * y + m[15]!;
-      return [(m[0]! * x + m[4]! * y + m[12]!) / w, (m[1]! * x + m[5]! * y + m[13]!) / w];
+  const lage = (m: string) => {
+    const z = m.slice(9, -1).split(",").map(Number);
+    return (x: number, y: number) => {
+      const w = z[3]! * x + z[7]! * y + z[15]!;
+      return [(z[0]! * x + z[4]! * y + z[12]!) / w, (z[1]! * x + z[5]! * y + z[13]!) / w] as const;
     };
-    for (const [[x, y], ziel] of [[[0, 0], a], [[640, 0], b], [[640, 412], c], [[0, 412], d]] as const) {
-      expect(auf(x, y)[0]).toBeCloseTo(ziel[0], 0);
-      expect(auf(x, y)[1]).toBeCloseTo(ziel[1], 0);
+  };
+
+  it("legt den Bildschirminhalt genau auf die vier Ecken des Laptops", () => {
+    const blick = { lon: -90, lat: -8, fov: 64 };
+    const auf = lage(aufFlaeche(blick, 1280, 800, 640, 412, LAPTOP.ecken as Vier)!);
+    LAPTOP.ecken.forEach(([lon, lat], i) => {
+      const ziel = projektion(blick, 1280, 800, lon, lat)!;
+      const [x, y] = auf(i === 1 || i === 2 ? 640 : 0, i > 1 ? 412 : 0);
+      expect(x).toBeCloseTo(ziel[0], 1);
+      expect(y).toBeCloseTo(ziel[1], 1);
+    });
+  });
+
+  it("die Vitrine bleibt an ihrem Platz, auch wenn eine Ecke schon hinter dir liegt", () => {
+    // Vom Schreibtisch aus gesehen: links ragt sie ins Bild, die rechte Kante ist nicht zu sehen.
+    const blick = { lon: -78, lat: 0, fov: 64 };
+    const [a, b, , d] = WAND.ecken;
+    expect(projektion(blick, 1280, 800, b![0], b![1])).toBeNull();
+    const auf = lage(aufFlaeche(blick, 1280, 800, WAND.w, WAND.h, WAND.ecken as Vier)!);
+    for (const [p, y] of [[a!, 0], [d!, WAND.h]] as const) {
+      const ziel = projektion(blick, 1280, 800, p[0], p[1])!;
+      expect(auf(0, y)[0]).toBeCloseTo(ziel[0], 0);
+      expect(auf(0, y)[1]).toBeCloseTo(ziel[1], 0);
     }
-    expect(b[0]).toBeGreaterThan(a[0]);
-    expect(d[1]).toBeGreaterThan(a[1]);
+    expect(aufFlaeche({ ...blick, lon: 175 }, 1280, 800, WAND.w, WAND.h, WAND.ecken as Vier)).toBeNull();
   });
 
   it("zeigt nichts, was hinter dir liegt", () => {

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { etappen, type Mittel, type Ziel } from "@/lib/reise";
+import type { Figur } from "@/lib/game/fall-regeln";
+import { mitBegleitung } from "@/lib/welt";
 import { Szene } from "./Szene";
 import { Vollbild } from "./Vollbild";
 
@@ -20,6 +22,8 @@ interface ReiseProps {
   neu?: boolean;
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
   kosten: string;
+  /** Wer mitfliegt: sitzt dir in der Kabine gegenüber. */
+  begleitung?: { name: string; figur: Figur };
   /** Briefing zum Termin, liegt unterwegs kurz daneben. */
   unterlagen?: string;
   onDone: () => void;
@@ -32,7 +36,7 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, unterlagen, onDone, children }: ReiseProps) {
+export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, begleitung, unterlagen, onDone, children }: ReiseProps) {
   const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km, neu === false), [mittel, ziel, jet, fern, km, neu]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
@@ -56,16 +60,17 @@ export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, unterlage
   // Unterwegs bei der ersten Reise dorthin; was sich gerade meldet, hat Vorrang.
   const fest = Boolean(neu && etappe?.unterlagen && !beschaeftigt);
   if (!etappe) return <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>{null}</Vollbild>;
-  const danach = szenen[i + 1]?.bild;
+  const danach = szenen[i + 1] && mitBegleitung(szenen[i + 1].bild, begleitung?.figur);
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>
-      <Szene key={i} bild={etappe.bild} schleife={beschaeftigt} />
+      <Szene key={i} bild={mitBegleitung(etappe.bild, begleitung?.figur, begleitung?.name)} schleife={beschaeftigt} />
       {danach && (
         // Die nächste Szene lädt schon mit, damit der Schnitt ohne Lücke kommt.
         <div hidden key={danach.img}>
           {/* eslint-disable @next/next/no-img-element -- static, pre-sized WebP */}
           <img src={danach.img} alt="" />
+          {danach.sitz && <img src={danach.sitz.img} alt="" />}
           {danach.draussen && <img src={danach.draussen.img} alt="" />}
           {/* eslint-enable @next/next/no-img-element */}
           {danach.clip && <video src={danach.clip} preload="auto" muted />}

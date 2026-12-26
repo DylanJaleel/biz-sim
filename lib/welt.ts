@@ -1,3 +1,4 @@
+import type { Figur } from "./game/fall-regeln";
 // Szenenbilder der „Welt um den Laptop“, alle selbst modelliert: public/welt/<name>.webp
 // (und .mp4). Nur eintragen, was als Datei existiert. Was noch auf public/boardroom
 // zeigt, wird nirgends eingeblendet (siehe modelliert).
@@ -30,6 +31,8 @@ export interface WeltBild {
   seiten?: readonly [WeltBild["wand"], WeltBild["wand"]];
   /** Derselbe Ort mit der Kamera der Wagenfilme: Hier rollt dein Wagen vor. */
   vorplatz?: string;
+  /** Wer dir gegenübersitzt, passgenau über dem leeren Platz: Bild und Lage in Prozent (links, oben, breit, hoch). */
+  sitz?: { img: string; lage: readonly [number, number, number, number] };
   alt: string;
 }
 
@@ -122,6 +125,26 @@ export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
 }
 
 const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur" };
+
+/** Kabinen, in denen der Platz gegenüber besetzt werden kann. */
+const PLATZ = {
+  "/welt/kabine-jet.webp": { art: "jet", lage: [30.5, 26, 22, 64] },
+  "/welt/g700-kabine.webp": { art: "g700", lage: [22.5, 20, 25, 80] },
+} as const;
+
+/** Wer in welcher Kabine schon sitzen kann. Fehlt jemand, bleibt der Platz leer. */
+export const BESETZT: Record<"jet" | "g700", readonly Figur[]> = {
+  jet: ["f1", "f2", "f3", "f4", "m1", "m2", "m3", "m4"],
+  g700: [],
+};
+
+/** Dieselbe Kabine, aber deine Begleitung sitzt dir gegenüber. Am leeren Esstisch des G700 sitzt niemand, ihr sitzt vorn. */
+export function mitBegleitung(bild: WeltBild, figur?: Figur, name?: string): WeltBild {
+  if (!figur) return bild;
+  const b = bild.img === WELT["g700-tisch"].img ? WELT["g700-kabine"] : bild;
+  const p = PLATZ[b.img as keyof typeof PLATZ];
+  return p && BESETZT[p.art].includes(figur) ? { ...b, sitz: { img: `/welt/sitz/${p.art}-${figur}.webp`, lage: p.lage }, alt: `${b.alt}. ${name ?? "Deine Begleitung"} sitzt dir gegenüber` } : bild;
+}
 
 /** Der Blick beim Landen, für Städte, die eigens modelliert sind. */
 export function landeanflug(stadt: string): WeltBild | undefined {

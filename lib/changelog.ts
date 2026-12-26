@@ -59,6 +59,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-31-vitrine",
+    date: "2027-03-31",
+    title: "Vitrine in der Wand, Begleitung im Jet",
+    items: [
+      {
+        title: "Vitrine im Arbeitszimmer",
+        text: "Sie ist fest in die Wand eingebaut, und jedes Fach hat echte Tiefe. Beim Umsehen bleibt sie an ihrem Platz, das alte Gemälde blitzt nicht mehr durch.",
+        where: "Zuhause › Arbeitszimmer, rechts vom Schreibtisch",
+        isNew: false,
+      },
+      {
+        title: "Deine Begleitung sitzt mit im Jet",
+        text: "Nimmst du jemanden im Challenger mit, sitzt die Person dir in der Kabine gegenüber. Ruft unterwegs jemand an, siehst du das Gesicht im Videoanruf.",
+        where: "Auf Reisen mit dem Jet",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-03-30-ankunft",
     date: "2027-03-30",
     title: "Landeanflug auf New York, Dubai, Tokio und Singapur",
