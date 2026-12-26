@@ -133,3 +133,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Städte aus Kartendaten einmal in voller Größe ansehen: schwarze Löcher in Parks (doppelte Flächen), fehlende Bäume, Wahrzeichen am richtigen Ort und erkennbar.
 - Auf jeder Karte gehört zu einem Ort genau eine Nadel. Zwei Zeichen für dieselbe Stadt liegen sonst übereinander.
 - Beträge ab einer Milliarde stehen als „1,9 Mrd. €“, nie als „1.900,3 Mio. €“. Dafür `eur` aus `components/game/format.ts` nehmen, keine eigenen Helfer.
+- Neue Bilder mit Personen immer auf jeder Seite ansehen, die sie zeigt (kurzer Auftrag, große Reise, Handy): Sitzt jemand woanders als vorher, muss das Feld ausweichen.

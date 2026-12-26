@@ -47,6 +47,7 @@
 @media (max-width: 900px) {
   .reisen__ziele { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .deckbuch.aufreise { width: 56vw; max-height: calc(100dvh - 20px); }
+  .deckbuch.aufreise--sitz { width: 50vw; }
   .deckbuch.aufreise .tischrede__wahl { gap: 6px; }
   .deckbuch.aufreise .tischrede__wahl button { min-height: 44px; padding: 6px 12px; }
 }
