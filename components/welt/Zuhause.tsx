@@ -9,6 +9,8 @@ import { eigenesHaus, hatMoebel, hausIn, MOEBEL, PLAETZE, stehtDa, wohnRead, typ
 import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
 import { moebelIn, raumAus, STELLPLAETZE, wohnsitzVon } from "@/lib/heim";
+import { nachtRuf } from "@/lib/nacht-view";
+import { wandView } from "@/lib/wand-view";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { deinWagen } from "@/lib/vorfeld-view";
 import { eur } from "@/components/game/format";
@@ -21,10 +23,10 @@ import { Heim } from "./Heim";
 const kurzSatz = (t: string) => (t.match(/^.*?[^\d][.?!](?=\s|$)/)?.[0] ?? t).replace(/\s*\(„.*$|\.$/, "");
 
 /** Liest den Spielstand und stellt ihn ins Zimmer: Laptop, Zeitung, Handy, Terminmappe. */
-export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[]; an?: string | string[] }> }) {
-  const [{ state, revision }, { raum, termin, an }] = await Promise.all([currentGame(), searchParams]);
+export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[]; an?: string | string[]; wand?: string | string[] }> }) {
+  const [{ state, revision }, { raum, termin, an, wand }] = await Promise.all([currentGame(), searchParams]);
   const v = schreibtischView(state);
-  const start = raumAus(raum);
+  const start = wand ? "arbeiten" : raumAus(raum);
   // Dringendes zuerst, in der Reihenfolge des Büros.
   const alle = deskView(state, LESSONS.length).tasks;
   const aufgaben = [...alle.filter((t) => t.tone === "urgent"), ...alle.filter((t) => t.tone !== "urgent")];
@@ -73,11 +75,12 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
     <>
     {an && wohnsitz && <Ankunft haus={wohnsitz} name={hausIn(state, wohnsitz)!.name} wagen={deinWagen(state)?.wagen} bild={eigen && villaBild(eigen.id, eigen.stil, true)} />}
     <Heim
-      key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}`}
+      key={`${wohnsitz}-${state.month}-${v.frei <= 0}-${start}-${termin ?? ""}-${!!wand}`}
       start={start}
       termin={typeof termin === "string" ? termin : undefined}
       bericht={state.reports[0]}
       ausblick={monthOutlook(state)}
+      zurWand={!!wand}
       view={{
         haus: raumHaus,
         hausName: (wohnsitz && hausIn(state, wohnsitz)?.name) || "Dein Penthouse",
@@ -106,6 +109,8 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
         fahrten: fahrten(state),
         zuhause: abendView(state),
         monitore: monitorView(state),
+        nacht: nachtRuf(state),
+        wand: wandView(state),
       }}
     />
     </>

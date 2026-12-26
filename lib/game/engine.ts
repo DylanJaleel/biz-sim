@@ -3,6 +3,7 @@ import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld }
 import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
 import { amTisch, beirat, beiratPflegen, nachDemRat, playBeirat } from "./beirat";
 import { aufraeumen } from "./aufraeumen";
+import { nachtMonat, playNacht } from "./nachtboerse";
 import { auszugSchliessen, depotStand, kontenBuchen, kontenstand, kontoGrund } from "./konto";
 import { zahleLohn } from "./lohn";
 import { grundDer, kassensturz, kassenstand, nachbuchen } from "./kasse";
@@ -730,6 +731,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       zumNotar?.();
       return { state, result: { kind: "none" } };
     }
+    case "nacht":
+      playNacht(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "home": {
       playHome(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -2434,6 +2438,8 @@ export function closeMonth(state: GameState): MonthReport {
   wealthMonth(mna, month, income, notes, konto);
   lifestyleMonth(mna, month, income, notes);
   konto("Yacht, Häuser und Hobbys");
+  nachtMonat(mna);
+  konto("Nachtbörse");
   homeMonth(mna, income, notes);
   nachbarMonat(mna, income, notes);
   toernMonat(mna);

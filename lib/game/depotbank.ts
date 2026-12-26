@@ -142,6 +142,21 @@ function tilge(state: GameState, owner: string, betrag: number): void {
   else m.kredit[owner] = { balance, ...(k.ruf !== undefined && balance > kreditRahmen(state, owner) ? { ruf: k.ruf } : {}) };
 }
 
+/** Ergebnis eines Geschäfts mit Hebel: versteuert wie Kursgewinne. Reicht das Konto für einen Verlust nicht, leiht die Bank den Rest auf das Depot. */
+export function depotErgebnis(state: GameState, owner: string, gewinn: number): void {
+  buche(state, owner, gewinn);
+  if (owner === "p") state.cash -= withhold(state, "depot", gewinn);
+  else {
+    const h = holdingsOf(state).find((x) => x.id === owner);
+    if (h) h.profit = Math.round(h.profit + gewinn - book(state, owner, "hdepot", gewinn, 1));
+  }
+  const fehlt = -kontoVon(state, owner);
+  if (fehlt <= 0) return;
+  buche(state, owner, fehlt);
+  const m = state.market;
+  m.kredit = { ...(m.kredit ?? {}), [owner]: { ...(m.kredit?.[owner] ?? {}), balance: (m.kredit?.[owner]?.balance ?? 0) + fehlt } };
+}
+
 /** After a sale: what the smaller depot no longer covers goes straight to the bank. */
 export function ausgleich(state: GameState, owner: string): void {
   const k = state.market.kredit?.[owner];

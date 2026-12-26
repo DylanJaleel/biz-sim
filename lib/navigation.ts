@@ -203,6 +203,7 @@ export const NAV_ITEMS: NavItem[] = [
     badgeTone: "alert",
   },
   { href: "/boerse", label: "Börse", group: "assets", icon: "candles", description: "Aktien, Fonds und große Pakete" },
+  { href: "/nachtboerse", label: "Nachtbörse", group: "assets", icon: "candles", description: "Abends live handeln, wenn US-Firmen Zahlen vorlegen" },
   { href: "/immobilien", label: "Immobilien", group: "assets", icon: "house", description: "Wohnungen, Häuser und große Objekte" },
   {
     href: "/bauen",

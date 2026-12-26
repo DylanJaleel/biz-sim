@@ -1853,6 +1853,23 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   box-shadow: var(--shadow);
 }
 
+.heim__nacht {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 104px);
+  z-index: 3;
+}
+
+@media (max-height: 500px) {
+  .heim__nacht {
+    inset: 60px auto auto max(16px, env(safe-area-inset-left));
+  }
+}
+
+.heim__wege[hidden] {
+  display: none;
+}
+
 /* Quer auf dem Handy liegen unten die Dinge auf dem Tisch: Anzeige nach oben. */
 @media (max-height: 500px) {
   .abende {
@@ -3194,4 +3211,248 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   .welt-tafel.urkunde {
     width: 44vw;
   }
+}
+
+/* Vitrine im Arbeitszimmer: Nussbaumfächer auf dem Sideboard, per matrix3d an die Wand gestellt. */
+.wand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 34px 28px 30px;
+  background: linear-gradient(#7d6654, #6a5544 30%, #5a4737);
+  box-shadow:
+    inset 0 3px 0 rgb(255 226 196 / 0.22),
+    inset 0 -6px 14px rgb(0 0 0 / 0.4),
+    0 18px 70px 10px rgb(20 12 6 / 0.42);
+  transform-origin: 0 0;
+  pointer-events: auto;
+}
+
+.wand__faecher {
+  display: grid;
+  grid-template-columns: repeat(8, 240px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wand__faecher button {
+  position: relative;
+  display: block;
+  width: 240px;
+  height: 270px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wand__faecher button:disabled {
+  cursor: default;
+}
+
+.wand__faecher img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wand__faecher button:is(:focus-visible, [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 5px solid #ffd98f;
+}
+
+.wand__gravur {
+  position: absolute;
+  inset: 32.5% 26.5% 15%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #1d160d;
+  text-align: center;
+}
+
+.wand__gravur b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.wand__gravur b.is-lang {
+  font-size: 13px;
+}
+
+.wand__gravur strong {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.wand__gravur small {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+/* Die beiden größten stehen auf einem Sockel und damit höher. */
+.wand__gravur:is(.wand__gravur--gold, .wand__gravur--schwarz) {
+  inset: 24.5% 26.5% 23%;
+}
+
+.wand__gravur--weiss {
+  color: #0e4a58;
+}
+
+.wand__gravur--bronze {
+  color: #fff3e4;
+}
+
+.wand__gravur--schwarz {
+  color: #ecc277;
+}
+
+.wand__ran {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.wand__ran:focus-visible {
+  outline: 10px solid #fff;
+  outline-offset: -14px;
+}
+
+.wand__zu {
+  display: flex;
+  gap: 8px;
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+@media (max-height: 500px) {
+  .wand__zu {
+    flex-direction: column;
+  }
+
+  .wand__zu .btn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .wand__zu span {
+    display: none;
+  }
+}
+
+.wand__neu {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  padding: 3px 12px;
+  color: #10242a;
+  font-size: 15px;
+  font-weight: 700;
+  background: #fff;
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.wand__weit {
+  position: absolute;
+  inset: 30% 16% 14%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  color: rgb(255 255 255 / 78%);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.wand__weit b {
+  color: #fff;
+  font-size: 18px;
+  hyphens: auto;
+}
+
+.wand__weit span {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 25%);
+  border-radius: 4px;
+}
+
+.wand__weit i {
+  display: block;
+  height: 100%;
+  background: #e3b768;
+}
+
+/* Das neue Stück wird hingestellt, dann geht das Licht an. */
+@media (prefers-reduced-motion: no-preference) {
+  .wand.is-nah .is-neu img {
+    animation: wand-licht 1.6s ease-out both;
+  }
+}
+
+@keyframes wand-licht {
+  from {
+    filter: brightness(0.25);
+  }
+
+  45% {
+    filter: brightness(1.55);
+  }
+
+  to {
+    filter: none;
+  }
+}
+
+
+/* Aus der Nähe spricht die Vitrine für sich, die übrigen Schilder treten zurück. */
+.heim__dinge:has(.wand.is-nah) .pin {
+  display: none;
+}
+
+.wand__werte {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 14px;
+  font-size: 14px;
+}
+
+.wand__werte div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wand__werte dt {
+  color: var(--muted);
+}
+
+.wand__werte dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

@@ -122,3 +122,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Geld, das in etwas Laufendem steckt (Baustelle, Anzahlung), zählt sofort zum Vermögen. Test je neuem Projekt: Vermögen direkt vor und nach der Zahlung vergleichen.
 - Sitzmöbel jedes Raums einmal von oben ansehen (`heim_haus.py sitz`), auch jedes Stück aus dem Katalog: Schaut jede Sitzfläche zum Tisch oder zur Gruppe?
 - Testbilder nur mit Spielständen, die im echten Spiel vorkommen können (keine erfundenen Tage, Summen oder Daten).
+- Sammlungen (Vitrine, Listen) mit doppelt so vielen Stücken füllen, wie auf eine Seite passen: Geht etwas verloren, und sieht man, was neu ist und was als Nächstes kommt?
+- Angebote mit Einsatz am Vermögen messen: Lockt der mögliche Gewinn bei 20 Mio. € und bei 3 Mrd. €? Danach blind, mit Hinweisen und mit bestem Spiel durchrechnen. Test: tests/nachtboerse.test.ts.

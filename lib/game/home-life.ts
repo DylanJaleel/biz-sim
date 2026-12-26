@@ -198,7 +198,7 @@ export const offeneAkten = (state: GameState): BoardItem[] => state.items.filter
 
 export const aktenTitel = (state: GameState, i: BoardItem) => fill(templateOf(i.templateId).title, state.startups.find((s) => s.id === i.startupId)!);
 
-function abende(ctx: Ctx, n: number): HomeState {
+export function abende(ctx: Ctx, n: number): HomeState {
   const h = homeOf(ctx.state);
   if (h.used + n > ABENDE) ctx.fail(n === 1 ? "Diesen Monat hast du keinen Abend mehr frei." : `Dafür brauchst du ${n} freie Abende.`);
   h.used += n;

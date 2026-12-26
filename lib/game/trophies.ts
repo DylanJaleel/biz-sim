@@ -553,11 +553,11 @@ export function trophyOf(id: string): TrophyDef | undefined {
   return TROPHIES.find((t) => t.id === id);
 }
 
-/** The missing pieces the player is closest to, nearest first, one per shelf. */
-export function nextGoals(state: GameState, worth: number, count = 3): { def: TrophyDef; goal: TrophyGoal }[] {
+/** The missing pieces the player is closest to, nearest first, one per shelf; `fresh` also names goals nobody has started on yet. */
+export function nextGoals(state: GameState, worth: number, count = 3, fresh = false): { def: TrophyDef; goal: TrophyGoal }[] {
   const have = new Set(state.trophies.map((t) => t.id));
   const open = TROPHIES.filter((t) => !have.has(t.id) && t.goal).map((def) => ({ def, goal: def.goal!(state, worth) }));
-  const near = open.filter((g) => g.goal.now > 0 && g.goal.now < g.goal.target).sort((a, b) => b.goal.now / b.goal.target - a.goal.now / a.goal.target);
+  const near = open.filter((g) => (fresh || g.goal.now > 0) && g.goal.now < g.goal.target).sort((a, b) => b.goal.now / b.goal.target - a.goal.now / a.goal.target);
   return near.filter((g, i) => near.findIndex((x) => x.def.shelf === g.def.shelf) === i).slice(0, count);
 }
 

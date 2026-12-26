@@ -59,6 +59,16 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-28-nacht",
+    date: "2027-03-28",
+    title: "Deine Vitrine und die Nachtbörse",
+    items: [
+      { title: "Die Nachtbörse", text: "Abends legen NVIDIA, Tesla und andere ihre Zahlen vor. Du liest die Hinweise, setzt auf steigend oder fallend und siehst den Kurs live. Mehr als deinen Einsatz verlierst du nie. Am Morgen zieht Europa nach. Alles freiwillig.", where: "Menü › Vermögen anlegen › Nachtbörse", isNew: true, href: "/nachtboerse", unlock: (s) => (netWorth(s) >= 5_000_000 ? null : "ab 5 Mio. € Vermögen") },
+      { title: "Deine Verkäufe an der Wand", text: "Im Arbeitszimmer hängt jetzt deine Vitrine. Jeder Verkauf steht dort als Block mit Name, Preis und Jahr, je größer, desto edler. Tippst du ihn an, siehst du, was du eingesetzt und verdient hast.", where: "Zuhause, im Arbeitszimmer rechts neben dem Schreibtisch", isNew: true, href: "/schreibtisch" },
+      { title: "Sie wächst mit", text: "Neue Stücke leuchten auf, freie Fächer zeigen, was als Nächstes kommt und wie weit du bist. Reicht der Platz nicht mehr, kommt eine weitere Wand dazu.", where: "In der Vitrine im Arbeitszimmer", isNew: false },
+    ],
+  },
+  {
     id: "2027-03-27-sessel",
     date: "2027-03-27",
     title: "Die Stadtvilla ist richtig eingerichtet",

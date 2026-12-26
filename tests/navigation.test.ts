@@ -30,7 +30,7 @@ describe("Navigation", () => {
         .flatMap((s) => s.entries)
         .find((e) => e.item.href === "/holding")?.locked,
     ).toBeNull();
-    expect(menuSections(state, "boerse").flatMap((s) => s.entries.map((e) => e.item.href))).toEqual(["/boerse"]);
+    expect(menuSections(state, "boerse").flatMap((s) => s.entries.map((e) => e.item.href))).toEqual(["/boerse", "/nachtboerse"]);
     expect(menuSections(state, "xyz")).toEqual([]);
   });
 

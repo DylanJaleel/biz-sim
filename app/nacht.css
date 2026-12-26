@@ -1,0 +1,522 @@
+/* Nachtbörse: das Terminal auf dem Monitor, dahinter das dunkle Arbeitszimmer. */
+.nacht {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  overflow: hidden;
+  color: #e8edf2;
+  background: #0a0d10;
+}
+
+.nacht__raum {
+  position: absolute;
+  inset: -20px;
+  background-position: center;
+  background-size: cover;
+  filter: blur(14px) brightness(0.6);
+}
+
+.nacht__schirm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: #0c1116;
+  border: 12px solid #15181b;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px #2b3035,
+    0 30px 80px rgb(0 0 0 / 60%),
+    0 0 120px rgb(76 201 192 / 12%);
+}
+
+.nacht__schirm:focus {
+  outline: none;
+}
+
+.nacht__kopf {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid #ffffff14;
+}
+
+.nacht__kopf span {
+  color: #9aa7b4;
+}
+
+.nacht__zu {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  color: #e8edf2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nacht h1,
+.nacht h2 {
+  margin: 0;
+  color: inherit;
+}
+
+.nacht h1 {
+  font-size: clamp(22px, 2.6vw, 34px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.nacht p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.nacht small {
+  color: #9aa7b4;
+  font-size: 14px;
+}
+
+.nacht .is-hoch {
+  color: #4fd6a0;
+}
+
+.nacht .is-tief {
+  color: #ff8a7e;
+}
+
+.nacht__auswahl,
+.nacht__leer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+}
+
+.nacht__leer {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.nacht__vor {
+  display: grid;
+  gap: 8px;
+}
+
+.nacht__vor p {
+  max-width: 78ch;
+  color: #b9c4ce;
+}
+
+.nacht__firmen {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.nacht__firmen > li {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: #131a21;
+  border-radius: 12px;
+}
+
+.nacht__firmen > li > div {
+  display: grid;
+  gap: 2px;
+}
+
+.nacht__firmen h2 {
+  font-size: 22px;
+}
+
+.nacht__firmen strong {
+  margin-top: 10px;
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.nacht__firmen .nacht__knopf {
+  margin-top: auto;
+}
+
+.nacht__hinweise {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.nacht .nacht__hinweise li {
+  padding-left: 18px;
+  color: #d3dbe2;
+  text-indent: -18px;
+}
+
+.nacht__hinweise li::before {
+  display: inline-block;
+  width: 18px;
+  color: #9aa7b4;
+  text-indent: 0;
+  content: "•";
+}
+
+.nacht__hinweise li.is-hoch::before {
+  color: #4fd6a0;
+  content: "▲";
+  font-size: 11px;
+}
+
+.nacht__hinweise li.is-tief::before {
+  color: #ff8a7e;
+  content: "▼";
+  font-size: 11px;
+}
+
+.nacht__knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  color: #0c1116;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  background: #e8edf2;
+  border: 0;
+  border-radius: 10px;
+}
+
+.nacht__knopf:disabled,
+.nacht__weiter:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.nacht .nacht__knopf.is-hoch {
+  color: #04261a;
+  background: #4fd6a0;
+}
+
+.nacht .nacht__knopf.is-tief {
+  color: #360a05;
+  background: #ff8a7e;
+}
+
+.nacht :is(button, a, select):focus-visible {
+  outline: 3px solid #f0b429;
+  outline-offset: 2px;
+}
+
+.nacht__handel {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  min-height: 0;
+}
+
+.nacht__markt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow: auto;
+}
+
+.nacht__preis {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.nacht__preis strong {
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1;
+}
+
+.nacht__preis span {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.nacht__preis em {
+  color: #f0b429;
+  font-style: normal;
+}
+
+.nacht__bild {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  padding-right: 64px;
+}
+
+.nacht__bild svg {
+  position: absolute;
+  inset: 0 64px 0 0;
+  width: calc(100% - 64px);
+  height: 100%;
+}
+
+.nacht__achse {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 60px;
+  color: #9aa7b4;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nacht__achse :is(span, b) {
+  position: absolute;
+  left: 0;
+  padding: 1px 6px;
+  transform: translateY(-50%);
+}
+
+.nacht__achse b {
+  color: #0c1116;
+  border-radius: 4px;
+}
+
+.nacht__meldung {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  min-height: 118px;
+  padding: 14px 16px;
+  background: #131a21;
+  border-radius: 10px;
+}
+
+.nacht__meldung h2 {
+  font-size: 20px;
+}
+
+.nacht__zettel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  background: #10161c;
+  border-left: 1px solid #ffffff14;
+}
+
+.nacht__zettel h2 {
+  font-size: 17px;
+}
+
+.nacht__stand {
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.nacht__zettel fieldset {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.nacht__zettel :is(legend, label) {
+  padding: 0 0 6px;
+  color: #9aa7b4;
+  font-size: 14px;
+}
+
+.nacht__zettel :is(fieldset button, select) {
+  min-height: 44px;
+  padding: 0 6px;
+  color: #e8edf2;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  background: #1a232c;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.nacht__zettel select {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.nacht__zettel fieldset button[aria-pressed="true"] {
+  background: #22414a;
+  border-color: #4cc9c0;
+}
+
+.nacht__richtung {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.nacht__weiter {
+  min-height: 48px;
+  margin-top: auto;
+  color: #e8edf2;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+}
+
+.nacht__bilanz {
+  color: #9aa7b4;
+  font-size: 15px;
+}
+
+.nacht :is(.nacht__geschaefte, .nacht__pruefung, .nacht__europa) {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.nacht__geschaefte li,
+.nacht__europa li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.nacht__geschaefte li {
+  padding: 10px 14px;
+  background: #131a21;
+  border-radius: 8px;
+}
+
+.nacht__pruefung b {
+  display: block;
+  font-size: 14px;
+}
+
+@media (max-height: 500px) {
+  .nacht {
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+
+  .nacht__schirm {
+    border-width: 6px;
+  }
+
+  .nacht__kopf {
+    padding: 0 14px;
+  }
+
+  .nacht__zu {
+    min-height: 40px;
+  }
+
+  .nacht__bild {
+    min-height: 96px;
+  }
+
+  .nacht__meldung {
+    gap: 2px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .nacht__meldung h2 {
+    font-size: 17px;
+  }
+
+  .nacht__preis strong {
+    font-size: 28px;
+  }
+
+  .nacht__zettel legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .nacht__zettel label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 0;
+  }
+
+  .nacht__zettel select {
+    margin: 0;
+  }
+
+  .nacht__zettel p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .nacht__knopf,
+  .nacht__weiter {
+    flex: none;
+    min-height: 44px;
+  }
+
+  .nacht__handel {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .nacht__markt,
+  .nacht__zettel {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .nacht__meldung {
+    min-height: 0;
+  }
+
+  .nacht__auswahl {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .nacht__firmen > li {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .nacht__stand {
+    font-size: 28px;
+  }
+}

@@ -57,7 +57,7 @@ export function AwardPopup({ ids, details, revision }: { ids: string[]; details:
           .
         </p>
         <div className="award__actions">
-          <Link ref={button} href="/vitrine" className="gbtn gbtn--go" onClick={seen}>
+          <Link ref={button} href="/schreibtisch?wand=1" className="gbtn gbtn--go" onClick={seen}>
             Zur Vitrine
           </Link>
           <button type="button" className="gbtn" onClick={seen} disabled={pending}>

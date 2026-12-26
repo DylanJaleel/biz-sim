@@ -6,19 +6,21 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { MonthOutlook } from "@/lib/game/month-view";
 import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
-import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, STELLPLAETZE, vorSchirm, type Ding, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, STELLPLAETZE, vorSchirm, WAND, type Ding, type Ecke, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, Rundblick } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { reisetageText } from "@/lib/format";
 import type { AbendView } from "@/lib/home-view";
 import type { MonitorView } from "@/lib/monitor-view";
+import type { Fach } from "@/lib/wand-view";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 import { ReportDialog } from "@/components/shell/CloseMonth";
 import { AbendAnzeige, Abendessen, AbendTafel, NachbarSzene, type AbendOrt } from "./Abend";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Monitor } from "./Monitore";
 import { WagenTafel, type WagenView } from "./WagenTafel";
+import { FachTafel, Wand } from "./Wand";
 
 // Dein Zuhause: du siehst dich um, gehst von Raum zu Raum und nimmst Dinge in die Hand.
 // Das bisherige Spiel lebt im Laptop: ein Klick fährt hinein, „Laptop zuklappen“ wieder heraus.
@@ -53,17 +55,24 @@ export interface HeimView {
   zuhause: AbendView;
   /** Was auf den Monitoren im Arbeitszimmer steht. */
   monitore: MonitorView;
+  /** Heute Nacht legen in New York Firmen Zahlen vor: was dabei drin ist. */
+  nacht: string | null;
+  /** Die Vitrine an der Wand, Fach für Fach von oben links nach unten rechts. */
+  wand: Fach[];
 }
 
-type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "wege" | { wagen: string } | { ort: AbendOrt };
+type Tafel = "einrichten" | "zeitung" | "handy" | "mappe" | "aufzug" | "wege" | { wagen: string } | { ort: AbendOrt } | { fach: number };
 
 const SCHIRM = { w: 960, h: 618 };
 /** Der Laptop zählt neben den Monitoren als eigener Bildschirm. */
 const LAP = -1;
+/** Die Vitrine an der Wand. */
+const REGAL = -2;
+const FAECHER = WAND.spalten * WAND.zeilen;
 const NAH = { ...LAPTOP.mitte, fov: 13 };
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook }) {
+export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook; /** Zuerst zur Vitrine schauen. */ zurWand?: boolean }) {
   const router = useRouter();
   const { haus, abend } = view;
   const [raum, setRaum] = useState<RaumId>(start);
@@ -72,7 +81,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   // Ein Abendessen lässt sich mit Escape kurz verlassen und am Esstisch fortsetzen.
   const [nachbar, setNachbar] = useState<string | null>(null);
   const [pause, setPause] = useState(false);
-  const [nah, setNah] = useState<number | null>(null);
+  const [nah, setNah] = useState<number | null>(zurWand ? REGAL : null);
   const monitore = useRef<(HTMLDivElement | null)[]>([]);
   const [zeigBericht, setZeigBericht] = useState(false);
   const [blende, setBlende] = useState(false);
@@ -81,9 +90,11 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
   const flaeche = useRef<HTMLDivElement>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>());
   const schirm = useRef<HTMLDivElement>(null);
+  const regal = useRef<HTMLDivElement>(null);
+  const [wandNr, setWandNr] = useState(0);
   const blick = useRef<Rundblick | null>(null);
   // Wer aus dem Laptop kommt, sieht zuerst den Bildschirm und dann das Zimmer.
-  const ausLaptop = useRef(start === "arbeiten");
+  const ausLaptop = useRef(start === "arbeiten" && !zurWand);
   const warte = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
   const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins && w.stehtDa && i < STELLPLAETZE.length ? [i] : [])).join() : "";
@@ -146,6 +157,12 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         el.style.visibility = a && b && c && d ? "" : "hidden";
         if (a && b && c && d) el.style.transform = aufEcken(mo.w, mo.h, [a, b, c, d]);
       });
+      const wand = regal.current;
+      if (wand) {
+        const [a, b, c, d] = WAND.ecken.map(([lon, lat]) => r.ort(lon, lat));
+        wand.style.visibility = a && b && c && d ? "" : "hidden";
+        if (a && b && c && d) wand.style.transform = aufEcken(WAND.w, WAND.h, [a, b, c, d]);
+      }
       const s = schirm.current;
       if (!s) return;
       const e = LAPTOP.ecken.map(([lon, lat]) => r.ort(lon, lat));
@@ -157,7 +174,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       basis: raumBasis(raum, haus, abend),
       dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
       stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus, abend), ...moebelFeld(m.steht, m.platz) })),
-      start: vonLaptop ? NAH : start,
+      start: vonLaptop ? NAH : raum === "arbeiten" && zurWand && nah === REGAL ? vorWand() : start,
       lat: raumIn(haus, raum).lat ?? HEIM_LAT,
       maxFov: garage ? 64 : HEIM_FOV + 6,
       ruhig: ruhig(),
@@ -222,6 +239,7 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       return setTafel({ ort: d.griff.abend });
     }
     if (d.griff.nimm === "bericht") return setZeigBericht(true);
+    if (d.griff.nimm === "wand") return heran(REGAL, true);
     blick.current?.zu({ lon: d.lon, lat: d.lat, fov: 46 });
     setTafel(d.griff.nimm);
   };
@@ -233,12 +251,22 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     setTafel({ wagen: id });
   };
 
+  /** Die ganze Vitrine im Blick; quer auf dem Handy etwas knapper, damit die Gravur lesbar bleibt. */
+  const vorWand = () => vorSchirm(WAND, window.innerWidth / window.innerHeight, window.innerHeight < 500 ? 1.12 : 1.3);
+  const zeigFach = (i: number) => {
+    const [x, y] = [((i % WAND.spalten) + 0.5) / WAND.spalten, (Math.floor(i / WAND.spalten) + 0.5) / WAND.zeilen];
+    const [a, b, c] = WAND.ecken as [Ecke, Ecke, Ecke];
+    // Das Stück rückt nach links, damit die Tafel es nicht verdeckt.
+    blick.current?.zu({ lon: a[0] + (b[0] - a[0]) * x + (window.innerWidth > 700 ? 6 : 4), lat: (a[1] + b[1]) / 2 + (c[1] - (a[1] + b[1]) / 2) * y, fov: 26 });
+    setTafel({ fach: i });
+  };
+
   const heran = (i: number, ja: boolean) => {
     setTafel(null);
     setNah(ja ? i : null);
     const quer = window.innerWidth / window.innerHeight;
     // Auf dem Handy füllt der Laptop die Höhe, sonst wären seine Zeilen zu klein zum Tippen.
-    blick.current?.zu(!ja ? startIn("arbeiten") : i === LAP ? vorSchirm(LAPTOP, quer, window.innerHeight < 500 ? 1.08 : 1.3) : vorSchirm(schirme[i]!, quer), 0.1);
+    blick.current?.zu(!ja ? startIn("arbeiten") : i === REGAL ? vorWand() : i === LAP ? vorSchirm(LAPTOP, quer, window.innerHeight < 500 ? 1.08 : 1.3) : vorSchirm(schirme[i]!, quer), 0.1);
   };
 
   const zurueck = () => {
@@ -247,7 +275,9 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
     blick.current?.zu({ ...startIn(raum), ...(raum === "garage" ? { lon: platzMitte(letzterPlatz.current ?? ersterPlatz) } : {}) });
   };
 
-  const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
+  const waende = Math.ceil(view.wand.length / FAECHER);
+  const neueStuecke = view.wand.filter((f) => f.neu).length;
+  const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "wand" ? neueStuecke : d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
   const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name) : undefined);
   const offen = tafel && typeof tafel === "object" && "wagen" in tafel ? view.wagen.find((w) => w.id === tafel.wagen) : undefined;
   const fahrt = view.fahrten.find((f) => f.id === ziel);
@@ -325,6 +355,19 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
             {nah !== LAP && <button type="button" className="heim-lap__ran" onClick={() => heran(LAP, true)} aria-label={`Laptop heranholen, ${view.wartet} ${view.wartet === 1 ? "Sache wartet" : "Sachen warten"}`} />}
           </div>
         )}
+        {raum === "arbeiten" && !flach && (
+          <Wand
+            key={wandNr}
+            faecher={view.wand.slice(wandNr * FAECHER, (wandNr + 1) * FAECHER)}
+            nah={nah === REGAL}
+            wahl={tafel && typeof tafel === "object" && "fach" in tafel ? tafel.fach : null}
+            onNah={() => heran(REGAL, true)}
+            waehle={zeigFach}
+            ref={(el) => {
+              regal.current = el;
+            }}
+          />
+        )}
         {raum === "arbeiten" &&
           !flach &&
           schirme.map((s, i) => (
@@ -379,7 +422,12 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
       )}
 
       {raum !== "garage" && !tafel && nah === null && <AbendAnzeige abend={view.zuhause} />}
-      <nav className="heim__wege" aria-label="Räume">
+      {raum === "arbeiten" && !tafel && nah === null && view.nacht && (
+        <Link href="/nachtboerse" className="btn heim__nacht">
+          {view.nacht}
+        </Link>
+      )}
+      <nav className="heim__wege" aria-label="Räume" hidden={nah === REGAL}>
         {RAUM_IDS.map((r) => (
           <button key={r} type="button" aria-current={r === raum ? "true" : undefined} onClick={() => geh(r)}>
             {raumIn(haus, r).name}
@@ -414,6 +462,28 @@ export function Heim({ view, start, termin, bericht, ausblick }: { view: HeimVie
         </nav>
       )}
 
+      {nah === REGAL && !tafel && (
+        <div className="wand__zu">
+          {waende > 1 && (
+            <button type="button" className="btn" onClick={() => setWandNr((n) => (n + 1) % waende)}>
+              Weitere<span> Stücke ({wandNr + 1} von {waende})</span>
+            </button>
+          )}
+          <button type="button" className="btn" onClick={zurueck}>
+            Zurück<span> an den Schreibtisch</span>
+          </button>
+        </div>
+      )}
+      {tafel && typeof tafel === "object" && "fach" in tafel && (
+        <section key={tafel.fach} className="welt-tafel zettel" aria-live="polite">
+          <FachTafel fach={view.wand[wandNr * FAECHER + tafel.fach]!} />
+          <div className="welt-tafel__tun">
+            <button type="button" className="btn btn--sm" onClick={() => heran(REGAL, true)}>
+              Ganze Vitrine
+            </button>
+          </div>
+        </section>
+      )}
       {offen && (
         <section key={offen.id} className="welt-tafel zettel wagen" aria-live="polite">
           <WagenTafel key={`${offen.id}-${fahrt?.id}`} wagen={offen} hatFahrer={view.hatFahrer} revision={view.revision} fahrt={fahrt} />

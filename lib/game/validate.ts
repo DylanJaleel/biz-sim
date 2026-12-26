@@ -18,6 +18,7 @@ import type { Topic } from "./results-texts";
 import { DD_MODULES, type DdModule } from "./mna-config";
 import { PREP_MONTHS } from "./venture-config";
 import type { RundeAction } from "./runde";
+import type { NachtAction } from "./nachtboerse";
 import { MENUS, wineOf, type HomeAction, type MenuId, type WineId } from "./home-life";
 import { type BuyItem, type LifestyleAction, type SellItem } from "./lifestyle";
 import { ROUTEN, type ToernAction } from "./toern";
@@ -517,6 +518,8 @@ export function parseAction(input: unknown): GameAction | null {
       return parseWealth(a);
     case "lifestyle":
       return parseLifestyle(a);
+    case "nacht":
+      return parseNacht(a);
     case "home":
       return parseHome(a);
     case "toern":
@@ -973,6 +976,27 @@ function parseToern(a: Record<string, unknown>): ToernAction | null {
       return drei ? { type, move: a.move, wahl } : null;
     case "ende":
       return { type, move: "ende" };
+    default:
+      return null;
+  }
+}
+
+/** Nächte an der US-Börse (nachtboerse.ts). */
+function parseNacht(a: Record<string, unknown>): NachtAction | null {
+  const type = "nacht" as const;
+  const takt = typeof a.takt === "number" && Number.isInteger(a.takt) && a.takt >= 0 && a.takt < 100 ? a.takt : null;
+  switch (a.move) {
+    case "start":
+      return id(a.firma) ? { type, move: "start", firma: a.firma } : null;
+    case "rein":
+      if (takt === null || !id(a.owner) || (a.richtung !== 1 && a.richtung !== -1)) return null;
+      if ((a.einsatz !== 0 && a.einsatz !== 1 && a.einsatz !== 2) || (a.hebel !== 1 && a.hebel !== 4 && a.hebel !== 10)) return null;
+      return { type, move: "rein", takt, richtung: a.richtung, einsatz: a.einsatz, hebel: a.hebel, owner: a.owner };
+    case "raus":
+      return takt === null ? null : { type, move: "raus", takt };
+    case "weiter":
+    case "ende":
+      return { type, move: a.move };
     default:
       return null;
   }

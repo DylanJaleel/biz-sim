@@ -9,7 +9,7 @@ export const RAUM_IDS = ["schlafen", "arbeiten", "wohnen", "eingang", "garage"] 
 export type RaumId = (typeof RAUM_IDS)[number];
 
 /** Was du an einem Ort tun kannst: in einen Raum gehen oder etwas in die Hand nehmen. */
-export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" | "einrichten" } | { abend: "tisch" | "keller" | "training" | "akten" | "kamin" | "personal" } | { href: string } | { wagen: string };
+export type Griff = { geh: RaumId } | { nimm: "zeitung" | "handy" | "mappe" | "aufzug" | "bericht" | "einrichten" | "wand" } | { abend: "tisch" | "keller" | "training" | "akten" | "kamin" | "personal" } | { href: string } | { wagen: string };
 
 export interface Ding {
   name: string;
@@ -56,6 +56,7 @@ export const RAEUME: Record<RaumId, Raum> = {
       { name: "Laptop öffnen", lon: -90, lat: -25.5, griff: { href: "/" } },
       { name: "Handy", lon: -59, lat: -26.1, griff: { nimm: "handy" } },
       { name: "Terminmappe", lon: -41.6, lat: -20, griff: { nimm: "mappe" } },
+      { name: "Deine Vitrine", lon: -6.28, lat: 22.2, griff: { nimm: "wand" } },
       { name: "Aktenregal", lon: -160, lat: 3, griff: { abend: "akten" } },
       { name: "Wohnzimmer", lon: 103.5, lat: 2.3, griff: { geh: "wohnen" } },
     ],
@@ -169,7 +170,7 @@ export interface Schirm {
   /** Was darauf läuft; bei mehreren lässt es sich umschalten. */
   blaetter: Blatt[];
 }
-type Ecke = readonly [lon: number, lat: number];
+export type Ecke = readonly [lon: number, lat: number];
 
 /** Die Bildschirme je Arbeitsplatz. Die Ecken stammen aus derselben 3D-Szene wie die Bilder. */
 export const SCHIRME: Record<string, Schirm[]> = {
@@ -177,6 +178,15 @@ export const SCHIRME: Record<string, Schirm[]> = {
     { w: 1760, h: 1024, blaetter: ["vermoegen", "boerse", "firmen"], ecken: [[-130.85, 4.67], [-104.13, 4.97], [-104.13, -10.93], [-130.85, -10.28]] },
     { w: 1760, h: 1024, blaetter: ["termine", "post", "immobilien"], ecken: [[-75.87, 4.97], [-49.15, 4.67], [-49.15, -10.28], [-75.87, -10.93]] },
   ],
+};
+
+/** Die Vitrine über dem Sideboard, wo sonst das Gemälde hängt: 3,20 m breit, bündig auf dem Möbel. */
+export const WAND = {
+  spalten: 8,
+  zeilen: 4,
+  w: 1976,
+  h: 1144,
+  ecken: [[-32.75, 19.13], [22.94, 20.8], [22.94, -10.69], [-32.75, -9.78]] as readonly Ecke[],
 };
 
 /** Blick, mit dem dieser Bildschirm die Fläche füllt, egal ob breit oder hochkant. */

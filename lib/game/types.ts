@@ -1439,6 +1439,8 @@ export interface GameState {
   lifestyle?: import("./lifestyle").LifestyleState;
   /** Abende, Form, Personal und Weinkeller zuhause (home-life.ts; fehlt, solange du dort nichts tust). */
   home?: import("./home-life").HomeState;
+  /** Nights at the US exchange (nachtboerse.ts). */
+  nachtboerse?: import("./nachtboerse").NachtState;
   /** Wochenenden auf der Yacht (toern.ts). */
   toern?: import("./toern").ToernState;
   /** Große Reisen auf andere Kontinente (grossreise.ts). */
@@ -1745,6 +1747,7 @@ export type GameAction =
   | import("./ruhm").RuhmAction
   | import("./route").RouteAction
   | import("./home-life").HomeAction
+  | import("./nachtboerse").NachtAction
   | import("./toern").ToernAction
   | import("./grossreise").GrossreiseAction
   | import("./szene").SzeneAction
