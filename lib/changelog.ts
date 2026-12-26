@@ -59,6 +59,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-03-27-sessel",
+    date: "2027-03-27",
+    title: "Die Stadtvilla ist richtig eingerichtet",
+    items: [
+      { title: "Sessel schauen zur Runde", text: "Im Wohnzimmer der Stadtvilla standen die Samtsessel mit dem Rücken zum Tisch. Jetzt sitzt man sich gegenüber, tagsüber und am Abend.", where: "Zuhause, wenn du in der Stadtvilla wohnst", isNew: false },
+    ],
+  },
+  {
     id: "2027-03-26-landhaus",
     date: "2027-03-26",
     title: "Gut Eichenhain von innen",
