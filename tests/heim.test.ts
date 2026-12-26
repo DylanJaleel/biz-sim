@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { VEHICLES, vehicleOf } from "@/lib/game/travel";
 import { HAEUSER, MOEBEL } from "@/lib/game/wohnen";
 import { YACHTS } from "@/lib/game/lifestyle";
-import { LAPTOP, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { LAPTOP, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, wohnsitzVon, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufEcken, projektion } from "@/lib/rundblick";
 
-const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id)];
+const SELBSTBAU = (["beton", "stein", "weiss"] as const).flatMap((stil) => (["elbe", "kueste", "hang"] as const).map((id) => wohnsitzVon(id, { id, stil })));
+const WOHNSITZE: Wohnsitz[] = ["penthouse", ...HAEUSER.map((h) => h.id), ...SELBSTBAU];
 
 describe("Zuhause", () => {
   it("hat zu jedem Raum in jedem Haus Vorschau und vier Kacheln", () => {

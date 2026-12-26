@@ -120,3 +120,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Ausbauten auf Rendite je Ort prüfen: Wo sie passen 10 bis 25 %, wo nicht wenige Prozent.
 - Nach dem Höhepunkt (Einzug, Kauf, Eröffnung) landet man dort, wo man ihn sieht, nicht wieder auf der Übersicht.
 - Geld, das in etwas Laufendem steckt (Baustelle, Anzahlung), zählt sofort zum Vermögen. Test je neuem Projekt: Vermögen direkt vor und nach der Zahlung vergleichen.
+- Sitzmöbel jedes Raums einmal von oben ansehen (`heim_haus.py sitz`), auch jedes Stück aus dem Katalog: Schaut jede Sitzfläche zum Tisch oder zur Gruppe?
+- Testbilder nur mit Spielständen, die im echten Spiel vorkommen können (keine erfundenen Tage, Summen oder Daten).

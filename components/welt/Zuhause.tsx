@@ -8,7 +8,7 @@ import { villaBild } from "@/lib/game/villa-view";
 import { eigenesHaus, hatMoebel, hausIn, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
-import { moebelIn, raumAus, STELLPLAETZE } from "@/lib/heim";
+import { moebelIn, raumAus, STELLPLAETZE, wohnsitzVon } from "@/lib/heim";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
 import { deinWagen } from "@/lib/vorfeld-view";
 import { eur } from "@/components/game/format";
@@ -35,11 +35,12 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
   const wohnen = wohnRead(state);
   const wohnsitz = wohnen.lives;
   const eigen = eigenesHaus(wohnen, wohnsitz);
+  const raumHaus = wohnsitzVon(wohnsitz, eigen);
   const moebel = (Object.keys(PLAETZE) as Platz[]).map((platz) => ({
     platz,
     name: PLAETZE[platz],
     steht: stehtDa(wohnen, platz).id,
-    wahl: MOEBEL.filter((m) => m.platz === platz).map((m) => ({ id: m.id, name: moebelIn(wohnsitz ?? "penthouse", m).name, von: moebelIn(wohnsitz ?? "penthouse", m).von, preis: hatMoebel(wohnen, m) ? 0 : m.preis, zuTeuer: !hatMoebel(wohnen, m) && state.cash < m.preis })),
+    wahl: MOEBEL.filter((m) => m.platz === platz).map((m) => ({ id: m.id, name: moebelIn(raumHaus, m).name, von: moebelIn(raumHaus, m).von, preis: hatMoebel(wohnen, m) ? 0 : m.preis, zuTeuer: !hatMoebel(wohnen, m) && state.cash < m.preis })),
   }));
   // Erst die neun Stellplätze, dahinter was sonst noch dir gehört.
   const weitere = garageOf(state).filter((v) => v.kind === "car" && !(STELLPLAETZE as readonly string[]).includes(v.id)).map((v) => v.id);
@@ -78,7 +79,7 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       bericht={state.reports[0]}
       ausblick={monthOutlook(state)}
       view={{
-        haus: wohnsitz ?? "penthouse",
+        haus: raumHaus,
         hausName: (wohnsitz && hausIn(state, wohnsitz)?.name) || "Dein Penthouse",
         moebel,
         monat: v.monat,

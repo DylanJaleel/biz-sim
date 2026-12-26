@@ -85,6 +85,10 @@ describe("favours", () => {
     expect(after.lessons).toContain("reziprozitaet");
   });
 
+  it("zeigt nie weniger als null freie Tage, auch wenn mitten im Monat Leute gehen", () => {
+    expect(daysLeft({ ...newGame(7), daysUsed: 400 })).toBe(0);
+  });
+
   it("saying no or letting it run out cools the relationship", () => {
     const state = withFavor(invested());
     const warmth = contact(state, "steuer").warmth;

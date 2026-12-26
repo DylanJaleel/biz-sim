@@ -534,7 +534,8 @@ function gespielt<T>(f: () => T): T {
 }
 
 export function daysLeft(state: GameState): number {
-  return monthDays(state) - state.daysUsed;
+  // Wer mitten im Monat Leute entlässt, verliert deren Tage: Dann ist nichts mehr frei, aber nie weniger als nichts.
+  return Math.max(0, monthDays(state) - state.daysUsed);
 }
 
 /** Account, depot and stakes together: what an office landlord looks at. */

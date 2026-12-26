@@ -1,4 +1,5 @@
-import type { HausId, MoebelDef, Platz } from "./game/wohnen";
+import type { Stil } from "./game/villa-texte";
+import type { EigenId, HausId, MoebelDef, Platz } from "./game/wohnen";
 import type { Blick } from "./rundblick";
 
 // Dein Zuhause, im Penthouse oder in einem deiner Häuser: vier modellierte Räume und die Garage darunter mit Rundblick. Die Winkel der Dinge kommen aus
@@ -109,9 +110,13 @@ const HALLE: Raum = {
   ],
 };
 
-export type Wohnsitz = HausId | "penthouse";
+/** Im selbst gebauten Haus entscheidet der Stil über die Räume und der Bauplatz über die Aussicht. */
+export type Selbstbau = `${Stil}-${EigenId}`;
+export type Wohnsitz = HausId | "penthouse" | Selbstbau;
+/** Wo du wohnst, so wie die Bilder es brauchen. */
+export const wohnsitzVon = (lives: HausId | undefined, eigen: { id: EigenId; stil: Stil } | undefined): Wohnsitz => (eigen ? `${eigen.stil}-${eigen.id}` : (lives ?? "penthouse"));
 /** Häuser mit eigenen Räumen; die übrigen teilen sich die Räume mit Garten. */
-export const EIGENE: HausId[] = ["stadt", "land"];
+export const EIGENE: Wohnsitz[] = ["stadt", "land"];
 /** Was vor den Fenstern liegt: im Penthouse die Skyline, in den Häusern der Garten, beides am Tag oder am Abend. */
 const aussicht = (haus: Wohnsitz, abend: boolean) => (abend ? "abend-" : "") + (haus === "penthouse" ? "" : EIGENE.includes(haus) ? `${haus}-` : "garten-");
 
@@ -129,7 +134,7 @@ export function raumBasis(raum: RaumId, haus: Wohnsitz = "penthouse", abend = fa
 /** Name und Bild eines Möbelstücks in diesem Haus: Was von Anfang an steht, sieht in Häusern mit eigenen Räumen anders aus. */
 export function moebelIn(haus: Wohnsitz, m: Pick<MoebelDef, "id" | "platz" | "name" | "von" | "dabei">): { name: string; von: string; bild: string } {
   const eigen = m.dabei && (m.platz === "sofa" || m.platz === "sessel") && haus !== "penthouse" && EIGENE.includes(haus);
-  return eigen ? { name: "Einrichtung des Hauses", von: "Gehört zum Haus", bild: `/boardroom/einrichtung-${haus}-${m.platz}.webp` } : { name: m.name, von: m.von, bild: `/boardroom/${m.id}.webp` };
+  return eigen ? { name: "Einrichtung des Hauses", von: "Gehört zum Haus", bild: `/boardroom/einrichtung-${haus.split("-")[0]}-${m.platz}.webp` } : { name: m.name, von: m.von, bild: `/boardroom/${m.id}.webp` };
 }
 
 /** Ausschnitt mit einem Möbelstück, der im Wohnzimmer über das Raumbild gelegt wird. */

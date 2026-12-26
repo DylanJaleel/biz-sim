@@ -4,7 +4,7 @@ import { payerChoices } from "@/lib/game/consumption";
 import { hausBlocker } from "@/lib/game/lifestyle";
 import { nachbarnVon } from "@/lib/game/nachbarn";
 import { holdingsOf } from "@/lib/game/tax";
-import { moebelIn } from "@/lib/heim";
+import { moebelIn, wohnsitzVon } from "@/lib/heim";
 import { landPreis, villaAufgaben, villaRead } from "@/lib/game/villa";
 import { ORTE } from "@/lib/game/villa-texte";
 import { villaBild } from "@/lib/game/villa-view";
@@ -145,7 +145,7 @@ export async function Wohnen() {
                 <ul>
                   {MOEBEL.filter((m) => m.platz === platz).map((m) => {
                     const hat = hatMoebel(w, m);
-                    const hier = moebelIn(w.lives ?? "penthouse", m);
+                    const hier = moebelIn(wohnsitzVon(w.lives, eigenesHaus(w, w.lives)), m);
                     return (
                       <li key={m.id} className={steht === m ? "is-da" : undefined}>
                         {m.von ? (
