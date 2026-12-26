@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyAction } from "@/lib/game/engine";
 import { drehbuch, einsaetze, ergebnis, istBerichtszeit, kursAn, NACHT, nachtFirmen, nachtSperre, naechsteBerichtszeit, type NachtAction, type Position } from "@/lib/game/nachtboerse";
 import { NACHT_FIRMEN } from "@/lib/game/nachtboerse-texte";
+import { depotErgebnis } from "@/lib/game/depotbank";
 import { listedPrice } from "@/lib/game/market";
 import type { GameState } from "@/lib/game/types";
 import { parseAction } from "@/lib/game/validate";
@@ -64,11 +65,24 @@ describe("Nachtbörse", () => {
     }
   });
 
-  it("asks for collateral and lends a loss the account cannot cover", () => {
+  it("asks for collateral", () => {
     const s = spiel(4, 0);
     const f = nachtFirmen(s)[0]!;
     const a = tu(s, { move: "start", firma: f.id });
     expect(() => tu(a, { move: "rein", takt: T, richtung: 1, einsatz: 2, hebel: 10, owner: "p" })).toThrow(/Sicherheit/);
+  });
+
+  it("books a holding's result there and lends what a loss leaves uncovered", () => {
+    const s = spiel(4, 5_000_000);
+    s.holdings = [{ id: "h1", name: "Testholding", cash: 8_000_000, profit: 0, paidIn: 8_000_000 } as never];
+    depotErgebnis(s, "h1", 1_000_000);
+    expect(s.holdings![0]!.cash).toBe(9_000_000);
+    expect(s.holdings![0]!.profit).toBeGreaterThan(650_000);
+    expect(s.holdings![0]!.profit).toBeLessThan(1_000_000);
+    expect(s.cash).toBe(5_000_000);
+    depotErgebnis(s, "p", -7_000_000);
+    expect(s.cash).toBe(0);
+    expect(s.market.kredit!.p!.balance).toBe(2_000_000);
   });
 
   it("settles an open position when the month ends", () => {
