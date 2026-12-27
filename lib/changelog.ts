@@ -70,6 +70,12 @@ export const RELEASES: Release[] = [
         isNew: false,
       },
       {
+        title: "Auch der Pilot sitzt richtig",
+        text: "Im Hubschrauber saß der Pilot zu hoch und zu weit vorn. Jetzt lehnt er am Sitz, die Hand am Steuer.",
+        where: "Bei jedem Flug mit dem Hubschrauber",
+        isNew: false,
+      },
+      {
         title: "Dein Flug auf dem Bildschirm",
         text: "Der Bildschirm in der Kabine zeigte immer denselben Flug nach München. Jetzt steht dort dein Ziel und wie lange du fliegst.",
         where: "In der Kabine des Challenger",
