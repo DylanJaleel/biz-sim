@@ -59,6 +59,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-04-sitzen",
+    date: "2027-04-04",
+    title: "Richtig sitzen im Jet",
+    items: [
+      {
+        title: "Deine Begleitung lehnt sich an",
+        text: "Alle zwölf Personen saßen im Challenger und im G700 vorn auf der Kante. Jetzt sitzen sie tief im Sessel, mit dem Rücken an der Lehne, und nicht mehr alle in derselben Haltung.",
+        where: "Bei jedem Flug mit Begleitung",
+        isNew: false,
+      },
+      {
+        title: "Dein Flug auf dem Bildschirm",
+        text: "Der Bildschirm in der Kabine zeigte immer denselben Flug nach München. Jetzt steht dort dein Ziel und wie lange du fliegst.",
+        where: "In der Kabine des Challenger",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-03-landeanflug",
     date: "2027-04-03",
     title: "Landeanflug auf deine Städte",
