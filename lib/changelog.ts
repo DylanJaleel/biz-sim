@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-14-gesichter",
+    date: "2027-04-14",
+    title: "Echtere Gesichter",
+    items: [
+      {
+        title: "Dein Team, deine Partner und deine Gegenüber",
+        text: "Haut mit Poren, Fältchen und natürlicher Farbe, dazu dichteres Haar. Die Porträts sind überall neu: bei der Begleitung in den Jet, am Verhandlungstisch, in der Quartalsrunde und bei Anrufen unterwegs.",
+        where: "Überall, wo du Leuten gegenüberstehst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-13-svj",
     date: "2027-04-13",
     title: "Aventador SVJ im Abendlicht",
