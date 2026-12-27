@@ -59,6 +59,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-11-vorfeld",
+    date: "2027-04-11",
+    title: "Das Vorfeld im Abendlicht",
+    items: [
+      {
+        title: "Mit dem eigenen Wagen bis an die Maschine",
+        text: "Maybach, Range Rover und Ghost rollen jetzt im Abendlicht vor deinen Jet oder Hubschrauber, mit offenem Hangar, Stromwagen und Gepäck dahinter. Die übrigen Wagen folgen nach und nach.",
+        where: "Bei jedem Flug, zu dem du mit einem dieser Wagen fährst",
+        isNew: false,
+      },
+      {
+        title: "Jemand öffnet dir die Tür",
+        text: "Die Tür schwingt auf, und draußen steht deine Maschine im selben Licht wie später beim Start. Wirst du gefahren, steigst du hinten aus, fährst du selbst, vorn.",
+        where: "Direkt nach der Vorfahrt",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-10-start",
     date: "2027-04-10",
     title: "Die G700 hebt ab",
