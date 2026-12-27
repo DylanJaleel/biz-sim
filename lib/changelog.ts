@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-08-start",
+    date: "2027-04-08",
+    title: "Dein Challenger startet wie im Film",
+    items: [
+      {
+        title: "Neuer Start im Abendlicht",
+        text: "Die Kamera fährt neben dem Jet her. Er beschleunigt, hebt die Nase und verlässt die Bahn, hinter den Triebwerken flimmert die Luft.",
+        where: "Bei jedem Flug mit dem schwarzen Challenger",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-07-start",
     date: "2027-04-07",
     title: "Der Hubschrauber hebt wirklich ab",
