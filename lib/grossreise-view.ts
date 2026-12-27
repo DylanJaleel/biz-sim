@@ -17,6 +17,7 @@ import { mitBegleitung, WELT, type WeltBild } from "./welt";
 // Große Reisen als einfache Daten für den Browser. Was die Gegenseite hören will, bleibt auf dem Server, bis du das Dossier gelesen hast.
 
 export interface UnterwegsView {
+  km: number;
   ziel: string;
   firma: string;
   grund: string;
@@ -99,6 +100,7 @@ export function unterwegsView(state: GameState): UnterwegsView | null {
   const drinnen = g.vorfall === "einladung" ? WELT["presse-foyer"] : kabine;
   return {
     ziel: zielDef(g.ziel).name,
+    km: g.weg.km,
     firma: s?.name ?? "",
     grund: zielDef(g.ziel).grund,
     phase: g.phase,

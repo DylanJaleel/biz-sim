@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import type { Landschaft, WeltBild } from "@/lib/welt";
+import { flugzeit, type Landschaft, type WeltBild } from "@/lib/welt";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -25,9 +25,9 @@ function useReducedMotion(): boolean {
  * sobald er geladen ist. Er läuft einmal und bleibt stehen, mit `schleife` läuft er weiter. Ohne Clip fährt
  * die Kamera langsam, bei „weniger Bewegung“ bleibt es beim Standbild.
  * `wand` steht auf dem Bildschirm im Raum, wenn das Bild einen hat; dafür muss die Kamera stehen.
- * `seiten` füllt die beiden Bildschirme daneben.
+ * `seiten` füllt die beiden Bildschirme daneben, `flug` den kleinen in der Kabine.
  */
-export function Szene({ bild, fahrt = true, schleife = false, wand, seiten }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode; seiten?: readonly [ReactNode, ReactNode] }) {
+export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode; seiten?: readonly [ReactNode, ReactNode]; flug?: { text: string; km?: number } }) {
   const still = useReducedMotion();
   const [geladen, setGeladen] = useState<string | null>(null);
   const [kaputt, setKaputt] = useState<string | null>(null);
@@ -55,6 +55,25 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten }: { 
         <div className="szene__flaeche">
           {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
           <img className="szene__sitz" src={bild.sitz.img} alt="" style={{ left: `${bild.sitz.lage[0]}%`, top: `${bild.sitz.lage[1]}%`, width: `${bild.sitz.lage[2]}%`, height: `${bild.sitz.lage[3]}%` }} />
+        </div>
+      )}
+      {bild.strecke && (
+        <div className="szene__flaeche" aria-hidden="true">
+          <svg className="szene__strecke" viewBox="0 0 1920 1080">
+            <polygon points={bild.strecke} />
+            <g transform="rotate(1.2 1053 214)">
+              <text x="1062" y="231" textLength={(flug?.text.length ?? 0) > 22 ? 124 : undefined}>
+                {flug?.text ?? "Reiseflug"}
+              </text>
+              <text x="1062" y="250" className="is-gross">
+                {flugzeit(flug?.km)}
+              </text>
+              <path d="M1066 289 Q1124 244 1182 281" />
+              <path className="is-da" d="M1066 289 Q1094 267 1121 266" />
+              <circle cx="1121" cy="266" r="3.6" />
+              <circle className="is-ziel" cx="1182" cy="281" r="2.8" />
+            </g>
+          </svg>
         </div>
       )}
       {wand && bild.wand && (

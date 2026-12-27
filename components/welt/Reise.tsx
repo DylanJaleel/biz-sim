@@ -64,7 +64,7 @@ export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, begleitun
 
   return (
     <Vollbild label={`Unterwegs nach: ${ziel.name}`} onEscape={ende}>
-      <Szene key={i} bild={mitBegleitung(etappe.bild, begleitung?.figur, begleitung?.name)} schleife={beschaeftigt} />
+      <Szene key={i} bild={mitBegleitung(etappe.bild, begleitung?.figur, begleitung?.name)} schleife={beschaeftigt} flug={{ text: ziel.name.includes(", ") ? `nach ${ziel.name.split(", ").at(-1)}` : `zum ${ziel.name}`, km }} />
       {danach && (
         // Die nächste Szene lädt schon mit, damit der Schnitt ohne Lücke kommt.
         <div hidden key={danach.img}>

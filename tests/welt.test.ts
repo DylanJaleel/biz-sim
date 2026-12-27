@@ -6,7 +6,7 @@ import { CITIES, GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/trave
 import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { STAEDTE } from "@/lib/stadt-orte";
-import { BESETZT, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { BESETZT, flugzeit, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
@@ -183,5 +183,12 @@ describe("Welt: Schreibtisch", () => {
     const liste = termine(state);
     expect(liste.filter((t) => t.href.startsWith("/auftrag/"))).toHaveLength(offen.length);
     for (const t of liste.filter((x) => x.href.startsWith("/auftrag/"))) expect(t.wo).toContain("Reise ab");
+  });
+
+  it("nennt die Flugzeit passend zur Strecke", () => {
+    expect(flugzeit()).toBe("");
+    expect(flugzeit(400)).toBe("55 min");
+    expect(flugzeit(9_350)).toBe("12 h 55");
+    expect(WELT["kabine-jet"].strecke.split(" ")).toHaveLength(4);
   });
 });

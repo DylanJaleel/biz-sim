@@ -31,6 +31,45 @@
   max-width: none;
 }
 
+.szene__strecke {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.szene__strecke polygon {
+  fill: #1b2225;
+}
+
+.szene__strecke text {
+  fill: #b9c9cc;
+  font-size: 12px;
+}
+
+.szene__strecke .is-gross {
+  fill: #eef4f4;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.szene__strecke path {
+  fill: none;
+  stroke: #3d5f66;
+  stroke-width: 2;
+}
+
+.szene__strecke .is-da {
+  stroke: #cfe5e8;
+}
+
+.szene__strecke circle {
+  fill: #f2f7f7;
+}
+
+.szene__strecke .is-ziel {
+  fill: #ecca92;
+}
+
 .szene__clip {
   opacity: 0;
   transition: opacity 0.25s;

@@ -33,6 +33,8 @@ export interface WeltBild {
   vorplatz?: string;
   /** Wer dir gegenübersitzt, passgenau über dem leeren Platz: Bild und Lage in Prozent (links, oben, breit, hoch). */
   sitz?: { img: string; lage: readonly [number, number, number, number] };
+  /** Kleiner Bildschirm an der Kabinenwand, der deine Strecke zeigt: seine vier Ecken im Bild mit 1920 × 1080. */
+  strecke?: string;
   alt: string;
 }
 
@@ -48,7 +50,7 @@ export const WELT = {
   vorfeld: { img: "/welt/vorfeld.webp", alt: "Der Wagen fährt aufs Vorfeld bis an den Jet" },
   abheben: { img: "/welt/abheben.webp", clip: "/welt/abheben.mp4", alt: "Der Jet hebt ab" },
   "challenger-abheben": { img: "/welt/challenger-abheben.webp", clip: "/welt/challenger-abheben.mp4", alt: "Dein schwarzer Challenger hebt ab" },
-  "kabine-jet": { img: "/welt/kabine-jet.webp", alt: "Kabine des Jets mit deinen Unterlagen" },
+  "kabine-jet": { img: "/welt/kabine-jet.webp", strecke: "1053,214 1196,218 1196,307 1053,305", alt: "Kabine des Jets mit deinen Unterlagen" },
   "heli-abheben": { img: "/welt/heli-abheben.webp", clip: "/welt/heli-abheben.mp4", alt: "Der Hubschrauber hebt ab" },
   "heli-kabine": { img: "/welt/heli-kabine.webp", alt: "Kabine des Hubschraubers, unten zieht das Land vorbei" },
   "g700-vorfeld": { img: "/welt/g700-vorfeld.webp", alt: "Der Wagen hält auf dem Vorfeld neben dem Gulfstream G700" },
@@ -149,6 +151,13 @@ export function mitBegleitung(bild: WeltBild, figur?: Figur, name?: string): Wel
   const b = bild.img === WELT["g700-tisch"].img ? WELT["g700-kabine"] : bild;
   const p = PLATZ[b.img as keyof typeof PLATZ];
   return p && BESETZT[p.art].includes(figur) ? { ...b, sitz: { img: `/welt/sitz/${p.art}-${figur}.webp`, lage: p.lage }, alt: `${b.alt}. ${name ?? "Deine Begleitung"} sitzt dir gegenüber` } : bild;
+}
+
+/** Was der Bildschirm in der Kabine über den Flug zeigt. Ohne Strecke (gleich um die Ecke) nur das Ziel. */
+export function flugzeit(km = 0): string {
+  if (!km) return "";
+  const min = Math.round((25 + km / 12.5) / 5) * 5;
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 }
 
 /** Der Blick beim Landen, für Städte, die eigens modelliert sind. */

@@ -79,7 +79,7 @@ export function AufReise({ v, revision }: { v: UnterwegsView; revision: number }
   const t = v.treffen;
   return (
     <Vollbild label={`Große Reise nach ${v.ziel}`} onEscape={() => setZu(true)}>
-      <Szene key={v.bild.img} bild={v.bild} fahrt={false} />
+      <Szene key={v.bild.img} bild={v.bild} fahrt={false} flug={{ text: `nach ${v.ziel}`, km: v.km }} />
       {t && <Mensch id={t.figur} laune={v.zuletzt && v.zuletzt.plus < 0 ? -1 : v.vertrauen >= 60 ? 1 : 0} />}
       {/* Links sitzt deine Begleitung oder dein Gegenüber: Das Feld steht rechts. */}
       <section className={v.bild.sitz ? "deckbuch aufreise aufreise--rechts aufreise--sitz" : t ? "deckbuch aufreise aufreise--rechts" : "deckbuch aufreise"} aria-live="polite">
