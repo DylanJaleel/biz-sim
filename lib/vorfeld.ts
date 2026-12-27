@@ -8,7 +8,7 @@ import { WELT, type WeltBild } from "./welt";
 export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
 /** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
-export const ABEND: readonly string[] = ["maybach", "suv", "ghost"];
+export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
 export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt"];
 

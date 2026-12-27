@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-13-svj",
+    date: "2027-04-13",
+    title: "Aventador SVJ im Abendlicht",
+    items: [
+      {
+        title: "Der SVJ rollt neu vor",
+        text: "Auf dem Vorfeld und vor deiner Stadtvilla fährt der Aventador SVJ jetzt bei tiefer Sonne vor, und du siehst jede Kante im Lack. Die Fahrt durchs Tor nach Hause gibt es mit ihm jetzt auch.",
+        where: "Wenn du mit dem Aventador SVJ zum Jet oder nach Hause fährst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-12-stadtvilla",
     date: "2027-04-12",
     title: "Durchs Tor nach Hause",
