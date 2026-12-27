@@ -114,7 +114,9 @@ export const WELT = {
   "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Blick vom Pult in den vollen Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
   "presse-pulk": { img: "/welt/presse-pulk.webp", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
-  "presse-teppich": { img: "/welt/presse-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
+  "presse-teppich": { img: "/welt/presse-teppich-film.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
+  "presse-gang": { img: "/welt/presse-teppich-film.webp", clip: "/welt/presse-teppich-film.mp4", alt: "Du gehst über den roten Teppich, um dich herum Blitze" },
+  "presse-ziel": { img: "/welt/presse-teppich-ziel.webp", alt: "Auf dem roten Teppich, kurz vor der Oper" },
   "presse-oper": { img: "/welt/presse-oper.webp", alt: "Der überfüllte Saal der Oper" },
   "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Gespräche im Foyer" },
 } satisfies Record<string, WeltBild>;

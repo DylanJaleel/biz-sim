@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-15-teppich",
+    date: "2027-04-15",
+    title: "Roter Teppich als Film",
+    items: [
+      {
+        title: "Du gehst wirklich auf die Oper zu",
+        text: "Links und rechts drängen sich die Fotografen, Blitze treffen dich im Vorbeigehen, und jemand ruft nach deiner Begleitung. Danach posierst du kurz vor der Treppe für das Foto.",
+        where: "Bei der nächsten Gala, zu der du eingeladen bist",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-14-gesichter",
     date: "2027-04-14",
     title: "Echtere Gesichter",

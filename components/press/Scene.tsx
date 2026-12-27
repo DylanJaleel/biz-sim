@@ -33,6 +33,8 @@ function Backdrop({ name }: { name: WeltName }) {
 export interface IntroStep {
   img: WeltName;
   text: string;
+  /** So lange steht der Schritt, etwa bis ein Film durch ist. */
+  ms?: number;
 }
 
 const STEP_MS = 2400;
@@ -44,7 +46,7 @@ export function useIntro(first: IntroStep[] | null): { step: IntroStep | null; s
   const skip = useCallback(() => setSteps([]), []);
   useEffect(() => {
     if (steps.length === 0) return;
-    const t = window.setTimeout(() => setSteps((s) => s.slice(1)), calm ? 0 : STEP_MS);
+    const t = window.setTimeout(() => setSteps((s) => s.slice(1)), calm ? 0 : (steps[0].ms ?? STEP_MS));
     return () => window.clearTimeout(t);
   }, [steps, calm]);
   return { step: steps[0] ?? null, start: setSteps, skip };

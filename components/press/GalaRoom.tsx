@@ -13,14 +13,22 @@ export function GalaRoom({ view, revision, free }: { view: GalaView; revision: n
   const { play, pending, error } = usePlay(revision);
   const intro = useIntro(null);
   const [photo, setPhoto] = useState(false);
-  const walk = useCallback((id: string) => play({ type: "press", move: "gala", choice: id }, () => setPhoto(true)), [play]);
+  const { start } = intro;
+  const walk = useCallback(
+    (id: string) =>
+      play({ type: "press", move: "gala", choice: id }, () => {
+        setPhoto(true);
+        start([{ img: "presse-gang", ms: 5200, text: id === "allein" ? "„Ganz allein heute? Hierher! Einmal nach links!“" : "„Hierher! Wer ist das neben Ihnen? Einmal nach links!“" }]);
+      }),
+    [play, start],
+  );
   const talk = useCallback((id: string) => play({ type: "press", move: "talk", choice: id }), [play]);
   if (intro.step) return <IntroScene step={intro.step} skip={intro.skip} />;
   if (view.status === "invited" || photo) {
     const taken = photo && view.photo;
     return (
       <SceneFrame
-        img="presse-teppich"
+        img={taken ? "presse-ziel" : "presse-teppich"}
         eyebrow="Großer Auftritt"
         title={view.name}
         panelKey={String(photo)}

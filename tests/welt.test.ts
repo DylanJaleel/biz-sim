@@ -44,7 +44,7 @@ describe("Welt: Bilder", () => {
   });
 
   it("Zahlentag und Presse zeigen nie ein altes Bild", () => {
-    const szenen = ["laptop-abend", "buehne-saal", "buehne-pult", "pruefer", "presse-pulk", "presse-teppich", "presse-oper", "presse-foyer"] as const;
+    const szenen = ["laptop-abend", "buehne-saal", "buehne-pult", "pruefer", "presse-pulk", "presse-teppich", "presse-gang", "presse-ziel", "presse-oper", "presse-foyer"] as const;
     for (const name of szenen) expect(WELT[name].img === "" || modelliert(WELT[name]), name).toBe(true);
   });
 
