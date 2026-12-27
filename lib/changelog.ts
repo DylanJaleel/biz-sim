@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-07-start",
+    date: "2027-04-07",
+    title: "Der Hubschrauber hebt wirklich ab",
+    items: [
+      {
+        title: "Neuer Start im Abendlicht",
+        text: "Die Kamera steht jetzt neben dem Landeplatz und geht mit hoch. Der Rotor dreht sich, die Lichter am Boden bleiben zurück, dahinter zieht der Himmel vorbei.",
+        where: "Bei jedem Flug mit dem Hubschrauber",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-06-vierstaedte",
     date: "2027-04-06",
     title: "Zürich, Wien, Mailand und Madrid",
