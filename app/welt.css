@@ -92,6 +92,13 @@
   translate: -50% -50%;
 }
 
+/* Was draußen vorbeizieht, hinter den durchsichtigen Fenstern des Raumbilds. */
+.szene__fenster {
+  position: absolute;
+  max-width: none;
+  object-fit: fill;
+}
+
 /* Ein Bildschirm an der Wand, kein Feld über dem Bild: Der Inhalt ist weich und gedämpft wie der Raum,
    darüber liegt, was sich im Glas spiegelt, ringsum der schwarze Rand des Panels. */
 .szene__wand {

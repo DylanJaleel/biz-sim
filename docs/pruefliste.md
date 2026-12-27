@@ -136,3 +136,5 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Neue Bilder mit Personen immer auf jeder Seite ansehen, die sie zeigt (kurzer Auftrag, große Reise, Handy): Sitzt jemand woanders als vorher, muss das Feld ausweichen.
 - **Wer sitzt, berührt die Lehne.** Von vorn sieht man nicht, ob jemand auf der Kante hockt oder schwebt. Jede sitzende Figur einmal von der Seite ansehen: Rücken an der Lehne, Hüfte im Polster, Füße am Boden, Hände auf Lehne, Tisch oder Bein. Nicht alle in derselben Haltung.
 - **Keine festen Angaben im Bild.** Orte, Zeiten und Beträge auf modellierten Bildschirmen kommen aus dem Spielstand oder stehen nicht da.
+- **Echtheit ist mehr als Licht.** Jede neue Szene auf vier Dinge prüfen: Bewegt sich etwas (Film statt Standbild)? Hat der Boden Fugen, Flecken, Schrammen? Steht herum, was dort wirklich stünde (Kabel, Kegel, Gepäck, Masten)? Passt die Tageszeit zur Szene davor und danach?
+- Durch jedes Fenster sieht man eine echte Umgebung, nie eine weiße oder graue Fläche. Bewegt sich das Fahrzeug, zieht sie räumlich vorbei: Nahes schnell und verwischt, Fernes langsam.

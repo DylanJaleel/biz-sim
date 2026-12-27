@@ -59,6 +59,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-06-vierstaedte",
+    date: "2027-04-06",
+    title: "Zürich, Wien, Mailand und Madrid",
+    items: [
+      {
+        title: "Vier neue Städte zum Hineinzoomen",
+        text: "Auf der Europakarte gehst du jetzt auch in Zürich, Wien, Mailand und Madrid bis in die Stadt hinein, bei Tag und am Abend. Deine Firmen, Häuser und Hotels stehen dort an ihrer Adresse.",
+        where: "Menü › Meine Firmen › Karte",
+        isNew: true,
+        href: "/karte",
+      },
+      {
+        title: "Landeanflug auf alle elf Städte",
+        text: "Auch vor der Landung in Zürich, Wien, Mailand und Madrid siehst du die Stadt im Abendlicht. Baust du in Wien, steht dein Haus oder Turm mit im Bild.",
+        where: "Bei jedem Flug in eine dieser Städte",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-05-staedte",
     date: "2027-04-05",
     title: "Dein Bau in der Skyline",

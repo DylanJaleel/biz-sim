@@ -15,6 +15,15 @@ export interface Landschaft {
   seiten: number;
 }
 
+/** Fahrt vor dem Fenster als Endlosfilm, mit der Kamera des Raums gerechnet. */
+export interface Aussicht {
+  /** Erstes Bild, steht bis der Film läuft und bei „weniger Bewegung“. */
+  img: string;
+  film: string;
+  /** Links, oben, Breite, Höhe in Prozent des Bildes. */
+  lage: readonly [number, number, number, number];
+}
+
 export interface WeltBild {
   /** Leer, solange die Szene noch nicht modelliert ist: dann bleibt der Hintergrund dunkel. */
   img: string;
@@ -22,6 +31,7 @@ export interface WeltBild {
   clip?: string;
   /** Landschaft, die hinter den durchsichtigen Fenstern des Bildes vorbeizieht. */
   draussen?: Landschaft;
+  aussicht?: Aussicht;
   /** Der Bildschirm an der Wand, in Prozent des Bildes: links, oben, breit, hoch. Er zeigt den echten Termin. */
   wand?: readonly [number, number, number, number];
   /** Was sich auf dem Glas dieses Bildschirms spiegelt: Lampen und Fenster des Raums, eigens gerechnet. */
@@ -74,6 +84,10 @@ export const WELT = {
   "ankunft-muenchen": { img: "/welt/ankunft-muenchen.webp", alt: "Landeanflug auf München: Frauenkirche und Altstadt im Abendlicht" },
   "ankunft-london": { img: "/welt/ankunft-london.webp", alt: "Landeanflug auf London: Tower Bridge, die Türme der City und The Shard" },
   "ankunft-paris": { img: "/welt/ankunft-paris.webp", alt: "Landeanflug auf Paris: Der Eiffelturm an der Seine im Abendlicht" },
+  "ankunft-zuerich": { img: "/welt/ankunft-zuerich.webp", alt: "Landeanflug auf Zürich: Der See im Abendlicht, dahinter Grossmünster und Fraumünster an der Limmat" },
+  "ankunft-wien": { img: "/welt/ankunft-wien.webp", alt: "Landeanflug auf Wien: Der Stephansdom im Flutlicht, dahinter Rathaus und Votivkirche" },
+  "ankunft-mailand": { img: "/welt/ankunft-mailand.webp", alt: "Landeanflug auf Mailand: Der Dom im Flutlicht, am Horizont die Türme der Porta Nuova" },
+  "ankunft-madrid": { img: "/welt/ankunft-madrid.webp", alt: "Landeanflug auf Madrid: Palacio Real und Almudena leuchten über den Gärten" },
   linienflug: { img: "/welt/linienflug.webp", draussen: { img: "/welt/band-wolken.webp", sekunden: 150, oben: 5, hoehe: 68, seiten: 10 }, alt: "Dein Platz im Linienflug, unter dir die Wolken" },
   grossraum: { img: "/welt/grossraum.webp", alt: "Im Großraumbüro, zwischen den Schreibtischen wachsen Pflanzen" },
   "vor-klein": { img: "/welt/vor-klein.webp", vorplatz: "/welt/vorplatz-klein.webp", alt: "Ein kleiner Betrieb, davor Parkplätze" },
@@ -134,7 +148,7 @@ export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {
   return { ankunft: WELT[ankunft], raum: WELT[raum] };
 }
 
-const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur", Hamburg: "ankunft-hamburg", Köln: "ankunft-koeln", Berlin: "ankunft-berlin", Frankfurt: "ankunft-frankfurt", München: "ankunft-muenchen", London: "ankunft-london", Paris: "ankunft-paris" };
+const LANDUNG: Record<string, keyof typeof WELT> = { "New York": "ankunft-newyork", Dubai: "ankunft-dubai", Tokio: "ankunft-tokio", Singapur: "ankunft-singapur", Hamburg: "ankunft-hamburg", Köln: "ankunft-koeln", Berlin: "ankunft-berlin", Frankfurt: "ankunft-frankfurt", München: "ankunft-muenchen", London: "ankunft-london", Paris: "ankunft-paris", Zürich: "ankunft-zuerich", Wien: "ankunft-wien", Mailand: "ankunft-mailand", Madrid: "ankunft-madrid" };
 
 /** Kabinen, in denen der Platz gegenüber besetzt werden kann. */
 const PLATZ = {

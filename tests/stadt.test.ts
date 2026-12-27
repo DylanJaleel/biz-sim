@@ -74,7 +74,7 @@ describe("Städte von oben", () => {
 
   it("zeigt den eigenen Bau beim Landen in jeder Stadt, in der man bauen kann", () => {
     const städte = STAEDTE.filter((s) => ORTE.some((o) => o.id === s.id));
-    expect(städte.map((s) => s.id).sort()).toEqual(["berlin", "frankfurt", "hamburg", "muenchen"]);
+    expect(städte.map((s) => s.id).sort()).toEqual(["berlin", "frankfurt", "hamburg", "muenchen", "wien"]);
     for (const s of städte)
       for (const b of ["haus", "turm"] as const) {
         const sitz = landeanflug(s.name, b)!.sitz!;
@@ -84,8 +84,8 @@ describe("Städte von oben", () => {
     expect(landeanflug("Paris", "turm")!.sitz).toBeUndefined();
   });
 
-  it("hat für jede Stadt Baustelle, Haus und Turm, am Tag und am Abend", () => {
-    for (const s of STAEDTE)
+  it("hat für jede Stadt, in der man bauen kann, Baustelle, Haus und Turm, am Tag und am Abend", () => {
+    for (const s of STAEDTE.filter((x) => ORTE.some((o) => o.id === x.id)))
       for (const b of ["baustelle", "haus", "turm"] as const) {
         expect(SKYLINE[s.id]?.[b], `${s.id} ${b}`).toHaveLength(4);
         for (const t of ["", "-abend"]) expect(existsSync(`public/welt/stadt/${s.id}-${b}${t}.webp`), `${s.id}-${b}${t}`).toBe(true);

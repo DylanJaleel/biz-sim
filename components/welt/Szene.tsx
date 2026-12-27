@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { flugzeit, type Landschaft, type WeltBild } from "@/lib/welt";
+import { flugzeit, type Aussicht, type Landschaft, type WeltBild } from "@/lib/welt";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
@@ -35,8 +35,9 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
   return (
     <div className={fahrt && bild.sitz ? "szene szene--fahrt" : "szene"}>
       {bild.draussen && <Draussen {...bild.draussen} />}
+      {bild.aussicht && <Fenster {...bild.aussicht} still={!!still} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-      <img className={fahrt && !clip && !bild.draussen && !bild.sitz ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
+      <img className={fahrt && !clip && !bild.draussen && !bild.aussicht && !bild.sitz ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
       {clip && (
         <video
           key={clip}
@@ -89,6 +90,21 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
               </div>
             ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Der Film liegt hinter dem Raumbild, dessen Fenster durchsichtig sind. */
+function Fenster({ img, film, lage: [left, top, width, height], still }: Aussicht & { still: boolean }) {
+  const style = { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` };
+  return (
+    <div className="szene__flaeche" aria-hidden="true">
+      {still ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+        <img className="szene__fenster" src={img} alt="" style={style} />
+      ) : (
+        <video className="szene__fenster" src={film} poster={img} style={style} muted playsInline loop autoPlay />
       )}
     </div>
   );

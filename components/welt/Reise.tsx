@@ -73,6 +73,7 @@ export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, begleitun
           {danach.sitz && <img src={danach.sitz.img} alt="" />}
           {danach.draussen && <img src={danach.draussen.img} alt="" />}
           {/* eslint-enable @next/next/no-img-element */}
+          {danach.aussicht && <video src={danach.aussicht.film} preload="auto" muted />}
           {danach.clip && <video src={danach.clip} preload="auto" muted />}
         </div>
       )}

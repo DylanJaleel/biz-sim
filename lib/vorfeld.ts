@@ -7,6 +7,17 @@ import { WELT, type WeltBild } from "./welt";
 /** Wagen, deren Vorfahrt fertig gerechnet ist. Fehlt einer, beginnt die Szene an der Tür. */
 export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
+/** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
+export const ABEND: readonly string[] = [];
+/** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
+export const ABEND_ORT: readonly string[] = [];
+
+/** Bild und Wagenfilm müssen dasselbe Licht haben: entweder beide neu oder beide alt. */
+function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
+  const neu = ABEND_ORT.includes(ort) && (!wagen || ABEND.includes(wagen));
+  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && ROLLT.includes(wagen) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
+}
+
 /** Maschinen, deren Vorfeld fertig ist. */
 export const BEREIT: readonly Maschine[] = ["jet", "challenger", "g700", "heli"];
 
@@ -32,18 +43,21 @@ export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: We
     const bild = WELT[maschine === "g700" ? "g700-vorfeld" : "vorfeld"];
     return { platz: bild, blick: bild };
   }
+  const l = licht(`platz-${maschine}`, wagen);
+  const art = l.neu ? "-abend" : "";
   return {
-    platz: { img: `/welt/platz-${maschine}.webp`, alt: `Dein Wagen rollt vor, dahinter steht ${NAME[maschine]}` },
-    blick: { img: `/welt/blick-${maschine}.webp`, alt: `Blick aus dem Wagen: ${NAME[maschine]} mit offener Tür` },
-    rollt: TUEREN.includes(tuer) && ROLLT.includes(wagen) ? `/welt/rollt-${wagen}.mp4` : undefined,
-    tuerFilm: TUEREN.includes(tuer) ? `/welt/tuer-${tuer}.mp4` : undefined,
+    platz: { img: l.platz, alt: `Dein Wagen rollt vor, dahinter steht ${NAME[maschine]}` },
+    blick: { img: `/welt/blick-${maschine}${art}.webp`, alt: `Blick aus dem Wagen: ${NAME[maschine]} mit offener Tür` },
+    rollt: TUEREN.includes(tuer) ? l.rollt : undefined,
+    tuerFilm: TUEREN.includes(tuer) ? `/welt/tuer-${tuer}${art}.mp4` : undefined,
   };
 }
 
 /** Vor dem Haus eines Kunden: Dein Wagen rollt auf den Vorplatz und bleibt stehen. */
 export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string } | null {
   if (!ankunft.vorplatz || !wagen || !ROLLT.includes(wagen)) return null;
-  return { platz: { img: ankunft.vorplatz, alt: ankunft.alt }, rollt: `/welt/rollt-${wagen}.mp4` };
+  const l = licht(ankunft.vorplatz.slice("/welt/".length, -".webp".length), wagen);
+  return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt } : null;
 }
 
 /** Häuser, deren Einfahrt mit der Kamera der Wagenfilme gerechnet ist. */
@@ -53,5 +67,6 @@ export const EINFAHRT: readonly HausId[] = ["stadt", "land", "provence", "modern
 export function einfahrtBilder(haus: HausId, name: string, wagen?: string, bild?: string): { platz: WeltBild; rollt?: string } | null {
   if (bild) return { platz: { img: bild, alt: `Vor ${name}` } };
   if (!EINFAHRT.includes(haus)) return null;
-  return { platz: { img: `/welt/einfahrt-${haus}.webp`, alt: `Einfahrt von ${name}` }, rollt: wagen && ROLLT.includes(wagen) ? `/welt/rollt-${wagen}.mp4` : undefined };
+  const l = licht(`einfahrt-${haus}`, wagen);
+  return { platz: { img: l.platz, alt: `Einfahrt von ${name}` }, rollt: l.rollt };
 }

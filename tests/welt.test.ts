@@ -7,7 +7,7 @@ import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { STAEDTE } from "@/lib/stadt-orte";
 import { BESETZT, flugzeit, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
-import { BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
+import { ABEND, ABEND_ORT, BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
@@ -81,7 +81,7 @@ describe("Welt: Reise", () => {
       expect(modelliert(landung), s.name).toBe(true);
       for (const mittel of ["jet", "heli"] as const) expect(etappen(mittel, { ...wien, landung }, "jet").map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);
     }
-    expect(landeanflug("Wien")).toBeUndefined();
+    expect(landeanflug("Lyon")).toBeUndefined();
   });
 
   it("je weiter, desto länger bist du unterwegs", () => {
@@ -150,6 +150,21 @@ describe("Welt: Vorfeld", () => {
           for (const f of [b.platz.img, b.blick.img, ...[b.tuerFilm, b.rollt].flatMap((x) => (x ? [x] : []))]) expect(existsSync(`public${f}`), f).toBe(true);
         }
     for (const id of ROLLT) expect(vehicleOf(id)?.kind, id).toBe("car");
+  });
+
+  it("Wagen und Kulisse haben immer dasselbe Licht", () => {
+    for (const id of ABEND) expect(ROLLT, id).toContain(id);
+    for (const ort of ABEND_ORT) expect(existsSync(`public/welt/${ort}-abend.webp`), ort).toBe(true);
+    for (const maschine of BEREIT)
+      for (const wagen of ROLLT) {
+        const b = vorfahrtBilder({ maschine, wagen, tuer: "hinten" });
+        expect(new Set([b.platz.img, b.blick.img, b.rollt, b.tuerFilm].map((f) => f?.includes("-abend"))).size, `${wagen} vor ${maschine}`).toBe(1);
+      }
+    for (const haus of EINFAHRT)
+      for (const wagen of ROLLT) {
+        const b = einfahrtBilder(haus, haus, wagen)!;
+        expect(b.platz.img.includes("-abend"), `${wagen} vor ${haus}`).toBe(b.rollt?.includes("-abend"));
+      }
   });
 
   it("jeder Wagen, den man kaufen kann, rollt vor: am Jet, zuhause und beim Kunden", () => {
