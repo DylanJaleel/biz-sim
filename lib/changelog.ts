@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-12-stadtvilla",
+    date: "2027-04-12",
+    title: "Durchs Tor nach Hause",
+    items: [
+      {
+        title: "Neue Ankunft an der Stadtvilla",
+        text: "Das Tor schwingt auf, du fährst hindurch auf dein Haus zu, und dein Wagen rollt vor. Mit Maybach, Range Rover und Ghost läuft das schon, die anderen Wagen und Häuser folgen nach und nach.",
+        where: "Wenn du in deiner Stadtvilla ankommst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-11-vorfeld",
     date: "2027-04-11",
     title: "Das Vorfeld im Abendlicht",
