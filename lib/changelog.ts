@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-10-start",
+    date: "2027-04-10",
+    title: "Die G700 hebt ab",
+    items: [
+      {
+        title: "Neuer Start für die Langstrecke",
+        text: "Auch die G700 startet jetzt mit echter Kamerafahrt im Abendlicht. Damit haben alle Jets und der Hubschrauber den neuen Film.",
+        where: "Bei jedem Flug mit der G700",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-09-start",
     date: "2027-04-09",
     title: "Auch der weiße Jet startet im Abendlicht",
