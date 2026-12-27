@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-09-start",
+    date: "2027-04-09",
+    title: "Auch der weiße Jet startet im Abendlicht",
+    items: [
+      {
+        title: "Neuer Start für gecharterte Jets",
+        text: "Die Kamera fährt neben dem Jet her, bis er die Bahn verlässt. Bisher hatte nur dein schwarzer Challenger diesen Film.",
+        where: "Bei jedem Flug mit einem gecharterten Jet",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-08-start",
     date: "2027-04-08",
     title: "Dein Challenger startet wie im Film",
