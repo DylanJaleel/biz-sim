@@ -1,4 +1,5 @@
 import type { Figur } from "./game/fall-regeln";
+import { ANFLUG_BAU } from "./stadt-skyline";
 // Szenenbilder der „Welt um den Laptop“, alle selbst modelliert: public/welt/<name>.webp
 // (und .mp4). Nur eintragen, was als Datei existiert. Was noch auf public/boardroom
 // zeigt, wird nirgends eingeblendet (siehe modelliert).
@@ -31,7 +32,7 @@ export interface WeltBild {
   seiten?: readonly [WeltBild["wand"], WeltBild["wand"]];
   /** Derselbe Ort mit der Kamera der Wagenfilme: Hier rollt dein Wagen vor. */
   vorplatz?: string;
-  /** Wer dir gegenübersitzt, passgenau über dem leeren Platz: Bild und Lage in Prozent (links, oben, breit, hoch). */
+  /** Wer dir gegenübersitzt oder was du gebaut hast, passgenau über dem Bild: Bild und Lage in Prozent (links, oben, breit, hoch). */
   sitz?: { img: string; lage: readonly [number, number, number, number] };
   /** Kleiner Bildschirm an der Kabinenwand, der deine Strecke zeigt: seine vier Ecken im Bild mit 1920 × 1080. */
   strecke?: string;
@@ -160,10 +161,12 @@ export function flugzeit(km = 0): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 }
 
-/** Der Blick beim Landen, für Städte, die eigens modelliert sind. */
-export function landeanflug(stadt: string): WeltBild | undefined {
+/** Der Blick beim Landen, für Städte, die eigens modelliert sind. Hast du dort gebaut, steht dein Haus mit im Bild. */
+export function landeanflug(stadt: string, bau?: "haus" | "turm"): WeltBild | undefined {
   const id = LANDUNG[stadt];
-  return id && WELT[id];
+  if (!id) return undefined;
+  const lage = bau && ANFLUG_BAU[id]?.[bau];
+  return lage ? { ...WELT[id], sitz: { img: `/welt/${id}-${bau}.webp`, lage }, alt: `${WELT[id].alt}. Dein eigener Bau steht mit in der Skyline` } : WELT[id];
 }
 
 /** Wer schon sitzend am Esstisch modelliert ist. Fehlt jemand aus der Runde, stehen die Gesichter in den Namensschildern. */

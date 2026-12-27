@@ -10,6 +10,7 @@ import { standortRead } from "@/lib/game/standorte";
 import { stadtOf } from "@/lib/game/standort-regeln";
 import { holdingsOf } from "@/lib/game/tax";
 import type { GameState } from "@/lib/game/types";
+import type { Property } from "@/lib/game/wealth-types";
 import { hausIn, HAUS_ORT, wohnRead } from "@/lib/game/wohnen";
 import { imBild, STAEDTE, stadtOrt, verteile, type Platz } from "./stadt-orte";
 
@@ -72,6 +73,19 @@ export function stadtZahl(state: GameState, name: string): number {
   const bau = bauRead(state).projekte.filter((p) => ortDef(p.ort).name === name).length;
   const orte = standortRead(state).liste.filter((x) => x.status !== "zu" && stadtOf(x.land, x.stadt)?.name === name).length;
   return firmen + haeuser + immo + bau + orte;
+}
+
+/** Dein höchster selbst gebauter Bau in einer Stadt: Er steht dort in der Skyline. */
+const eigenerBau = (state: GameState, stadt: string) =>
+  estateRead(state)
+    .owned.filter((p) => p.gebaut && estateCity(p.city).name === stadt)
+    .sort((x, y) => y.gebaut!.etagen - x.gebaut!.etagen)[0];
+const bauArt = (p: Property): "haus" | "turm" => (p.gebaut!.etagen > 14 ? "turm" : "haus");
+
+/** Was beim Landeanflug von dir zu sehen ist. */
+export function bauIn(state: GameState, stadt: string): "haus" | "turm" | undefined {
+  const p = eigenerBau(state, stadt);
+  return p && bauArt(p);
 }
 
 export function stadtView(state: GameState, id: string): StadtView | null {
@@ -138,11 +152,13 @@ export function stadtView(state: GameState, id: string): StadtView | null {
     // Mehrere Häuser im selben Viertel stehen ein paar Straßen auseinander.
     return { ...v, name: s.viertel.some((q) => q.name === name) ? name : v.name, lon: v.lon + [0, 0.0032, -0.0032, 0.0016, -0.0016][n % 5]!, lat: v.lat + [0, 0.0012, -0.0012, -0.0022, 0.0022][n % 5]! };
   };
+  // Dein höchster eigener Bau steht im Stadtbild am ersten Bauplatz, also gehört auch seine Nadel dorthin.
+  const gebaut = eigenerBau(state, s.name);
   for (const p of besitz) {
     const hotel = p.kind === "hotel";
     const wem = p.owner ? (holdingsOf(state).find((h) => h.id === p.owner)?.name ?? "Holding") : "Privat";
     const wert = propertyValue(p, state.month) - (p.loan?.balance ?? 0);
-    setze(hotel ? hotels.get(p.id)! : viertel(p.district), {
+    setze(p === gebaut ? s.bau[0]! : hotel ? hotels.get(p.id)! : viertel(p.district), {
       id: p.id,
       art: p.gebaut ? "fertig" : hotel ? "hotel" : "immobilie",
       name: p.name,
@@ -165,10 +181,8 @@ export function stadtView(state: GameState, id: string): StadtView | null {
   for (const h of wohnen) setze(viertel(h.id === "penthouse" ? "" : gruen), { id: h.id, art: "haus", name: h.name, licht: "", was: h.wohnt ? "Hier wohnst du" : "Dein Haus", zahlen: [], wert: 0, href: h.wohnt ? "/schreibtisch" : "/wohnen", knopf: h.wohnt ? "Nach Hause" : "Umziehen" });
 
   const projekte = bauView(state, 0).projekte.filter((p) => p.stadt === s.name);
-  projekte.forEach((p, i) => setze(s.bau[i % s.bau.length]!, { id: p.id, art: "bau", name: p.name, licht: p.offen ? "red" : "", was: p.text, zahlen: [], wert: 0, href: `/bauen/${p.id}`, knopf: p.offen ? "Entscheiden" : "Zur Baustelle" }, 60));
+  projekte.forEach((p, i) => setze(s.bau[(gebaut ? i + 1 : i) % s.bau.length]!, { id: p.id, art: "bau", name: p.name, licht: p.offen ? "red" : "", was: p.text, zahlen: [], wert: 0, href: `/bauen/${p.id}`, knopf: p.offen ? "Entscheiden" : "Zur Baustelle" }, 60));
 
-  const gebaut = besitz.find((p) => p.gebaut) ?? null;
-  const etagen = gebaut?.gebaut?.etagen ?? 0;
   const nah = offen
     .filter((h) => h.ort !== s.name && h.ort !== zuhause.name)
     .map((h) => ({ ort: h.ort, km: wegKm(ortVon(h.ort), hier), titel: h.titel, href: h.href }))
@@ -185,7 +199,7 @@ export function stadtView(state: GameState, id: string): StadtView | null {
     pins,
     wert: pins.reduce((n, p) => n + p.wert, 0),
     nah,
-    skyline: gebaut ? (etagen > 14 ? "turm" : "haus") : projekte.length > 0 ? "baustelle" : "",
+    skyline: gebaut ? bauArt(gebaut) : projekte.length > 0 ? "baustelle" : "",
     andere: STAEDTE.filter((x) => x.id !== s.id).map((x) => ({ id: x.id, name: x.name, zahl: stadtZahl(state, x.name) })),
   };
 }

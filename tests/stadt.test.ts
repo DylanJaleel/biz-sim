@@ -5,6 +5,12 @@ import { halte } from "@/lib/game/route";
 import { imBild, STAEDTE, stadtMitName, verteile } from "@/lib/stadt-orte";
 import { stadtView, stadtZahl } from "@/lib/stadt-view";
 import { karteView } from "@/lib/karte-view";
+import { SKYLINE } from "@/lib/stadt-skyline";
+import { ORTE } from "@/lib/game/bau-texte";
+import { landeanflug } from "@/lib/welt";
+import { estateRead } from "@/lib/game/estate";
+import type { GameState } from "@/lib/game/types";
+import type { Property } from "@/lib/game/wealth-types";
 
 describe("Städte von oben", () => {
   it("hat für jede Stadt ein Bild am Tag und am Abend", () => {
@@ -48,5 +54,41 @@ describe("Städte von oben", () => {
     const state = newGame(7);
     expect(stadtView(state, "atlantis")).toBeNull();
     expect(karteView(state).staedte.map((s) => stadtMitName(s.name)?.id)).toEqual(STAEDTE.map((s) => s.id));
+  });
+
+  it("stellt deinen höchsten Bau ins Stadtbild und die Nadel genau davor", () => {
+    const state = newGame(7);
+    const haus = (id: string, etagen: number): Property => ({ id, kind: "buero", name: id, city: "muenchen", district: "Schwabing", price: 9e6, costs: 0, basis: 9e6, gebaut: { etagen, architekt: "Test" }, bought: 1, rent: 4e5, rent0: 4e5, condition: 5, condition0: 5, units: 9, area: 4000, rate0: 3, worn: 1 }) as unknown as Property;
+    const mit = (owned: Property[]) => stadtView({ ...state, wealth: { ...state.wealth, estate: { ...estateRead(state), owned } } } as GameState, "muenchen")!;
+    expect(mit([]).skyline).toBe("");
+    expect(mit([haus("klein", 8)]).skyline).toBe("haus");
+    expect(landeanflug("München")!.sitz).toBeUndefined();
+    const v = mit([haus("klein", 8), haus("hoch", 22)]);
+    expect(v.skyline).toBe("turm");
+    const s = STAEDTE.find((x) => x.id === "muenchen")!;
+    const platz = imBild(s, s.bau[0]!);
+    const pin = v.pins.find((p) => p.id === "hoch")!;
+    expect(Math.hypot(pin.x - platz.x, pin.y - platz.y)).toBeLessThan(0.5);
+    expect(v.pins.find((p) => p.id === "klein")!.adresse).toBe("Schwabing");
+  });
+
+  it("zeigt den eigenen Bau beim Landen in jeder Stadt, in der man bauen kann", () => {
+    const städte = STAEDTE.filter((s) => ORTE.some((o) => o.id === s.id));
+    expect(städte.map((s) => s.id).sort()).toEqual(["berlin", "frankfurt", "hamburg", "muenchen"]);
+    for (const s of städte)
+      for (const b of ["haus", "turm"] as const) {
+        const sitz = landeanflug(s.name, b)!.sitz!;
+        expect(existsSync(`public${sitz.img}`), sitz.img).toBe(true);
+        expect(sitz.lage[0] + sitz.lage[2], `${s.id} ${b}`).toBeLessThan(97);
+      }
+    expect(landeanflug("Paris", "turm")!.sitz).toBeUndefined();
+  });
+
+  it("hat für jede Stadt Baustelle, Haus und Turm, am Tag und am Abend", () => {
+    for (const s of STAEDTE)
+      for (const b of ["baustelle", "haus", "turm"] as const) {
+        expect(SKYLINE[s.id]?.[b], `${s.id} ${b}`).toHaveLength(4);
+        for (const t of ["", "-abend"]) expect(existsSync(`public/welt/stadt/${s.id}-${b}${t}.webp`), `${s.id}-${b}${t}`).toBe(true);
+      }
   });
 });

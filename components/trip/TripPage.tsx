@@ -13,6 +13,7 @@ import { mitkommen } from "@/lib/game/begleitung";
 import { vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
+import { bauIn } from "@/lib/stadt-view";
 import { vorOrt } from "@/lib/welt";
 import { eur } from "@/components/game/format";
 import { OrtSzene } from "@/components/welt/OrtSzene";
@@ -139,6 +140,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       revision={revision}
       gig={{ id: gig.id, client: gig.client, days: gig.days }}
       stadt={stadt}
+      bau={bauIn(state, stadt)}
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
       wagen={wagenVorOrt(state, option)}
       fern={cityOf(gig).fern === true}

@@ -157,7 +157,8 @@
 .nadel--bau.ist-ruf i { font-size: 0.95rem; font-weight: 700; }
 
 /* Stadt von oben (components/karte/Stadt.tsx) */
-.stadt__blatt { position: relative; user-select: none; }
+/* Nadeln am Rand dürfen das Feld nicht breiter machen als das Bild. */
+.stadt__blatt { position: relative; overflow: clip; user-select: none; }
 .stadt__blatt img { display: block; width: 100%; height: 100%; max-width: none; }
 /* Der Rand läuft weich aus, damit der Ausschnitt ohne Kante im Bild sitzt. */
 .stadt__blatt .stadt__bau { position: absolute; }

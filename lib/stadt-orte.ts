@@ -92,7 +92,7 @@ export const STAEDTE: StadtOrt[] = [
     buero: [P("Marienplatz", 11.5755, 48.1375), P("Lehel", 11.5865, 48.139), P("Ludwigsvorstadt", 11.561, 48.1365), P("Odeonsplatz", 11.577, 48.1425), P("Gärtnerplatz", 11.5755, 48.1315), P("Königsplatz", 11.5655, 48.146), P("Stachus", 11.5655, 48.139), P("Isartor", 11.582, 48.135)],
     viertel: [P("Glockenbach", 11.57, 48.129), P("Schwabing", 11.585, 48.161), P("Haidhausen", 11.597, 48.131), P("Bogenhausen", 11.605, 48.15), P("Maxvorstadt", 11.57, 48.15)],
     hotel: [P("Maximilianstraße", 11.582, 48.139), P("Lenbachplatz", 11.569, 48.1415)],
-    bau: [P("Isarufer", 11.5865, 48.132), P("Arnulfpark", 11.5535, 48.1425)],
+    bau: [P("Isarufer", 11.5815, 48.1308), P("Arnulfpark", 11.5535, 48.1425)],
   },
   {
     id: "london",

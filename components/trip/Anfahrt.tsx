@@ -17,6 +17,8 @@ interface Props {
   revision: number;
   gig: { id: string; client: string; days: number };
   stadt: string;
+  /** Dein eigener Bau in dieser Stadt: Er ist beim Landen zu sehen. */
+  bau?: "haus" | "turm";
   weg: Pick<TravelOption, "id" | "name" | "mode" | "cost">;
   /** Der Wagen, der am Ziel vorrollt. */
   wagen?: string;
@@ -42,14 +44,14 @@ interface Props {
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
-export function Anfahrt({ revision, gig, stadt, weg, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team }: Props) {
+export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team }: Props) {
   const [da, setDa] = useState(false);
   const [zuege, setZuege] = useState<number[]>();
   const [erledigt, setErledigt] = useState(false);
   // null: Du bist noch auf dem Vorfeld. "": Du fliegst allein.
   const [mit, setMit] = useState<string | null>(vorfahrt ? null : "");
   const angekommen = useCallback(() => setDa(true), []);
-  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt) }), [gig.client, stadt]);
+  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt, bau) }), [gig.client, stadt, bau]);
   if (mit === null && vorfahrt)
     return (
       <Vorfeld

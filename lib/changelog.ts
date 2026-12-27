@@ -59,6 +59,33 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-05-staedte",
+    date: "2027-04-05",
+    title: "Dein Bau in der Skyline",
+    items: [
+      {
+        title: "Was du baust, steht in der Stadt",
+        text: "Baust du in Hamburg, Berlin, Frankfurt oder München, siehst du auf der Karte erst die Baustelle mit Kränen und später das fertige Haus. Ab 15 Etagen wird es ein Turm. Die Nadel steht genau davor.",
+        where: "Menü › Meine Firmen › Karte",
+        isNew: true,
+        href: "/karte",
+      },
+      {
+        title: "Dein Turm beim Landeanflug",
+        text: "Fliegst du in eine Stadt, in der dein eigener Turm steht, siehst du ihn vor der Landung mit in der Skyline.",
+        where: "Bei jedem Flug nach Hamburg, Berlin, Frankfurt oder München",
+        isNew: true,
+      },
+      {
+        title: "Schärfere Städte von oben",
+        text: "Alle sieben Städte zeigen die neuen Wahrzeichen, am Tag und am Abend mit Flutlicht.",
+        where: "Auf der Karte, in jeder Stadt",
+        isNew: false,
+        href: "/karte",
+      },
+    ],
+  },
+  {
     id: "2027-04-04-sitzen",
     date: "2027-04-04",
     title: "Richtig sitzen im Jet",
