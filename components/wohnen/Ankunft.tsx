@@ -49,7 +49,7 @@ export function Ankunft({ haus, name, wagen, bild }: { haus: HausId; name: strin
   if (da || !b) return null;
   return (
     <Vollbild label={`Ankunft in ${name}`} onEscape={fertig}>
-      {b.rollt ? <Freisteller bild={b.platz} film={b.rollt} onEnde={() => setTimeout(fertig, 700)} /> : <Szene bild={b.platz} />}
+      {b.rollt ? <Freisteller bild={b.platz} film={b.rollt} vorher={b.vorher} onEnde={() => setTimeout(fertig, 700)} /> : <Szene bild={b.platz} />}
       <button type="button" className="reise__weiter" onClick={fertig} tabIndex={-1} aria-hidden="true" />
       <div className="reise__leiste">
         <b>{name}</b>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { WeltBild } from "@/lib/welt";
 
 const ECKEN = "#version 300 es\nout vec2 p;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);p=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0,1);}";
@@ -51,6 +51,8 @@ function mischer(gl: WebGL2RenderingContext): { grund: (q: TexImageSource) => vo
 export interface Stueck {
   bild: WeltBild;
   film: string;
+  /** Ein ganzer Film ohne Freistellung, zum Beispiel die Kamerafahrt durchs Tor. */
+  voll?: boolean;
 }
 
 /**
@@ -65,7 +67,7 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
   const spiele = useRef<((n: number) => void) | null>(null);
   const ende = useEffectEvent(onEnde);
   const start = useEffectEvent(() => spiele.current?.(stelle));
-  const kennung = folge.map((s) => `${s.bild.img} ${s.film}`).join("|");
+  const kennung = folge.map((s) => `${s.bild.img} ${s.film} ${s.voll ? 1 : 0}`).join("|");
   useEffect(() => {
     const gl = ref.current?.getContext("webgl2", { alpha: false, antialias: false });
     const m = gl && mischer(gl);
@@ -78,7 +80,7 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
       uhr = setTimeout(() => laeuft && ende(), nach);
     };
     const stuecke = kennung.split("|").map((k) => {
-      const [img, film] = k.split(" ");
+      const [img, film, voll] = k.split(" ");
       const grund = new Image();
       const v = document.createElement("video");
       if (m) {
@@ -88,14 +90,18 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
         v.preload = "auto";
         v.src = film;
       }
-      return { grund, v };
+      return { grund, v, voll: voll === "1" };
     });
     spiele.current = (n) => {
       if (n === dran || !stuecke[n]) return;
       stuecke[dran]?.v.pause();
       dran = n;
       if (!m) return fertig(900);
-      const { grund, v } = stuecke[n];
+      const { grund, v, voll } = stuecke[n];
+      const male = () => {
+        if (voll) m.grund(v);
+        m.bild(voll ? null : v);
+      };
       // Hängt das Netz, wartet niemand ewig vor einem leeren Vorfeld.
       fertig(12_000);
       const da = () => laeuft && dran === n;
@@ -107,22 +113,22 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
       // Nur ein neues Filmbild wird neu gezeichnet, das spart auf dem Tablet die Hälfte der Arbeit.
       const zeichne = () => {
         if (!da()) return;
-        m.bild(v);
+        male();
         if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(zeichne);
         else requestAnimationFrame(zeichne);
       };
       Promise.all([grund.decode(), bereit])
         .then(async () => {
           if (!da()) return;
-          m.grund(grund);
-          m.bild(v);
+          if (!voll) m.grund(grund);
+          male();
           ref.current?.classList.add("is-da");
           v.onended = () => da() && fertig(200);
           zeichne();
           if (still) {
             v.onseeked = () => {
               if (!da()) return;
-              m.bild(v);
+              male();
               fertig(1100);
             };
             v.currentTime = Math.max(0, v.duration - 0.05);
@@ -154,7 +160,11 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
   );
 }
 
-/** Ein einzelner freigestellter Film über einem Standbild. */
-export function Freisteller({ bild, film, onEnde, neben }: Stueck & { onEnde: () => void; neben?: boolean }) {
-  return <Filmfolge folge={[{ bild, film }]} stelle={0} onEnde={onEnde} neben={neben} />;
+/** Ein einzelner freigestellter Film über einem Standbild. `vorher` ist die Fahrt dorthin, sie endet genau in diesem Bild. */
+export function Freisteller({ bild, film, vorher, onEnde, neben }: Stueck & { vorher?: Stueck; onEnde: () => void; neben?: boolean }) {
+  const folge = vorher ? [vorher, { bild, film }] : [{ bild, film }];
+  const [stelle, setStelle] = useState(0);
+  // Wer schon ausgestiegen ist (`neben`), sieht den Wagen stehen.
+  const dran = neben ? folge.length - 1 : stelle;
+  return <Filmfolge folge={folge} stelle={dran} onEnde={() => (dran < folge.length - 1 ? setStelle(dran + 1) : onEnde())} neben={neben} />;
 }

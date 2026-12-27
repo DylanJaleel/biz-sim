@@ -7,7 +7,7 @@ import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { STAEDTE } from "@/lib/stadt-orte";
 import { BESETZT, flugzeit, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
-import { ABEND, ABEND_ORT, BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
+import { ABEND, ABEND_ORT, ANFAHRT, BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
 const own = (...ids: string[]) => ids.map((id) => vehicleOf(id)!);
@@ -155,6 +155,10 @@ describe("Welt: Vorfeld", () => {
   it("Wagen und Kulisse haben immer dasselbe Licht", () => {
     for (const id of ABEND) expect(ROLLT, id).toContain(id);
     for (const ort of ABEND_ORT) expect(existsSync(`public/welt/${ort}-abend.webp`), ort).toBe(true);
+    for (const ort of ANFAHRT) {
+      expect(ABEND_ORT, ort).toContain(ort);
+      for (const art of ["webp", "mp4"]) expect(existsSync(`public/welt/anfahrt-${ort}.${art}`), ort).toBe(true);
+    }
     for (const maschine of BEREIT)
       for (const wagen of ROLLT) {
         const b = vorfahrtBilder({ maschine, wagen, tuer: "hinten" });

@@ -12,6 +12,18 @@ export const ABEND: readonly string[] = [];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
 export const ABEND_ORT: readonly string[] = [];
 
+/** Schauplätze mit eigener Anfahrt: durchs Tor oder über den Vorplatz, das letzte Bild ist die Kulisse für den Wagen. */
+export const ANFAHRT: readonly string[] = [];
+
+/** Die Kamerafahrt vor der Ankunft, wenn es sie gibt. */
+export interface Anfahrt {
+  bild: WeltBild;
+  film: string;
+  voll: true;
+}
+
+const anfahrt = (ort: string, neu: boolean, alt: string): Anfahrt | undefined => (neu && ANFAHRT.includes(ort) ? { bild: { img: `/welt/anfahrt-${ort}.webp`, alt }, film: `/welt/anfahrt-${ort}.mp4`, voll: true } : undefined);
+
 /** Bild und Wagenfilm müssen dasselbe Licht haben: entweder beide neu oder beide alt. */
 function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
   const neu = ABEND_ORT.includes(ort) && (!wagen || ABEND.includes(wagen));
@@ -54,19 +66,20 @@ export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: We
 }
 
 /** Vor dem Haus eines Kunden: Dein Wagen rollt auf den Vorplatz und bleibt stehen. */
-export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string } | null {
+export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string; vorher?: Anfahrt } | null {
   if (!ankunft.vorplatz || !wagen || !ROLLT.includes(wagen)) return null;
-  const l = licht(ankunft.vorplatz.slice("/welt/".length, -".webp".length), wagen);
-  return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt } : null;
+  const ort = ankunft.vorplatz.slice("/welt/".length, -".webp".length);
+  const l = licht(ort, wagen);
+  return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt, vorher: anfahrt(ort, l.neu, ankunft.alt) } : null;
 }
 
 /** Häuser, deren Einfahrt mit der Kamera der Wagenfilme gerechnet ist. */
 export const EINFAHRT: readonly HausId[] = ["stadt", "land", "provence", "modern", "toskana"];
 
 /** Ankunft zuhause: dieselben Wagenfilme, dahinter steht dein Haus. */
-export function einfahrtBilder(haus: HausId, name: string, wagen?: string, bild?: string): { platz: WeltBild; rollt?: string } | null {
+export function einfahrtBilder(haus: HausId, name: string, wagen?: string, bild?: string): { platz: WeltBild; rollt?: string; vorher?: Anfahrt } | null {
   if (bild) return { platz: { img: bild, alt: `Vor ${name}` } };
   if (!EINFAHRT.includes(haus)) return null;
   const l = licht(`einfahrt-${haus}`, wagen);
-  return { platz: { img: l.platz, alt: `Einfahrt von ${name}` }, rollt: l.rollt };
+  return { platz: { img: l.platz, alt: `Einfahrt von ${name}` }, rollt: l.rollt, vorher: anfahrt(`einfahrt-${haus}`, l.neu, `Durch das Tor zu ${name}`) };
 }
