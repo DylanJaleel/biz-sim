@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-18-firmensitz",
+    date: "2027-04-18",
+    title: "Ankunft am großen Firmensitz",
+    items: [
+      {
+        title: "Über den Vorplatz bis zum Eingang",
+        text: "Bei Konzernen, Banken und großen Übernahmen fährst du jetzt über den Platz auf die Zentrale zu: beleuchtete Halle, Fahnen, nasses Pflaster in der Abendsonne. Dann rollt dein Wagen vor.",
+        where: "Bei Terminen vor Ort, mit Maybach, Range Rover, Ghost, Aventador SVJ oder 812",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-04-17-achtzwoelf",
     date: "2027-04-17",
     title: "Der 812 fährt vor",

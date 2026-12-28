@@ -10,10 +10,10 @@ export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "
 /** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
 export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "cabrio"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
-export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt"];
+export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-konzern"];
 
 /** Schauplätze mit eigener Anfahrt: durchs Tor oder über den Vorplatz, das letzte Bild ist die Kulisse für den Wagen. */
-export const ANFAHRT: readonly string[] = ["einfahrt-stadt"];
+export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-konzern"];
 
 /** Die Kamerafahrt vor der Ankunft, wenn es sie gibt. */
 export interface Anfahrt {
