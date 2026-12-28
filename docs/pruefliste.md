@@ -138,3 +138,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - **Keine festen Angaben im Bild.** Orte, Zeiten und Beträge auf modellierten Bildschirmen kommen aus dem Spielstand oder stehen nicht da.
 - **Echtheit ist mehr als Licht.** Jede neue Szene auf vier Dinge prüfen: Bewegt sich etwas (Film statt Standbild)? Hat der Boden Fugen, Flecken, Schrammen? Steht herum, was dort wirklich stünde (Kabel, Kegel, Gepäck, Masten)? Passt die Tageszeit zur Szene davor und danach?
 - Durch jedes Fenster sieht man eine echte Umgebung, nie eine weiße oder graue Fläche. Bewegt sich das Fahrzeug, zieht sie räumlich vorbei: Nahes schnell und verwischt, Fernes langsam.
+- **Vor jeder langen Bildberechnung Anfang, Mitte und Ende im Entwurf ansehen** und neben das Bild halten, das jetzt im Spiel ist. Am Anfang einer Kamerafahrt fallen Kanten auf, die das Endbild nie zeigt: Pflaster, das aufhört, leerer Horizont, Klötze mit aufgemalten Fenstern.

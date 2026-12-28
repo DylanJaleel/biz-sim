@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-17-achtzwoelf",
+    date: "2027-04-17",
+    title: "Der 812 fährt vor",
+    items: [
+      {
+        title: "Ferrari 812 im Abendlicht",
+        text: "Dein 812 rollt jetzt in warmer Abendsonne bis vor den Jet, mit Spiegelungen im Lack und eigenem Schatten auf dem Beton. Auch an der Stadtvilla fährt er so vor.",
+        where: "Bei der Anreise mit dem 812 aus deinem Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-16-gaeste",
     date: "2027-04-16",
     title: "Echtere Gäste am Tisch",
