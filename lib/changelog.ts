@@ -60,6 +60,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-29-haus",
+    date: "2027-04-29",
+    title: "Jaleel Ventures als Investor",
+    items: [
+      {
+        title: "Dein Haus steht in jeder Firma",
+        text: "In Gesellschafterlisten, Abstimmungen, Beiräten und Ranglisten steht jetzt Jaleel Ventures statt „Du“. Auch dein Fonds und dein Syndikat tragen den Namen, in bestehenden und in neuen Firmen.",
+        where: "In jeder Firma unter Gesellschafter",
+        isNew: false,
+      },
+      {
+        title: "Landeanflug aus deinem Fenster",
+        text: "Du sitzt nah am Jetfenster und die Stadt zieht vorbei, das Wahrzeichen mitten im Bild. Köln fliegt schon als Film, die anderen Städte folgen.",
+        where: "Bei jedem Flug mit deinem Jet, kurz vor der Landung",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-04-28-zeichen",
     date: "2027-04-28",
     title: "Dein Zeichen am Jet und an der Zentrale",

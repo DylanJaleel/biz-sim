@@ -87,7 +87,7 @@ describe("Fund II with investors", () => {
     state = act(state, { type: "closeMonth" });
     state = act(state, { type: "fund", move: "close" });
     const fund2 = state.funds!.later[0]!;
-    expect(fund2.name).toBe("Dein Fonds II");
+    expect(fund2.name).toBe("Jaleel Ventures Fonds II");
     expect(fund2.size).toBeGreaterThan(0);
     expect(trophyOf("fund-2")!.earned(state, 0)).toBe(true);
     // A new direct investment: Fund II co-invests.

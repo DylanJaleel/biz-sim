@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { START_MONTH_INDEX } from "./config";
 import { mnaRandom } from "./lbo";
 import { between, mnaOf, mnaRead, type Ctx } from "./mna-core";
@@ -96,7 +97,7 @@ function rowsOf(state: GameState, year: number, played: number): Omit<LeagueRow,
   const own = mnaRead(state).league?.find((x) => x.year === year);
   return [
     ...houses(state).map((h) => ({ id: h.id, name: h.name, city: h.city, rival: h.rival, me: false, ...houseYear(state, h, year, played) })),
-    { id: "you", name: "Du", city: "dein Büro", rival: false, me: true, volume: Math.round(((own?.volume ?? 0) / 1_000_000) * 10) / 10, count: own?.count ?? 0 },
+    { id: "you", name: HAUS, city: "dein Büro", rival: false, me: true, volume: Math.round(((own?.volume ?? 0) / 1_000_000) * 10) / 10, count: own?.count ?? 0 },
   ];
 }
 

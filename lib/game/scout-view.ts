@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { netWorth } from "./engine";
 import { fundId, fundsRead, investingFundRead } from "./funds";
 import { anteilsWert, einsatzVon, FONDS, imFonds, insJahr, jahrVon, SCOUT, scoutBlocker, ticketFuer, trefferChance, type JahrgangSumme, type ScoutBudget, type ScoutStake, type ScoutState, type TagWahl } from "./scout";
@@ -99,7 +100,7 @@ export function scoutView(state: GameState): ScoutView {
     if (x.von === "p") return { name: "Dein Privatgeld", cash: state.cash };
     if (imFonds(x)) {
       const f = fundsRead(state).find((y) => fundId(y) === x.von);
-      return { name: f?.name ?? "Dein Fonds", cash: f && f.closed === undefined ? f.cash : 0 };
+      return { name: f?.name ?? `${HAUS} Fonds`, cash: f && f.closed === undefined ? f.cash : 0 };
     }
     const h = holdings.find((y) => y.id === x.von);
     return { name: h?.name ?? "Holding", cash: h?.cash ?? 0 };

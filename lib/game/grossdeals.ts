@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { EXIT_MIN_VALUE, monthLabel } from "./config";
 import { controlPct } from "./captable";
 import { clubRead } from "./consortium";
@@ -89,7 +90,7 @@ export function investorTable(state: GameState, year: number): InvestorRow[] {
       const grow = Math.pow(1.04, year - 1);
       return { id: h.id, name: h.name, city: h.city, me: false, volume: Math.round(h.volume * grow * between(r, 0.8, 1.25) * share * 10) / 10, count: Math.round(h.count * between(r, 0.8, 1.25) * share) };
     }),
-    { id: "you", name: "Du", city: "dein Büro", me: true, volume: Math.round(mine.reduce((a, d) => a + d.volume, 0) / 100_000) / 10, count: mine.length },
+    { id: "you", name: HAUS, city: "dein Büro", me: true, volume: Math.round(mine.reduce((a, d) => a + d.volume, 0) / 100_000) / 10, count: mine.length },
   ]
     .sort((a, b) => b.volume - a.volume || Number(b.me) - Number(a.me))
     .map((x, i) => ({ ...x, rank: i + 1 }));

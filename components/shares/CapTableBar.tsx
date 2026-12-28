@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { HOLDER_LABEL } from "@/lib/game/captable";
 import { zeichen } from "@/lib/game/haeuser-texte";
 import type { Holder } from "@/lib/game/types";
@@ -5,7 +6,7 @@ import { fmtPct, HOLDER_COLOR } from "./holders";
 
 /** Who owns the company, as one bar and a legend. The player is always first. */
 export function CapTableBar({ holders, stake, compact }: { holders: Holder[]; stake: number; compact?: boolean }) {
-  const rows = [{ id: "you", name: "Du", kind: "you" as const, pct: stake }, ...[...holders].sort((a, b) => b.pct - a.pct)];
+  const rows = [{ id: "you", name: HAUS, kind: "you" as const, pct: stake }, ...[...holders].sort((a, b) => b.pct - a.pct)];
   return (
     <div className={compact ? "cap cap--compact" : "cap"}>
       <div className="cap__bar" role="img" aria-label={rows.map((r) => `${r.name} ${fmtPct(r.pct)}`).join(", ")}>

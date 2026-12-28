@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { CARRY, FOUNDER_PREMIUM, LEAD_EXTRA, LEAD_SHARE, ROUND_MIN, ROUND_MONTHS } from "./config";
 import { dilute, monthlyCashFlow, NEW_INVESTORS, runwayMonths, valuation } from "./sim";
 import { EARLY_DILUTION_MAX, SEED_POST, VENTURE_STAGES } from "./venture-config";
@@ -187,7 +188,7 @@ export function shareholderVote(r: Round, s: Startup, player: GvVote | "abstain"
   if (vorOrt) umstimmen(ballots, player);
   ballots.push({
     id: "you",
-    name: "Du",
+    name: HAUS,
     kind: "you",
     pct: round2(s.stake),
     vote: player,
@@ -221,7 +222,7 @@ export function applyRound(s: Startup, r: Round, invested: number, syndicate = 0
       syn.pct += (syndicate / post) * 100;
       syn.pref = (syn.pref ?? 0) + syndicate;
       syn.cost = (syn.cost ?? 0) + syndicate;
-    } else capTable.push({ id: "syndikat", name: "Dein Syndikat", kind: "syndicate", pct: (syndicate / post) * 100, pref: syndicate, cost: syndicate });
+    } else capTable.push({ id: "syndikat", name: `${HAUS} Syndikat`, kind: "syndicate", pct: (syndicate / post) * 100, pref: syndicate, cost: syndicate });
   }
   const stake = s.stake * keep + (invested / post) * 100;
   const flags = [...s.flags.filter((f) => f !== "round_open" && f !== "investor_intro"), ...(s.flags.includes("seeded") ? [] : ["seeded"])];
@@ -247,7 +248,7 @@ export function applyRound(s: Startup, r: Round, invested: number, syndicate = 0
 export function waterfall(s: Startup, price: number): { payouts: Payout[]; carry: number } {
   const parties = [
     ...s.capTable.map((h) => ({ id: h.id, name: h.name, kind: h.kind as Payout["kind"], pct: h.pct, pref: h.pref ?? 0, cost: h.cost ?? 0 })),
-    { id: "you", name: "Du", kind: "you" as const, pct: s.stake, pref: s.playerPref ?? 0, cost: 0 },
+    { id: "you", name: HAUS, kind: "you" as const, pct: s.stake, pref: s.playerPref ?? 0, cost: 0 },
   ];
   const takers = new Set<string>();
   let remaining = price;
@@ -333,7 +334,7 @@ export function exitVote(offer: ExitOffer, s: Startup, player: GvVote | "abstain
   if (vorOrt) umstimmen(ballots, player);
   ballots.push({
     id: "you",
-    name: "Du",
+    name: HAUS,
     kind: "you",
     pct: round2(s.stake),
     vote: player,

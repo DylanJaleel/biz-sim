@@ -1,5 +1,6 @@
 "use client";
 
+import { HAUS } from "@/lib/haus";
 import { VorOrt } from "@/components/game/VorOrt";
 import type { AnreiseView } from "@/lib/anreise-view";
 import Link from "next/link";
@@ -40,7 +41,7 @@ export function ShareholderMeeting({ view, revision, anreise }: { view: RoundVie
   const seats: Seat[] = voting
     ? ballots.map((b, i) => ({ ...b, vote: i < revealed ? b.vote : undefined }))
     : [
-        { id: "you", name: "Du", kind: "you", pct: view.stake },
+        { id: "you", name: HAUS, kind: "you", pct: view.stake },
         ...[...view.holders].sort((a, b) => b.pct - a.pct).map((h) => ({ id: h.id, name: h.name, kind: h.kind, pct: h.pct })),
       ];
   const approved = round.status === "closed";

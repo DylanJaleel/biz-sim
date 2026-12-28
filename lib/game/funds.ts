@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { szeneFondsWert } from "./szene";
 import { talenteFondsWert } from "./talente";
 import { fluss } from "./fluss";
@@ -1080,7 +1081,7 @@ function closeFund(ctx: Ctx, notes: string[]): void {
   const f: FundState = {
     id: `fonds${r.no}`,
     no: r.no,
-    name: `Dein Fonds ${ROMAN[r.no]}`,
+    name: `${HAUS} Fonds ${ROMAN[r.no]}`,
     size,
     cash: size,
     invested: 0,

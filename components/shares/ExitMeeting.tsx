@@ -1,5 +1,6 @@
 "use client";
 
+import { HAUS } from "@/lib/haus";
 import Link from "next/link";
 import { useState } from "react";
 import { VorOrt } from "@/components/game/VorOrt";
@@ -43,7 +44,7 @@ export function ExitMeeting({ view, revision, anreise }: { view: ExitView; revis
   const seats: Seat[] = voting
     ? ballots.map((b, i) => ({ ...b, vote: i < revealed ? b.vote : undefined }))
     : [
-        { id: "you", name: "Du", kind: "you", pct: view.stake },
+        { id: "you", name: HAUS, kind: "you", pct: view.stake },
         ...[...view.holders].sort((a, b) => b.pct - a.pct).map((h) => ({ id: h.id, name: h.name, kind: h.kind, pct: h.pct })),
       ];
   const mine = view.payouts.find((p) => p.id === "you")?.amount ?? 0;

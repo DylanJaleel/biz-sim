@@ -44,6 +44,8 @@ export interface WeltBild {
   vorplatz?: string;
   /** Wer dir gegenübersitzt oder was du gebaut hast, passgenau über dem Bild: Bild und Lage in Prozent (links, oben, breit, hoch). */
   sitz?: { img: string; lage: readonly [number, number, number, number] };
+  /** Fensterrahmen des Jets, der sich jedem Bildschirm anpasst: Du siehst die Stadt aus deinem Fenster. */
+  rahmen?: string;
   /** Kleiner Bildschirm an der Kabinenwand, der deine Strecke zeigt: seine vier Ecken im Bild mit 1920 × 1080. */
   strecke?: string;
   alt: string;
@@ -180,11 +182,21 @@ export function flugzeit(km = 0): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 }
 
+/** Städte, die beim Anflug wirklich vorbeiziehen, mit dem Wahrzeichen im Bild. */
+export const ANFLUGFILM: readonly string[] = ["Köln"];
+
+/** Der schmale Rahmen eines Jetfensters, durchsichtig in der Mitte. */
+export const JETFENSTER = "/welt/jetfenster.webp";
+
 /** Der Blick beim Landen, für Städte, die eigens modelliert sind. Hast du dort gebaut, steht dein Haus mit im Bild. */
 export function landeanflug(stadt: string, bau?: "haus" | "turm"): WeltBild | undefined {
   const id = LANDUNG[stadt];
   if (!id) return undefined;
   const lage = bau && ANFLUG_BAU[id]?.[bau];
+  if (!lage && ANFLUGFILM.includes(stadt)) {
+    const film = `/welt/${id.replace("ankunft", "anflug")}`;
+    return { img: `${film}.webp`, clip: `${film}.mp4`, alt: WELT[id].alt };
+  }
   return lage ? { ...WELT[id], sitz: { img: `/welt/${id}-${bau}.webp`, lage }, alt: `${WELT[id].alt}. Dein eigener Bau steht mit in der Skyline` } : WELT[id];
 }
 

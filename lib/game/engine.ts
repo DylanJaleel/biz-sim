@@ -1,3 +1,5 @@
+import { HAUS } from "@/lib/haus";
+import { mitHaus } from "./haus";
 import { angeboteOrdnen, grosserVerkauf } from "./herkunft";
 import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld } from "./anteile";
 import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
@@ -355,13 +357,13 @@ function offer(state: GameState, id: string): void {
  */
 export function upgradeState(input: GameState): GameState {
   let state = input as GameState & { version: number };
-  if (state.version >= 6) return mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state)))))))))));
+  if (state.version >= 6) return mitHaus(mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(state))))))))))));
   if (state.version < 5) state = upgradeToV5(state);
   // Version 6: display cabinet and garage. What was earned before shows up quietly.
   const next: GameState = { ...state, version: 6, trophies: state.trophies ?? [], garage: state.garage ?? [] };
   awardTrophies(next, netWorth(next));
   for (const t of next.trophies) t.seen = true;
-  return mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next)))))))))));
+  return mitHaus(mitMarkt(berichteOhneDoppelte(mitSchwung(ohneKunst(mitRaum(mitRang(aufgeraeumteRunde(eineLeitung(migrateTeam(upgradeCorporate(upgradeRounds(next))))))))))));
 }
 
 /**
@@ -1564,7 +1566,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (why) throw new GameRuleError(why);
       spendDays(state, "raiseFund", "Roadshow bei Investoren");
       const size = fundSize(state);
-      state.fund = { name: "Dein Fonds I", size, cash: size, invested: 0, returned: 0, raised: state.month };
+      state.fund = { name: `${HAUS} Fonds I`, size, cash: size, invested: 0, returned: 0, raised: state.month };
       unlockLesson(state, "fonds");
       mail(state, {
         kind: "system",

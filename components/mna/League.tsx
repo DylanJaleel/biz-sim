@@ -88,7 +88,7 @@ export async function League({ searchParams }: { searchParams: Promise<Record<st
             <li key={r.id} className={`league__row${r.me ? " is-me" : ""}${r.rival ? " is-rival" : ""}`}>
               <span className="league__rank">{r.rank}</span>
               <span className="league__name">
-                <b>{r.me ? "Du" : r.name}</b>
+                <b>{r.name}</b>
                 {r.rival && <span className="chip chip--bad">Rivale</span>}
                 <small>{r.city}</small>
               </span>

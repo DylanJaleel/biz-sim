@@ -1,22 +1,23 @@
 "use client";
 
+import { HAUS } from "@/lib/haus";
 import { useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
-import { fmtPct } from "@/components/shares/holders";
+import { fmtPct, initialsOf } from "@/components/shares/holders";
 import type { BeiratView } from "@/lib/game/views";
 
 /** Dein eigener Platz am Tisch: mit wie vielen Stimmen, und wer für dich sitzt. */
 export function DeinPlatz({ v }: { v: BeiratView }) {
   return (
     <li className="member member--du" style={{ ["--member" as string]: "#11151c" }}>
-      <span className="member__avatar">Du</span>
+      <span className="member__avatar">{initialsOf(HAUS)}</span>
       <span className="member__body">
         <span className="member__name">
-          Du <small>{fmtPct(v.anteil)}</small>
+          {HAUS} <small>{fmtPct(v.anteil)}</small>
         </span>
         <span className="member__title">
-          {v.entscheidest ? "Mit deiner Mehrheit entscheidest du" : `Eine Stimme wie jeder andere Sitz`}
+          {v.entscheidest ? "Dein Sitz. Mit deiner Mehrheit entscheidest du" : "Dein Sitz, eine Stimme wie jeder andere"}
           {v.vertreter && `. Bist du nicht da, stimmt ${v.vertreter} für dich`}
         </span>
       </span>

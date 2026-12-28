@@ -6,7 +6,7 @@ import { CITIES, GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/trave
 import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { STAEDTE } from "@/lib/stadt-orte";
-import { BESETZT, flugzeit, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { BESETZT, flugzeit, JETFENSTER, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { ABEND, ABEND_ORT, ANFAHRT, BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
@@ -73,15 +73,16 @@ describe("Welt: Reise", () => {
     for (const c of Object.values(CITIES).filter((x) => x.fern)) {
       const landung = landeanflug(c.name)!;
       expect(modelliert(landung), c.name).toBe(true);
-      for (const mittel of ["jet", "flight"] as const) expect(etappen(mittel, { ...wien, landung }, "g700", true).map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);
+      for (const mittel of ["jet", "flight"] as const) expect(etappen(mittel, { ...wien, landung }, "g700", true).map((e) => e.bild).slice(-2)).toEqual([mittel === "jet" ? { ...landung, rahmen: JETFENSTER } : landung, wien.bild]);
       expect(etappen("train", { ...wien, landung }).some((e) => e.bild === landung)).toBe(false);
     }
     for (const s of STAEDTE) {
       const landung = landeanflug(s.name)!;
       expect(modelliert(landung), s.name).toBe(true);
-      for (const mittel of ["jet", "heli"] as const) expect(etappen(mittel, { ...wien, landung }, "jet").map((e) => e.bild).slice(-2)).toEqual([landung, wien.bild]);
+      for (const mittel of ["jet", "heli"] as const) expect(etappen(mittel, { ...wien, landung }, "jet").map((e) => e.bild).slice(-2)).toEqual([mittel === "jet" ? { ...landung, rahmen: JETFENSTER } : landung, wien.bild]);
     }
     expect(landeanflug("Lyon")).toBeUndefined();
+    expect(existsSync(`public${JETFENSTER}`)).toBe(true);
   });
 
   it("je weiter, desto länger bist du unterwegs", () => {

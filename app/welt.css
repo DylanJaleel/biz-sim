@@ -31,6 +31,16 @@
   max-width: none;
 }
 
+/* Das Jetfenster passt sich dem Bildschirm an: Der Rahmen bleibt überall gleich schmal. */
+.szene__rahmen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+}
+
 .szene__strecke {
   display: block;
   width: 100%;

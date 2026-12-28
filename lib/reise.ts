@@ -1,5 +1,5 @@
 import { formatCurrency } from "./format";
-import { WELT, type WeltBild } from "./welt";
+import { JETFENSTER, WELT, type WeltBild } from "./welt";
 import { jetsOf, maschineVon, type Anreiseweg, type TravelOption, type VehicleDef } from "./game/travel";
 
 // Wie eine Reise aussieht: welche Bilder in welcher Reihenfolge, womit du
@@ -59,7 +59,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
       return [
         { bild: startBild(jet, zeichen), text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
-        ...landung,
+        ...landung.map((l) => ({ ...l, bild: { ...l.bild, rahmen: JETFENSTER } })),
         ...ankunft,
       ];
     }

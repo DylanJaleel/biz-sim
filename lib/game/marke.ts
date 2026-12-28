@@ -1,3 +1,4 @@
+import { HAUS } from "@/lib/haus";
 import { MARKENFARBEN, NAME_ERLAUBT, ZEICHEN, type MarkenFarbe, type ZeichenId } from "../marke-zeichen";
 import { controlPct } from "./captable";
 import { estateCity, estateRead, KINDS } from "./estate";
@@ -172,7 +173,7 @@ export function playMarke(ctx: Ctx, a: MarkeAction): void {
       if (alt.name === name && alt.zeichen === a.zeichen && alt.farbe === a.farbe) return ctx.fail("Es ändert sich nichts.");
       // Das eigene Zeichen ersetzt ein Muster aus dem Katalog: Das ist kein neuer Auftritt.
       if (eigenesZeichen(alt, { name, zeichen: a.zeichen, farbe: a.farbe })) {
-        state.marke = { ...structuredClone(alt), zeichen: a.zeichen };
+        state.marke = { ...structuredClone(alt), name, zeichen: a.zeichen };
         return;
       }
       bezahle(ctx, a.payer, MARKE.neu);
@@ -444,7 +445,7 @@ export interface MarkenLogo {
   farbe: MarkenFarbe;
 }
 /** Nur das Zeichen wird durch dein eigenes ersetzt, sonst bleibt alles: Das kostet nichts. */
-export const eigenesZeichen = (alt: MarkenLogo, neu: MarkenLogo): boolean => neu.zeichen === "dj" && alt.zeichen !== "dj" && neu.name === alt.name && neu.farbe === alt.farbe;
+export const eigenesZeichen = (alt: MarkenLogo, neu: MarkenLogo): boolean => neu.farbe === alt.farbe && ((neu.zeichen === "dj" && alt.zeichen !== "dj" && (neu.name === alt.name || neu.name === HAUS)) || (neu.name === HAUS && alt.name !== HAUS && neu.zeichen === alt.zeichen));
 
 /** Trägt diese Maschine dein Zeichen am Leitwerk? Nur die eigenen Jets, gemietete bleiben neutral. */
 export const jetMitZeichen = (state: Pick<GameState, "marke" | "garage">, id: string): boolean => state.marke?.jet === true && state.marke.zeichen === "dj" && (id === "jet" || id === "g700") && state.garage.includes(id);
@@ -457,7 +458,7 @@ export function markeView(state: GameState, worth: number) {
   const m = state.marke;
   const zahler = [{ id: "p", name: "Privat", cash: Math.round(state.cash) }, ...holdingsOf(state).map((h) => ({ id: h.id, name: h.name, cash: Math.round(h.cash) }))];
   const jets = state.garage.includes("g700") ? "g700" : state.garage.includes("jet") ? "jet" : null;
-  if (!m) return { marke: null, sperre: worth < MARKE.ab ? `Ab ${eur(MARKE.ab)} Vermögen. Vorher kennt dich kaum jemand, und ein Schild ändert daran nichts.` : null, zahler, vorschlag: (holdingsOf(state)[0]?.name.split(" ")[0] ?? "").slice(0, 16) } as const;
+  if (!m) return { marke: null, sperre: worth < MARKE.ab ? `Ab ${eur(MARKE.ab)} Vermögen. Vorher kennt dich kaum jemand, und ein Schild ändert daran nichts.` : null, zahler, vorschlag: HAUS } as const;
   const a = m.anfrage;
   const d = a ? anfrageVon(a.id) : null;
   const ok = a ? sauber(state, a.id, a.month) : false;

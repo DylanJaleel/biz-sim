@@ -60,6 +60,10 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
           <img className="szene__sitz" src={bild.sitz.img} alt="" style={{ left: `${bild.sitz.lage[0]}%`, top: `${bild.sitz.lage[1]}%`, width: `${bild.sitz.lage[2]}%`, height: `${bild.sitz.lage[3]}%` }} />
         </div>
       )}
+      {bild.rahmen && (
+        // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
+        <img className="szene__rahmen" src={bild.rahmen} alt="" />
+      )}
       {bild.strecke && (
         <div className="szene__flaeche" aria-hidden="true">
           <svg className="szene__strecke" viewBox="0 0 1920 1080">

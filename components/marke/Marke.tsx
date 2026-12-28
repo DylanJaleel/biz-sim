@@ -1,5 +1,6 @@
 "use client";
 
+import { HAUS } from "@/lib/haus";
 import { useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
@@ -29,7 +30,7 @@ function Entwurf({ start, zahler, revision, neu, sperre }: { start: MarkenLogo; 
   const sauber = name.trim().replace(/\s+/g, " ");
   const gut = NAME_ERLAUBT.test(sauber);
   // Nur das eigene Zeichen dazu, sonst alles wie bisher: kostet nichts (eigenesZeichen in lib/game/marke).
-  const frei = !neu && zeichen === "dj" && start.zeichen !== "dj" && sauber === start.name && farbe === start.farbe;
+  const frei = !neu && farbe === start.farbe && ((zeichen === "dj" && start.zeichen !== "dj" && (sauber === start.name || sauber === HAUS)) || (sauber === HAUS && start.name !== HAUS && zeichen === start.zeichen));
   const kosten = neu ? 250_000 : frei ? 0 : 400_000;
   const logo: MarkenLogo = { name: gut ? sauber : "Dein Name", zeichen, farbe };
   return (
@@ -41,7 +42,7 @@ function Entwurf({ start, zahler, revision, neu, sperre }: { start: MarkenLogo; 
         <div className="marke__feld">
           <label htmlFor="marke-name">Name</label>
           <input id="marke-name" value={name} maxLength={16} autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />
-          <small className={gut || !name ? "muted" : "is-schlecht"}>2 bis 16 Buchstaben oder Ziffern, zum Beispiel dein Nachname</small>
+          <small className={gut || !name ? "muted" : "is-schlecht"}>2 bis 16 Buchstaben oder Ziffern</small>
         </div>
         <div className="marke__feld" role="radiogroup" aria-label="Zeichen">
           <span>Zeichen</span>
