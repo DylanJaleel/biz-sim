@@ -119,9 +119,9 @@ export interface VehicleDef {
   fast: boolean;
   /** 0..3: how much the arrival impresses. */
   impress: number;
-  /** Cost of one trip by distance (fuel, crew, landing fees). */
+  /** Cost of one trip there and back (fuel, maintenance per hour, landing, handling), calibrated at 50, 450 and 800 km. */
   trip: Record<Distance, number>;
-  /** Jets: ein Flug auf einen anderen Kontinent. */
+  /** Jets: Fernflug hin und zurück, je Kilometer Entfernung. */
   fern?: number;
   /** Jets: so weit kommt er mit vollem Tank. */
   reichweite?: number;
@@ -374,7 +374,7 @@ const ALLE: VehicleDef[] = [
     upkeep: 28_000,
     fast: true,
     impress: 3,
-    trip: { local: 700, national: 1_400, international: 1_900 },
+    trip: { local: 1_250, national: 6_650, international: 11_500 },
     reputation: 75,
     image: "heli-h135",
   },
@@ -387,7 +387,7 @@ const ALLE: VehicleDef[] = [
     upkeep: 0,
     fast: true,
     impress: 3,
-    trip: { local: 1_500, national: 3_500, international: 4_500 },
+    trip: { local: 4_500, national: 9_500, international: 14_500 },
     reichweite: 3_700,
     reputation: 85,
     image: "jetkarte",
@@ -397,12 +397,12 @@ const ALLE: VehicleDef[] = [
     kind: "jet",
     name: "Bombardier Challenger 650",
     text: "Dein eigener Jet mit eigener Crew. In Europa überall in zwei Stunden, ohne Halt bis New York oder Dubai. Nach Asien muss er zwischendurch tanken.",
-    price: 4_500_000,
-    upkeep: 45_000,
+    price: 18_000_000,
+    upkeep: 65_000,
     fast: true,
     impress: 3,
-    trip: { local: 600, national: 1_200, international: 1_800 },
-    fern: 21_000,
+    trip: { local: 5_900, national: 10_500, international: 14_500 },
+    fern: 11.5,
     reichweite: 7_400,
     reputation: 85,
     needs: "fund",
@@ -417,8 +417,8 @@ const ALLE: VehicleDef[] = [
     upkeep: 165_000,
     fast: true,
     impress: 3,
-    trip: { local: 900, national: 1_900, international: 2_900 },
-    fern: 34_000,
+    trip: { local: 7_700, national: 14_200, international: 19_500 },
+    fern: 15,
     reichweite: 13_900,
     nonstop: true,
     reputation: 90,
@@ -684,6 +684,8 @@ export function anteilKm(state: GameState, ziel: City, halt?: string): number {
   return (halt && !city.fern && city.distance !== "local" ? etappe(state, halt, city.name, city.km)?.km : undefined) ?? city.km;
 }
 
+/** Fragt niemand nach, nimmst du teure Wege nur, wenn sie gegen dein Geld kaum auffallen. */
+const AUTO = { ab: 2_000, anteil: 0.02 } as const;
 /** Ab hier lohnt sich der Weg zum Flughafen. */
 const JET_AB_KM = 300;
 /** Ab hier nimmst du ohne eigenen Jet den Linienflug. */
@@ -706,7 +708,7 @@ export function anreise(state: GameState, ziel: City, halt?: string): Anreiseweg
   const alle = alleWege(state, ziel, halt).filter((w) => !w.locked);
   // Selbst ausgesucht gilt immer, solange es noch geht.
   const wunsch = halt ? alle.find((w) => w.id === routeRead(state).womit?.[halt]) : undefined;
-  const wege = wunsch ? [wunsch] : alle.filter((w) => !istMiete(w.id) && w.cost <= Math.max(500, state.cash) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
+  const wege = wunsch ? [wunsch] : alle.filter((w) => !istMiete(w.id) && w.cost <= Math.max(500, state.cash) && (w.cost <= AUTO.ab || w.cost <= state.cash * AUTO.anteil) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
   const weg = wege.sort((a, b) => a.days - b.days || rang(a) - rang(b) || a.cost - b.cost)[0]!;
   return { ...weg, von: heimatort(state), ziel: city.name, km: city.km, anteil: anteilKm(state, ziel, halt) };
 }
@@ -721,7 +723,7 @@ export function wegZumNotar(state: GameState, halt?: string): Anreiseweg & { nah
 const NAH_KM = 60;
 
 /** So weit fliegt ein Hubschrauber sinnvoll; darunter lohnt sich das Einsteigen nicht. */
-export const HELI = { von: 40, bis: 300, landeplatz: 0.7, charterRuf: 60, charter: { local: 3_200, national: 6_800, international: 9_900 } } as const;
+export const HELI = { von: 40, bis: 300, landeplatz: 0.7, charterRuf: 60, charter: { local: 3_200, national: 13_000, international: 22_000 } } as const;
 
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
 function heliWeg(state: GameState, city: City, km: number): TravelOption[] {
@@ -752,7 +754,7 @@ export function jetsOf(owned: readonly VehicleDef[]): VehicleDef[] {
 }
 
 /** Den G700 für eine Reise mieten: mit Crew, ab langen Strecken. Je Kilometer Fernflug, in Europa nach Strecke. */
-export const JET_MIETE = { id: "g700miete", ab: 1_000, ruf: 60, jeKm: 20, trip: { local: 14_000, national: 19_000, international: 26_000 } } as const;
+export const JET_MIETE = { id: "g700miete", ab: 1_000, ruf: 60, jeKm: 36, trip: { local: 16_000, national: 30_000, international: 45_000 } } as const;
 
 /** Gemietet, nicht im Fuhrpark: wird nie von allein gewählt. */
 export const istMiete = (id: string) => id === "helicharter" || id === JET_MIETE.id;
@@ -828,7 +830,7 @@ function fernWege(state: GameState, city: City): TravelOption[] {
       const direkt = (jet.reichweite ?? 0) >= city.km;
       return {
         days: jet.nonstop ? 0 : direkt ? 1 : 2,
-        cost: Math.round(((jet.fern ?? jet.trip.international) * (direkt ? 1 : 1.5)) / 1_000) * 1_000,
+        cost: Math.round(((jet.fern ?? 0) * city.km * (direkt ? 1 : 1.15)) / 1_000) * 1_000,
         duration: `${hours(city.km, 890, direkt ? 0.8 : 2.8)}, ${direkt ? "nonstop" : "Tankstopp unterwegs"}`,
         sperre: jet.fern === undefined ? `Fliegt nur bis ${(jet.reichweite ?? 0).toLocaleString("de-DE")} km, ${city.name} liegt ${city.km.toLocaleString("de-DE")} km weit weg` : undefined,
       };

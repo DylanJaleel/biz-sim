@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyAction, daysLeft, newGame } from "../lib/game/engine";
 import { freeCashFlow, reach } from "../lib/game/lbo";
 import { eventCost, EVENTS } from "../lib/game/network-events";
-import { alleWege, anreise, CITIES, JET_MIETE, streckenKosten, vehicleOf, vonZuhause, wegZumNotar } from "../lib/game/travel";
+import { alleWege, anreise, CITIES, HELI, JET_MIETE, streckenKosten, vehicleOf, vonZuhause, wegZumNotar } from "../lib/game/travel";
 import type { GameState, Startup } from "../lib/game/types";
 import { act, addDeal, ownedGame } from "./helpers/owned";
 import { kassenText } from "../components/game/format";
@@ -125,4 +125,20 @@ describe("Reichweite und Miete", () => {
   it("der gemietete G700 sieht aus wie der eigene", () => {
     expect(etappen("jet", { name: "Tokio" }, JET_MIETE.id, true, 9_000)[0]!.bild).toBe(WELT["g700-abheben"]);
   });
+});
+
+it("flying costs what it really costs, hin und zurück ab Köln", () => {
+  const nach = (id: string, km: number) => streckenKosten(vehicleOf(id)!.trip, km);
+  expect([nach("heli", 190), nach("jet", 190), nach("g700", 190)]).toEqual([3150, 7500, 10000]);
+  // Eigene Maschinen fliegen billiger als gemietete, sonst lohnt der Kauf nicht.
+  for (const km of [190, 450, 1200]) {
+    expect(nach("g700", km)).toBeLessThan(streckenKosten(JET_MIETE.trip, km) * 0.6);
+    expect(nach("heli", km)).toBeLessThan(streckenKosten(HELI.charter, km) * 0.6);
+  }
+});
+
+it("asks before it flies expensively: with little money the default way is not the jet", () => {
+  const mit = (cash: number) => anreise({ ...newGame(5), garage: ["jet"], reputation: 90, cash }, CITIES.madrid!).mode;
+  expect(mit(200_000)).not.toBe("jet");
+  expect(mit(20_000_000)).toBe("jet");
 });

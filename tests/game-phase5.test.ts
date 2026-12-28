@@ -325,7 +325,7 @@ describe("trips to a job", () => {
     expect(miete).toMatchObject({ id: "helicharter", days: 0, impress: 3, locked: undefined });
     const eigen = weg(["heli"], 60, "talk")[0]!;
     expect(eigen.id).toBe("heli");
-    expect(eigen.cost).toBeLessThan(miete.cost / 3);
+    expect(eigen.cost).toBeLessThan(miete.cost * 0.6);
   });
 
   it("the way you arrive changes the odds of the bold approach", () => {

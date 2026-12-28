@@ -59,6 +59,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-21-flugkosten",
+    date: "2027-04-21",
+    title: "Fliegen kostet, was es wirklich kostet",
+    items: [
+      {
+        title: "Echte Preise für Jet und Hubschrauber",
+        text: "Köln–Frankfurt und zurück: Hubschrauber 3.150 €, Challenger 7.500 €, G700 10.000 €. Darin stecken Flugstunden, Landung und Abfertigung. Fernflüge rechnen nach Kilometern. Gemietet kostet es gut das Doppelte.",
+        where: "Bei der Wahl der Anreise zu jedem Termin",
+        isNew: false,
+      },
+      {
+        title: "Der Challenger kostet 18 Mio. €",
+        text: "So viel zahlt man für einen gebrauchten. Hast du ihn schon, behältst du ihn ohne Nachzahlung. Teure Wege wählt das Spiel nur noch von selbst, wenn sie gegen dein Geld kaum auffallen.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-20-urus",
     date: "2027-04-20",
     title: "Der Urus fährt vor",

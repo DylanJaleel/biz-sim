@@ -52,7 +52,7 @@ function Specs({ v }: { v: VehicleDef }) {
           Unterhalt <b>{v.upkeep > 0 ? eur(v.upkeep) : "–"}</b>
         </span>
         <span>
-          Pro Fahrt <b>{eur(v.trip.national)}</b>
+          {v.kind === "jet" || v.kind === "heli" ? "Flug über 450 km" : "Pro Fahrt"} <b>{eur(v.trip.national)}</b>
         </span>
       </div>
       {v.kind === "car" && (
