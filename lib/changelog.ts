@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-20-urus",
+    date: "2027-04-20",
+    title: "Der Urus fährt vor",
+    items: [
+      {
+        title: "Lamborghini Urus im Abendlicht",
+        text: "Dein Urus rollt jetzt in warmer Abendsonne vor: am Jet, an der Stadtvilla und über den Vorplatz am großen Firmensitz. Lack, Tagfahrlicht und Schatten passen zum Licht des Ortes.",
+        where: "Bei der Anreise mit dem Urus aus deinem Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-19-neunelf",
     date: "2027-04-19",
     title: "Der 911 fährt vor",
