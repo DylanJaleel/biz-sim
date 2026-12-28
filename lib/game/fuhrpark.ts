@@ -15,12 +15,15 @@ import {
   type FuhrparkState, type Parkplatz, type WagenStand,
 } from "./wagen-regeln";
 import { mnaRandom } from "./lbo";
+import { wohnRead } from "./wohnen";
 
 // Der Fuhrpark als Betrieb: Wagen stehen irgendwo, altern, müssen zum Service und helfen nur, wo sie hinpassen.
 // Seltene Modelle bekommt man über Umwege, Flugzeuge verdienen am Boden mit, und dein Fahrer hört viel.
 
 export type FuhrparkAction =
   | { type: "fuhrpark"; move: "service" | "holen" | "halle" | "zurueck" | "storno" | "abholen"; id: string }
+  /** Den Wagen an einen anderen Ort stellen; "alle" nimmt mit, was dort noch nicht steht und dir selbst zur Verfügung steht. */
+  | { type: "fuhrpark"; move: "stellen"; id: string; nach: Parkplatz }
   | { type: "fuhrpark"; move: "team"; id: string; wer: string | null }
   | { type: "fuhrpark"; move: "lack"; id: string; lack: Lack }
   | { type: "fuhrpark"; move: "vermieten"; id: string; an: boolean }
@@ -174,6 +177,34 @@ export function kontaktSperre(state: GameState): string | null {
   return wagenKontakt(state) ? null : `Braucht einen Kontakt mit Wärme ${FUHRPARK.kontakt.waerme}.`;
 }
 
+/** Orte, an denen deine Wagen stehen können: das Penthouse, deine Häuser und die Halle. */
+export const parkplaetze = (state: GameState): Parkplatz[] => ["penthouse", ...wohnRead(state).owned.map((h) => h.id), "halle"];
+
+/** Was sich dorthin bringen lässt: deine Autos, die noch woanders stehen und die niemand aus dem Team fährt. */
+export const umstellbar = (state: GameState, nach: Parkplatz): string[] =>
+  garageOf(state)
+    .filter((v) => v.kind === "car" && !istVergeben(state, v.id) && stehtIn(state, v.id) !== nach)
+    .map((v) => v.id);
+
+function stelle(ctx: Ctx, f: FuhrparkState, ids: string[], nach: Parkplatz): void {
+  const { state } = ctx;
+  if (!parkplaetze(state).includes(nach)) ctx.fail("Dort hast du keinen Stellplatz.");
+  if (ids.length === 0) ctx.fail("Dort stehen schon alle deine Wagen.");
+  for (const id of ids) {
+    const v = vehicleOf(id);
+    const s = state.garage.includes(id) ? f.wagen[id] : undefined;
+    if (!v || !s) return ctx.fail("Das hast du nicht.");
+    if (v.kind !== "car") ctx.fail("Flugzeuge stehen am Flughafen.");
+    if (s.team) ctx.fail("Diesen Wagen fährt jemand aus deinem Team.");
+    if (s.wo === nach) ctx.fail("Er steht schon hier.");
+  }
+  if (freiePlaetze(state, nach) < ids.length) ctx.fail(`${PLATZ[nach].name}: ${ids.length > 1 ? "nicht genug Plätze" : "kein Platz"} frei.`);
+  const kosten = ids.reduce((n, id) => n + ueberfuehrung(state, id, nach), 0);
+  if (state.cash < kosten) ctx.fail("Dafür reicht dein Konto nicht.");
+  state.cash -= kosten;
+  for (const id of ids) f.wagen[id]!.wo = nach;
+}
+
 export function playFuhrpark(ctx: Ctx, a: FuhrparkAction): void {
   const { state } = ctx;
   const f = fuhrparkOf(state);
@@ -181,6 +212,7 @@ export function playFuhrpark(ctx: Ctx, a: FuhrparkAction): void {
     delete state.ride;
     return;
   }
+  if (a.move === "stellen") return stelle(ctx, f, a.id === "alle" ? umstellbar(state, a.nach) : [a.id], a.nach);
   if (a.move === "bieten") return biete(ctx, f, a.stufe, a.payer);
   const v = vehicleOf(a.id) ?? ctx.fail("Dieses Fahrzeug gibt es nicht.");
   const meins = (): WagenStand => (state.garage.includes(v.id) && f.wagen[v.id]) || ctx.fail("Das hast du nicht.");
@@ -195,27 +227,12 @@ export function playFuhrpark(ctx: Ctx, a: FuhrparkAction): void {
       s.serviceKm = s.km;
       return;
     }
-    case "holen": {
-      const s = meins();
-      const hier = zuhause(state);
-      if (s.team) ctx.fail("Diesen Wagen fährt jemand aus deinem Team.");
-      if (s.wo === hier) ctx.fail("Er steht schon hier.");
-      if (freiePlaetze(state, hier) <= 0) ctx.fail(`${PLATZ[hier].name}: kein Platz frei. Stell erst einen anderen Wagen in die Halle.`);
-      const kosten = ueberfuehrung(state, v.id);
-      if (state.cash < kosten) ctx.fail("Dafür reicht dein Konto nicht.");
-      state.cash -= kosten;
-      s.wo = hier;
-      return;
-    }
-    case "halle": {
-      const s = meins();
-      if (!amBoden(v)) ctx.fail("Flugzeuge stehen am Flughafen.");
-      const kosten = ueberfuehrung(state, v.id, "halle");
-      if (state.cash < kosten) ctx.fail("Dafür reicht dein Konto nicht.");
-      state.cash -= kosten;
-      s.wo = "halle";
-      return;
-    }
+    case "holen":
+      meins();
+      return stelle(ctx, f, [v.id], zuhause(state));
+    case "halle":
+      meins();
+      return stelle(ctx, f, [v.id], "halle");
     case "lack": {
       const s = meins();
       if (!lacke(v.id).some((l) => l.id === a.lack)) ctx.fail("Diese Farbe gibt es für den Wagen nicht.");

@@ -6,11 +6,13 @@
 .fuhr__band::-webkit-scrollbar { display: none; }
 .fuhr__band li { flex: 0 0 100%; min-width: 0; aspect-ratio: 889 / 528; scroll-snap-align: center; }
 .fuhr__band img { width: 100%; height: 100%; object-fit: cover; }
-.fuhr__blaettern { display: flex; flex: 1; align-items: center; justify-content: center; gap: 18px; padding: 10px 16px 0; font-variant-numeric: tabular-nums; }
+.fuhr__blaettern { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 10px 16px 0; font-variant-numeric: tabular-nums; }
 .fuhr__blaettern button { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; }
 .fuhr__blaettern button:disabled { opacity: 0.4; }
 .fuhr__fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 12px 20px 16px; color: var(--ink-2); font-size: 14px; }
 .fuhr__fuss a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.fuhr__ort { margin-top: auto; padding: 16px 20px 0; }
+.fuhr__ort .btn { justify-self: start; }
 .fuhr__blatt { display: grid; align-content: start; gap: 16px; padding: 24px; }
 .fuhr__blatt h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
 .fuhr__blatt p { margin: 0; }
@@ -55,3 +57,17 @@
 @media (max-width: 640px) {
   .fuhr, .fuhr-auktion, .fuhr-flieger li { grid-template-columns: minmax(0, 1fr); }
 }
+
+.fuhr-orte { margin-bottom: 28px; scroll-margin-top: 88px; }
+.fuhr-orte > h2 { margin: 0 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.fuhr-orte ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.fuhr-orte > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; }
+.fuhr-orte > ul > li { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 20px; }
+.fuhr-orte p { margin: 0; }
+.fuhr-orte__kopf { display: grid; gap: 2px; }
+.fuhr-orte__kopf h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.fuhr-orte > ul > .voll { grid-column: 1 / -1; }
+.fuhr-orte .fuhr-orte__wagen { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.fuhr-orte__wagen li { display: grid; align-content: start; gap: 6px; font-size: 13.5px; line-height: 1.35; }
+.fuhr-orte__wagen img { width: 100%; aspect-ratio: 889 / 528; border-radius: var(--radius-sm); object-fit: cover; }
+.fuhr-orte__tun { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; }

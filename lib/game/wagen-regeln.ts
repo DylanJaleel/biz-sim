@@ -190,19 +190,20 @@ export function serviceFaellig(state: Pick<GameState, "fuhrpark" | "month">, id:
 // Stellplätze
 // ---------------------------------------------------------------------------
 
+/** Jeder Wagen steht an genau einem Ort. An den Häusern und am Penthouse ist Platz für die ganze Sammlung. */
 export const PLATZ: Record<Parkplatz, { name: string; ort: string; zahl: number }> = {
-  penthouse: { name: "Tiefgarage am Penthouse", ort: "Köln", zahl: 9 },
-  stadt: { name: "Garage der Stadtvilla", ort: HAUS_ORT.stadt.name, zahl: 9 },
-  land: { name: "Remise am Landhaus", ort: HAUS_ORT.land.name, zahl: 12 },
-  provence: { name: "Garage in der Provence", ort: HAUS_ORT.provence.name, zahl: 5 },
-  modern: { name: "Garage in Marbella", ort: HAUS_ORT.modern.name, zahl: 6 },
-  toskana: { name: "Scheune in der Toskana", ort: HAUS_ORT.toskana.name, zahl: 6 },
-  elbe: { name: "Garage an der Elbe", ort: HAUS_ORT.elbe.name, zahl: 4 },
-  kueste: { name: "Garage auf Mallorca", ort: HAUS_ORT.kueste.name, zahl: 4 },
-  hang: { name: "Garage in Kitzbühel", ort: HAUS_ORT.hang.name, zahl: 4 },
+  penthouse: { name: "Garage am Penthouse", ort: "Köln", zahl: 18 },
+  stadt: { name: "Vorplatz der Stadtvilla", ort: HAUS_ORT.stadt.name, zahl: 18 },
+  land: { name: "Hof am Landhaus", ort: HAUS_ORT.land.name, zahl: 18 },
+  provence: { name: "Hof in der Provence", ort: HAUS_ORT.provence.name, zahl: 18 },
+  modern: { name: "Einfahrt in Marbella", ort: HAUS_ORT.modern.name, zahl: 18 },
+  toskana: { name: "Hof in der Toskana", ort: HAUS_ORT.toskana.name, zahl: 18 },
+  elbe: { name: "Hof an der Elbe", ort: HAUS_ORT.elbe.name, zahl: 10 },
+  kueste: { name: "Hof auf Mallorca", ort: HAUS_ORT.kueste.name, zahl: 10 },
+  hang: { name: "Hof in Kitzbühel", ort: HAUS_ORT.hang.name, zahl: 10 },
   halle: { name: "Sammlerhalle", ort: "Köln", zahl: Infinity },
 };
-const TIEFGARAGE = 14;
+const TIEFGARAGE = 18;
 /** Stellplätze an einem Ort; eine selbst gebaute Tiefgarage fasst mehr. */
 export const plaetzeIn = (state: Pick<GameState, "lifestyle">, wo: Parkplatz): number => (wohnRead(state).owned.some((h) => h.id === wo && h.eigen?.raeume.includes("garage")) ? TIEFGARAGE : PLATZ[wo].zahl);
 /** Miete je Wagen und Monat in der Halle. */

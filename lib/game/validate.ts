@@ -1,4 +1,5 @@
 import { LACK } from "./lack";
+import { PLATZ } from "./wagen-regeln";
 import { ZUG } from "./maulwurf-texte";
 import { RAEUME, type RaumExtra } from "./villa-texte";
 import { AUSBAU, type Ausbau } from "./bau";
@@ -549,6 +550,7 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "team") return a.wer === null || id(a.wer) ? { type: "fuhrpark", move: "team", id: a.id, wer: a.wer as string | null } : null;
       if (a.move === "vermieten") return typeof a.an === "boolean" ? { type: "fuhrpark", move: "vermieten", id: a.id, an: a.an } : null;
       if (a.move === "warteliste" || a.move === "kontakt") return a.payer === undefined || id(a.payer) ? { type: "fuhrpark", move: a.move, id: a.id, payer: (a.payer as string | undefined) ?? "p" } : null;
+      if (a.move === "stellen") return typeof a.nach === "string" && Object.hasOwn(PLATZ, a.nach) ? { type: "fuhrpark", move: "stellen", id: a.id, nach: a.nach as "halle" } : null;
       return ["service", "holen", "halle", "zurueck", "storno", "abholen"].includes(a.move as string) ? { type: "fuhrpark", move: a.move as "service", id: a.id } : null;
     case "marke":
       if (a.move === "gruenden" || a.move === "aendern")

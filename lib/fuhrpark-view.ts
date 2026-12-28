@@ -2,7 +2,7 @@ import { lackFrei } from "./game/fuhrpark";
 import { lacke, lackKosten, lackVon, wagenBild } from "./game/lack";
 import { monthLabel } from "./game/config";
 import { payerCash, payerChoices } from "./game/consumption";
-import { freiePlaetze, FUHRPARK, kontaktSperre, seltenSperre, vermietbar, wagenKontakt } from "./game/fuhrpark";
+import { freiePlaetze, FUHRPARK, kontaktSperre, parkplaetze, seltenSperre, umstellbar, vermietbar, wagenKontakt } from "./game/fuhrpark";
 import { holdingsOf } from "./game/tax";
 import { garageOf, resaleValue, rideOf, VEHICLES, vehicleOf, type VehicleDef } from "./game/travel";
 import type { GameState } from "./game/types";
@@ -26,6 +26,7 @@ export function fuhrparkView(state: GameState) {
   const hier = zuhause(state);
   const wahl = rideOf(state);
   const fahrer = state.garage.includes("fahrer");
+  const orte = parkplaetze(state).map((id) => ({ id, name: PLATZ[id].name, ort: PLATZ[id].ort, frei: freiePlaetze(state, id) }));
   const wagen = garageOf(state)
     .filter((v) => v.kind === "car")
     .map((v) => {
@@ -49,10 +50,9 @@ export function fuhrparkView(state: GameState) {
         gut: namen(p.gut),
         schlecht: namen(p.schlecht),
         wo: wer ? `Bei ${wer}` : PLATZ[wo].name,
-        hier: wo === hier && !wer,
-        inHalle: wo === "halle" && !wer,
-        bringen: ueberfuehrung(state, v.id),
-        zurHalle: ueberfuehrung(state, v.id, "halle"),
+        ort: wo,
+        /** Was der Hänger zu jedem deiner Orte kostet. */
+        wege: orte.map((o) => ({ id: o.id, kosten: o.id === wo ? 0 : ueberfuehrung(state, v.id, o.id) })),
         team: s?.team ?? null,
         fond: v.fond === true,
         wahl: wahl?.car.id === v.id ? (wahl.driven ? ("fahrer" as const) : ("selbst" as const)) : null,
@@ -89,6 +89,22 @@ export function fuhrparkView(state: GameState) {
     fahrer,
     kuemmert: fahrer ? "Dein Fahrer" : state.assistenz ? "Deine Assistenz" : null,
     platz: { name: PLATZ[hier].name, frei: freiePlaetze(state, hier), zahl: plaetzeIn(state, hier) },
+    // Zuerst, wo du wohnst, dann wo etwas steht, die leeren Orte zuletzt.
+    orte: orte.map((o) => {
+      const fehlen = o.id === "halle" ? [] : umstellbar(state, o.id);
+      return {
+        ...o,
+        frei: Number.isFinite(o.frei) ? o.frei : null,
+        hier: o.id === hier,
+        wagen: wagen.filter((w) => w.team === null && w.ort === o.id).map((w) => ({ id: w.id, name: w.name, bild: w.bild })),
+        /** Alle übrigen Wagen in einem Zug hierher: wie viele, was es kostet, was dagegen spricht. */
+        alle:
+          fehlen.length < 2
+            ? null
+            : { zahl: fehlen.length, kosten: fehlen.reduce((n, id) => n + ueberfuehrung(state, id, o.id), 0), sperre: o.frei < fehlen.length ? `Platz für ${o.frei} weitere` : null },
+      };
+    }).sort((a, b) => Number(b.hier) - Number(a.hier) || Number(b.wagen.length > 0) - Number(a.wagen.length > 0)),
+    konto: state.cash,
     halle: HALLE_MIETE,
     team: state.team.map((m) => ({ id: m.id, name: m.name, hat: wagen.some((w) => w.team === m.id) })),
     ankunft: (f?.ankunft ?? []).map((x) => ({ ...x, wann: monthLabel(x.month) })),

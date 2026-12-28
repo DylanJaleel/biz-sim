@@ -60,6 +60,15 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-30-orte",
+    date: "2027-04-30",
+    title: "Du bestimmst, wo jeder Wagen steht",
+    items: [
+      { title: "Ein Ort für jeden Wagen", text: "Weise jedem Wagen eines deiner Häuser, das Penthouse oder die Halle zu. Du siehst vorher, was der Transport kostet.", where: "Menü › Privat › Fuhrpark", isNew: true, href: "/fuhrpark" },
+      { title: "Alle auf einmal holen", text: "Unter „Wo deine Wagen stehen“ siehst du jeden Ort mit seinen Wagen. Ein Tippen holt alle übrigen dorthin. An deinen Häusern ist jetzt Platz für die ganze Sammlung, an selbst gebauten für 10 Wagen, mit Tiefgarage für 18.", where: "Menü › Privat › Fuhrpark", isNew: true, href: "/fuhrpark" },
+    ],
+  },
+  {
     id: "2027-04-29-haus",
     date: "2027-04-29",
     title: "Jaleel Ventures als Investor",

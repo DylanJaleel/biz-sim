@@ -45,6 +45,25 @@ describe("Fuhrpark", () => {
     expect(s.cash).toBeLessThan(vorher);
   });
 
+  it("jeder Wagen steht dort, wo du ihn hinstellst: einzeln oder alle auf einmal, nie an zwei Orten", () => {
+    let s = mit(["suv", "rs5", "sian"]);
+    s = act(s, { type: "closeMonth" });
+    s.lifestyle = { ...(s.lifestyle ?? {}), wohnen: { ...(s.lifestyle?.wohnen ?? {}), owned: [{ id: "toskana", bought: 0, paid: 1 }] } } as unknown as GameState["lifestyle"];
+    expect(() => act(s, { type: "fuhrpark", move: "stellen", id: "suv", nach: "modern" })).toThrow();
+    s = act(s, { type: "fuhrpark", move: "stellen", id: "suv", nach: "toskana" });
+    const an = (id: string) => fuhrparkView(s).orte.find((o) => o.id === id)!;
+    expect(an("toskana").wagen.map((w) => w.id)).toEqual(["suv"]);
+    expect(an("penthouse").wagen.map((w) => w.id).sort()).toEqual(["rs5", "sian"]);
+    const { kosten, zahl } = an("toskana").alle!;
+    expect(zahl).toBe(2);
+    const vorher = s.cash;
+    s = act(s, { type: "fuhrpark", move: "stellen", id: "alle", nach: "toskana" });
+    expect(vorher - s.cash).toBe(kosten);
+    expect(an("toskana").wagen).toHaveLength(3);
+    expect(an("penthouse").wagen).toHaveLength(0);
+    expect(() => act({ ...s, cash: 0 }, { type: "fuhrpark", move: "stellen", id: "suv", nach: "penthouse" })).toThrow();
+  });
+
   it("Alltagswagen verlieren, seltene steigen, ohne Service geht es schneller bergab", () => {
     let s = mit(["rs5", "sian"]);
     s = act(s, { type: "closeMonth" });
@@ -123,13 +142,14 @@ describe("Fuhrpark", () => {
     expect(s.fuhrpark!.wagen.rs5!.team).toBeUndefined();
   });
 
-  it("die Halle nimmt auf, was zuhause keinen Platz hat, und kostet Miete", () => {
+  it("zuhause passt die ganze Sammlung hin, und nur die Halle kostet Miete", () => {
     const alle = VEHICLES.filter((v) => v.kind === "car" && !(SELTEN as readonly string[]).includes(v.id)).map((v) => v.id);
     let s = mit([]);
     for (const id of alle) s = act(s, { type: "buyVehicle", vehicleId: id });
-    expect(freiePlaetze(s, "penthouse")).toBe(0);
-    const halle = alle.filter((id) => stehtIn(s, id) === "halle");
-    expect(halle).toHaveLength(alle.length - 9);
+    expect(freiePlaetze(s, "penthouse")).toBe(18 - alle.length);
+    const halle = alle.slice(0, 2);
+    for (const id of halle) s = act(s, { type: "fuhrpark", move: "stellen", id, nach: "halle" });
+    expect(alle.filter((id) => stehtIn(s, id) === "halle")).toEqual(halle);
     expect(garageUpkeep(s)).toBe(alle.reduce((n, id) => n + vehicleOf(id)!.upkeep, 0) + halle.length * 180);
   });
 
@@ -145,6 +165,8 @@ describe("Fuhrpark", () => {
   });
 
   it("nimmt nur saubere Züge an", () => {
+    expect(parseAction({ type: "fuhrpark", move: "stellen", id: "alle", nach: "toskana" })).toMatchObject({ nach: "toskana" });
+    expect(parseAction({ type: "fuhrpark", move: "stellen", id: "alle", nach: "mond" })).toBeNull();
     expect(parseAction({ type: "fuhrpark", move: "bieten", stufe: 3 })).toBeNull();
     expect(parseAction({ type: "fuhrpark", move: "warteliste", id: "sian" })).toMatchObject({ payer: "p" });
     expect(parseAction({ type: "fuhrpark", move: "weg", id: "sian" })).toBeNull();

@@ -99,7 +99,7 @@ export const RAEUME: RaumDef[] = [
   { id: "spa", name: "Spa und Trainingsraum", text: "Ein Abend Sport bringt mehr, und du verlierst im Monat weniger Form.", kosten: 1_600_000, unterhalt: 2_100 },
   { id: "gaeste", name: "Gästehaus", text: "Wer nach dem Essen bleiben kann, bleibt dir näher: gute Abende wirken um die Hälfte stärker.", kosten: 2_200_000, unterhalt: 1_800 },
   { id: "saal", name: "Sitzungssaal", text: "Kommt dein Team zur Quartalsrunde zu dir, steigt sein Vertrauen, als wärst du hingefahren.", kosten: 1_100_000, unterhalt: 500 },
-  { id: "garage", name: "Tiefgarage", text: "14 statt 4 Stellplätze.", kosten: 1_800_000, unterhalt: 700 },
+  { id: "garage", name: "Tiefgarage", text: "18 statt 10 Stellplätze.", kosten: 1_800_000, unterhalt: 700 },
   { id: "heli", name: "Hubschrauberlandeplatz", text: "Jeder Flug mit dem Hubschrauber kostet 30 % weniger.", kosten: 900_000, unterhalt: 600 },
   { id: "pool", name: "Garten mit Infinity-Pool", text: "Zum Sommerfest kommen drei Gäste mehr, und alle bleiben länger.", kosten: 1_400_000, unterhalt: 1_600 },
 ];

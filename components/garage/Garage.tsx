@@ -19,7 +19,7 @@ import { fuhrparkView } from "@/lib/fuhrpark-view";
 import { ANLASS, klasseVon, passungen, WERT } from "@/lib/game/wagen-regeln";
 import { Autohaus, type Bauart } from "./Autohaus";
 import { Auktion, Bestellungen, SeltenKauf } from "./Bestellen";
-import { MeineWagen } from "./MeineWagen";
+import { MeineWagen, Standorte } from "./MeineWagen";
 import { rang } from "@/lib/game/ruf";
 
 // Der Fuhrpark: oben deine Wagen und Flugzeuge mit Wert, Standort und Kosten, darunter was es zu kaufen gibt.
@@ -197,6 +197,7 @@ export async function Garage() {
 
       {v.auktion && <Auktion a={v.auktion} revision={revision} />}
       {v.wagen.length > 0 && <MeineWagen v={v} revision={revision} />}
+      {v.wagen.length > 0 && <Standorte v={v} revision={revision} />}
       {v.bestellt.length > 0 && <Bestellungen b={v.bestellt} revision={revision} />}
 
       {v.flieger.length > 0 && (

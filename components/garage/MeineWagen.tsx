@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
@@ -15,6 +15,11 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
   const start = Math.max(0, v.wagen.findIndex((w) => w.wahl));
   const [aktiv, setAktiv] = useState(start);
   const band = useRef<HTMLUListElement>(null);
+  // Das Bild muss zum Datenblatt passen: Beim Öffnen steht das Band auf dem Wagen, mit dem du fährst.
+  useLayoutEffect(() => {
+    if (band.current) band.current.scrollLeft = start * band.current.clientWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen, danach blätterst du selbst
+  }, []);
   const i = Math.min(aktiv, v.wagen.length - 1);
   const w = v.wagen[i]!;
   const zu = (n: number) => {
@@ -62,14 +67,90 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
             </button>
           </div>
         )}
+        {!w.team && <Standort key={w.id + w.ort} w={w} v={v} revision={revision} />}
         <div className="fuhr__fuss">
-          <span>
-            {v.platz.name}: {v.platz.frei > 0 ? `${v.platz.frei} von ${v.platz.zahl} Plätzen frei` : "voll belegt"}
-          </span>
+          <a href="#standorte">Wo deine Wagen stehen</a>
           <Link href="/schreibtisch?raum=garage">In die Garage gehen</Link>
         </div>
       </div>
       <Datenblatt key={w.id} w={w} v={v} revision={revision} />
+    </section>
+  );
+}
+
+/** Umstellen in zwei Schritten: Ort wählen, Preis sehen, bringen lassen. */
+function Standort({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: number }) {
+  const id = useId();
+  const [nach, setNach] = useState<string>(w.ort);
+  const ort = v.orte.find((o) => o.id === nach);
+  const kosten = w.wege.find((x) => x.id === nach)?.kosten ?? 0;
+  return (
+    <div className="fuhr__team fuhr__ort">
+      <label htmlFor={id}>Standort</label>
+      <select id={id} value={nach} onChange={(e) => setNach(e.target.value)}>
+        {v.orte.map((o) => (
+          <option key={o.id} value={o.id} disabled={o.frei !== null && o.frei <= 0 && o.id !== w.ort}>
+            {o.name}, {o.ort}
+            {o.frei !== null && o.frei <= 0 && o.id !== w.ort ? " (voll)" : ""}
+          </option>
+        ))}
+      </select>
+      {ort && nach !== w.ort && (
+        <>
+          <ActionButton action={{ type: "fuhrpark", move: "stellen", id: w.id, nach: ort.id }} revision={revision} size="sm" variant="primary" disabled={v.konto < kosten}>
+            Dorthin bringen lassen{kosten > 0 ? `, ${eur(kosten)}` : ", kostenlos"}
+          </ActionButton>
+          <small className="muted">
+            {v.konto < kosten ? `Auf deinem Privatkonto fehlen ${eur(kosten - v.konto)}.` : ort.id === "halle" ? `Die Halle kostet ${eur(v.halle)} im Monat.` : "Er steht sofort dort bereit."}
+          </small>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Alle Orte auf einen Blick: Was steht wo, und mit einem Tippen kommt der Rest dazu. */
+export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }) {
+  return (
+    <section id="standorte" className="fuhr-orte" aria-labelledby="standorte-titel">
+      <h2 id="standorte-titel">Wo deine Wagen stehen</h2>
+      <ul>
+        {v.orte.map((o) => (
+          <li key={o.id} className={o.wagen.length > 0 ? "card voll" : "card"}>
+            <div className="fuhr-orte__kopf">
+              <h3>{o.name}</h3>
+              <span className="muted small">
+                {o.ort}
+                {o.hier ? ", hier wohnst du" : ""}
+                {o.frei !== null ? `, ${o.frei === 1 ? "1 Platz" : `${o.frei} Plätze`} frei` : `, ${eur(v.halle)} je Wagen im Monat`}
+              </span>
+            </div>
+            {o.wagen.length > 0 ? (
+              <ul className="fuhr-orte__wagen">
+                {o.wagen.map((w) => (
+                  <li key={w.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
+                    <img src={`/boardroom/${w.bild}.webp`} alt="" loading="lazy" decoding="async" />
+                    <span>{w.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">Hier steht gerade keiner deiner Wagen.</p>
+            )}
+            {o.alle && (
+              <div className="fuhr-orte__tun">
+                <ActionButton action={{ type: "fuhrpark", move: "stellen", id: "alle", nach: o.id }} revision={revision} size="sm" disabled={o.alle.sperre !== null || v.konto < o.alle.kosten}>
+                  Alle {o.alle.zahl} übrigen hierher{o.alle.kosten > 0 ? `, ${eur(o.alle.kosten)}` : ""}
+                </ActionButton>
+                {(o.alle.sperre ?? (v.konto < o.alle.kosten ? `Privat fehlen ${eur(o.alle.kosten - v.konto)}` : null)) && (
+                  <small className="muted">{o.alle.sperre ?? `Privat fehlen ${eur(o.alle.kosten - v.konto)}`}</small>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -141,16 +222,6 @@ function Datenblatt({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: n
         {w.service.faellig && (
           <ActionButton action={{ type: "fuhrpark", move: "service", id: w.id }} revision={revision} size="sm">
             Zum Service, {eur(w.service.kosten)}
-          </ActionButton>
-        )}
-        {!w.team && !w.hier && (
-          <ActionButton action={{ type: "fuhrpark", move: "holen", id: w.id }} revision={revision} size="sm" disabled={v.platz.frei <= 0}>
-            Hierher holen{w.bringen > 0 ? `, ${eur(w.bringen)}` : ""}
-          </ActionButton>
-        )}
-        {!w.team && !w.inHalle && (
-          <ActionButton action={{ type: "fuhrpark", move: "halle", id: w.id }} revision={revision} size="sm" variant="ghost">
-            In die Halle, {eur(v.halle)} im Monat
           </ActionButton>
         )}
         <ActionButton action={{ type: "sellVehicle", vehicleId: w.id }} revision={revision} size="sm" variant="ghost">
