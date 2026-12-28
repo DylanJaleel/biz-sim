@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-16-gaeste",
+    date: "2027-04-16",
+    title: "Echtere Gäste am Tisch",
+    items: [
+      {
+        title: "Deine Gäste sitzen sichtbar natürlicher",
+        text: "Alle zwölf Gäste haben eine echtere Haut, und ihre Hände liegen richtig auf dem Tisch. An der Miene liest du weiter ab, wie jemand zu dir steht.",
+        where: "Zuhause › Wohnzimmer › Abendessen",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-15-teppich",
     date: "2027-04-15",
     title: "Roter Teppich als Film",
