@@ -3649,3 +3649,159 @@ html:has(dialog.vollbild[open]) dialog[open] {
   outline: 2px solid var(--accent);
   outline-offset: 6px;
 }
+
+/* Weitere Wagen bis zum Flugzeug: viele Namen, deshalb kompakt. */
+.wagen__zug {
+  margin-top: 4px;
+}
+
+.wagen__zug p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Wer mitfliegt: Namen zum Anhaken, links bleibt der Blick auf die Maschine frei. */
+.mitflug {
+  position: absolute;
+  inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 44vw);
+  max-height: calc(100dvh - 48px);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+}
+
+.mitflug h2 {
+  margin: 0;
+  padding: 20px 22px 4px;
+  font-size: 20px;
+}
+
+.mitflug p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mitflug > p {
+  padding: 0 22px 12px;
+}
+
+.mitflug ul {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.mitflug li + li {
+  border-top: 1px solid var(--line);
+}
+
+.mitflug label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 22px;
+  cursor: pointer;
+}
+
+.mitflug label:has(:checked) {
+  background: var(--accent-soft);
+}
+
+.mitflug label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mitflug input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.mitflug label span {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.mitflug label b {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.mitflug__los {
+  display: grid;
+  gap: 10px;
+  padding: 14px 22px 20px;
+}
+
+/* In der Garage bleibt der Knopf zum Losfahren immer sichtbar. */
+.wagen__los .welt-tafel__tun {
+  position: sticky;
+  bottom: -18px;
+  margin: 0 -18px -18px;
+  padding: 12px 18px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+/* Ist rechts eine Tafel offen, rückt die Raumwahl in den freien Teil. */
+.heim:has(.welt-tafel) .heim__wege {
+  left: calc((100% - max(260px, min(360px, 34vw)) - 24px) / 2);
+  max-width: calc(100% - max(260px, min(360px, 34vw)) - 48px);
+}
+
+.welt-tafel .wagen__gast {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.welt-tafel:has(.wagen__los) {
+  scroll-padding-bottom: 170px;
+}
+
+/* Auf dem Handy wäre für die Auswahl darüber kaum noch Platz. */
+@media (max-height: 560px) {
+  .welt-tafel:has(.wagen__los) {
+    scroll-padding-bottom: 0;
+  }
+
+  .wagen__los .welt-tafel__tun {
+    position: static;
+  }
+
+  .mitflug h2 {
+    padding-top: 14px;
+    font-size: 17px;
+  }
+
+  .mitflug > p {
+    display: none;
+  }
+
+  .mitflug label {
+    min-height: 48px;
+    padding-block: 5px;
+  }
+
+  .mitflug__los {
+    gap: 6px;
+    padding-block: 10px 12px;
+  }
+}

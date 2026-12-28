@@ -1649,7 +1649,7 @@ export type GameAction =
   | { type: "event"; eventId: string; move: "accept" | "decline"; talk?: boolean }
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }
-  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts), mit der Kolonne auch mehrere. */ mit?: string; dazu?: string[]; /** Kolonne am Flughafen und am Ziel, wenn du fliegst. */ kolonne?: import("./kolonne").KolonnenGroesse }
+  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts), mit der Kolonne auch mehrere. */ mit?: string; dazu?: string[]; /** Kolonne am Flughafen und am Ziel, wenn du fliegst. */ kolonne?: import("./kolonne").KolonnenGroesse; /** Weitere eigene Wagen, die mit zum Flugzeug fahren (begleitwagen.ts). */ wagen?: string[] }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
   | { type: "chooseRide"; vehicleId: string; driven: boolean; /** Nur für den nächsten Termin. */ einmal?: boolean }

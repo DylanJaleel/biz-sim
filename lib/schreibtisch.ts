@@ -1,3 +1,4 @@
+import { auftrittVorGast, BEGLEITUNG, gastAnBord, kabineVon, sitzeVon, weitereWagen } from "./game/begleitwagen";
 import { KOLONNEN, kolonneId, type KolonnenGroesse } from "./game/kolonne";
 import { anlassVon, istVergeben, istWeg, passungFolge, passungVon } from "./game/wagen-regeln";
 import { monthLabel } from "./game/config";
@@ -103,6 +104,8 @@ export interface FahrtWeg {
   bringen?: number;
   /** Mit dem Jet: der Flug ohne den Wagen, der am Ziel wartet. */
   nurFlug?: number;
+  /** Beim Fliegen: So viele deiner Leute haben in der Kabine Platz. */
+  kabine?: number;
   /** Warum es gerade nicht geht. */
   sperre: string | null;
 }
@@ -119,7 +122,13 @@ export interface Fahrt {
   wege: FahrtWeg[];
   /** Mit drei oder fünf Wagen vorfahren: auf der Straße oder, wenn du fliegst, an beiden Flughäfen. */
   kolonnen: { n: KolonnenGroesse; strasse: number; amFlughafen: number; folge?: string; sperre: string | null }[];
+  /** Deine Wagen am Wohnort, die mit zum Flugzeug fahren können, und wie viele Leute jeder mitnimmt. */
+  weitere: { id: string; name: string; sitze: number }[];
+  /** Mit dem Jet fliegt jemand vom Kunden mit: was drei und mehr Wagen bei ihm auslösen. */
+  gast: -1 | 0 | 1 | null;
 }
+
+const JET = { id: "jet", mode: "jet" } as const;
 
 /** Offene Aufträge dieses Monats mit allen Wegen dorthin. */
 export function fahrten(state: GameState): Fahrt[] {
@@ -132,6 +141,8 @@ export function fahrten(state: GameState): Fahrt[] {
         const strasse = travelOptions(state, g).find((o) => o.id === kolonneId(n));
         return { n, strasse: strasse?.cost ?? 0, amFlughafen: kolonneKosten(state, n), folge: passungFolge(halt, passungVon(kolonneId(n), anlassVon(state, halt))) || undefined, sperre: kolonneSperre(state, n) ?? null };
       }),
+      weitere: weitereWagen(state, "").map((v) => ({ id: v.id, name: v.name, sitze: sitzeVon(v.id) })),
+      gast: gastAnBord(state, g, JET) ? auftrittVorGast(state, g, JET, BEGLEITUNG.auftritt) : null,
       id: g.id,
       titel: g.title,
       kunde: g.client,
@@ -147,6 +158,7 @@ export function fahrten(state: GameState): Fahrt[] {
         reisetage: o.days,
         folge: o.folge || undefined,
         bringen: o.bringen,
+        kabine: o.mode === "jet" || o.mode === "heli" ? kabineVon(o) : undefined,
         nurFlug: o.leih ? o.cost - LEIH[steuerVon(state)].kosten : undefined,
         sperre: o.locked ?? (Math.max(1, g.days + o.days - (g.days >= 3 ? 1 : 0)) > frei ? "Dafür fehlen dir diesen Monat Tage." : o.cost > state.cash ? "Dafür reicht dein Konto nicht." : null),
       })),

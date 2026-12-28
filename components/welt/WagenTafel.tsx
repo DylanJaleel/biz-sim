@@ -8,6 +8,7 @@ import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { reisetageText } from "@/lib/format";
+import { BEGLEITUNG, sitzeVon } from "@/lib/game/begleitwagen";
 import { KOLONNE, kolonneVon, type KolonnenGroesse } from "@/lib/game/kolonne";
 import { istMiete, LEIH } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
@@ -63,8 +64,14 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const kolonnen = fahrt.kolonnen.filter((k) => k.sperre === null && (jet ? jet.mode === "jet" : strecke(k.n)?.sperre === null));
   const [zug, setZug] = useState<KolonnenGroesse | undefined>();
   const kolonne = kolonnen.find((k) => k.n === zug);
+  const [dazu, setDazu] = useState<string[]>([]);
+  const weitere = jet && !kolonne ? fahrt.weitere.filter((x) => x.id !== w.id) : [];
+  const mit = weitere.filter((x) => dazu.includes(x.id));
+  const platz = Math.min(jet?.kabine ?? 0, mit.reduce((n, x) => n + x.sitze, sitzeVon(w.id)));
   const los = (weg: FahrtWeg, driven: boolean) =>
-    play({ type: "chooseRide", vehicleId: w.id, driven, einmal: true }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
+    play({ type: "chooseRide", vehicleId: w.id, driven, einmal: true }, () =>
+      router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}${mit.length > 0 ? `&wagen=${mit.map((x) => x.id).join(",")}` : ""}`),
+    );
   const zeile = (weg: FahrtWeg, wer: "fahrer" | "selbst") => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : `Am Ziel ${LEIH[wer].kurz}, ${eur(LEIH[wer].kosten)} je Halt`) : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}${weg.folge ? `, ${weg.folge}` : ""}${weg.bringen ? ", wird gebracht" : ""}`);
   return (
     <div className="wagen__los">
@@ -94,6 +101,12 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
           </p>
         ))}
       {fahrt.nurFlug && jets.length === 0 && <p>Nach {fahrt.stadt} kommst du nur mit dem Flugzeug. Linienflüge findest du unter „Anders reisen“.</p>}
+      {jet?.mode === "jet" && fahrt.gast !== null && (
+        <p className="wagen__gast">
+          <b>Ein Gast fliegt mit:</b> jemand aus der Geschäftsführung von {fahrt.kunde}.{" "}
+          {fahrt.gast === 1 ? "Drei oder mehr eigene Wagen machen Eindruck, Honorar +5\u00a0%." : fahrt.gast === -1 ? "Drei oder mehr eigene Wagen wirken dort protzig, Honorar −5\u00a0%." : "Wie viele Wagen vorfahren, spielt dort keine Rolle."}
+        </p>
+      )}
       {kolonnen.map((k) => (
         <label key={k.n} htmlFor={`${id}k${k.n}`} className="wagen__flug">
           <input id={`${id}k${k.n}`} type="checkbox" checked={zug === k.n} onChange={(e) => setZug(e.target.checked ? k.n : undefined)} />
@@ -103,6 +116,25 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
           </span>
         </label>
       ))}
+      {weitere.length > 0 && (
+        <fieldset className="dabei wagen__zug">
+          <legend>Weitere Wagen bis zum {jet?.mode === "heli" ? "Hubschrauber" : "Jet"}</legend>
+          <div>
+            {weitere.map((x) => (
+              <label key={x.id}>
+                <input type="checkbox" checked={dazu.includes(x.id)} onChange={() => setDazu(dazu.includes(x.id) ? dazu.filter((d) => d !== x.id) : [...dazu, x.id])} />
+                <span>
+                  {x.name}, {x.sitze === 1 ? "1 Platz" : `${x.sitze} Plätze`}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p>
+            Damit {platz === 1 ? "kann eine Person" : `können ${platz} Leute`} aus deinem Team mitfliegen.
+            {mit.length > 0 && ` Fahrer für ${mit.length === 1 ? "den weiteren Wagen" : `${mit.length} weitere Wagen`}: ${eur(mit.length * BEGLEITUNG.fahrer)}.`}
+          </p>
+        </fieldset>
+      )}
       <div className="welt-tafel__tun">
         {kolonne && (
           <button

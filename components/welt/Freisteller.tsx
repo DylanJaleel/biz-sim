@@ -53,6 +53,8 @@ export interface Stueck {
   film: string;
   /** Ein ganzer Film ohne Freistellung, zum Beispiel die Kamerafahrt durchs Tor. */
   voll?: boolean;
+  /** Nur die ersten Sekunden zeigen, dann kommt das nächste Stück. */
+  bis?: number;
 }
 
 /**
@@ -67,7 +69,7 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
   const spiele = useRef<((n: number) => void) | null>(null);
   const ende = useEffectEvent(onEnde);
   const start = useEffectEvent(() => spiele.current?.(stelle));
-  const kennung = folge.map((s) => `${s.bild.img} ${s.film} ${s.voll ? 1 : 0}`).join("|");
+  const kennung = folge.map((s) => `${s.bild.img} ${s.film} ${s.voll ? 1 : 0} ${s.bis ?? 0}`).join("|");
   useEffect(() => {
     const gl = ref.current?.getContext("webgl2", { alpha: false, antialias: false });
     const m = gl && mischer(gl);
@@ -80,7 +82,7 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
       uhr = setTimeout(() => laeuft && ende(), nach);
     };
     const stuecke = kennung.split("|").map((k) => {
-      const [img, film, voll] = k.split(" ");
+      const [img, film, voll, bis] = k.split(" ");
       const grund = new Image();
       const v = document.createElement("video");
       if (m) {
@@ -90,14 +92,14 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
         v.preload = "auto";
         v.src = film;
       }
-      return { grund, v, voll: voll === "1" };
+      return { grund, v, voll: voll === "1", bis: Number(bis) };
     });
     spiele.current = (n) => {
       if (n === dran || !stuecke[n]) return;
       stuecke[dran]?.v.pause();
       dran = n;
       if (!m) return fertig(900);
-      const { grund, v, voll } = stuecke[n];
+      const { grund, v, voll, bis } = stuecke[n];
       const male = () => {
         if (voll) m.grund(v);
         m.bild(voll ? null : v);
@@ -114,6 +116,7 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
       const zeichne = () => {
         if (!da()) return;
         male();
+        if (bis > 0 && v.currentTime >= bis) return ende();
         if ("requestVideoFrameCallback" in v) v.requestVideoFrameCallback(zeichne);
         else requestAnimationFrame(zeichne);
       };

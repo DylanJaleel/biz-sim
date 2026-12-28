@@ -11,6 +11,7 @@ import { cityOf, gigStats, abOrt, gigHalt, vonOrt, vonZuhause, mitKolonne, trave
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
 import { mitkommen } from "@/lib/game/begleitung";
+import { BEGLEITUNG, plaetzeMit, zugAus } from "@/lib/game/begleitwagen";
 import { vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
@@ -27,7 +28,7 @@ import { Weiter } from "./Weiter";
 type Suche = Record<string, string | string[] | undefined>;
 
 export async function TripPage({ params, searchParams }: { params: Promise<{ gigId: string }>; searchParams: Promise<Suche> }) {
-  const [{ gigId }, { weg, kolonne: k }] = await Promise.all([params, searchParams]);
+  const [{ gigId }, { weg, kolonne: k, wagen: w }] = await Promise.all([params, searchParams]);
   const { state, revision } = await currentGame();
   const gig = state.gigs.find((g) => g.id === gigId);
 
@@ -150,6 +151,8 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const mit = gewaehlt && amFlughafen ? mitKolonne(state, gig, gewaehlt, amFlughafen) : gewaehlt;
   const option = mit?.locked ? gewaehlt : mit;
   const kolonne = kolonneVon(option?.id) ?? (option === gewaehlt ? undefined : amFlughafen);
+  const geflogen = option?.mode === "jet" || option?.mode === "heli";
+  const zug = geflogen && !kolonne && typeof w === "string" ? zugAus(state, w.split(",")) : [];
   if (!option || !fall) redirect(`/schreibtisch?raum=garage&termin=${gig.id}`);
   return (
     <Anfahrt
@@ -158,7 +161,9 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       gig={{ id: gig.id, client: gig.client, days: gig.days }}
       stadt={stadt}
       bau={bauIn(state, stadt)}
-      weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
+      weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost + zug.length * BEGLEITUNG.fahrer, leih: option.leih }}
+      zug={zug}
+      plaetze={plaetzeMit(state, option, kolonne, zug)}
       zeichen={jetMitZeichen(state, option.id)}
       wagen={amFlughafen && kolonne ? kolonneId(kolonne) : wagenVorOrt(state, option)}
       kolonne={kolonne}
@@ -171,7 +176,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       frei={daysLeft(state) - gig.days - option.days}
       gelesen={option.prep}
       anlass={unterwegs(state, gig, option.id)}
-      vorfahrt={vorfahrtFuer(state, option, kolonne)}
+      vorfahrt={vorfahrtFuer(state, option, kolonne, zug)}
       team={mitkommen(state, gig)}
     />
   );

@@ -169,8 +169,9 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.approach !== undefined && !["safe", "thorough", "bold"].includes(a.approach as string)) return null;
       const zuege = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every((z) => typeof z === "number" && Number.isFinite(z)));
       if (!zuege(a.zuege) || !zuege(a.unterwegs) || (a.mit !== undefined && typeof a.mit !== "string")) return null;
-      if (a.dazu !== undefined && !(Array.isArray(a.dazu) && a.dazu.length <= 4 && a.dazu.every((x) => id(x)))) return null;
+      if (a.dazu !== undefined && !(Array.isArray(a.dazu) && a.dazu.length <= 11 && a.dazu.every((x) => id(x)))) return null;
       if (a.kolonne !== undefined && a.kolonne !== 3 && a.kolonne !== 5) return null;
+      if (a.wagen !== undefined && !(Array.isArray(a.wagen) && a.wagen.length <= 20 && a.wagen.every((x) => id(x)))) return null;
       return {
         type: "gig",
         gigId: a.gigId,
@@ -178,6 +179,7 @@ export function parseAction(input: unknown): GameAction | null {
         ...(a.unterwegs !== undefined ? { unterwegs: a.unterwegs as number[] } : {}),
         ...(typeof a.mit === "string" ? { mit: a.mit } : {}),
         ...(a.dazu !== undefined ? { dazu: a.dazu as string[] } : {}),
+        ...(a.wagen !== undefined ? { wagen: a.wagen as string[] } : {}),
         ...(a.kolonne !== undefined ? { kolonne: a.kolonne as 3 } : {}),
         ...(a.travel !== undefined ? { travel: a.travel as string } : {}),
         ...(a.approach !== undefined ? { approach: a.approach as GigApproach } : {}),

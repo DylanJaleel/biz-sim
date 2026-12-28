@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { vorfahrtBilder, type Vorfahrt } from "@/lib/vorfeld";
 import { Filmfolge } from "@/components/welt/Freisteller";
-import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
 
@@ -18,6 +17,8 @@ interface Props {
   nutzen: string;
   /** So viele Leute haben Platz; mit der Kolonne mehr als einer. */
   plaetze: number;
+  /** Was für so viele Leute am Ziel zusätzlich bereitsteht. */
+  amZiel: (leute: number) => string | null;
   /** Die Kennungen aller, die mitkommen. */
   onAbflug: (mit: string[]) => void;
 }
@@ -26,10 +27,12 @@ type Schritt = "vorfahrt" | "tuer" | "wahl" | "rein";
 const TEXT: Record<Schritt, string> = { vorfahrt: "Dein Wagen rollt aufs Vorfeld", tuer: "Die Tür geht auf", wahl: "Wer steigt mit ein?", rein: "Einsteigen" };
 
 /** Vorfahrt, offene Tür, Begleitung, Einsteigen. Ein Tipp aufs Bild geht einen Schritt weiter. */
-export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, onAbflug }: Props) {
+export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, amZiel, onAbflug }: Props) {
   const b = useMemo(() => vorfahrtBilder(fahrt), [fahrt]);
   // Vorfahrt und Tür laufen in einer Fläche, damit der Schnitt nicht springt.
-  const folge = useMemo(() => [...(b.rollt ? [{ bild: b.platz, film: b.rollt }] : []), ...(b.tuerFilm ? [{ bild: b.blick, film: b.tuerFilm }] : [])], [b]);
+  // Fahren mehrere Wagen vor, zeigt jeder kurz, dass er kommt; deiner ist der letzte, aus ihm steigst du aus.
+  const folge = useMemo(() => [...b.zug.map((film) => ({ bild: b.platz, film, bis: 2.2 })), ...(b.rollt ? [{ bild: b.platz, film: b.rollt }] : []), ...(b.tuerFilm ? [{ bild: b.blick, film: b.tuerFilm }] : [])], [b]);
+  const [wagen, setWagen] = useState(0);
   const waehlen = team.length > 0;
   const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein");
   const [mit, setMit] = useState<string[]>([]);
@@ -48,7 +51,7 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, onAbflug }: Prop
   return (
     <Vollbild label="Auf dem Vorfeld" onEscape={() => (schritt === "wahl" || !waehlen ? onAbflug([]) : setSchritt("wahl"))}>
       {(schritt === "vorfahrt" || schritt === "tuer") && folge.length > 0 && (
-        <Filmfolge folge={folge} stelle={schritt === "tuer" ? folge.length - 1 : 0} onEnde={schritt === "vorfahrt" && b.tuerFilm ? zurTuer : nachTuer} />
+        <Filmfolge folge={folge} stelle={schritt === "tuer" ? folge.length - 1 : wagen} onEnde={schritt === "vorfahrt" && wagen < b.zug.length ? () => setWagen(wagen + 1) : schritt === "vorfahrt" && b.tuerFilm ? zurTuer : nachTuer} />
       )}
       {(schritt === "wahl" || schritt === "rein") && (
         <div className={schritt === "rein" ? "einstieg is-rein" : "einstieg"}>
@@ -56,37 +59,40 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, onAbflug }: Prop
         </div>
       )}
       {schritt === "wahl" ? (
-        <>
-          <ul className="empfang" aria-label="Wer steigt mit ein?">
+        <section className="mitflug" aria-label="Begleitung">
+          <h2>{TEXT.wahl}</h2>
+          <p>{nutzen}</p>
+          <ul>
             {team.map((t) => (
               <li key={t.id}>
-                <button
-                  type="button"
-                  {...(plaetze > 1 ? { "aria-pressed": mit.includes(t.id) } : {})}
-                  disabled={plaetze > 1 && !mit.includes(t.id) && mit.length >= plaetze}
-                  onClick={() => (plaetze > 1 ? setMit(mit.includes(t.id) ? mit.filter((x) => x !== t.id) : [...mit, t.id]) : einsteigen([t.id]))}
-                >
-                  <Mensch id={t.figur} laune={0} className="empfang__mensch" />
-                  <b>{t.name}</b>
-                  <span>{t.warum}</span>
-                </button>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={mit.includes(t.id)}
+                    disabled={plaetze > 1 && !mit.includes(t.id) && mit.length >= plaetze}
+                    onChange={() => setMit(mit.includes(t.id) ? mit.filter((x) => x !== t.id) : plaetze > 1 ? [...mit, t.id] : [t.id])}
+                  />
+                  <span>
+                    <b>{t.name}</b>
+                    {t.warum}
+                  </span>
+                </label>
               </li>
             ))}
           </ul>
-          <section className="tischrede vorfeld__frage" aria-label="Begleitung">
-            <p>{nutzen}</p>
-            <h2>{TEXT.wahl}</h2>
-            <button type="button" className={mit.length > 0 ? "btn btn--primary" : "btn"} onClick={() => einsteigen(mit)}>
+          <div className="mitflug__los">
+            {amZiel(mit.length) && <p>{amZiel(mit.length)}</p>}
+            <button type="button" className="btn btn--primary" onClick={() => einsteigen(mit)}>
               {mit.length > 0 ? `Mit ${mit.length === 1 ? "einer Person" : `${mit.length} Leuten`} fliegen` : "Allein fliegen"}
             </button>
-          </section>
-        </>
+          </div>
+        </section>
       ) : (
         <>
           <button type="button" className="reise__weiter" onClick={schritt === "vorfahrt" ? zurTuer : schritt === "tuer" ? nachTuer : () => onAbflug(mit)} tabIndex={-1} aria-hidden="true" />
           <p className="reise__kosten">{kosten}</p>
           <div className="reise__leiste">
-            <b aria-live="polite">{schritt === "vorfahrt" && plaetze > 1 ? "Deine Kolonne rollt aufs Vorfeld" : TEXT[schritt]}</b>
+            <b aria-live="polite">{schritt === "vorfahrt" && (b.zug.length > 0 || fahrt.wagen.startsWith("kolonne")) ? "Deine Kolonne rollt aufs Vorfeld" : TEXT[schritt]}</b>
             <button type="button" className="gbtn" onClick={() => (schritt === "rein" ? onAbflug(mit) : waehlen ? setSchritt("wahl") : onAbflug([]))} autoFocus>
               Überspringen
             </button>

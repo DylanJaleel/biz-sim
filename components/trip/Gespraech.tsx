@@ -38,13 +38,15 @@ interface Props {
   plaetze: number;
   /** Du bist geflogen, und am Ziel hat die Kolonne gewartet. */
   kolonne?: KolonnenGroesse;
+  /** Weitere eigene Wagen, die mit zum Flugzeug gefahren sind. */
+  zug: string[];
 }
 
 /** Eingabetaste reicht, ohne dass der Text darüber wegrollt. */
 const ruhigerFokus = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
 
 /** Ein Termin vor Ort: erst vor dem Haus, dann stehst du jemandem gegenüber. */
-export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt, plaetze, kolonne }: Props) {
+export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt, plaetze, kolonne, zug }: Props) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
   const [zuege, setZuege] = useState<number[] | null>(null);
@@ -114,7 +116,7 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
               gelesen={gelesen}
               ende={
                 <>
-                  <button type="button" className="btn btn--primary" disabled={pending} onClick={() => play({ type: "gig", gigId, travel, zuege, ...(unterwegs ? { unterwegs } : {}), ...(mit[0] ? { mit: mit[0] } : {}), ...(mit.length > 1 ? { dazu: mit.slice(1) } : {}), ...(kolonne ? { kolonne } : {}) })}>
+                  <button type="button" className="btn btn--primary" disabled={pending} onClick={() => play({ type: "gig", gigId, travel, zuege, ...(unterwegs ? { unterwegs } : {}), ...(mit[0] ? { mit: mit[0] } : {}), ...(mit.length > 1 ? { dazu: mit.slice(1) } : {}), ...(kolonne ? { kolonne } : {}), ...(zug.length > 0 ? { wagen: zug } : {}) })}>
                     {pending ? "Du verabschiedest dich …" : "Verabschieden"}
                   </button>
                   {error && (

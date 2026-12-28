@@ -29,12 +29,12 @@ export function deinWagen(state: GameState): Pick<Vorfahrt, "wagen" | "tuer"> | 
 }
 
 /** Wie du zur Maschine kommst. Ohne eigenen Wagen schickt der Flugdienst eine Limousine. */
-export function vorfahrtFuer(state: GameState, option: Pick<TravelOption, "id" | "mode">, kolonne?: KolonnenGroesse): Vorfahrt | undefined {
+export function vorfahrtFuer(state: GameState, option: Pick<TravelOption, "id" | "mode">, kolonne?: KolonnenGroesse, zug: readonly string[] = []): Vorfahrt | undefined {
   if (option.mode !== "jet" && option.mode !== "heli") return undefined;
   const maschine = option.mode === "heli" ? "heli" : maschineVon(option.id) === "g700" ? "g700" : option.id === "jet" ? "challenger" : "jet";
   if (kolonne) return { maschine, wagen: kolonneId(kolonne), tuer: "hinten" };
   // Unterwegs bringt dich der Wagen zurück, der dich dort abgeholt hat.
   const hier = routeRead(state).hier;
   if (hier) return { maschine, wagen: LEIH[hier.steuer].wagen, tuer: hier.steuer === "fahrer" ? "hinten" : "vorn" };
-  return { maschine, ...(deinWagen(state) ?? { wagen: "maybach", tuer: "hinten" }) };
+  return { maschine, ...(deinWagen(state) ?? { wagen: "maybach", tuer: "hinten" }), ...(zug.length > 0 && { zug: zug.map((id) => mitLack(state, id)) }) };
 }

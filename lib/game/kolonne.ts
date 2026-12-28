@@ -9,7 +9,7 @@ export const KOLONNEN: readonly KolonnenGroesse[] = [3, 5];
 
 export const KOLONNE = {
   /** So viele Leute aus deinem Team passen mit hinein. */
-  plaetze: { 3: 3, 5: 5 } as Record<KolonnenGroesse, number>,
+  plaetze: { 3: 5, 5: 10 } as Record<KolonnenGroesse, number>,
   /** Ab diesem Ruf stellt dir ein Sicherheitsdienst Wagen und Fahrer. */
   ruf: 55,
   zeigen: 45,

@@ -60,6 +60,16 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-30-plaetze",
+    date: "2027-04-30",
+    title: "Mit mehreren Wagen zum Jet",
+    items: [
+      { title: "Weitere Wagen mitnehmen", text: "Fliegst du zu einem Termin, wählst du in der Garage weitere eigene Wagen vom selben Standort dazu. Jeder bringt Leute aus deinem Team mit: im SVJ sitzt eine Person neben dir, im Maybach GLS sind es drei.", where: "Zuhause › Garage, wenn du zu einem Termin aufbrichst", isNew: true, href: "/schreibtisch" },
+      { title: "Mit mehreren Leuten fliegen", text: "Am Flugzeug hakst du an, wer mitkommt, im Gulfstream bis zu zwölf Leute. Am Ziel warten dann genug Wagen, der Preis steht vorher da.", where: "Am Flugzeug, vor dem Einsteigen", isNew: true },
+      { title: "Gäste achten auf deinen Auftritt", text: "Manchmal fliegt jemand vom Kunden mit. Drei oder mehr eigene Wagen bringen beim Konzern und auf der Bühne 5 % mehr Honorar, beim Familienbetrieb und bei Gründern 5 % weniger.", where: "Zuhause › Garage, wenn du zu einem Termin aufbrichst", isNew: true, href: "/schreibtisch" },
+    ],
+  },
+  {
     id: "2027-04-30-orte",
     date: "2027-04-30",
     title: "Du bestimmst, wo jeder Wagen steht",

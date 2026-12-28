@@ -234,7 +234,8 @@ import { peMonat, peWert, playPe } from "./pe";
 import { kundenMonat, playKunden } from "./kunden";
 import { kriseMonat, krisenRegime, playKrise } from "./krise";
 import { maulwurfMonat, playMaulwurf } from "./maulwurf";
-import { KOLONNE, kolonneVon } from "./kolonne";
+import { kolonneVon } from "./kolonne";
+import { auftrittVorGast, BEGLEITUNG, plaetzeMit, zugAus, zusatzKosten } from "./begleitwagen";
 import { kolonneWar } from "./kolonne-einsatz";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
@@ -1278,7 +1279,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (weg.locked) throw new GameRuleError(`${weg.name}: ${weg.locked}.`);
       // Mit der Kolonne auf der Straße oder, wenn du fliegst, an beiden Flughäfen.
       const kolonne = kolonneVon(weg.id) ?? (weg.mode === "jet" ? action.kolonne : undefined);
-      const option = kolonne && weg.mode === "jet" ? mitKolonne(state, gig, weg, kolonne) : weg;
+      let option = kolonne && weg.mode === "jet" ? mitKolonne(state, gig, weg, kolonne) : weg;
       if (option.locked) throw new GameRuleError(`${option.name}: ${option.locked}.`);
       const approach = action.approach ?? "safe";
       const fall = action.zuege ? fallFuer(state, gig) : null;
@@ -1289,8 +1290,16 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (dazu.some((x) => !x)) throw new GameRuleError("Mitkommen kann nur jemand aus deinem Team.");
       const gruppe = [mit, ...dazu].filter((x) => x !== undefined);
       for (const x of gruppe) if (x.sperre) throw new GameRuleError(`${x.name}: ${x.sperre}.`);
-      if (gruppe.length > (kolonne ? KOLONNE.plaetze[kolonne] : 1)) throw new GameRuleError(kolonne ? `In die Kolonne passen ${KOLONNE.plaetze[kolonne]} Leute.` : "Mit mehr als einer Person brauchst du die Kolonne.");
+      const geflogen = option.mode === "jet" || option.mode === "heli";
+      const zug = kolonne || !geflogen ? [] : zugAus(state, action.wagen ?? []);
+      if (zug.length !== new Set(action.wagen ?? []).size) throw new GameRuleError(kolonne ? "Mit der Kolonne fahren keine weiteren Wagen mit." : geflogen ? "Mitfahren kann nur ein Wagen, der an deinem Wohnort steht." : "Weitere Wagen begleiten dich nur bis zum Flugzeug.");
+      const platz = plaetzeMit(state, option, kolonne, zug);
+      if (gruppe.length > platz) throw new GameRuleError(platz === 1 ? "Platz ist nur für eine Person. Mit mehreren brauchst du einen größeren Wagen oder die Kolonne." : `Platz ist für ${platz} Leute.`);
+      option = { ...option, cost: option.cost + zusatzKosten(option, gruppe.length, zug.length) };
+      // Bei der Kolonne steckt der Eindruck schon im Weg selbst.
+      const auftritt = kolonne ? 0 : auftrittVorGast(state, gig, option, zug.length + 1);
       const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, { ...option, prep: option.prep || gruppe.some((x) => x.passt) }, daysLeft(state), gruppe.filter((x) => !x.still).length)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
+      if (auftritt !== 0) trip.fee = Math.round((trip.fee * (1 + auftritt * BEGLEITUNG.honorar)) / 50) * 50;
       if (state.cash < option.cost) throw new GameRuleError("Für diese Anreise reicht das Konto nicht.");
       spendDays(state, "gig", `${gig.title} (${gig.client})`, trip.days);
       // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.

@@ -50,18 +50,23 @@ export interface Vorfahrt {
   wagen: string;
   /** Gefahren steigst du hinten aus, selbst gefahren vorn. */
   tuer: Tuer;
+  /** Deine weiteren Wagen, sie rollen vor dir aufs Vorfeld. */
+  zug?: string[];
 }
 
 const NAME: Record<Maschine, string> = { jet: "der Jet", challenger: "dein schwarzer Challenger", g700: "der Gulfstream G700", heli: "der Hubschrauber" };
 
-export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: WeltBild; blick: WeltBild; rollt?: string; tuerFilm?: string } {
+export function vorfahrtBilder({ maschine, wagen, tuer, zug = [] }: Vorfahrt): { platz: WeltBild; blick: WeltBild; zug: string[]; rollt?: string; tuerFilm?: string } {
   if (!BEREIT.includes(maschine)) {
     const bild = WELT[maschine === "g700" ? "g700-vorfeld" : "vorfeld"];
-    return { platz: bild, blick: bild };
+    return { platz: bild, blick: bild, zug: [] };
   }
   const l = licht(`platz-${maschine}`, wagen);
   const art = l.neu ? "-abend" : "";
+  // Alle Wagen brauchen dasselbe Licht wie deiner. Mehr als vier Vorfahrten hintereinander wären zu lang.
+  const vorweg = l.rollt ? zug.map((z) => licht(`platz-${maschine}`, z)).flatMap((z) => (z.neu === l.neu && z.rollt ? [z.rollt] : [])) : [];
   return {
+    zug: vorweg.slice(0, 4),
     platz: { img: l.platz, alt: `Dein Wagen rollt vor, dahinter steht ${NAME[maschine]}` },
     blick: { img: `/welt/blick-${maschine}${art}.webp`, alt: `Blick aus dem Wagen: ${NAME[maschine]} mit offener Tür` },
     rollt: TUEREN.includes(tuer) ? l.rollt : undefined,
