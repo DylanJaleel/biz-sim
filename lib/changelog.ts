@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-19-neunelf",
+    date: "2027-04-19",
+    title: "Der 911 fährt vor",
+    items: [
+      {
+        title: "Porsche 911 Turbo S im Abendlicht",
+        text: "Dein 911 rollt jetzt in warmer Abendsonne vor: am Jet, an der Stadtvilla und über den Vorplatz am großen Firmensitz. Gelbe Bremssättel, Lack und Schatten passen zum Licht des Ortes.",
+        where: "Bei der Anreise mit dem 911 aus deinem Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-18-firmensitz",
     date: "2027-04-18",
     title: "Ankunft am großen Firmensitz",

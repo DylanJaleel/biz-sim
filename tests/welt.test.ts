@@ -123,7 +123,7 @@ describe("Welt: Reise", () => {
   });
 
   it("nennt die Kosten", () => {
-    expect(kostenText("jet", "Jet-Karte", 3500)).toMatch(/^Jet-Karte −3\.500\s€$/);
+    expect(kostenText("jet", "Jet-Karte", 3500)).toMatch(/^Jet-Karte · −3\.500\s€$/);
     expect(kostenText("chauffeur", "Fahrer mit Limousine")).toBe("Fahrer im Monatslohn");
     expect(kostenText("train", "Zug")).toBe("Zug · ohne Zusatzkosten");
   });

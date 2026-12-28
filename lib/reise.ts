@@ -113,5 +113,5 @@ export function besterWeg(owned: readonly VehicleDef[], wahl?: { car: Pick<Vehic
 export function kostenText(mittel: Mittel, name: string, kosten?: number): string {
   const betrag = kosten ? ` −${formatCurrency(kosten)}` : "";
   if (mittel === "chauffeur") return `Fahrer im Monatslohn${betrag && ` · Fahrt${betrag}`}`;
-  return `${name}${betrag || " · ohne Zusatzkosten"}`;
+  return `${name} ·${betrag || " ohne Zusatzkosten"}`;
 }
