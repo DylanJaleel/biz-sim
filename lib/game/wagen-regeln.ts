@@ -145,6 +145,8 @@ export interface WagenStand {
   service: number;
   serviceKm: number;
   wo: Parkplatz;
+  /** Fehlt sie, ist es die Farbe ab Werk. */
+  lack?: import("./lack").Lack;
   /** Dienstwagen: So lange fährt ihn jemand aus deinem Team. */
   team?: string;
 }

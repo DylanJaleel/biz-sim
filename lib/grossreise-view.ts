@@ -7,11 +7,13 @@ import {
 } from "./game/grossreise";
 import { REISEZIELE, type ReiseZiel } from "./game/grossreise-texte";
 import { figurFuer, type Figur } from "./game/fall-regeln";
+import { jetMitZeichen } from "./game/marke";
 import { mio } from "./game/mna-core";
 import { contactRead, personOf } from "./game/network";
 import { CITIES, maschineVon, vonZuhause } from "./game/travel";
 import type { GameState } from "./game/types";
 import { companyValue } from "./game/venture";
+import { startBild } from "./reise";
 import { mitBegleitung, WELT, type WeltBild } from "./welt";
 
 // Große Reisen als einfache Daten für den Browser. Was die Gegenseite hören will, bleibt auf dem Server, bis du das Dossier gelesen hast.
@@ -104,7 +106,7 @@ export function unterwegsView(state: GameState): UnterwegsView | null {
     firma: s?.name ?? "",
     grund: zielDef(g.ziel).grund,
     phase: g.phase,
-    start: g.phase === "flug" && g.getan.length === 0 && jet ? (gross ? WELT["g700-abheben"] : g.weg.id === "jet" ? WELT["challenger-abheben"] : WELT.abheben) : null,
+    start: g.phase === "flug" && g.getan.length === 0 && jet ? startBild(g.weg.id, jetMitZeichen(state, g.weg.id)) : null,
     // Nebel und Technik passieren in der Luft, die Einladung liegt schon im Hotel.
     ankunft: (g.vorfall === "einladung" ? g.phase === "vorfall" : g.phase === "treffen" && g.i === 0) ? { bild: WELT[`ankunft-${g.ziel}`], zeit: LANDUNG[g.ziel] } : null,
     bild: g.phase === "flug" ? kabine : g.phase === "vorfall" ? drinnen : t ? WELT[t.raum] : WELT.kanzlei,

@@ -33,12 +33,18 @@ const BEKANNT_MS = 5000;
 /** So lange bist du unterwegs: rund vier Sekunden im Umkreis, sechs bis Mailand, zwanzig bis Tokio. */
 export const unterwegsMs = (km = 0) => Math.min(20_000, Math.round(RUHE_MS + Math.min(km, 1500) * 1.6 + Math.max(0, km - 1500) * 1.7));
 
+/** Der Start dieser Maschine, mit deinem Zeichen am Leitwerk, wenn es deine ist. */
+export function startBild(jet?: string, zeichen = false): WeltBild {
+  const art = jet !== undefined && maschineVon(jet) === "g700" ? "g700-abheben" : jet === "jet" ? "challenger-abheben" : "abheben";
+  return WELT[zeichen ? `${art}-dj` as const : art];
+}
+
 /**
  * Die Etappen einer Reise, so wenige wie möglich. Wer selbst fährt, sieht den Wagen nicht von innen,
  * sondern steht gleich vor dem Haus (`ziel.bild`). Mit Fahrer, Zug oder Flugzeug sitzt du
  * unterwegs an Telefon und Laptop (`unterlagen`). Auf Fernflügen (`fern`) ist der Platz am Esstisch des G700.
  */
-export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0, bekannt = false): Etappe[] {
+export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, km = 0, bekannt = false, zeichen = false): Etappe[] {
   const ruhe = bekannt ? Math.min(BEKANNT_MS, unterwegsMs(km)) : unterwegsMs(km);
   const ankunft: Etappe[] = ziel.bild ? [{ bild: ziel.bild, text: `Ankunft: ${ziel.name}`, ms: 2400 }] : [];
   const landung: Etappe[] = ziel.landung ? [{ bild: ziel.landung, text: "Landeanflug", ms: LANDUNG_MS }] : [];
@@ -51,7 +57,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
     case "jet": {
       const gross = jet !== undefined && maschineVon(jet) === "g700";
       return [
-        { bild: gross ? WELT["g700-abheben"] : jet === "jet" ? WELT["challenger-abheben"] : WELT.abheben, text: "Abheben", ms: FAHRT_MS },
+        { bild: startBild(jet, zeichen), text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
         ...landung,
         ...ankunft,

@@ -226,7 +226,7 @@ function propertyView(state: GameState, p: Property): PropertyView {
     label: def.label,
     name: p.name,
     cityName: city.name,
-    image: estateImage(p.kind),
+    image: p.kind === "buero" && state.marke?.zeichen === "dj" && state.marke.haeuser.includes(p.id) ? "immo-buero-dj" : estateImage(p.kind),
     value,
     bought: monthLabel(p.bought),
     price: p.basis ?? p.price,

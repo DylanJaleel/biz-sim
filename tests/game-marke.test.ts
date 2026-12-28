@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ANFRAGEN } from "../lib/game/marke-texte";
-import { kraftZiel, logoVon, markeMonat, markenMiete, markenSkandal, markenWachstum, markeView, umbauKosten } from "../lib/game/marke";
+import { jetMitZeichen, kraftZiel, logoVon, markeMonat, markenMiete, markenSkandal, markenWachstum, markeView, umbauKosten } from "../lib/game/marke";
 import type { GameState, Startup } from "../lib/game/types";
 import { ruhmRead } from "../lib/game/ruhm";
 import { pushGrowth } from "../lib/game/sim";
 import { ctxFuer, mitFirma, validAction } from "./helpers/hyper-spiel";
+import { startBild } from "../lib/reise";
+import { WELT } from "../lib/welt";
 import { act, close } from "./helpers/owned";
 
 const ID = "pendelwerk";
@@ -35,6 +37,17 @@ describe("Gründen", () => {
     expect(s.marke!.kraft).toBeGreaterThan(5);
     expect(s.marke!.kraft).toBeLessThanOrEqual(30);
     expect(logoVon(s)).toEqual({ name: "Jaro", zeichen: "bogen", farbe: "petrol" });
+    // Das eigene Zeichen ersetzt nur das Muster: kein Geld, keine Stärke verloren.
+    const dj = act(s, { ...GRUENDEN, move: "aendern", zeichen: "dj" });
+    expect(dj.cash).toBe(s.cash);
+    expect(dj.marke).toEqual({ ...s.marke, zeichen: "dj" });
+    // Am Leitwerk nur beim eigenen Jet und nur, wenn er lackiert ist.
+    const jet = { ...dj, garage: [...dj.garage, "g700"], marke: { ...dj.marke!, jet: true as const } };
+    expect(jetMitZeichen(jet, "g700")).toBe(true);
+    expect(jetMitZeichen(jet, "jet")).toBe(false);
+    expect(jetMitZeichen({ ...jet, marke: { ...jet.marke, zeichen: "bogen" } }, "g700")).toBe(false);
+    expect(startBild("g700", true)).toBe(WELT["g700-abheben-dj"]);
+    expect(startBild("jet-karte", false)).toBe(WELT.abheben);
     expect(() => act(vorher, { ...GRUENDEN, name: "<b>" })).toThrow();
     expect(() => act({ ...vorher, cash: 1e6, startups: [] }, GRUENDEN)).toThrow(/Vermögen/);
   });

@@ -1,4 +1,4 @@
-import { logoVon } from "@/lib/game/marke";
+import { jetMitZeichen, logoVon } from "@/lib/game/marke";
 import { MarkenRahmen, WandZeichen } from "@/components/marke/Zeichen";
 import { nachweisWort } from "@/lib/game/luxemburg-regeln";
 import { gueteWort } from "@/lib/game/standort-regeln";
@@ -159,6 +159,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       stadt={stadt}
       bau={bauIn(state, stadt)}
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
+      zeichen={jetMitZeichen(state, option.id)}
       wagen={amFlughafen && kolonne ? kolonneId(kolonne) : wagenVorOrt(state, option)}
       kolonne={kolonne}
       fern={etappe.fern === true}

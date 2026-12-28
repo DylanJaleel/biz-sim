@@ -46,7 +46,7 @@ export function Weiter({ view: v, revision }: { view: WeiterView; revision: numb
   const heim = wahl("heim", v.heim.wege);
   const daheim = () => play({ type: "route", move: "heim", ...(heim ? { weg: heim.id } : {}) }, () => router.push("/schreibtisch?raum=eingang&an=1"));
   if (heimfahrt && heim && !error)
-    return <Reise ziel={{ name: v.heim.name }} mittel={heim.mode} jet={heim.id} fern={v.heim.fern} km={v.heim.km} von={v.ort} neu={false} kosten={kostenText(heim.mode, heim.name, heim.kosten)} onDone={daheim} />;
+    return <Reise ziel={{ name: v.heim.name }} mittel={heim.mode} jet={heim.id} zeichen={v.heim.zeichen.includes(heim.id)} fern={v.heim.fern} km={v.heim.km} von={v.ort} neu={false} kosten={kostenText(heim.mode, heim.name, heim.kosten)} onDone={daheim} />;
   return (
     <div className="weiter">
       <h3>Wie geht es weiter?</h3>

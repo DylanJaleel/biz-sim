@@ -170,6 +170,11 @@ export function playMarke(ctx: Ctx, a: MarkeAction): void {
       const alt = state.marke;
       if (!alt) return ctx.fail("Du hast noch keine Marke.");
       if (alt.name === name && alt.zeichen === a.zeichen && alt.farbe === a.farbe) return ctx.fail("Es ändert sich nichts.");
+      // Das eigene Zeichen ersetzt ein Muster aus dem Katalog: Das ist kein neuer Auftritt.
+      if (eigenesZeichen(alt, { name, zeichen: a.zeichen, farbe: a.farbe })) {
+        state.marke = { ...structuredClone(alt), zeichen: a.zeichen };
+        return;
+      }
       bezahle(ctx, a.payer, MARKE.neu);
       state.marke = { ...structuredClone(alt), name, zeichen: a.zeichen, farbe: a.farbe };
       bewege(state, state.marke, -8, "Neuer Auftritt: Viele müssen dich erst wiedererkennen");
@@ -438,6 +443,12 @@ export interface MarkenLogo {
   zeichen: ZeichenId;
   farbe: MarkenFarbe;
 }
+/** Nur das Zeichen wird durch dein eigenes ersetzt, sonst bleibt alles: Das kostet nichts. */
+export const eigenesZeichen = (alt: MarkenLogo, neu: MarkenLogo): boolean => neu.zeichen === "dj" && alt.zeichen !== "dj" && neu.name === alt.name && neu.farbe === alt.farbe;
+
+/** Trägt diese Maschine dein Zeichen am Leitwerk? Nur die eigenen Jets, gemietete bleiben neutral. */
+export const jetMitZeichen = (state: Pick<GameState, "marke" | "garage">, id: string): boolean => state.marke?.jet === true && state.marke.zeichen === "dj" && (id === "jet" || id === "g700") && state.garage.includes(id);
+
 export const logoVon = (state: Pick<GameState, "marke">): MarkenLogo | null => (state.marke ? { name: state.marke.name, zeichen: state.marke.zeichen, farbe: state.marke.farbe } : null);
 
 const imJahr = (monat: number) => (1 + monat) ** 12 - 1;

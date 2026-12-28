@@ -7,6 +7,13 @@ import { MARKENFARBEN, ZEICHEN } from "@/lib/marke-zeichen";
 const DACH = { x: 236, y: 28, steigung: 0.2478, hoehe: 40, breite: 780 };
 
 export function MarkenHaus({ logo, className }: { logo: MarkenLogo; className?: string }) {
+  // Mit dem DJ-Zeichen gibt es ein echtes Bild: die Zentrale, an der es leuchtet.
+  if (logo.zeichen === "dj")
+    return (
+      <svg className={className} viewBox="150 0 1000 563" role="img" aria-label="Deine Zentrale mit deinem leuchtenden Zeichen an der Fassade" preserveAspectRatio="xMidYMid slice">
+        <image href="/welt/vorplatz-konzern-dj-abend.webp" width={1600} height={900} />
+      </svg>
+    );
   const farbe = MARKENFARBEN[logo.farbe].wert;
   const zeichen = [...logo.name];
   const gross = (i: number) => DACH.hoehe * (1 - 0.011 * i);
@@ -50,6 +57,13 @@ const LEITWERK = {
 
 /** Der Jet von der Seite, mit deinem Zeichen am Leitwerk. */
 export function MarkenJet({ logo, art, ganz, className }: { logo: MarkenLogo; art: "jet" | "g700"; ganz?: boolean; className?: string }) {
+  // Mit dem DJ-Zeichen gibt es echte Bilder: das erste aus dem Startfilm.
+  if (logo.zeichen === "dj")
+    return (
+      <svg className={className} viewBox={ganz ? "0 0 1514 900" : "820 210 780 439"} role="img" aria-label="Dein Jet mit deinem Zeichen am Leitwerk" preserveAspectRatio="xMidYMid slice">
+        <image href={`/welt/${art === "g700" ? "g700" : "challenger"}-abheben-dj.webp`} x={ganz ? -86 : 0} width={1600} height={900} />
+      </svg>
+    );
   const l = LEITWERK[art];
   return (
     <svg className={className} viewBox={ganz ? "0 0 888 528" : l.box} role="img" aria-label="Dein Jet mit deinem Zeichen am Leitwerk" preserveAspectRatio="xMidYMid slice">

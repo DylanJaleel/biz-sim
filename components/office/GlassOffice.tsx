@@ -1,3 +1,4 @@
+import { wagenBild } from "@/lib/game/lack";
 import Link from "next/link";
 import { monthLabel, monthName } from "@/lib/game/config";
 import { careerOf } from "@/lib/game/career";
@@ -425,7 +426,7 @@ export async function GlassOffice() {
         <Link href="/fuhrpark" className="qlink">
           {ride && (
             // eslint-disable-next-line @next/next/no-img-element -- small static thumbnail
-            <img src={`/boardroom/${ride.image}.webp`} alt="" />
+            <img src={`/boardroom/${wagenBild(state, ride)}.webp`} alt="" />
           )}
           {ride ? `Fuhrpark · ${ride.name}` : "Fuhrpark"}
         </Link>

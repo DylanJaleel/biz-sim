@@ -153,3 +153,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - Flughäfen unterscheiden sich über den Hintergrund (Skyline, Wald, Berge), nicht über Deko am Terminal: keine Palmen und kein Sand auf dem Vorfeld.
 - Ein Logo wird eingearbeitet (geprägt, lackiert, beleuchtet), nie als flaches Zeichen über ein Bild gelegt. Es muss dort zu sehen sein, wo man spielt, nicht nur in der Vorschau.
 - Knöpfe und Schilder in weißen Tafeln auf lesbare Schrift prüfen: Regeln der Tafel überschreiben sonst die Farbe.
+- [ ] Zeichen und Beschriftung folgen der Fläche, auf der sie liegen: an der Flosse schräg wie die Flosse, flach wie Lack, nicht aufgesetzt und nicht zur Kamera gedreht. Größe höchstens zwei Fünftel der Fläche.
+- [ ] Blick aus einem Fenster: Der Rahmen bleibt schmal, die Aussicht füllt das Bild und zeigt das Wahrzeichen des Orts.
+- [ ] Lack: Jede Farbe ist rundum gleich, spiegelt klar und lässt die Form lesen. Die Farbe ab Werk bleibt immer wählbar.
+- [ ] Was man besitzt, sieht man auf einen Blick zusammen, dort, wo es steht.

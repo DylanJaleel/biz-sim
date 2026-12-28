@@ -21,6 +21,8 @@ interface Props {
   /** Dein eigener Bau in dieser Stadt: Er ist beim Landen zu sehen. */
   bau?: "haus" | "turm";
   weg: Pick<TravelOption, "id" | "name" | "mode" | "cost">;
+  /** Dein eigener Jet mit deinem Zeichen am Leitwerk. */
+  zeichen: boolean;
   /** Der Wagen, der am Ziel vorrollt. */
   wagen?: string;
   /** Der Auftrag liegt auf einem anderen Kontinent. */
@@ -47,7 +49,7 @@ interface Props {
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
-export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team, kolonne }: Props) {
+export function Anfahrt({ revision, gig, stadt, bau, weg, zeichen, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team, kolonne }: Props) {
   const [da, setDa] = useState(false);
   const [zuege, setZuege] = useState<number[]>();
   const [erledigt, setErledigt] = useState(false);
@@ -69,7 +71,7 @@ export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, 
     );
   if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} plaetze={plaetze} kolonne={vorfahrt ? kolonne : undefined} />;
   return (
-    <Reise begleitung={team.find((t) => t.id === mit?.[0])} ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
+    <Reise begleitung={team.find((t) => t.id === mit?.[0])} ziel={ziel} mittel={weg.mode} jet={weg.id} zeichen={zeichen} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (
         <Unterwegs
           anlass={anlass}

@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
+import { LackWahl } from "./LackWahl";
 import type { FuhrparkView } from "@/lib/fuhrpark-view";
 
 type Wagen = FuhrparkView["wagen"][number];
@@ -122,6 +123,7 @@ function Datenblatt({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: n
             ? `Nächster Service im ${w.service.naechster}.${v.kuemmert ? ` ${v.kuemmert} kümmert sich darum.` : ""}`
             : ""}
       </p>
+      <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} />
       <div className="fuhr__tun">
         {!w.team && w.wahl === null && (
           <ActionButton action={{ type: "chooseRide", vehicleId: w.id, driven: w.fond && v.fahrer }} revision={revision} size="sm" variant="primary">

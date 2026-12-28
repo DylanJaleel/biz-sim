@@ -1,3 +1,4 @@
+import { lacke, lackKosten, lackVon, type Lack } from "./lack";
 import { payConsumption, payerCash, consumptionPayer } from "./consumption";
 import { between, eur, pickOf, type Ctx } from "./mna-core";
 import { contactRead, personOf } from "./network";
@@ -21,10 +22,14 @@ import { mnaRandom } from "./lbo";
 export type FuhrparkAction =
   | { type: "fuhrpark"; move: "service" | "holen" | "halle" | "zurueck" | "storno" | "abholen"; id: string }
   | { type: "fuhrpark"; move: "team"; id: string; wer: string | null }
+  | { type: "fuhrpark"; move: "lack"; id: string; lack: Lack }
   | { type: "fuhrpark"; move: "vermieten"; id: string; an: boolean }
   | { type: "fuhrpark"; move: "warteliste" | "kontakt"; id: string; payer: string }
   | { type: "fuhrpark"; move: "bieten"; stufe: 0 | 1 | 2; payer: string }
   | { type: "fuhrpark"; move: "passend" };
+
+/** Neu diesen Monat: Die Farbe ist noch frei wählbar. */
+export const lackFrei = (state: Pick<GameState, "fuhrpark" | "month">, id: string) => state.fuhrpark?.wagen[id]?.seit === state.month && state.fuhrpark.wagen[id]!.lack === undefined;
 
 export const FUHRPARK = {
   anzahlung: 0.1,
@@ -209,6 +214,17 @@ export function playFuhrpark(ctx: Ctx, a: FuhrparkAction): void {
       if (state.cash < kosten) ctx.fail("Dafür reicht dein Konto nicht.");
       state.cash -= kosten;
       s.wo = "halle";
+      return;
+    }
+    case "lack": {
+      const s = meins();
+      if (!lacke(v.id).some((l) => l.id === a.lack)) ctx.fail("Diese Farbe gibt es für den Wagen nicht.");
+      if (lackVon(state, v.id) === a.lack) ctx.fail("So ist er schon lackiert.");
+      // Im Monat der Lieferung suchst du die Farbe noch frei aus.
+      const kosten = lackFrei(state, v.id) ? 0 : lackKosten(v.price);
+      if (state.cash < kosten) ctx.fail("Dafür reicht dein Konto nicht.");
+      state.cash -= kosten;
+      s.lack = a.lack;
       return;
     }
     case "team": {

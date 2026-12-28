@@ -1,3 +1,4 @@
+import { LACK } from "./lack";
 import { ZUG } from "./maulwurf-texte";
 import { RAEUME, type RaumExtra } from "./villa-texte";
 import { AUSBAU, type Ausbau } from "./bau";
@@ -544,6 +545,7 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.move === "passend") return { type: "fuhrpark", move: "passend" };
       if (a.move === "bieten") return [0, 1, 2].includes(a.stufe as number) && (a.payer === undefined || id(a.payer)) ? { type: "fuhrpark", move: "bieten", stufe: a.stufe as 0, payer: (a.payer as string | undefined) ?? "p" } : null;
       if (!id(a.id)) return null;
+      if (a.move === "lack") return Object.hasOwn(LACK, String(a.lack)) ? { type: "fuhrpark", move: "lack", id: a.id, lack: a.lack as "silber" } : null;
       if (a.move === "team") return a.wer === null || id(a.wer) ? { type: "fuhrpark", move: "team", id: a.id, wer: a.wer as string | null } : null;
       if (a.move === "vermieten") return typeof a.an === "boolean" ? { type: "fuhrpark", move: "vermieten", id: a.id, an: a.an } : null;
       if (a.move === "warteliste" || a.move === "kontakt") return a.payer === undefined || id(a.payer) ? { type: "fuhrpark", move: a.move, id: a.id, payer: (a.payer as string | undefined) ?? "p" } : null;

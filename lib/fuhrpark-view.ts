@@ -1,3 +1,5 @@
+import { lackFrei } from "./game/fuhrpark";
+import { lacke, lackKosten, lackVon, wagenBild } from "./game/lack";
 import { monthLabel } from "./game/config";
 import { payerCash, payerChoices } from "./game/consumption";
 import { freiePlaetze, FUHRPARK, kontaktSperre, seltenSperre, vermietbar, wagenKontakt } from "./game/fuhrpark";
@@ -35,7 +37,10 @@ export function fuhrparkView(state: GameState) {
         id: v.id,
         name: v.name,
         text: v.text,
-        bild: v.image,
+        bild: wagenBild(state, v),
+        lack: lackVon(state, v.id),
+        lacke: lacke(v.id),
+        lackKosten: lackFrei(state, v.id) ? 0 : lackKosten(v.price),
         wert: resaleValue(state, v),
         trend: WERT[klasseVon(v)].name,
         steigt: WERT[klasseVon(v)].jahr > 0,

@@ -8,8 +8,8 @@ import { Freisteller } from "./Freisteller";
 import { Vollbild } from "./Vollbild";
 
 /** Die Kolonne rollt vor ein großes Haus. Danach geht es drinnen weiter. */
-export function KolonnenFilm({ n, ort, onEnde }: { n: KolonnenGroesse; ort: string; onEnde: () => void }) {
-  const vor = useMemo(() => vorDerTuer({ ...WELT.konzern, alt: ort, vorplatz: "/welt/vorplatz-konzern.webp" }, `kolonne${n}`), [n, ort]);
+export function KolonnenFilm({ n, ort, zeichen, onEnde }: { n: KolonnenGroesse; ort: string; /** Dein Haus mit deinem Zeichen an der Fassade. */ zeichen?: boolean; onEnde: () => void }) {
+  const vor = useMemo(() => vorDerTuer({ ...WELT.konzern, alt: ort, vorplatz: `/welt/vorplatz-konzern${zeichen ? "-dj" : ""}.webp` }, `kolonne${n}`), [n, ort, zeichen]);
   const [steht, setSteht] = useState(false);
   const da = useCallback(() => setSteht(true), []);
   if (!vor) return null;

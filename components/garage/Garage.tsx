@@ -1,3 +1,4 @@
+import { wagenBild } from "@/lib/game/lack";
 import { MarkenJet } from "@/components/marke/MarkenBild";
 import { logoVon } from "@/lib/game/marke";
 import { currentGame } from "@/lib/current-game";
@@ -100,7 +101,7 @@ export async function Garage() {
                       ) : (
                       // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
                       <img
-                        src={`/boardroom/${v.image}.webp`}
+                        src={`/boardroom/${has ? wagenBild(state, v) : v.image}.webp`}
                         alt={v.name}
                         decoding="async"
                         style={

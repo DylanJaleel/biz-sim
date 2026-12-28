@@ -1,3 +1,4 @@
+import { jetMitZeichen } from "@/lib/game/marke";
 import { daysLeft } from "@/lib/game/engine";
 import { halte, istNah } from "@/lib/game/route";
 import { routeRead } from "@/lib/game/route-regeln";
@@ -36,7 +37,7 @@ export interface WeiterView {
   ort: string;
   titel: string;
   womit: string;
-  heim: { name: string; km: number; fern: boolean; wege: WeiterWeg[] };
+  heim: { name: string; km: number; fern: boolean; wege: WeiterWeg[]; /** Diese Jets tragen dein Zeichen. */ zeichen: string[] };
   ziele: WeiterZiel[];
   bild: WeltBild;
 }
@@ -89,7 +90,7 @@ export function weiterView(state: GameState, hoechstens = 5): WeiterView | null 
     ort: hier.ort,
     titel: hier.titel,
     womit: jet ? LEIH[hier.steuer].name : "",
-    heim: { name: heim, km: nachHause.km, fern: nachHause.fern === true, wege: auswahl(weg, weg[0]?.id ?? "") },
+    heim: { name: heim, km: nachHause.km, fern: nachHause.fern === true, wege: auswahl(weg, weg[0]?.id ?? ""), zeichen: weg.filter((w) => jetMitZeichen(state, w.id)).map((w) => w.id) },
     ziele,
     bild: landeanflug(hier.ort) ?? vorOrt("workshop").ankunft,
   };

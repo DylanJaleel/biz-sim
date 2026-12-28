@@ -1,3 +1,4 @@
+import { ohneLack } from "./game/lack";
 import type { HausId } from "./game/wohnen";
 import { WELT, type WeltBild } from "./welt";
 
@@ -12,10 +13,10 @@ export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "ca
 /** Die Kolonne gibt es nur im Abendlicht; wo der Schauplatz noch fehlt, stehst du gleich vor der Tür. */
 export const KOLONNE_DA: readonly string[] = ["kolonne3", "kolonne5"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
-export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-konzern"];
+export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
 /** Schauplätze mit eigener Anfahrt: durchs Tor oder über den Vorplatz, das letzte Bild ist die Kulisse für den Wagen. */
-export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-konzern"];
+export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
 /** Die Kamerafahrt vor der Ankunft, wenn es sie gibt. */
 export interface Anfahrt {
@@ -29,8 +30,8 @@ const anfahrt = (ort: string, neu: boolean, alt: string): Anfahrt | undefined =>
 /** Bild und Wagenfilm müssen dasselbe Licht haben: entweder beide neu oder beide alt. */
 function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
   const kolonne = wagen !== undefined && KOLONNE_DA.includes(wagen);
-  const neu = ABEND_ORT.includes(ort) && (!wagen || kolonne || ABEND.includes(wagen));
-  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (kolonne ? neu : ROLLT.includes(wagen)) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
+  const neu = ABEND_ORT.includes(ort) && (!wagen || kolonne || ABEND.includes(ohneLack(wagen)));
+  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (kolonne ? neu : ROLLT.includes(ohneLack(wagen))) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
 }
 
 /** Maschinen, deren Vorfeld fertig ist. */

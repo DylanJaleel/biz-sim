@@ -60,6 +60,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-28-zeichen",
+    date: "2027-04-28",
+    title: "Dein Zeichen am Jet und an der Zentrale",
+    items: [
+      {
+        title: "Das DJ-Zeichen für deine Marke",
+        text: "Du kannst dein eigenes Zeichen auswählen. Bleiben Name und Farbe gleich, kostet der Wechsel weder Geld noch Stärke.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Deine Marke",
+        isNew: true,
+        href: "/marke",
+      },
+      {
+        title: "Am Leitwerk, wenn du abhebst",
+        text: "Dein Challenger und dein G700 tragen das Zeichen jetzt auch im Startfilm. Dafür muss der Jet auf der Markenseite lackiert sein. Gemietete Maschinen bleiben neutral.",
+        where: "Beim Abflug mit deinem eigenen Jet",
+        isNew: true,
+      },
+      {
+        title: "Leuchtend an der Fassade",
+        text: "Fährst du mit der Kolonne vor eine Firma mit deinem Namen, leuchtet das Zeichen an der Zentrale. Bürotürme mit deinem Schild zeigen es ebenfalls.",
+        where: "Bei deinen Firmen und in deinen Immobilien",
+        isNew: true,
+      },
+    ],
+  },
+  {
     id: "2027-04-27-route",
     date: "2027-04-27",
     title: "Von Ort zu Ort statt jedes Mal nach Hause",

@@ -28,7 +28,9 @@ function Entwurf({ start, zahler, revision, neu, sperre }: { start: MarkenLogo; 
   const [payer, setPayer] = useState(() => [...zahler].sort((a, b) => b.cash - a.cash)[0]?.id ?? "p");
   const sauber = name.trim().replace(/\s+/g, " ");
   const gut = NAME_ERLAUBT.test(sauber);
-  const kosten = neu ? 250_000 : 400_000;
+  // Nur das eigene Zeichen dazu, sonst alles wie bisher: kostet nichts (eigenesZeichen in lib/game/marke).
+  const frei = !neu && zeichen === "dj" && start.zeichen !== "dj" && sauber === start.name && farbe === start.farbe;
+  const kosten = neu ? 250_000 : frei ? 0 : 400_000;
   const logo: MarkenLogo = { name: gut ? sauber : "Dein Name", zeichen, farbe };
   return (
     <div className="marke__entwurf">
@@ -63,9 +65,10 @@ function Entwurf({ start, zahler, revision, neu, sperre }: { start: MarkenLogo; 
         </div>
         <Zahler id="marke-zahler" zahler={[...zahler]} payer={payer} setPayer={setPayer} betrag={kosten} />
         <ActionButton action={{ type: "marke", move: neu ? "gruenden" : "aendern", name: sauber, zeichen, farbe, payer }} revision={revision} days={neu ? 1 : undefined} variant="primary" disabled={!gut || Boolean(sperre)}>
-          {neu ? "Marke gründen" : "Auftritt ändern"}, {eur(kosten)}
+          {neu ? "Marke gründen" : frei ? "Zeichen übernehmen" : "Auftritt ändern"}
+          {frei ? "" : `, ${eur(kosten)}`}
         </ActionButton>
-        {sperre ? <p className="muted">{sperre}</p> : <p className="muted">{neu ? "Danach entscheidest du für jede Firma, ob sie deinen Namen trägt." : "Viele müssen dich danach erst wiedererkennen, das kostet 8 Punkte Stärke."}</p>}
+        {sperre ? <p className="muted">{sperre}</p> : <p className="muted">{neu ? "Danach entscheidest du für jede Firma, ob sie deinen Namen trägt." : frei ? "Dein eigenes Zeichen ersetzt das aus dem Katalog. Der Name bleibt, deshalb kostet es weder Geld noch Stärke." : "Viele müssen dich danach erst wiedererkennen, das kostet 8 Punkte Stärke."}</p>}
       </div>
     </div>
   );
@@ -78,7 +81,7 @@ export function Marke({ v, revision }: { v: MarkeView; revision: number }) {
         <h2 id="marke-neu" className="panel__title">
           Wie soll deine Gruppe heißen?
         </h2>
-        <Entwurf start={{ name: v.vorschlag, zeichen: "bogen", farbe: "petrol" }} zahler={[...v.zahler]} revision={revision} neu sperre={v.sperre} />
+        <Entwurf start={{ name: v.vorschlag, zeichen: "dj", farbe: "petrol" }} zahler={[...v.zahler]} revision={revision} neu sperre={v.sperre} />
       </section>
     );
   return <Gegruendet v={v} revision={revision} />;

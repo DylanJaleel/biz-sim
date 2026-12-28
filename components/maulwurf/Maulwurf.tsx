@@ -25,7 +25,7 @@ export function Maulwurf(props: Props) {
   // Der Film gehört zur Ankunft, nicht zum Gespräch: Er läuft weiter, wenn die Seite schon beim Gespräch ist.
   const [film, setFilm] = useState<KolonnenGroesse | null>(null);
   const { view } = props;
-  if (film) return <KolonnenFilm n={film} ort={view.wer ? `Bei ${view.wer.name}` : view.firma.name} onEnde={() => setFilm(null)} />;
+  if (film) return <KolonnenFilm n={film} ort={view.wer ? `Bei ${view.wer.name}` : view.firma.name} zeichen={view.firma.zeichen} onEnde={() => setFilm(null)} />;
   if (view.phase === "spur") return <Spur {...props} onFilm={setFilm} />;
   if (view.phase === "gespraech" || view.phase === "urteil") return <Gegenueber {...props} />;
   return <Mikrofone {...props} />;

@@ -624,7 +624,7 @@ export function maulwurfView(state: GameState, frei: number) {
   const wer = o.wer ? personVon(state, o, o.wer) : undefined;
   const g = o.phase === "gespraech" && wer ? gespraechView(state, o, wer) : undefined;
   return {
-    firma: { id: s.id, name: s.name, wert: companyValue(s), familie: s.metrics.valuedOn === "ebitda" },
+    firma: { id: s.id, name: s.name, wert: companyValue(s), familie: s.metrics.valuedOn === "ebitda", zeichen: state.marke?.zeichen === "dj" && state.marke.firmen[s.id] !== undefined },
     art: l.art,
     phase: o.phase,
     zeile: fuelle(l.zeile, s, o.rivale),

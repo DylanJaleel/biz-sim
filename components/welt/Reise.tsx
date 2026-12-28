@@ -18,6 +18,8 @@ interface ReiseProps {
   km?: number;
   /** Wo es losgeht. */
   von?: string;
+  /** Dein eigener Jet mit deinem Zeichen am Leitwerk. */
+  zeichen?: boolean;
   /** Zum ersten Mal dorthin: Die Strecke lässt sich nicht abkürzen. */
   neu?: boolean;
   /** Kleine Einblendung, was die Fahrt kostet (siehe kostenText). */
@@ -36,8 +38,8 @@ interface ReiseProps {
  * Ein Tipp aufs Bild springt zur nächsten Szene, „Überspringen“ ans Ziel.
  * Wird erst nach einem Klick eingeblendet, also nie auf dem Server.
  */
-export function Reise({ ziel, mittel, jet, fern, km, von, neu, kosten, begleitung, unterlagen, onDone, children }: ReiseProps) {
-  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km, neu === false), [mittel, ziel, jet, fern, km, neu]);
+export function Reise({ ziel, mittel, jet, fern, km, von, neu, zeichen, kosten, begleitung, unterlagen, onDone, children }: ReiseProps) {
+  const szenen = useMemo(() => etappen(mittel, ziel, jet, fern, km, neu === false, zeichen), [mittel, ziel, jet, fern, km, neu, zeichen]);
   const [i, setI] = useState(0);
   const fertig = useRef(false);
   const etappe = szenen[Math.min(i, szenen.length - 1)];
