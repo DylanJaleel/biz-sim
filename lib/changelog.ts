@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-22-gls",
+    date: "2027-04-22",
+    title: "Der Maybach GLS rollt im Abendlicht vor",
+    items: [
+      {
+        title: "Neue Front für den Maybach GLS",
+        text: "Der Grill mit den senkrechten Streben, klare Scheinwerfer mit Lichtleiste und der Stern auf der Haube sind neu gebaut. Der Wagen rollt jetzt auch im Abendlicht vor, am Jet, an der Stadtvilla und am großen Firmensitz.",
+        where: "Garage, dann zum nächsten Termin",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-21-flugkosten",
     date: "2027-04-21",
     title: "Fliegen kostet, was es wirklich kostet",
