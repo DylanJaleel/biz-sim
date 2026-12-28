@@ -872,7 +872,7 @@ function attend(ctx: Ctx, e: NetEvent, talk: boolean): void {
   const cost = eventCost(state, def, talk);
   if (state.cash < cost.money) ctx.fail(`Ticket und Reise kosten ${eur(cost.money)}.`);
   const { travel } = cost;
-  merkeFahrt(state, `event|${e.id}`, def.name, travel.city, { id: travel.wegId, days: travel.days, cost: travel.cost }, travel.anteil);
+  merkeFahrt(state, `event|${e.id}`, def.name, travel.city, { id: travel.wegId, days: travel.days, cost: travel.cost });
   ctx.spend("event", def.name, cost.days);
   state.cash -= cost.money;
   reisekosten(state, cost.money);

@@ -1,4 +1,4 @@
-import { luftlinie, ortVon, wegKm } from "./orte";
+import { FERN_AB, luftlinie, ortVon, wegKm } from "./orte";
 import { HAUS_ORT, wohnRead } from "./wohnen";
 import type { GameState } from "./types";
 
@@ -9,8 +9,6 @@ export const ROUTE = {
   /** So viele Orte bekommst du allein auf eine Reise, mit Assistenz mehr. */
   allein: 2,
   assistenz: 6,
-  /** So nah müssen zwei Termine liegen, damit deine Assistenz sie von selbst verbindet. */
-  buendelKm: 350,
   /** Eine Rundreise am Boden kostet je angefangene Strecke dieser Länge einen Tag. */
   tagKm: 2_200,
   /** Per Video zahlt ein Kunde weniger. */
@@ -30,18 +28,32 @@ export interface RouteHalt {
 }
 export interface RouteFahrt extends RouteHalt {
   titel: string;
-  /** Berechnete Kilometer für den Hinweg, und wie viele es allein gewesen wären. */
+  /** Kilometer dieser Strecke, und wie viele es von zuhause gewesen wären. */
   km: number;
   einzel: number;
   tage: number;
   kosten: number;
-  /** Was die Etappe allein gekostet hätte. */
+  /** Was der Termin allein gekostet hätte, hin und zurück. */
   allein: { tage: number; kosten: number };
   /** Die wievielte Reise des Monats. */
   tour: number;
 }
+/** Wo du gerade bist, wenn du nicht zuhause bist, und womit du gekommen bist. */
+export interface Hier {
+  ort: string;
+  /** Kennung des Wegs, mit dem du hier bist: Dein Wagen oder dein Jet steht jetzt hier. */
+  weg: string;
+  /** Beim Aufbruch entschieden und für die ganze Reise gültig: Dein Fahrer ist dabei, oder du fährst selbst. */
+  steuer: "fahrer" | "selbst";
+  /** Der Termin, für den du gekommen bist. */
+  titel: string;
+}
+
 export interface RouteState {
   month: number;
+  hier?: Hier;
+  /** Was die Heimwege dieses Monats gekostet haben. */
+  heim?: number;
   plan: RouteHalt[];
   fahrten: RouteFahrt[];
   tour: number;
@@ -96,37 +108,11 @@ export function rundreise(state: Pick<GameState, "lifestyle">, orte: readonly st
 /** Reisetage einer Rundreise am Boden. */
 export const reiseTage = (km: number) => Math.max(1, Math.ceil(km / ROUTE.tagKm));
 
-export interface Etappe {
-  /** Kilometer, die dieser Termin auf der Route kostet. */
-  km: number;
-  /** Reisetage am Boden, die noch niemand bezahlt hat. */
-  tage: number;
-  /** Mit welchem Ort die Etappe verbunden ist. */
-  mit: string;
-}
-
-/** Was ein Termin auf der Route kostet, oder null, wenn du für ihn allein losfährst. `einzel` ist der Weg ohne Route. */
-export function etappe(state: GameState, id: string, ort: string, einzel: number): Etappe | null {
+/** Reisetage am Boden, die ein weiterer Halt auf derselben Reise noch kostet. Den ersten Tag hat die Abreise bezahlt. */
+export function weitereTage(state: GameState, ort: string): number {
   const r = routeRead(state);
-  const geplant = r.plan.some((h) => h.id === id);
-  let vorher = r.fahrten.filter((f) => f.tour === r.tour && f.id !== id);
-  let offen = r.plan.filter((h) => h.id !== id && !r.fahrten.some((f) => f.id === h.id));
-  if (!geplant) {
-    // Ohne Plan verbindet nur die Assistenz, und nur, was schon bereist ist.
-    const a = state.assistenz;
-    if (!a) return null;
-    offen = [];
-    vorher = r.fahrten.filter((f) => f.id !== id && ((a.buendelt ?? 0) >= state.month || wegKm(ortVon(f.ort), ortVon(ort)) <= ROUTE.buendelKm));
-  }
-  const andere = [...vorher, ...offen];
-  if (andere.length === 0) return null;
-  const halb = rundreise(state, [ort, ...andere.map((h) => h.ort)]).km / 2;
-  const bezahlt = vorher.reduce((s, f) => s + f.km, 0);
-  const h = heim(state);
-  const eigen = Math.max(1, weg(ortVon(ort), h));
-  const summe = eigen + offen.reduce((s, o) => s + Math.max(1, weg(ortVon(o.ort), h)), 0);
-  const km = Math.min(einzel, Math.max(15, Math.round(((Math.max(0, halb - bezahlt) * eigen) / summe) / 5) * 5));
-  const tage = Math.max(0, reiseTage(halb * 2) - vorher.reduce((s, f) => s + f.tage, 0));
-  const nah = andere.reduce((a, b) => (weg(ortVon(ort), ortVon(b.ort)) < weg(ortVon(ort), ortVon(a.ort)) ? b : a));
-  return { km, tage, mit: nah.ort };
+  if ((state.assistenz?.buendelt ?? 0) >= state.month) return 0;
+  const tour = r.fahrten.filter((f) => f.tour === r.tour);
+  const boden = tour.filter((f) => luftlinie(ortVon(f.ort), ortVon(ort)) < FERN_AB).map((f) => f.ort);
+  return Math.max(0, reiseTage(rundreise(state, [...boden, ort]).km) - Math.max(1, tour.reduce((s, f) => s + f.tage, 0)));
 }

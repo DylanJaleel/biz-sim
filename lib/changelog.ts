@@ -60,6 +60,32 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-27-route",
+    date: "2027-04-27",
+    title: "Von Ort zu Ort statt jedes Mal nach Hause",
+    items: [
+      {
+        title: "Jeder Flug zählt einzeln",
+        text: "Nach einem Termin bist du wirklich dort. Von da geht es zum nächsten Ziel oder nach Hause, jede Strecke mit ihrem Preis. Dein Jet steht am Ort. Steigst du um, zahlst du seinen Leerflug.",
+        where: "Nach jedem Termin außerhalb deiner Gegend",
+        isNew: true,
+      },
+      {
+        title: "Mit Fahrer oder selbst",
+        text: "Das entscheidest du beim Aufbruch für die ganze Reise. Am Ziel wartet ein Maybach GLS mit deinem Fahrer oder ein Porsche 911 für dich allein. Je nach Termin passt der eine oder der andere besser.",
+        where: "Bei der Wagenwahl in der Garage, sobald du fliegst",
+        isNew: true,
+      },
+      {
+        title: "Höhere Honorare, Kunde zahlt die Reise",
+        text: "Ab 100 und noch einmal ab 500 Mio. € Vermögen steigen die Honorare, auf anderen Kontinenten ebenso. Ab 25 Mio. € zahlt der Kunde deinen Flug hin und zurück. Verbindest du Termine, bleibt dir der Rest. Gilt für neue Aufträge ab dem nächsten Monat.",
+        where: "Bei jedem Auftrag im Kalender",
+        isNew: false,
+        href: "/kalender",
+      },
+    ],
+  },
+  {
     id: "2027-04-26-ghost",
     date: "2027-04-26",
     title: "Der Rolls-Royce Ghost mit neuer Front",

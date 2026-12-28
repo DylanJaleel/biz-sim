@@ -256,7 +256,7 @@ export function playKreis(ctx: Ctx, a: KreisAction): void {
       const nein = abendSperre(state, def.id);
       if (nein) ctx.fail(`${nein}.`);
       const k = abendKosten(state, def);
-      merkeFahrt(state, `kreis|${def.id}|${state.month}`, def.abend, k.ort, { id: k.weg.id, days: k.weg.days, cost: k.weg.cost }, k.weg.anteil);
+      merkeFahrt(state, `kreis|${def.id}|${state.month}`, def.abend, k.ort, { id: k.weg.id, days: k.weg.days, cost: k.weg.cost });
       ctx.spend("event", def.abend, k.tage);
       state.cash -= k.geld;
       reisekosten(state, k.geld);

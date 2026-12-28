@@ -147,3 +147,9 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - **Rätsel müssen aufgehen.** Bei jedem Fall mit Hinweisen über viele Durchläufe prüfen: Zeigen alle Hinweise zusammen immer auf genau eine Person, und führt jeder Weg (jeder Charakter, jeder Auftritt) irgendwie zum Ziel? Test: tests/game-maulwurf.test.ts.
 - **Folgen dürfen sich nicht widersprechen.** Wer schweigen soll, wird danach nicht zum Nennen angeboten. Jede Kombination aus zwei Entscheidungen einmal laut vorlesen.
 - Texte mit „+1 Ruf“ zeigen, was wirklich ankommt. Weiter oben wächst Ruf langsamer als bestellt.
+- **Jede Strecke hat einen Anfang.** Wer in München ist, startet in München. Preis, Dauer, Fahrzeug und Bild hängen am Ort, an dem man gerade ist, nicht am Wohnort. Fahrzeuge bleiben dort, wo man sie abgestellt hat.
+- **Kosten und Ertrag gehören zusammen.** Wird etwas teurer (Flüge), im selben Schritt nachrechnen, ob die Einnahmen dazu noch passen.
+- **Kein Requisit in jeder Szene gleich.** Derselbe Wagen am Terminal fällt sofort auf. Hintergrundstücke wechseln je Ort oder bleiben weg.
+- Flughäfen unterscheiden sich über den Hintergrund (Skyline, Wald, Berge), nicht über Deko am Terminal: keine Palmen und kein Sand auf dem Vorfeld.
+- Ein Logo wird eingearbeitet (geprägt, lackiert, beleuchtet), nie als flaches Zeichen über ein Bild gelegt. Es muss dort zu sehen sein, wo man spielt, nicht nur in der Vorschau.
+- Knöpfe und Schilder in weißen Tafeln auf lesbare Schrift prüfen: Regeln der Tafel überschreiben sonst die Farbe.

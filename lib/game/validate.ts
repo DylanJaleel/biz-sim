@@ -472,6 +472,7 @@ export function parseAction(input: unknown): GameAction | null {
       return parseRunde(a);
     case "route":
       if (a.move === "vorschlag") return { type: "route", move: "vorschlag" };
+      if (a.move === "heim") return a.weg === undefined || (id(a.weg) && a.weg.length <= 30) ? { type: "route", move: "heim", ...(a.weg ? { weg: a.weg } : {}) } : null;
       if (a.move === "womit") return id(a.id) && id(a.weg) && a.id.length <= 60 && a.weg.length <= 30 ? { type: "route", move: "womit", id: a.id, weg: a.weg } : null;
       return a.move === "plan" && Array.isArray(a.ids) && a.ids.length <= 12 && a.ids.every((x) => typeof x === "string" && x.length <= 60) ? { type: "route", move: "plan", ids: a.ids as string[] } : null;
     case "ruhm": {

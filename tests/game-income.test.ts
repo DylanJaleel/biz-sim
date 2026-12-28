@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { heimwege } from "@/lib/game/travel";
 import { LIVING_COSTS, OVERDRAFT_LIMIT } from "../lib/game/config";
 import { applyAction, newGame, startupOf } from "../lib/game/engine";
 import { boardFee, dayRate } from "../lib/game/gigs";
@@ -17,8 +18,10 @@ describe("consulting", () => {
     expect(state.daysUsed).toBe(booked.days);
     expect(booked.days).toBe(gig.days + booked.trip!.travelDays);
     const cash = state.cash;
+    // Wer am Monatsende noch unterwegs ist, zahlt den Heimweg.
+    const heim = heimwege(state)[0]?.cost ?? 0;
     const result = applyAction(state, { type: "closeMonth" });
-    expect(result.state.cash).toBe(cash + booked.fee - LIVING_COSTS);
+    expect(result.state.cash).toBe(cash + booked.fee - heim - LIVING_COSTS);
     if (result.result.kind === "report") expect(result.result.report.income!.consulting).toBe(booked.fee);
     expect(result.state.gigs.some((g) => g.month === 2 && g.status === "offered")).toBe(true);
   });

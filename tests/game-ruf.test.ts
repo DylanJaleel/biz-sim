@@ -61,7 +61,7 @@ describe("Ruf und Rang", () => {
     const jung = zieh(500_000);
     const reich = zieh(200_000_000);
     expect(Math.max(...jung.map((g) => g.length))).toBeGreaterThanOrEqual(4);
-    expect(Math.max(...reich.map((g) => g.length))).toBe(1);
+    expect(Math.max(...reich.map((g) => g.length))).toBe(2);
     expect(Math.min(...reich.flat().map((g) => g.fee))).toBeGreaterThanOrEqual(20_000);
     expect(reich.flat().some((g) => ["pitch", "podcast", "mentor"].includes(g.kind))).toBe(false);
   });

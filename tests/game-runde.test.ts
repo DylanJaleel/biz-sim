@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { routeRead } from "@/lib/game/route-regeln";
 import { gehaltsliste } from "../lib/game/assistenz";
 import { applyAction, daysLeft, newGame, netWorth, upgradeState } from "../lib/game/engine";
 import { quartale, rundeView } from "../lib/game/runde";
@@ -245,7 +246,7 @@ describe("Assistenz und Gehaltsliste", () => {
     s = act(s, { type: "gig", gigId: "a" });
     const nachher = travelOptions(s, s.gigs.find((g) => g.id === "b")!).find((o) => o.id === "bahn2")!;
     expect(nachher.days).toBe(vorher - 1);
-    expect(nachher.duration).toContain("auf einer Reise mit");
+    expect(routeRead(s).hier!.ort).toBe("Hamburg");
   });
 
   it("ein zugesagtes Abendessen findet wirklich statt", () => {

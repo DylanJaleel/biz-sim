@@ -117,7 +117,7 @@ import { beurkunde } from "./urkunde";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { anteilKm, CITIES, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, mitKolonne, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { CITIES, reisePauschale, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, mitKolonne, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { notverkauf, playStake, stakePush, stakesMonth, thresholdOf } from "./stakes";
 import { BOERSE, boerseMonat, eigeneNotierung, thesenMonat } from "./boerse";
@@ -618,7 +618,7 @@ function notarReise(state: GameState, termin: number, id: string, name: string):
   if (daysLeft(state) < termin + weg.days) throw new GameRuleError(`Der Notar sitzt in ${weg.ziel}, ${weg.km} km von hier. Mit der Anreise brauchst du ${termin + weg.days} Tage.`);
   return () => {
     if (state.cash < weg.cost) throw new GameRuleError(`Für die Anreise zum Notar nach ${weg.ziel} brauchst du privat noch ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
-    merkeFahrt(state, HALT.notar(id), `Signing ${name}`, CITIES.koeln!, weg, weg.anteil);
+    merkeFahrt(state, HALT.notar(id), `Signing ${name}`, CITIES.koeln!, weg);
     state.cash -= weg.cost;
     reisekosten(state, weg.cost);
     if (weg.days > 0) spendDays(state, "acquire", `Anreise zum Notar nach ${weg.ziel}`, weg.days);
@@ -1294,7 +1294,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.
       const anruf = action.unterwegs ? unterwegs(state, gig, option.id) : null;
       if (anruf) gespielt(() => wirkeUnterwegs(ctxOf(state), gig, anruf, action.unterwegs!));
-      merkeFahrt(state, gigHalt(gig.id), gig.title, cityOf(gig), option, anteilKm(state, cityOf(gig), gigHalt(gig.id)));
+      merkeFahrt(state, gigHalt(gig.id), gig.title, cityOf(gig), option);
       state.cash -= option.cost;
       reisekosten(state, option.cost);
       gig.trip = {
@@ -2385,8 +2385,9 @@ export function closeMonth(state: GameState): MonthReport {
     log.done += 1;
     const city = cityOf(gig).id;
     if (!log.cities.includes(city)) log.cities.push(city);
-    state.cash += gig.fee;
-    income.consulting += gig.fee;
+    const bezahlt = gig.fee + (gig.trip && gig.trip.travel !== "video" ? (gig.pauschale ?? 0) : 0);
+    state.cash += bezahlt;
+    income.consulting += bezahlt;
     if (gig.reputation) state.reputation = Math.min(100, state.reputation + reputationGain(state, gig.reputation));
     if (gig.trip?.reputation) state.reputation = Math.max(0, Math.min(100, state.reputation + reputationGain(state, gig.trip.reputation)));
     if (gig.contactId && gig.warmth) {
@@ -2615,8 +2616,12 @@ export function closeMonth(state: GameState): MonthReport {
   state.gigs = [
     ...state.gigs.filter((g) => g.month > state.month - 6),
     ...drawGigs(state.month, state.reputation, randomFor(state.seed, `gigs|${state.month}`), () => nextId(state, "g"), officeOf(state).extraGigs, rang(state), netWorth(state)),
-    ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g")),
+    ...drawFernGig(state.month, state.reputation, randomFor(state.seed, `fern|${state.month}`), () => nextId(state, "g"), netWorth(state)),
   ];
+  for (const g of state.gigs.filter((x) => x.month === state.month)) {
+    const p = reisePauschale(state, g, netWorth(state));
+    if (p > 0) g.pauschale = p;
+  }
 
   nachspielMonat(mna, state.month, income, notes);
   buche("Folgen früherer Termine");

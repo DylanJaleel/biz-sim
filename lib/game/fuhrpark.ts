@@ -123,7 +123,7 @@ export function angekommen(state: GameState, halt: string, titel: string, wegId:
   // Eine gemietete Kolonne hat keinen Tacho bei dir.
   const s = f.wagen[wagen.id];
   const hier = zuhause(state);
-  if (s) s.km += Math.round(km * 2);
+  if (s) s.km += Math.round(km);
   if (s && wagen.kind === "car" && s.wo !== hier && freiePlaetze(state, hier) > 0) s.wo = hier;
   const p = passungVon(wagen.id, anlass);
   if (p === 0) return;

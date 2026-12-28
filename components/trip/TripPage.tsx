@@ -7,7 +7,7 @@ import { standortRead } from "@/lib/game/standorte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { kolonneId, kolonneVon } from "@/lib/game/kolonne";
-import { cityOf, gigStats, heimatort, vonZuhause, mitKolonne, travelOptions } from "@/lib/game/travel";
+import { cityOf, gigStats, abOrt, gigHalt, vonOrt, vonZuhause, mitKolonne, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
 import { mitkommen } from "@/lib/game/begleitung";
@@ -18,7 +18,9 @@ import { bauIn } from "@/lib/stadt-view";
 import { vorOrt } from "@/lib/welt";
 import { eur } from "@/components/game/format";
 import { OrtSzene } from "@/components/welt/OrtSzene";
+import { weiterView } from "@/lib/weiter-view";
 import { Anfahrt } from "./Anfahrt";
+import { Weiter } from "./Weiter";
 
 // Ein Auftrag vor Ort. Womit du fährst, entscheidest du in der Garage; ohne Wahl geht es dorthin.
 
@@ -45,7 +47,9 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
 
   const stadt = cityOf(gig).name;
   const ziel = vonZuhause(state, cityOf(gig));
-  const strecke = { von: heimatort(state), km: ziel.km, neu: ziel.distance !== "local" && !gigStats(state).cities.includes(ziel.id) };
+  const start = abOrt(state, gigHalt(gig.id));
+  const etappe = vonOrt(state, cityOf(gig), start);
+  const strecke = { von: start, km: etappe.km, neu: ziel.distance !== "local" && !gigStats(state).cities.includes(ziel.id) };
   const { ankunft, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
 
   const fall = fallFuer(state, gig);
@@ -73,6 +77,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
     const standort = standortRead(state).liste.find((x) => x.id === gig.standort && x.status !== "zu");
     const holding = holdingsOf(state).find((x) => x.id === gig.lux && x.lux);
     const ort = gig.standort ?? gig.lux;
+    const weiter = weiterView(state, 4);
     const ruf = (gig.reputation ?? 0) + (t?.reputation ?? 0);
     return (
       <OrtSzene bild={raum} wand={folie} label={`${gig.title} bei ${gig.client}`} figur={t?.fall && fall ? { id: fall.person.figur, laune: t.success ? 1 : t.reputation < 0 || gig.fee < t.offeredFee ? -1 : 0 } : undefined}>
@@ -98,6 +103,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
               <dd>
                 {eur(gig.fee)}
                 {t && gig.fee !== t.offeredFee && <small> statt {eur(t.offeredFee)}</small>}
+                {!!gig.pauschale && t?.travel !== "video" && <small> und {eur(gig.pauschale)} für die Reise</small>}
               </dd>
             </div>
           )}
@@ -121,13 +127,18 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
           </div>
         </dl>
         {!!t?.spaeter && <p>Das ist noch nicht vorbei: Was du hier entschieden hast, kommt in ein paar Monaten per Post zurück.</p>}
+        {weiter && <Weiter view={weiter} revision={revision} />}
         <div className="welt-tafel__tun">
-          <Link href="/schreibtisch?raum=eingang" className="btn btn--primary">
-            Nach Hause
-          </Link>
-          <Link href={ort ? `/karte?ort=${ort}` : "/schreibtisch?raum=garage"} className="btn">
-            {ort ? "Auf der Karte ansehen" : "Zum nächsten Termin"}
-          </Link>
+          {!weiter && (
+            <Link href="/schreibtisch?raum=eingang" className="btn btn--primary">
+              Nach Hause
+            </Link>
+          )}
+          {(ort || !weiter) && (
+            <Link href={ort ? `/karte?ort=${ort}` : "/schreibtisch?raum=garage"} className="btn">
+              {ort ? "Auf der Karte ansehen" : "Zum nächsten Termin"}
+            </Link>
+          )}
         </div>
       </OrtSzene>
     );
@@ -150,7 +161,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       weg={{ id: option.id, name: option.name, mode: option.mode, cost: option.cost }}
       wagen={amFlughafen && kolonne ? kolonneId(kolonne) : wagenVorOrt(state, option)}
       kolonne={kolonne}
-      fern={cityOf(gig).fern === true}
+      fern={etappe.fern === true}
       strecke={strecke}
       ankunft={ankunft}
       raum={raum}

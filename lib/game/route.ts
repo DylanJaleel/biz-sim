@@ -4,7 +4,7 @@ import { ACQUIRE_DAYS } from "./mna-config";
 import { ACTION_DAYS } from "./config";
 import { DILIGENCE_DAYS } from "./diligence";
 import { besichtigt, estateCity } from "./estate";
-import { fahrtZu } from "./fahrt";
+import { fahrtZu, heimreise } from "./fahrt";
 import { eventCost, eventDef } from "./network-events";
 import type { Ctx } from "./mna-core";
 import { networkRead } from "./network";
@@ -148,7 +148,7 @@ export function halte(state: GameState): Halt[] {
       ort: cityOf(g).name,
       tage: g.days,
       href: `/auftrag/${g.id}`,
-      bringt: g.standort || g.lux ? "Was du vor Ort entscheidest, ändert den Verlauf." : `Volles Honorar von ${g.fee.toLocaleString("de-DE")} €, dazu Ruf und Kontakte.`,
+      bringt: g.standort || g.lux ? "Was du vor Ort entscheidest, ändert den Verlauf." : `Volles Honorar von ${g.fee.toLocaleString("de-DE")} €${g.pauschale ? ` und ${g.pauschale.toLocaleString("de-DE")} € für die Reise` : ""}, dazu Ruf und Kontakte.`,
       ohne: videoGeht(g) ? "Per Video für 75 % Honorar" : null,
       dringend: !!g.standort || !!g.lux,
     });
@@ -195,7 +195,7 @@ export const routeMax = (state: GameState) => (state.assistenz ? ROUTE.assistenz
 /** Kann der Termin auf eine gemeinsame Reise? */
 const reisbar = (state: GameState, h: Halt) => !istNah(state, h.ort) && !istFern(h.ort);
 
-export type RouteAction = { type: "route"; move: "plan"; ids: string[] } | { type: "route"; move: "vorschlag" } | { type: "route"; move: "womit"; id: string; weg: string };
+export type RouteAction = { type: "route"; move: "plan"; ids: string[] } | { type: "route"; move: "vorschlag" } | { type: "route"; move: "womit"; id: string; weg: string } | { type: "route"; move: "heim"; weg?: string };
 
 export function playRoute(ctx: Ctx, a: RouteAction): void {
   const { state } = ctx;
@@ -204,9 +204,13 @@ export function playRoute(ctx: Ctx, a: RouteAction): void {
     state.route = { ...vorher, womit: { ...vorher.womit, [a.id]: a.weg } };
     return;
   }
+  if (a.move === "heim") {
+    heimreise(ctx, a.weg);
+    return;
+  }
   const alle = halte(state).filter((h) => reisbar(state, h));
   const r = routeRead(state);
-  const unterwegs = r.fahrten.filter((f) => f.tour === r.tour).map((f) => ({ id: f.id, ort: f.ort }));
+  const unterwegs = r.fahrten.filter((f) => f.tour === r.tour);
   let ids: string[];
   if (a.move === "vorschlag") {
     if (!state.assistenz) return ctx.fail("Eine Route schlägt dir deine Assistenz vor. Du hast noch keine.");
@@ -218,7 +222,7 @@ export function playRoute(ctx: Ctx, a: RouteAction): void {
   }
   const orte = new Set([...unterwegs.map((h) => h.ort), ...ids.map((id) => alle.find((h) => h.id === id)!.ort)]);
   if (orte.size > routeMax(state)) return ctx.fail(state.assistenz ? `Mehr als ${ROUTE.assistenz} Orte schafft niemand in einem Monat.` : "Allein bekommst du zwei Orte auf eine Reise. Mit einer Assistenz gehen bis zu sechs.");
-  state.route = { ...r, plan: [...unterwegs, ...ids.map((id) => ({ id, ort: alle.find((h) => h.id === id)!.ort }))] };
+  state.route = { ...r, plan: ids.map((id) => ({ id, ort: alle.find((h) => h.id === id)!.ort })) };
 }
 
 /** Was die Assistenz auf eine Reise legen würde: erst das Dringende, dann, was wenig Umweg macht, solange die Tage reichen. */
@@ -244,15 +248,18 @@ function vorschlag(state: GameState, alle: Halt[]): string[] {
   return wahl.map((h) => h.id);
 }
 
+/** Abgesagt wird das Hotel, nicht der Jet. */
+const STORNO_HOECHSTENS = 3_000;
+
 /** Monatsende: Wer unterwegs war und einen Halt auslässt, zahlt Hotel und Fahrt dafür zur Hälfte. */
 export function routeMonat(ctx: Ctx, notes: string[]): void {
   const { state } = ctx;
   const r = routeRead(state);
-  if (r.fahrten.some((f) => f.tour === r.tour)) {
+  if (r.hier) {
     let summe = 0;
     const orte: string[] = [];
     for (const h of r.plan.filter((x) => !r.fahrten.some((f) => f.id === x.id))) {
-      summe += Math.round(fahrtZu(state, h.id, h.ort).cost * ROUTE.storno);
+      summe += Math.round(Math.min(fahrtZu(state, h.id, h.ort).cost, STORNO_HOECHSTENS) * ROUTE.storno);
       orte.push(h.ort);
     }
     if (summe > 0) {
@@ -261,5 +268,7 @@ export function routeMonat(ctx: Ctx, notes: string[]): void {
       notes.push(`Auf deiner Reise ausgelassen: ${orte.join(", ")}. Hotel und Fahrt waren gebucht, das kostet ${summe.toLocaleString("de-DE")} €.`);
     }
   }
+  const heim = heimreise(ctx, undefined, true);
+  if (heim) notes.push(`Von ${heim.ort} nach Hause: ${heim.name}, ${heim.cost.toLocaleString("de-DE")} €.`);
   delete state.route;
 }

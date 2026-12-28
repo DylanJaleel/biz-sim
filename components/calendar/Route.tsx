@@ -110,7 +110,7 @@ function Zeile({ h, v, revision, legen, pending }: { h: HaltView; v: RouteView; 
       </div>
       <p>
         {h.wer} · {h.tage === 0 ? "am selben Tag" : tage(h.tage)} ·{" "}
-        {h.geplant ? <strong>Reise {eur(h.anteil ?? 0)}</strong> : `Reise ${eur(h.allein.kosten)}${h.allein.tage > 0 ? `, ${reisetage(h.allein.tage)}` : ""}`}
+        {h.strecke ? <strong>Ab {h.strecke.von} {eur(h.strecke.kosten)}</strong> : `Hin und zurück ${eur(h.allein.kosten)}${h.allein.tage > 0 ? `, ${reisetage(h.allein.tage)}` : ""}`}
       </p>
       <p className="halt__bringt">{h.bringt}</p>
       <div className="halt__tun">
@@ -184,7 +184,7 @@ export function Route({ v, revision, children }: { v: RouteView; revision: numbe
                     </dd>
                   </div>
                   <div>
-                    <dt>Reisekosten</dt>
+                    <dt>Mit Heimweg</dt>
                     <dd>
                       {eur(r.kosten)}
                       {r.allein.kosten > r.kosten && <small> statt {eur(r.allein.kosten)}</small>}
@@ -193,19 +193,26 @@ export function Route({ v, revision, children }: { v: RouteView; revision: numbe
                 </dl>
                 <p>
                   {r.unterwegs
-                    ? "Du bist unterwegs. Lässt du einen Halt aus, zahlst du am Monatsende die Hälfte seiner Reisekosten."
-                    : r.tage > 0 ? "Den Reisetag zahlt der erste Halt, die übrigen liegen auf dem Weg." : "Los geht es bei jedem Termin mit dem Knopf „Los geht’s“."}
+                    ? `Du bist in ${v.hier}. Von dort geht es weiter, der Heimweg kostet am Ende ${eur(r.heimweg)}. Lässt du einen Halt aus, zahlst du das Hotel.`
+                    : `Jede Strecke zahlst du einzeln: von zuhause zum ersten Halt, dann weiter von Ort zu Ort, am Ende ${eur(r.heimweg)} nach Hause.`}
                 </p>
               </>
             ) : (
               <>
-                <h2 id="route-h">{v.weit.length === 0 ? "Diesen Monat musst du nicht weg" : "Noch keine Reise geplant"}</h2>
+                <h2 id="route-h">{v.hier ? `Du bist in ${v.hier}` : v.weit.length === 0 ? "Diesen Monat musst du nicht weg" : "Noch keine Reise geplant"}</h2>
                 <p>
-                  {v.weit.length === 0
+                  {v.hier
+                    ? "Von hier geht es weiter oder nach Hause. Bleibst du bis zum Monatsende, bringt dich der Heimweg von selbst zurück."
+                    : v.weit.length === 0
                     ? "Alles, was ansteht, liegt in deiner Nähe oder geht am Schreibtisch."
-                    : `Leg Termine auf eine Route, dann teilen sie sich Weg und Reisetag. ${v.assistenz ? `Bis zu ${v.max} Orte passen auf eine Reise.` : `Allein bekommst du ${v.max} Orte unter einen Hut, mit einer Assistenz sechs.`}`}
+                    : `Leg Termine auf eine Route, dann geht es von Ort zu Ort statt jedes Mal nach Hause. ${v.assistenz ? `Bis zu ${v.max} Orte passen auf eine Reise.` : `Allein bekommst du ${v.max} Orte unter einen Hut, mit einer Assistenz sechs.`}`}
                 </p>
               </>
+            )}
+            {v.hier && (
+              <Link className="btn btn--sm btn--primary" href="/schreibtisch">
+                Weiter oder nach Hause
+              </Link>
             )}
             {v.assistenz && v.weit.length > 1 && (
               <button type="button" className="btn btn--sm" disabled={pending} onClick={() => play({ type: "route", move: "vorschlag" })}>

@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { applyAction, closeMonth, daysLeft, newGame } from "@/lib/game/engine";
 import { befundVon, drawOffers } from "@/lib/game/estate";
 import { shareholderVote } from "@/lib/game/captable";
-import { fahrtZu } from "@/lib/game/fahrt";
 import { halte, videoHonorar } from "@/lib/game/route";
-import { etappe, rundreise, ROUTE } from "@/lib/game/route-regeln";
-import { gigHalt, travelOptions } from "@/lib/game/travel";
+import { rundreise } from "@/lib/game/route-regeln";
+import { cityOf, gigHalt, heimwege, LEIH, reisePauschale, steuerVon, travelOptions, vehicleOf } from "@/lib/game/travel";
+import { weiterView } from "@/lib/weiter-view";
+import { routeView } from "@/lib/route-view";
 import { close, company, ownedGame } from "./helpers/owned";
 import type { GameState, Gig, Round } from "@/lib/game/types";
 
@@ -31,29 +32,111 @@ describe("Monatsroute", () => {
     expect(a.folge[1]).toBe("Berlin");
   });
 
-  it("teilt Weg und Reisetag: zwei Orte zusammen kosten weniger als zwei einzelne Reisen", () => {
+  it("zahlt jede Strecke einzeln, von dort, wo du gerade bist, und am Ende den Heimweg", () => {
     const s = spiel(gig("a", "hamburg"), gig("b", "berlin"));
     const einzeln = [zug(s, "a"), zug(s, "b")];
     expect(einzeln.map((w) => w.days)).toEqual([1, 1]);
-    let t = plane(s, "a", "b");
-    const vorher = t.cash;
-    t = applyAction(t, { type: "gig", gigId: "a", travel: "bahn2" }).state;
+    let t = applyAction(s, { type: "gig", gigId: "a", travel: "bahn2" }).state;
+    expect(t.route!.hier).toMatchObject({ ort: "Hamburg", weg: "bahn2" });
+    expect(s.cash - t.cash).toBe(einzeln[0]!.cost);
+    const weiter = zug(t, "b");
+    expect(weiter.cost).toBeLessThan(einzeln[1]!.cost);
     t = applyAction(t, { type: "gig", gigId: "b", travel: "bahn2" }).state;
     expect(t.daysUsed).toBe(2 + 2 + 1);
-    expect(vorher - t.cash).toBeLessThan(einzeln[0]!.cost + einzeln[1]!.cost);
-    expect(t.route!.fahrten.map((f) => f.tage)).toEqual([1, 0]);
-    // Die Runde ist zu Ende: Ein dritter Ort beginnt eine neue Reise.
-    expect(t.route!.plan).toEqual([]);
+    expect(t.route!.fahrten.map((f) => [f.ort, f.tage])).toEqual([["Hamburg", 1], ["Berlin", 0]]);
+    const heim = heimwege(t)[0]!;
+    expect(heim.id).toBe("bahn2");
+    const vorher = t.cash;
+    t = applyAction(t, { type: "route", move: "heim" }).state;
+    expect(vorher - t.cash).toBe(heim.cost);
+    expect(t.route!.hier).toBeUndefined();
     expect(t.route!.tour).toBe(2);
+    // Von Ort zu Ort kostet weniger, als zweimal hin und zurück zu fahren.
+    expect(s.cash - t.cash).toBeLessThan(2 * (einzeln[0]!.cost + einzeln[1]!.cost));
+    expect(() => applyAction(t, { type: "route", move: "heim" })).toThrow(/schon zuhause/);
   });
 
-  it("zählt zusammen genau die Kilometer der Runde und nie mehr als einzeln", () => {
-    const s = plane(spiel(gig("a", "hamburg"), gig("b", "berlin")), "a", "b");
-    const a = etappe(s, gigHalt("a"), "Hamburg", 425)!;
-    const b = etappe(s, gigHalt("b"), "Berlin", 575)!;
-    expect(Math.abs(a.km + b.km - rundreise(s, ["Hamburg", "Berlin"]).km / 2)).toBeLessThanOrEqual(10);
-    expect(a.km).toBeLessThanOrEqual(425);
-    expect(b.km).toBeLessThanOrEqual(575);
+  it("bringt dich am Monatsende von selbst nach Hause und nennt den Preis", () => {
+    const t = structuredClone(applyAction(spiel(gig("a", "hamburg")), { type: "gig", gigId: "a", travel: "bahn2" }).state);
+    const preis = heimwege(t)[0]!.cost;
+    const r = closeMonth(t);
+    expect(r.notes.join()).toContain(`Von Hamburg nach Hause: Zug, 2. Klasse, ${preis} €`);
+    expect(t.route).toBeUndefined();
+  });
+
+  it("fliegt mit dem Jet weiter, der dort steht; wer umsteigt, zahlt seinen Leerflug", () => {
+    const s = { ...spiel(gig("a", "muenchen"), gig("b", "dubai"), gig("c", "berlin")), garage: ["g700", "m4", "fahrer"], reputation: 95, cash: 5_000_000 };
+    let t = applyAction(s, { type: "gig", gigId: "a", travel: "g700" }).state;
+    const wege = travelOptions(t, t.gigs.find((g) => g.id === "c")!);
+    expect(wege.some((w) => w.id === "m4" || w.id === "fahrer")).toBe(false);
+    expect(wege.find((w) => w.id === "g700")!.bringen).toBeUndefined();
+    expect(wege.find((w) => w.id === "bahn2")!.bringen).toBeGreaterThan(5_000);
+    // Von München nach Dubai, von dort nach Hause: zwei Flüge, zusammen so viel wie ein Hin- und Rückflug.
+    t = applyAction(t, { type: "gig", gigId: "b", travel: "g700" }).state;
+    expect(t.route!.hier!.ort).toBe("Dubai");
+    const nach = heimwege(t)[0]!;
+    expect(nach.id).toBe("g700");
+    expect(nach.days).toBe(0);
+    const km = 5_000;
+    expect(nach.cost).toBeGreaterThan((vehicleOf("g700")!.fern! * km) / 2 - 3_000);
+  });
+
+  it("legt beim Aufbruch fest, wer fährt: Der Wagen am Flughafen passt dazu und bleibt für die ganze Reise", () => {
+    const s = { ...spiel(gig("a", "muenchen"), gig("b", "berlin")), garage: ["g700", "m4"], reputation: 95, cash: 5_000_000 };
+    const jet = (x: GameState, id: string) => travelOptions(x, x.gigs.find((g) => g.id === id)!).find((w) => w.id === "g700")!;
+    expect(jet(s, "a").leih).toBe(LEIH.fahrer.wagen);
+    const selbst = applyAction(s, { type: "chooseRide", vehicleId: "m4", driven: false }).state;
+    expect(jet(selbst, "a").leih).toBe(LEIH.selbst.wagen);
+    expect(jet(s, "a").cost - jet(selbst, "a").cost).toBe(LEIH.fahrer.kosten - LEIH.selbst.kosten);
+    let t = applyAction(selbst, { type: "gig", gigId: "a", travel: "g700" }).state;
+    t = { ...t, ride: { id: "m4", driven: true } };
+    expect(steuerVon(t)).toBe("selbst");
+    expect(jet(t, "b").leih).toBe(LEIH.selbst.wagen);
+  });
+
+  it("zwei Termine am selben Ort: Der Jet bleibt stehen, der Wagen ist schon da", () => {
+    const s = { ...spiel(gig("a", "muenchen"), gig("b", "muenchen")), garage: ["g700"], reputation: 95, cash: 5_000_000 };
+    let t = applyAction(s, { type: "gig", gigId: "a", travel: "g700" }).state;
+    const w = travelOptions(t, t.gigs.find((g) => g.id === "b")!).find((x) => x.id === "leih")!;
+    expect(w).toMatchObject({ cost: 0, days: 0 });
+    t = applyAction(t, { type: "gig", gigId: "b", travel: "leih" }).state;
+    expect(t.route!.hier).toMatchObject({ ort: "München", weg: "g700" });
+  });
+
+  it("zeigt nach dem Termin die nächsten Ziele und den Heimweg mit Preis", () => {
+    const s = spiel(gig("a", "hamburg"), gig("b", "berlin"), gig("k", "koeln"));
+    expect(weiterView(s)).toBeNull();
+    const v = weiterView(applyAction(s, { type: "gig", gigId: "a", travel: "bahn2" }).state)!;
+    expect(v.ort).toBe("Hamburg");
+    expect(v.ziele.map((z) => z.ort)).toEqual(["Berlin"]);
+    expect(v.ziele[0]!.wege[0]!.kosten).toBeGreaterThan(0);
+    expect(v.heim.wege[0]!.id).toBe("bahn2");
+  });
+
+  it("der Kalender rechnet genau das vor, was die Reise dann kostet", () => {
+    let t = plane(spiel(gig("a", "hamburg"), gig("b", "berlin")), "a", "b");
+    const plan = routeView(t).reise!;
+    const vorher = t.cash;
+    for (const ort of plan.orte) {
+      const g = t.gigs.find((x) => cityOf(x).name === ort)!;
+      t = applyAction(t, { type: "gig", gigId: g.id, travel: "bahn2" }).state;
+    }
+    t = applyAction(t, { type: "route", move: "heim" }).state;
+    expect(vorher - t.cash).toBe(plan.kosten);
+    expect(plan.kosten).toBeLessThan(plan.allein.kosten);
+  });
+
+  it("ab 5 Mio. € zahlt der Kunde die Reise mit, ab 25 Mio. € den Preis eines Jets", () => {
+    const s = spiel(gig("a", "muenchen"), gig("k", "koeln"), gig("t", "tokio"));
+    const p = (id: string, v: number) => reisePauschale(s, s.gigs.find((g) => g.id === id)!, v);
+    expect(p("a", 1_000_000)).toBe(0);
+    expect(p("k", 1e9)).toBe(0);
+    expect(p("a", 10_000_000)).toBe(500);
+    expect(p("a", 1e8)).toBeGreaterThan(8_000);
+    expect(p("t", 1e8)).toBeGreaterThan(80_000);
+    const mit = { ...s, gigs: s.gigs.map((g) => (g.id === "a" ? { ...g, pauschale: 11_000 } : g)) };
+    const lohn = (weg: "video" | "bahn2") => { const t = structuredClone(applyAction(mit, { type: "gig", gigId: "a", travel: weg }).state); return closeMonth(t).income!.consulting - t.gigs.find((g) => g.id === "a")!.fee; };
+    expect([lohn("video"), lohn("bahn2")]).toEqual([0, 11_000]);
   });
 
   it("lässt allein zwei Orte zu, mit Assistenz mehr", () => {
@@ -78,9 +161,8 @@ describe("Monatsroute", () => {
     closeMonth(nie);
     expect(nie.reports.at(-1)!.notes.join()).not.toMatch(/ausgelassen/);
     const los = structuredClone(applyAction(plane(base, "a", "b"), { type: "gig", gigId: "a", travel: "bahn2" }).state);
-    const kosten = Math.round(fahrtZu(los, gigHalt("b"), "Berlin").cost * ROUTE.storno);
     const r = closeMonth(los);
-    expect(r.notes.join()).toContain(`${kosten.toLocaleString("de-DE")} €`);
+    expect(r.notes.join()).toMatch(/ausgelassen: Berlin/);
     expect(los.route).toBeUndefined();
   });
 });

@@ -1,11 +1,11 @@
 import { hatRaum, HAUS_ORT, jetFaktor, wohnRead } from "./wohnen";
-import { FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
+import { FERN_AB, FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 import { rang } from "./ruf";
 import { KOLONNE, KOLONNEN, kolonneEigen, kolonneId, kolonneName, kolonneVon, type KolonnenGroesse } from "./kolonne";
 import { anlassVon, HALLE_MIETE, istVergeben, istWeg, klasseVon, passungVon, passungFolge, standVon, stehtIn, ueberfuehrung, WERT, type Anlass, type Passung } from "./wagen-regeln";
-import { etappe, routeRead, type Etappe } from "./route-regeln";
+import { routeRead, weitereTage, type Hier } from "./route-regeln";
 
 // Fuhrpark und Anreise. Wer zu einem Auftrag fährt, entscheidet, wie: Der Zug
 // lässt dich unterwegs arbeiten, das eigene Auto ist schnell, der Fahrer bringt
@@ -525,8 +525,10 @@ export interface TravelOption {
   /** Ob der Wagen zum Termin passt, und was das bewirkt. */
   passt?: Passung;
   folge?: string;
-  /** Kosten für den Hänger, wenn der Wagen woanders steht; im Preis enthalten. */
+  /** Kosten dafür, dass Wagen oder Flugzeug herkommen oder leer nach Hause müssen; im Preis enthalten. */
   bringen?: number;
+  /** Mit dem Jet: Der Wagen, der am Zielflughafen auf dich wartet. */
+  leih?: string;
 }
 
 function hours(km: number, speed: number, extra = 0): string {
@@ -549,6 +551,18 @@ export function vonZuhause(state: Pick<GameState, "lifestyle">, city: City): Cit
   if (city.fern) return { ...city, km: Math.round(luftlinie(ortVon(ort.name), FERN_ORTE[city.id]!) / 50) * 50 };
   const km = wegKm(ortVon(ort.name), ortVon(city.name));
   return { ...city, km, distance: km <= ort.region ? "local" : ort.land.includes(city.id) ? "national" : "international" };
+}
+
+/** Die Stadt, gesehen von einem anderen Ort aus: So rechnet jede Strecke, wenn du schon unterwegs bist. */
+export function vonOrt(state: Pick<GameState, "lifestyle">, ziel: City, von: string): City {
+  if (von === heimatort(state)) return vonZuhause(state, ziel);
+  const [a, b] = [ortVon(von), ortVon(ziel.name)];
+  const city = { ...ziel };
+  delete city.fern;
+  const l = luftlinie(a, b);
+  if (l >= FERN_AB) return { ...city, km: Math.round(l / 50) * 50, distance: "international", fern: true };
+  const km = wegKm(a, b);
+  return { ...city, km, distance: km <= 60 ? "local" : km <= 500 ? "national" : "international" };
 }
 
 /** Eine Stadt nach ihrem Namen, auch wenn dort nur eine deiner Firmen sitzt. */
@@ -591,23 +605,69 @@ export function travelOptions(state: GameState, gig: Gig): TravelOption[] {
   return alleWege(state, cityOf(gig), gigHalt(gig.id));
 }
 
-/** Alle Wege zu einem Ort. Mit Kennung des Termins zählt die Monatsroute, ohne sie fährst du allein dorthin. */
-export function alleWege(state: GameState, ziel: City, halt?: string): TravelOption[] {
-  const city = vonZuhause(state, ziel);
-  const e = halt && !city.fern && city.distance !== "local" ? etappe(state, halt, city.name, city.km) : null;
-  const wege = city.fern ? fernWege(state, city) : wegeNach(state, city, e, halt);
-  return e ? wege.map((w) => (w.mode === "flight" ? w : { ...w, duration: `${w.duration}, auf einer Reise mit ${e.mit}` })) : wege;
+/** Wo du für einen Termin losfährst: dort, wo du gerade bist, sonst zuhause. */
+export const abOrt = (state: GameState, halt?: string): string => (halt && routeRead(state).hier?.ort) || heimatort(state);
+
+/** Mit Jet: ein Wagen am Zielflughafen. Mit Fahrer reist deiner mit, sonst sitzt du selbst am Steuer. */
+export const LEIH = { fahrer: { wagen: "gls", kosten: 900, name: "Maybach GLS mit Fahrer", kurz: "ein Maybach GLS" }, selbst: { wagen: "neunelf", kosten: 350, name: "Porsche 911, du fährst selbst", kurz: "ein Porsche 911" } } as const;
+
+/** Wer auf dieser Reise am Steuer sitzt. Unterwegs lässt sich das nicht mehr ändern. */
+export function steuerVon(state: GameState): Hier["steuer"] {
+  const hier = routeRead(state).hier;
+  if (hier) return hier.steuer;
+  const wahl = rideOf(state);
+  return wahl && !wahl.driven ? "selbst" : "fahrer";
 }
 
-function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string): TravelOption[] {
+/** Was es kostet, das eigene Fahrzeug nach Hause zu bringen, wenn du ohne es weiterreist. */
+export function heimbringen(state: GameState, hier: Hier): number {
+  const v = garageOf(state).find((x) => x.id === hier.weg) ?? (hier.weg === "fahrer" ? vehicleOf("fahrer") : undefined);
+  if (!v || v.id === "jetkarte") return 0;
+  return leerflug(state, v, vonOrt(state, stadtNach(heimatort(state)), hier.ort));
+}
+
+/** Ein Fahrzeug bewegt sich ohne dich über diese Strecke. */
+function leerflug(state: GameState, v: VehicleDef, strecke: City): number {
+  if (strecke.fern) return Math.round(((v.fern ?? JET_MIETE.jeKm) * strecke.km * jetFaktor(state)) / 2_000) * 1_000;
+  if (v.kind === "jet" || v.kind === "heli") return Math.round((streckenKosten(v.trip, strecke.km) * (v.kind === "jet" ? jetFaktor(state) : 1)) / 2);
+  return Math.round((150 + strecke.km * 1.1) / 50) * 50;
+}
+
+/**
+ * Alle Wege zu einem Ort, jeder als einzelne Strecke. Mit Kennung des Termins geht es dort los, wo du gerade bist,
+ * ohne sie von zuhause. Der Rückweg kommt erst dazu, wenn du nach Hause willst.
+ */
+export function alleWege(state: GameState, ziel: City, halt?: string): TravelOption[] {
+  const hier = halt ? routeRead(state).hier : undefined;
+  const city = hier ? vonOrt(state, ziel, hier.ort) : vonZuhause(state, ziel);
+  const wege = city.fern ? fernWege(state, city, hier) : wegeNach(state, city, hier, halt);
+  const anlass = anlassVon(state, halt);
+  const zurueck = hier ? heimbringen(state, hier) : 0;
+  const leih = LEIH[steuerVon(state)];
+  return wege.map((w) => {
+    let o = w;
+    if (hier && city.distance !== "local" && w.id !== hier.weg && zurueck > 0) o = { ...o, cost: o.cost + zurueck, bringen: (o.bringen ?? 0) + zurueck };
+    if (w.mode === "jet" && halt !== HEIMWEG) {
+      const passt = passungVon(leih.wagen, anlass);
+      o = { ...o, cost: o.cost + leih.kosten, leih: leih.wagen, ...(anlass ? { passt, folge: passungFolge(halt, passt) } : {}) };
+    }
+    return o;
+  });
+}
+
+function wegeNach(state: GameState, city: City, hier: Hier | undefined, halt?: string): TravelOption[] {
   const d = city.distance;
   const far = d !== "local";
-  /** Was bezahlt wird: auf der Route nur der eigene Anteil am Weg. */
-  const km = e?.km ?? city.km;
+  const km = city.km;
+  /** Die Preise im Fuhrpark gelten hin und zurück; in der Gegend fährst du am selben Tag zurück. */
+  const strecke = (trip: Record<Distance, number>, faktor = 1) => {
+    const ganz = streckenKosten(trip, km) * faktor;
+    return Math.round(far ? ganz / 2 : ganz);
+  };
   const options: TravelOption[] = [];
-  const trainCost = streckenKosten(ZUG, km);
-  const allein = city.km > ZWEI_TAGE_KM ? 2 : 1;
-  const boden = e ? Math.min(allein, e.tage) : allein;
+  const trainCost = strecke(ZUG);
+  const heim = halt === HEIMWEG;
+  const boden = !far || heim ? 0 : hier ? weitereTage(state, city.name) : city.km > ZWEI_TAGE_KM ? 2 : 1;
   const trainDays = far ? boden : 0;
   options.push({
     id: "bahn2",
@@ -632,7 +692,14 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
     duration: hours(city.km, 110, 0.3),
   });
 
-  const owned = garageOf(state);
+  // Unterwegs hast du nur, womit du gekommen bist. Alles andere steht zuhause.
+  const flieger = hier && garageOf(state).concat(vehicleOf("g700")!).some((x) => x.kind === "jet" && x.id === maschineVon(hier.weg));
+  if (hier && !far && flieger) {
+    // Zwei Termine am selben Ort: Der Wagen vom Flughafen steht noch vor der Tür.
+    const l = LEIH[hier.steuer];
+    options.push({ id: "leih", name: l.name, mode: hier.steuer === "fahrer" ? "chauffeur" : "car", days: 0, cost: 0, leih: l.wagen, prep: hier.steuer === "fahrer", rest: true, impress: 3, duration: hours(city.km, 60) });
+  }
+  const owned = garageOf(state).filter((x) => !hier || x.id === hier.weg || (x.kind === "chauffeur" && hier.weg === "fahrer"));
   const anlass = anlassVon(state, halt);
   const auftritt = (v: VehicleDef | undefined) => {
     if (!v || !anlass) return {};
@@ -640,13 +707,13 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
     return { passt, folge: passungFolge(halt, passt) };
   };
   for (const v of owned.filter((x) => x.kind === "car" && !istVergeben(state, x.id))) {
-    const bringen = ueberfuehrung(state, v.id);
+    const bringen = hier ? 0 : ueberfuehrung(state, v.id);
     options.push({
       id: v.id,
       name: v.name,
       mode: "car",
       days: !far ? 0 : v.fast && city.km <= SCHNELL_KM ? Math.max(0, boden - 1) : boden,
-      cost: streckenKosten(v.trip, km) + bringen,
+      cost: strecke(v.trip) + bringen,
       ...(bringen > 0 ? { bringen } : {}),
       ...auftritt(v),
       prep: false,
@@ -659,13 +726,13 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
   const fahrer = owned.find((x) => x.kind === "chauffeur");
   if (fahrer) {
     const wagen = chauffeurCar(state, anlass);
-    const bringen = wagen ? ueberfuehrung(state, wagen.id) : 0;
+    const bringen = wagen && !hier ? ueberfuehrung(state, wagen.id) : 0;
     options.push({
       id: fahrer.id,
       name: wagen ? `Fahrer im ${wagen.name}` : fahrer.name,
       mode: "chauffeur",
       days: far ? boden : 0,
-      cost: streckenKosten(fahrer.trip, km) + bringen,
+      cost: strecke(fahrer.trip) + bringen,
       ...(bringen > 0 ? { bringen } : {}),
       ...auftritt(wagen),
       prep: true,
@@ -676,13 +743,14 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
   }
   // Wer am Anfang steht, muss davon noch nichts sehen.
   for (const n of rang(state) >= KOLONNE.zeigen || kolonneEigen(state, 3) ? KOLONNEN : []) {
+    if (hier && hier.weg !== kolonneId(n)) continue;
     const v = vehicleOf(kolonneId(n))!;
     options.push({
       id: v.id,
       name: kolonneEigen(state, n) ? kolonneName(n) : `${kolonneName(n)}, gemietet`,
       mode: "chauffeur",
       days: far ? boden : 0,
-      cost: kolonneKosten(state, n, km),
+      cost: far ? Math.round(kolonneKosten(state, n, km) / 2) : kolonneKosten(state, n, km),
       ...auftritt(v),
       prep: true,
       rest: true,
@@ -691,7 +759,7 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
       locked: kolonneSperre(state, n),
     });
   }
-  options.push(...heliWeg(state, city, km));
+  options.push(...heliWeg(state, city, hier, strecke));
   if (far) {
     const flight = (id: string, name: string, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
       id,
@@ -706,10 +774,10 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
       locked,
     });
     const intl = d === "international";
-    options.push(flight("eco", "Flug, Economy", intl ? 260 : 180, false, false, 0));
-    options.push(flight("business", "Flug, Business", intl ? 620 : 480, true, false, 0));
-    options.push(flight("first", "Flug, First", intl ? 1_600 : 1_200, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined));
-    options.push(...jetWege(state, (jet) => ({ days: 0, cost: streckenKosten(jet.trip, km), duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })), ...jetMiete(state, city, km));
+    options.push(flight("eco", "Flug, Economy", intl ? 130 : 90, false, false, 0));
+    options.push(flight("business", "Flug, Business", intl ? 310 : 240, true, false, 0));
+    options.push(flight("first", "Flug, First", intl ? 800 : 600, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined));
+    options.push(...jetWege(state, hier, (jet) => ({ days: 0, cost: strecke(jet.trip), duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })), ...jetMiete(state, city));
   }
   return options;
 }
@@ -726,21 +794,15 @@ export const kolonneSperre = (state: GameState, n: KolonnenGroesse) => (kolonneE
 export function mitKolonne(state: GameState, gig: Gig, weg: TravelOption, n: KolonnenGroesse): TravelOption {
   const halt = gigHalt(gig.id);
   const passt = passungVon(kolonneId(n), anlassVon(state, halt));
-  return { ...weg, name: `${weg.name} und ${kolonneName(n)}`, cost: weg.cost + kolonneKosten(state, n), passt, folge: passungFolge(halt, passt), impress: 3, locked: weg.locked ?? kolonneSperre(state, n) };
+  const flug = { ...weg };
+  delete flug.leih;
+  return { ...flug, name: `${weg.name} und ${kolonneName(n)}`, cost: weg.cost - LEIH[steuerVon(state)].kosten + kolonneKosten(state, n), passt, folge: passungFolge(halt, passt), impress: 3, locked: weg.locked ?? kolonneSperre(state, n) };
 }
 
 export interface Anreiseweg extends TravelOption {
   von: string;
   ziel: string;
   km: number;
-  /** Berechnete Kilometer: auf der Monatsroute nur der eigene Anteil. */
-  anteil: number;
-}
-
-/** Wie viele Kilometer dieser Termin kostet, allein oder auf der Route. */
-export function anteilKm(state: GameState, ziel: City, halt?: string): number {
-  const city = vonZuhause(state, ziel);
-  return (halt && !city.fern && city.distance !== "local" ? etappe(state, halt, city.name, city.km)?.km : undefined) ?? city.km;
 }
 
 /** Fragt niemand nach, nimmst du teure Wege nur, wenn sie gegen dein Geld kaum auffallen. */
@@ -755,9 +817,13 @@ const LINIE_AB_KM = 650;
  * dann was zur Strecke passt. In der Gegend dein Wagen, bis 300 km der eigene Hubschrauber, darüber dein Jet.
  */
 export function anreise(state: GameState, ziel: City, halt?: string): Anreiseweg {
-  const city = vonZuhause(state, ziel);
+  const von = abOrt(state, halt);
+  const city = vonOrt(state, ziel, von);
   const wahl = rideOf(state);
+  const womit = halt ? routeRead(state).hier?.weg : undefined;
   const rang = (w: TravelOption) => {
+    // Womit du gekommen bist, damit reist du weiter.
+    if (w.id === womit) return -1;
     if (w.mode === "jet") return city.km <= JET_AB_KM ? 9 : w.id === "jetkarte" ? 4 : 0;
     if (w.mode === "heli") return city.km < 80 ? 8 : 1;
     if (w.mode === "car") return wahl && !wahl.driven && wahl.car.id === w.id ? 2 : 3 - (w.passt ?? 0) / 2 - w.impress / 10;
@@ -769,7 +835,32 @@ export function anreise(state: GameState, ziel: City, halt?: string): Anreiseweg
   const wunsch = halt ? alle.find((w) => w.id === routeRead(state).womit?.[halt]) : undefined;
   const wege = wunsch ? [wunsch] : alle.filter((w) => !istMiete(w.id) && !kolonneVon(w.id) && w.cost <= Math.max(500, state.cash) && (w.cost <= AUTO.ab || w.cost <= state.cash * AUTO.anteil) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
   const weg = wege.sort((a, b) => a.days - b.days || rang(a) - rang(b) || a.cost - b.cost)[0]!;
-  return { ...weg, von: heimatort(state), ziel: city.name, km: city.km, anteil: anteilKm(state, ziel, halt) };
+  return { ...weg, von, ziel: city.name, km: city.km };
+}
+
+/** Ab diesem Vermögen zahlt der Kunde deine Anreise mit: erst Business, dann den Preis eines eigenen Jets. */
+export const PAUSCHALE = { linie: 5_000_000, jet: 25_000_000, business: 500, businessFern: 4_400 } as const;
+
+/** Was der Kunde für die Reise zahlt: hin und zurück von deinem Zuhause. Reist du günstiger oder verbindest Termine, bleibt der Rest bei dir. */
+export function reisePauschale(state: GameState, gig: Gig, vermoegen: number): number {
+  if (vermoegen < PAUSCHALE.linie || gig.standort || gig.lux) return 0;
+  const city = vonZuhause(state, cityOf(gig));
+  if (city.distance === "local") return 0;
+  if (vermoegen < PAUSCHALE.jet) return city.fern ? PAUSCHALE.businessFern : PAUSCHALE.business;
+  const jet = vehicleOf("jet")!;
+  const preis = city.fern ? (jet.fern ?? 0) * city.km : streckenKosten(jet.trip, city.km);
+  return Math.round((preis + LEIH.fahrer.kosten) / 500) * 500;
+}
+
+/** Kennung für den Weg nach Hause: Er kostet Geld, aber keinen weiteren Tag. */
+export const HEIMWEG = "heim";
+
+/** Alle Wege nach Hause, der naheliegende zuerst: womit du gekommen bist. Leer, wenn du zuhause bist. */
+export function heimwege(state: GameState): TravelOption[] {
+  const hier = routeRead(state).hier;
+  if (!hier) return [];
+  const alle = alleWege(state, stadtNach(heimatort(state)), HEIMWEG).filter((w) => !w.locked).map((w) => ({ ...w, days: 0 }));
+  return alle.sort((a, b) => Number(b.id === hier.weg) - Number(a.id === hier.weg) || a.cost - b.cost);
 }
 
 /** Dein Notar sitzt in Köln, egal wo du wohnst. In der Gegend kostet der Weg nichts extra. */
@@ -785,16 +876,16 @@ const NAH_KM = 60;
 export const HELI = { von: 40, bis: 300, landeplatz: 0.7, charterRuf: 60, charter: { local: 3_200, national: 13_000, international: 22_000 } } as const;
 
 /** Mit dem Hubschrauber: der eigene oder einer zum Mieten. */
-function heliWeg(state: GameState, city: City, km: number): TravelOption[] {
+function heliWeg(state: GameState, city: City, hier: Hier | undefined, strecke: (trip: Record<Distance, number>, faktor?: number) => number): TravelOption[] {
   if (!HELI_DA || city.fern || city.km < HELI.von || city.km > HELI.bis) return [];
-  const eigener = garageOf(state).find((v) => v.kind === "heli" && !istWeg(state, v.id));
+  const eigener = garageOf(state).find((v) => v.kind === "heli" && !istWeg(state, v.id) && (!hier || hier.weg === v.id));
   return [
     {
       id: eigener ? eigener.id : "helicharter",
       name: eigener ? eigener.name : "Hubschrauber, gemietet",
       mode: "heli",
       days: 0,
-      cost: Math.round(streckenKosten(eigener?.trip ?? HELI.charter, km) * (hatRaum(state, "heli") ? HELI.landeplatz : 1)),
+      cost: strecke(eigener?.trip ?? HELI.charter, hatRaum(state, "heli") ? HELI.landeplatz : 1),
       // Zu kurz und zu laut, um unterwegs zu lesen.
       prep: false,
       rest: true,
@@ -820,12 +911,12 @@ export const istMiete = (id: string) => id === "helicharter" || id === JET_MIETE
 /** Welche Maschine man sieht: Der gemietete G700 ist derselbe wie der eigene. */
 export const maschineVon = (id: string) => (id === JET_MIETE.id ? "g700" : id);
 
-function jetMiete(state: GameState, city: City, km: number): TravelOption[] {
+function jetMiete(state: GameState, city: City): TravelOption[] {
   // Steht dein eigener am Boden, brauchst du keinen fremden. Ist er vermietet, mietest du selbst.
   const eigene = garageOf(state).filter((v) => v.id === "jet" || v.id === "g700");
   const ohne = eigene.length > 0 && eigene.every((v) => istWeg(state, v.id));
   if (city.km < (ohne ? JET_AB_KM : JET_MIETE.ab) || (eigene.some((v) => v.id === "g700") && !ohne)) return [];
-  const cost = city.fern ? Math.round((city.km * JET_MIETE.jeKm) / 1_000) * 1_000 : streckenKosten(JET_MIETE.trip, km);
+  const cost = city.fern ? Math.round((city.km * JET_MIETE.jeKm) / 2_000) * 1_000 : Math.round(streckenKosten(JET_MIETE.trip, city.km) / 2);
   return [
     {
       id: JET_MIETE.id,
@@ -842,19 +933,22 @@ function jetMiete(state: GameState, city: City, km: number): TravelOption[] {
   ];
 }
 
-function jetWege(state: GameState, flug: (jet: VehicleDef) => Pick<TravelOption, "days" | "cost" | "duration"> & { sperre?: string }): TravelOption[] {
+function jetWege(state: GameState, hier: Hier | undefined, flug: (jet: VehicleDef) => Pick<TravelOption, "days" | "cost" | "duration"> & { sperre?: string }): TravelOption[] {
   const meine = garageOf(state);
   const da = meine.filter((v) => !istWeg(state, v.id));
   // Eigene Jets zeigen auch dann, dass es sie gibt, wenn sie gerade vermietet sind.
   const jets = [...new Set([...jetsOf(da), ...jetsOf(meine)])].filter((v) => v.kind === "jet");
   return (jets.length > 0 ? jets : [vehicleOf("jetkarte")!]).map((jet) => {
     const { days, cost, duration, sperre } = flug(jet);
+    // Dein Jet steht zuhause, du nicht: Er kommt erst leer zu dir.
+    const holen = hier && hier.weg !== jet.id && jet.id !== "jetkarte" && jets.length > 0 ? leerflug(state, jet, vonOrt(state, stadtNach(heimatort(state)), hier.ort)) : 0;
     return {
       id: jet.id,
       name: jet.id === "jetkarte" ? "Privatjet" : jet.name,
       mode: "jet",
       days,
-      cost: Math.round(cost * jetFaktor(state)),
+      cost: Math.round(cost * jetFaktor(state)) + holen,
+      ...(holen > 0 ? { bringen: holen } : {}),
       prep: true,
       rest: true,
       impress: 3,
@@ -868,12 +962,14 @@ function jetWege(state: GameState, flug: (jet: VehicleDef) => Pick<TravelOption,
  * Auf einen anderen Kontinent geht es nur mit dem Flugzeug, und die Reise kostet Tage. Wie weit ein Jet kommt,
  * entscheidet sein Tank: Mit der Karte bleibst du in Europa, der Challenger muss nach Asien tanken, der G700 fliegt durch.
  */
-function fernWege(state: GameState, city: City): TravelOption[] {
+function fernWege(state: GameState, city: City, hier?: Hier): TravelOption[] {
+  // Die Reisetage zahlt der Weg in die Ferne; von dort zurück kostet es nur Geld.
+  const hin = ortVon(city.name) === FERN_ORTE[city.id];
   const linie = (id: string, name: string, days: number, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
     id,
     name,
     mode: "flight",
-    days,
+    days: hin ? days : 0,
     cost,
     prep,
     rest,
@@ -882,19 +978,19 @@ function fernWege(state: GameState, city: City): TravelOption[] {
     locked,
   });
   return [
-    linie("eco", "Flug, Economy", 2, 950, false, false, 0),
-    linie("business", "Flug, Business", 1, 4_300, true, true, 0),
-    linie("first", "Flug, First", 1, 11_500, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined),
-    ...jetWege(state, (jet) => {
+    linie("eco", "Flug, Economy", 2, 480, false, false, 0),
+    linie("business", "Flug, Business", 1, 2_200, true, true, 0),
+    linie("first", "Flug, First", 1, 5_800, true, true, 1, rang(state) < 70 ? "Ab 70 Ruf" : undefined),
+    ...jetWege(state, hier, (jet) => {
       const direkt = (jet.reichweite ?? 0) >= city.km;
       return {
-        days: jet.nonstop ? 0 : direkt ? 1 : 2,
-        cost: Math.round(((jet.fern ?? 0) * city.km * (direkt ? 1 : 1.15)) / 1_000) * 1_000,
+        days: !hin || jet.nonstop ? 0 : direkt ? 1 : 2,
+        cost: Math.round(((jet.fern ?? 0) * city.km * (direkt ? 1 : 1.15)) / 2_000) * 1_000,
         duration: `${hours(city.km, 890, direkt ? 0.8 : 2.8)}, ${direkt ? "nonstop" : "Tankstopp unterwegs"}`,
         sperre: jet.fern === undefined ? `Fliegt nur bis ${(jet.reichweite ?? 0).toLocaleString("de-DE")} km, ${city.name} liegt ${city.km.toLocaleString("de-DE")} km weit weg` : undefined,
       };
     }),
-    ...jetMiete(state, city, city.km),
+    ...jetMiete(state, city),
   ];
 }
 
@@ -941,7 +1037,7 @@ export interface TripResult {
 }
 
 /** Was der Auftritt am Honorar ändert: beim Wagen zählt, ob er passt, beim Flugzeug der Eindruck. */
-export const aufschlag = (o: Pick<TravelOption, "impress" | "passt">): number => (o.passt !== undefined ? o.passt * 0.05 : o.impress >= 2 ? 0.05 : 0);
+export const aufschlag = (o: Pick<TravelOption, "impress" | "passt" | "leih">): number => (o.leih ? 0.05 : 0) + (o.passt !== undefined ? o.passt * 0.05 : !o.leih && o.impress >= 2 ? 0.05 : 0);
 
 /** What happens at the client. `roll` is a number in [0, 1). */
 export function resolveTrip(gig: Gig, option: TravelOption, approach: GigApproach, roll: number): TripResult {

@@ -240,11 +240,11 @@ export const FERN_MONAT = 24;
 const FERN_CHANCE = 0.3;
 
 /** Etwa alle drei Monate ruft jemand von einem anderen Kontinent an, sobald man dich dort kennt. */
-export function drawFernGig(month: number, reputation: number, random: () => number, nextId: () => string): Gig[] {
+export function drawFernGig(month: number, reputation: number, random: () => number, nextId: () => string, vermoegen = 0): Gig[] {
   if (month < FERN_MONAT || reputation < FERN_RUF || random() >= FERN_CHANCE) return [];
   const g = FERN_GIGS[Math.floor(random() * FERN_GIGS.length) % FERN_GIGS.length]!;
   const { rate, ...rest } = g;
-  return [{ ...rest, id: nextId(), month, fee: Math.round((g.days * dayRate(reputation) * rate * (0.9 + random() * 0.25)) / 500) * 500, reputation: 2, status: "offered" }];
+  return [{ ...rest, id: nextId(), month, fee: Math.round((g.days * dayRate(reputation) * rate * Math.max(1, honorarStufe(vermoegen).faktor / 10) * (0.9 + random() * 0.25)) / 500) * 500, reputation: 2, status: "offered" }];
 }
 
 /** Wer viel besitzt, wird für wenige große Termine gerufen, nicht für Pitch-Trainings: höheres Honorar, weniger Anfragen, keine kleinen Formate. */
@@ -252,7 +252,8 @@ export const HONORAR = [
   { ab: 0, faktor: 1, hoechstens: 9, satz: 0 },
   { ab: 5_000_000, faktor: 3, hoechstens: 3, satz: 1.1 },
   { ab: 25_000_000, faktor: 10, hoechstens: 2, satz: 1.4 },
-  { ab: 100_000_000, faktor: 15, hoechstens: 1, satz: 1.4 },
+  { ab: 100_000_000, faktor: 20, hoechstens: 2, satz: 1.4 },
+  { ab: 500_000_000, faktor: 35, hoechstens: 2, satz: 1.4 },
 ] as const;
 export const honorarStufe = (vermoegen: number) => HONORAR.findLast((h) => vermoegen >= h.ab) ?? HONORAR[0];
 

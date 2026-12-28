@@ -8,7 +8,7 @@ import { gipfelRead } from "@/lib/game/gipfel";
 import { GIPFEL } from "@/lib/game/gipfel-texte";
 import { KOLONNE, kolonneZuOft } from "@/lib/game/kolonne";
 import { OP_PROFILES } from "@/lib/game/team";
-import { anreise, CITIES, kolonneKosten, mitKolonne, travelOptions } from "@/lib/game/travel";
+import { anreise, CITIES, kolonneKosten, LEIH, mitKolonne, travelOptions } from "@/lib/game/travel";
 import type { GameState, Gig } from "@/lib/game/types";
 import { parseAction } from "@/lib/game/validate";
 import { ABEND_ORT, KOLONNE_DA, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
@@ -95,7 +95,8 @@ describe("Kolonne", () => {
     s.garage = ["jet"];
     const jet = weg(s, "jet");
     const beides = mitKolonne(s, s.gigs[0]!, jet, 5);
-    expect(beides.cost).toBe(jet.cost + kolonneKosten(s, 5));
+    // Statt des einzelnen Wagens am Ziel wartet die Kolonne.
+    expect(beides.cost).toBe(jet.cost - LEIH.fahrer.kosten + kolonneKosten(s, 5));
     const ids = mitkommen(s, s.gigs[0]!).map((x) => x.id);
     const danach = fahre(s, { travel: "jet", kolonne: 5, mit: ids[0], dazu: ids.slice(1, 5) });
     expect(danach.cash).toBe(s.cash - beides.cost);

@@ -9,7 +9,7 @@ import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { reisetageText } from "@/lib/format";
 import { KOLONNE, kolonneVon, type KolonnenGroesse } from "@/lib/game/kolonne";
-import { istMiete } from "@/lib/game/travel";
+import { istMiete, LEIH } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
 // Was am Stellplatz steht: dein Wagen mit „selbst fahren“ und „fahren lassen“, sonst das Angebot vom Autohaus.
@@ -65,7 +65,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const kolonne = kolonnen.find((k) => k.n === zug);
   const los = (weg: FahrtWeg, driven: boolean) =>
     play({ type: "chooseRide", vehicleId: w.id, driven, einmal: true }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
-  const zeile = (weg: FahrtWeg) => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : "bis zum Jet") : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}${weg.folge ? `, ${weg.folge}` : ""}${weg.bringen ? ", wird gebracht" : ""}`);
+  const zeile = (weg: FahrtWeg, wer: "fahrer" | "selbst") => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : `Am Ziel ${LEIH[wer].kurz}, ${eur(LEIH[wer].kosten)} je Halt`) : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}${weg.folge ? `, ${weg.folge}` : ""}${weg.bringen ? ", wird gebracht" : ""}`);
   return (
     <div className="wagen__los">
       <h3>
@@ -82,7 +82,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
           />
           <span>
             <b>{j.mode === "heli" ? (j.id === "helicharter" ? "Mit gemietetem Hubschrauber" : `Mit deinem Hubschrauber, ${j.name}`) : istMiete(j.id) ? "Mit einem gemieteten Gulfstream G700" : `Mit dem ${jets.filter((x) => x.mode === "jet").length > 1 ? j.name : "Jet"}`}</b>
-            Flug {eur(j.kosten)}, {j.reisetage > 0 ? reisetageText(j.reisetage) : "kein Reisetag"}
+            Hinflug {eur(j.nurFlug ?? j.kosten)}, {j.reisetage > 0 ? reisetageText(j.reisetage) : "kein Reisetag"}
           </span>
         </label>
       ))}
@@ -116,15 +116,16 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
         )}
         {gefahren && !kolonne && (
           <button type="button" className="btn btn--primary" disabled={pending || (!jet && gefahren.sperre !== null)} onClick={() => los(gefahren, true)}>
-            Fahren lassen <small>{zeile(gefahren)}</small>
+            Fahren lassen <small>{zeile(gefahren, "fahrer")}</small>
           </button>
         )}
         {selbst && !kolonne && (
           <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!jet && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
-            Selbst fahren <small>{zeile(selbst)}</small>
+            Selbst fahren <small>{zeile(selbst, "selbst")}</small>
           </button>
         )}
       </div>
+      {(jet || fahrt.fern) && <p className="muted small">Einfache Strecke. {gefahren ? "Ob dein Fahrer dabei ist, gilt für die ganze Reise. " : ""}Danach geht es weiter oder nach Hause.</p>}
       {!jet && selbst?.sperre && <p>{selbst.sperre}</p>}
       {error && (
         <p className="action__error" role="alert">

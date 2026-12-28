@@ -8,7 +8,7 @@ import { contactRead, personOf } from "./game/network";
 import { calendarEvents } from "./game/network-views";
 import { halte, istFern, istNah } from "./game/route";
 import { routeRead } from "./game/route-regeln";
-import { anreise, cityOf, gigHalt, garageOf, garageUpkeep, kolonneKosten, kolonneSperre, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
+import { anreise, cityOf, gigHalt, garageOf, garageUpkeep, kolonneKosten, kolonneSperre, LEIH, rideOf, steuerVon, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -83,7 +83,7 @@ export function termine(state: GameState): Termin[] {
     offen.length > 0
       ? [{ id: "route", titel: "Deine Reise", wo: `Noch offen: ${[...new Set(offen.map((h) => h.ort))].join(", ")}`, href: "/kalender" }]
       : new Set(weit.map((h) => h.ort)).size > 1
-        ? [{ id: "route", titel: "Reise planen", wo: `${weit.length} Termine liegen weiter weg, zusammen teilen sie sich Weg und Tage`, href: "/kalender" }]
+        ? [{ id: "route", titel: "Reise planen", wo: `${weit.length} Termine liegen weiter weg, von Ort zu Ort sparst du Weg und Tage`, href: "/kalender" }]
         : [];
   return [...leck, ...krise, ...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
 }
@@ -101,6 +101,8 @@ export interface FahrtWeg {
   folge?: string;
   /** Er steht woanders und wird gebracht; im Preis enthalten. */
   bringen?: number;
+  /** Mit dem Jet: der Flug ohne den Wagen, der am Ziel wartet. */
+  nurFlug?: number;
   /** Warum es gerade nicht geht. */
   sperre: string | null;
 }
@@ -145,6 +147,7 @@ export function fahrten(state: GameState): Fahrt[] {
         reisetage: o.days,
         folge: o.folge || undefined,
         bringen: o.bringen,
+        nurFlug: o.leih ? o.cost - LEIH[steuerVon(state)].kosten : undefined,
         sperre: o.locked ?? (Math.max(1, g.days + o.days - (g.days >= 3 ? 1 : 0)) > frei ? "Dafür fehlen dir diesen Monat Tage." : o.cost > state.cash ? "Dafür reicht dein Konto nicht." : null),
       })),
     }));

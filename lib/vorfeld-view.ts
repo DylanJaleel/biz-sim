@@ -1,12 +1,15 @@
 import { kolonneId, kolonneVon, type KolonnenGroesse } from "./game/kolonne";
 import { istVergeben } from "./game/wagen-regeln";
-import { chauffeurCar, garageOf, maschineVon, rideOf, type TravelOption } from "./game/travel";
+import { routeRead } from "./game/route-regeln";
+import { chauffeurCar, garageOf, LEIH, maschineVon, rideOf, type TravelOption } from "./game/travel";
 import type { GameState } from "./game/types";
 import { besterWeg } from "./reise";
 import type { Vorfahrt } from "./vorfeld";
 
-/** Der Wagen, der am Ziel vorfährt: deiner oder der mit deinem Fahrer. Mit Zug und Flugzeug kommst du ohne. */
-export function wagenVorOrt(state: GameState, option: Pick<TravelOption, "id" | "mode">): string | undefined {
+/** Der Wagen, der am Ziel vorfährt: deiner oder der mit deinem Fahrer. Mit dem Jet wartet einer am Flughafen, mit Zug und Linienflug kommst du ohne. */
+export function wagenVorOrt(state: GameState, option: Pick<TravelOption, "id" | "mode" | "leih">): string | undefined {
+  // Am Flughafen wartet der Wagen, den ihr für diese Reise habt.
+  if (option.leih) return option.leih;
   if (option.mode === "car" || kolonneVon(option.id)) return option.id;
   if (option.mode === "chauffeur") return rideOf(state)?.car.id ?? chauffeurCar(state)?.id ?? "maybach";
   return undefined;
@@ -28,5 +31,8 @@ export function vorfahrtFuer(state: GameState, option: Pick<TravelOption, "id" |
   if (option.mode !== "jet" && option.mode !== "heli") return undefined;
   const maschine = option.mode === "heli" ? "heli" : maschineVon(option.id) === "g700" ? "g700" : option.id === "jet" ? "challenger" : "jet";
   if (kolonne) return { maschine, wagen: kolonneId(kolonne), tuer: "hinten" };
+  // Unterwegs bringt dich der Wagen zurück, der dich dort abgeholt hat.
+  const hier = routeRead(state).hier;
+  if (hier) return { maschine, wagen: LEIH[hier.steuer].wagen, tuer: hier.steuer === "fahrer" ? "hinten" : "vorn" };
   return { maschine, ...(deinWagen(state) ?? { wagen: "maybach", tuer: "hinten" }) };
 }

@@ -710,6 +710,8 @@ export interface Gig {
   text: string;
   days: number;
   fee: number;
+  /** Was der Kunde für deine Anreise zahlt: fest vereinbart, egal wie du kommst. Per Video entfällt sie. */
+  pauschale?: number;
   reputation?: number;
   contactId?: string;
   warmth?: number;

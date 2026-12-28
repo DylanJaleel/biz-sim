@@ -17,7 +17,11 @@ import { eur } from "@/components/game/format";
 import { LESSONS } from "@/lib/game/lessons";
 import { deskView } from "@/lib/game/views";
 import { Ankunft } from "@/components/wohnen/Ankunft";
+import { Weiter } from "@/components/trip/Weiter";
+import { weiterView } from "@/lib/weiter-view";
 import { Heim } from "./Heim";
+import { OrtSzene } from "./OrtSzene";
+import Link from "next/link";
 
 /** Der erste Satz, ohne Punkt: Auf dem Laptop zählt das Stichwort, der Rest steht dahinter. */
 const kurzSatz = (t: string) => (t.match(/^.*?[^\d][.?!](?=\s|$)/)?.[0] ?? t).replace(/\s*\(„.*$|\.$/, "");
@@ -25,6 +29,22 @@ const kurzSatz = (t: string) => (t.match(/^.*?[^\d][.?!](?=\s|$)/)?.[0] ?? t).re
 /** Liest den Spielstand und stellt ihn ins Zimmer: Laptop, Zeitung, Handy, Terminmappe. */
 export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?: string | string[]; termin?: string | string[]; an?: string | string[]; wand?: string | string[] }> }) {
   const [{ state, revision }, { raum, termin, an, wand }] = await Promise.all([currentGame(), searchParams]);
+  // Wer unterwegs ist, sitzt nicht am Schreibtisch: Von hier geht es weiter oder nach Hause.
+  const unterwegs = weiterView(state);
+  if (unterwegs)
+    return (
+      <OrtSzene bild={unterwegs.bild} label={`Du bist in ${unterwegs.ort}`} zurueck="/">
+        <small>Zuletzt: {unterwegs.titel}</small>
+        <h2>Du bist in {unterwegs.ort}</h2>
+        {unterwegs.womit && <p>Vor der Tür steht: {unterwegs.womit}.</p>}
+        <Weiter view={unterwegs} revision={revision} />
+        <div className="welt-tafel__tun">
+          <Link href="/" className="btn">
+            Laptop aufklappen
+          </Link>
+        </div>
+      </OrtSzene>
+    );
   const v = schreibtischView(state);
   const start = wand ? "arbeiten" : raumAus(raum);
   // Dringendes zuerst, in der Reihenfolge des Büros.

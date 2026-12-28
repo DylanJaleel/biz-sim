@@ -21,7 +21,10 @@ export const ORTE_LISTE: Ort[] = [
   O("Gordes", 5.2, 43.91), O("Marbella", -4.89, 36.51), O("Val d’Orcia", 11.55, 43.07), O("Bergisches Land", 7.3, 51.0), O("Monaco", 7.42, 43.74), O("Palma", 2.65, 39.57), O("Port d’Andratx", 2.38, 39.54), O("Kitzbühel", 12.39, 47.45), O("Porto Cervo", 9.54, 41.14), O("Luxemburg", 6.13, 49.61), O("Davos", 9.84, 46.8), O("Winningen", 7.51, 50.32), O("Nürburgring", 6.94, 50.34),
 ];
 
-const NACH_NAME = new Map(ORTE_LISTE.map((o) => [o.name, o]));
+/** Die Städte auf anderen Kontinenten, nach Stadt-Kennung aus travel.ts. */
+export const FERN_ORTE: Record<string, Ort> = { newyork: O("New York", -74.01, 40.71), dubai: O("Dubai", 55.27, 25.2), singapur: O("Singapur", 103.82, 1.35), tokio: O("Tokio", 139.69, 35.69) };
+
+const NACH_NAME = new Map([...ORTE_LISTE, ...Object.values(FERN_ORTE)].map((o) => [o.name, o]));
 const DEUTSCH = ORTE_LISTE.slice(0, 26);
 
 /** Erfundene Städte aus den Geschichten liegen immer an derselben Stelle: nahe einer echten deutschen Stadt. */
@@ -41,6 +44,9 @@ export function luftlinie(a: Pick<Ort, "lon" | "lat">, b: Pick<Ort, "lon" | "lat
   return 12_742 * Math.asin(Math.sqrt(h));
 }
 
+/** Ab hier liegt ein Ziel auf einem anderen Kontinent: Dorthin geht es nur im Flugzeug. */
+export const FERN_AB = 3_000;
+
 /** Weg auf Straße oder Schiene, auf fünf Kilometer gerundet. */
 export const wegKm = (a: Pick<Ort, "lon" | "lat">, b: Pick<Ort, "lon" | "lat">) => Math.max(15, Math.round((luftlinie(a, b) * 1.22) / 5) * 5);
 
@@ -59,8 +65,6 @@ export function aufKarte(o: Pick<Ort, "lon" | "lat">): { x: number; y: number } 
   return { x: (100 * (x - KARTE.x0)) / (KARTE.x1 - KARTE.x0), y: (100 * (KARTE.y1 - y)) / (KARTE.y1 - KARTE.y0) };
 }
 
-/** Die Städte auf anderen Kontinenten, nach Stadt-Kennung aus travel.ts. */
-export const FERN_ORTE: Record<string, Ort> = { newyork: O("New York", -74.01, 40.71), dubai: O("Dubai", 55.27, 25.2), singapur: O("Singapur", 103.82, 1.35), tokio: O("Tokio", 139.69, 35.69) };
 
 // Die Weltkarte: Equal-Earth-Projektion um 20° Ost, derselbe Ausschnitt wie das Kartenbild.
 const WELT_AUSSCHNITT = { x0: -1.42, x1: 1.78, y0: -1.1815, y1: 1.28 } as const;
