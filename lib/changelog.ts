@@ -59,6 +59,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-23-jettuer",
+    date: "2027-04-23",
+    title: "Durch die Jettür siehst du jetzt hinein",
+    items: [
+      {
+        title: "Echter Eingang bei allen drei Jets",
+        text: "Hinter der offenen Tür war eine Holzwand. Jetzt siehst du die Bordküche mit Kaffeemaschine, das Ledersofa und das Fenster dahinter, beim gemieteten Jet, bei der Challenger und bei der Gulfstream.",
+        where: "Beim nächsten Flug auf dem Vorfeld",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-22-gls",
     date: "2027-04-22",
     title: "Der Maybach GLS rollt im Abendlicht vor",
