@@ -24,7 +24,7 @@ import type { GameAction, GameState, IncomeLines, Mail } from "./types";
 // Zustand
 // ---------------------------------------------------------------------------
 
-export type GrayKind = "bribe" | "politics" | "insider" | "tax" | "cosmetics" | "dossier";
+export type GrayKind = "bribe" | "politics" | "insider" | "tax" | "cosmetics" | "dossier" | "druck";
 export type PoliticsTarget = "foerder" | "auftrag" | "bau" | "kartell";
 export type LawyerId = "local" | "network" | "top";
 
@@ -152,7 +152,7 @@ export const GRAY = {
   /** Fine as a multiple of the advantage. */
   factor: [2, 5] as const,
   /** Months of the ban by kind (the longest counts); taxes and the press cost no seat (§ 76 AktG lists neither). */
-  ban: { bribe: 36, politics: 36, insider: 24, cosmetics: 24, tax: 0, dossier: 0 } satisfies Record<GrayKind, number>,
+  ban: { bribe: 36, politics: 36, insider: 24, cosmetics: 24, tax: 0, dossier: 0, druck: 24 } satisfies Record<GrayKind, number>,
   /** Reputation lost: a base, plus one point per `per` euros of advantage up to `max` more. */
   reputation: { judgment: 8, settled: 4, per: 500_000, max: 8 },
   /** Fines are paid in this many monthly instalments (the court allows it), at least `minRate` a month. */
@@ -210,6 +210,7 @@ export const KIND_LABEL: Record<GrayKind, string> = {
   tax: "Steuerhinterziehung",
   cosmetics: "Bilanzkosmetik vor dem Verkauf",
   dossier: "Rufschädigung über die Presse",
+  druck: "Nötigung",
 };
 
 const LESSON: Record<GrayKind, string> = {
@@ -219,6 +220,7 @@ const LESSON: Record<GrayKind, string> = {
   tax: "steuerhinterziehung",
   cosmetics: "bilanzdelikte",
   dossier: "korruption",
+  druck: "korruption",
 };
 
 const JOURNALIST = "Lea Brandt, Investigativ-Ressort";
@@ -371,7 +373,7 @@ export const cleared = (state: GameState, addonId: string) => grayRead(state).us
 // Spuren
 // ---------------------------------------------------------------------------
 
-function leaveTrace(ctx: Ctx, kind: GrayKind, label: string, gain: number, weight: number, extra: Partial<GrayTrace> = {}): GrayTrace {
+export function leaveTrace(ctx: Ctx, kind: GrayKind, label: string, gain: number, weight: number, extra: Partial<GrayTrace> = {}): GrayTrace {
   const state = ctx.state;
   const g = grayOf(state);
   const t: GrayTrace = { id: nextId(g, "t"), kind, label, month: state.month, weight, gain: Math.round(gain), ...extra };

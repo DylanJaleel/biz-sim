@@ -631,7 +631,7 @@ export interface Mail {
   offerId?: string;
   exitId?: string;
   /** The mail carries a decision (the corporate seat, a favour asked, an invitation). */
-  action?: "villa" | "hotel" | "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
+  action?: "maulwurf" | "villa" | "hotel" | "bau" | "corporate" | "favor" | "event" | "hype" | "aktivist" | "vorstellung" | "studio" | "kreis" | "engpass" | "talent" | "haus" | "indizes" | "krise" | "kunden" | "pe" | "gipfel" | "mond" | "ehemalig" | "marke";
   favorId?: string;
   eventId?: string;
   /** Person aus einem Kreis, die auf eine Antwort wartet. */
@@ -732,6 +732,8 @@ export interface GigTrip {
   /** Wer dabei war (begleitung.ts), mit Namen. */
   mit?: string;
   mitName?: string;
+  /** Mit der Kolonne: wer außerdem dabei war. */
+  dazu?: string[];
   approach: GigApproach;
   travelDays: number;
   travelCost: number;
@@ -1464,6 +1466,10 @@ export interface GameState {
   pe?: import("./pe").PeState;
   /** Krisensitzungen und die große Krise (krise.ts). */
   krise?: import("./krise").KriseState;
+  /** Undichte Stellen im eigenen Haus (maulwurf.ts). */
+  maulwurf?: import("./maulwurf").MaulwurfState;
+  /** Einsätze der Kolonne (kolonne.ts). */
+  kolonne?: import("./kolonne").KolonneState;
   talente?: import("./talente").TalenteState;
   /** Die letzten Engpass-Aufgaben, neueste zuerst: Sie kommen so schnell nicht wieder. */
   engpaesse?: string[];
@@ -1641,7 +1647,7 @@ export type GameAction =
   | { type: "event"; eventId: string; move: "accept" | "decline"; talk?: boolean }
   | { type: "specialist"; contactId: string; targetId?: string }
   | { type: "contactHint"; contactId: string; itemId: string }
-  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts). */ mit?: string }
+  | { type: "gig"; gigId: string; travel?: string; approach?: GigApproach; /** Züge im Gespräch vor Ort (faelle.ts) und bei dem, was unterwegs kam (unterwegs.ts). */ zuege?: number[]; unterwegs?: number[]; /** Wer mitkommt (begleitung.ts), mit der Kolonne auch mehrere. */ mit?: string; dazu?: string[]; /** Kolonne am Flughafen und am Ziel, wenn du fliegst. */ kolonne?: import("./kolonne").KolonnenGroesse }
   | { type: "buyVehicle"; vehicleId: string; /** "p" oder die Id einer Holding (Konsum über die Holding). */ payer?: string }
   | { type: "sellVehicle"; vehicleId: string }
   | { type: "chooseRide"; vehicleId: string; driven: boolean; /** Nur für den nächsten Termin. */ einmal?: boolean }
@@ -1759,6 +1765,7 @@ export type GameAction =
   | import("./haeuser").HausAction
   | import("./indizes").IndexAction
   | import("./krise").KriseAction
+  | import("./maulwurf").MaulwurfAction
   | import("./kunden").KundenAction
   | import("./gipfel").GipfelAction
   | import("./mond").MondAction

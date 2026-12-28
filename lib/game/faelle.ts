@@ -36,15 +36,15 @@ export function fallFuer(state: GameState, gig: Gig): Fall | null {
 }
 
 /** Rechnet einen gespielten Termin ab. Er muss zu Ende gespielt sein. */
-export function besuche(fall: Fall, zuege: readonly number[], gig: Gig, option: Pick<TravelOption, "days" | "impress" | "prep" | "passt">, frei = Infinity, zweit = false): TripResult & { wirkungen: Wirkung[] } {
-  const s = spiele(zweit ? zuZweit(fall) : fall, zuege, option.prep);
+export function besuche(fall: Fall, zuege: readonly number[], gig: Gig, option: Pick<TravelOption, "days" | "impress" | "prep" | "passt">, frei = Infinity, begleiter = 0): TripResult & { wirkungen: Wirkung[] } {
+  const s = spiele(begleiter > 0 ? zuZweit(fall, begleiter) : fall, zuege, option.prep);
   if (s.knoten) throw new FallFehler("Der Termin ist noch nicht zu Ende.");
   const b = bilanz(s.wirkungen);
   // Wer passend vorfährt, darf etwas mehr verlangen.
   const auftritt = aufschlag(option);
   const gut = b.honorar * 10 + b.ruf + b.waerme / 10 + s.wirkungen.reduce((a, w) => a + (w.guete ?? 0), 0) / 4;
   // Wo es nichts zu entdecken gibt, macht ihr zu zweit Eindruck, wenn es gut läuft.
-  const eindruck = zweit && gut > 0 && !gibtZuSehen(fall) ? 1 : 0;
+  const eindruck = begleiter > 0 && gut > 0 && !gibtZuSehen(fall) ? 1 : 0;
   return {
     fee: Math.round((gig.fee * (1 + b.honorar + auftritt)) / 50) * 50,
     reputation: b.ruf + eindruck,

@@ -1,4 +1,6 @@
 import { reisekosten } from "./fluss";
+import { kolonneVon } from "./kolonne";
+import { kolonneWar } from "./kolonne-einsatz";
 import type { Ctx } from "./mna-core";
 import { routeRead, type RouteState } from "./route-regeln";
 import { angekommen } from "./fuhrpark";
@@ -39,11 +41,13 @@ export function fahrtZu(state: GameState, id: string, ort: string): Anreiseweg &
 export function reiseHin(ctx: Ctx, id: string, ort: string, titel: string, kind: ActionKind, termin: number, frei: number): void {
   const { state } = ctx;
   const weg = fahrtZu(state, id, ort);
+  const kolonne = kolonneVon(weg.id);
   if (weg.nah) return angekommen(state, id, titel, weg.id, weg.km);
   if (frei < termin + weg.days) ctx.fail(`Mit der Anreise nach ${ort} brauchst du ${termin + weg.days} Tage, frei sind ${Math.max(0, frei)}.`);
   if (state.cash < weg.cost) ctx.fail(`Für die Anreise nach ${ort} brauchst du privat ${Math.round(weg.cost).toLocaleString("de-DE")} €.`);
   merkeFahrt(state, id, titel, stadtNach(ort), weg, weg.anteil);
   state.cash -= weg.cost;
   reisekosten(state, weg.cost);
+  if (kolonne) kolonneWar(ctx, kolonne, titel);
   if (weg.days > 0) ctx.spend(kind, `Anreise nach ${ort}`, weg.days);
 }

@@ -76,6 +76,7 @@ export function SceneFrame({
   bare,
   tone,
   panelKey,
+  zurueck = "/presse",
 }: {
   img: WeltName;
   eyebrow: string;
@@ -89,6 +90,7 @@ export function SceneFrame({
   tone?: "warm" | "cold";
   /** Changes when the panel shows something new: it scrolls back up. */
   panelKey?: string;
+  zurueck?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   // Beim Verlassen räumt React auf, auch wenn Next die Seite nur versteckt.
@@ -106,7 +108,7 @@ export function SceneFrame({
       <Backdrop name={img} />
       {!bare && (
         <header className="scene__head">
-          <Link href="/presse" className="btn btn--sm scene__back">
+          <Link href={zurueck} className="btn btn--sm scene__back">
             <span aria-hidden="true">‹</span> Raus
           </Link>
           <div className="scene__title">

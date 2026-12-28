@@ -29,6 +29,7 @@ const IMPRESS = ["–", "+", "++", "+++"];
 const KIND: Record<VehicleDef["kind"], string> = {
   car: "Autohaus",
   chauffeur: "Chauffeur",
+  kolonne: "Kolonne",
   heli: "Hubschrauber",
   jet: "Privatjet",
 };
@@ -55,10 +56,10 @@ function Specs({ v }: { v: VehicleDef }) {
           {v.kind === "jet" || v.kind === "heli" ? "Flug über 450 km" : "Pro Fahrt"} <b>{eur(v.trip.national)}</b>
         </span>
       </div>
-      {v.kind === "car" && (
+      {(v.kind === "car" || v.kind === "kolonne") && (
         <p className="muted small" style={{ margin: 0 }}>
           Passt: {p.gut.map((a) => ANLASS[a].name).join(", ")}
-          {p.schlecht.length > 0 && `. Schadet: ${p.schlecht.map((a) => ANLASS[a].name).join(", ")}`}. {v.price > 0 && `Er ${WERT[klasseVon(v)].name}.`}
+          {p.schlecht.length > 0 && `. Schadet: ${p.schlecht.map((a) => ANLASS[a].name).join(", ")}`}. {v.price > 0 && `${v.kind === "kolonne" ? "Sie" : "Er"} ${WERT[klasseVon(v)].name}.`}
         </p>
       )}
     </>
@@ -71,14 +72,14 @@ export async function Garage() {
   const upkeep = garageUpkeep(state);
   const logo = state.marke?.jet ? logoVon(state) : null;
   const v = fuhrparkView(state);
-  const groups = (["car", "chauffeur", "heli", "jet"] as const).map((kind) => ({
+  const groups = (["car", "chauffeur", "kolonne", "heli", "jet"] as const).map((kind) => ({
     kind,
     // Deine Wagen und Flugzeuge stehen oben, hier steht, was es sonst noch gibt.
     items: VEHICLES.filter((x) => x.kind === kind && !((kind === "car" || v.flieger.some((f) => f.id === x.id)) && owned.has(x.id))),
   }));
   // With a holding you choose who pays: privately, or the holding (company car, 1-%-rule; jet: hidden distribution risk).
   const withHolding = holdingsOf(state).length > 0;
-  const jetOpen = groups[3]!.items.some(
+  const jetOpen = groups[4]!.items.some(
     (v) =>
       owned.has(v.id) ||
       vehicleBlocker(state, v) === null ||
@@ -149,7 +150,7 @@ export async function Garage() {
                           withHolding && v.price > 0 && vehicleBlocker(state, v, Infinity) === null ? (
                             <PayerBuy
                               action={{ type: "buyVehicle", vehicleId: v.id }}
-                              payers={payerChoices(state, v.price, v.kind === "car" ? "car" : "jet")}
+                              payers={payerChoices(state, v.price, v.kind === "car" || v.kind === "kolonne" ? "car" : "jet")}
                               revision={revision}
                               label="Kaufen"
                             />

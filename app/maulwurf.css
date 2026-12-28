@@ -1,0 +1,166 @@
+/* Die undichte Stelle: eigene Teile, der Rest kommt aus runde.css, krise.css und welt.css. */
+.maulwurf .krise__fragen button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Alle nebeneinander: Nur so sieht man, bei wem zwei Spuren zusammenkommen. */
+.maulwurf .maulwurf__reihe {
+  grid-column: 1 / -1;
+  gap: 12px;
+}
+
+/* Liegen die Beweise vor, rücken die Leute nach oben. */
+.maulwurf__reihe {
+  order: 1;
+}
+
+.maulwurf__reihe.runde__rede {
+  order: -1;
+}
+
+.maulwurf__leute.is-vorn {
+  order: 0;
+}
+
+.maulwurf .runde__zurueck {
+  justify-self: start;
+}
+
+.maulwurf__drei {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.maulwurf__leute .krise__fragen {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.maulwurf__leute .krise__fragen button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+
+.maulwurf__leute .krise__fragen button > .gesicht {
+  align-self: flex-start;
+}
+
+@media (max-width: 900px) {
+  .maulwurf__leute .krise__fragen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.maulwurf .krise__fragen .maulwurf__spuren {
+  margin-top: 4px;
+}
+
+.maulwurf__spuren {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.maulwurf__spuren .is-ja {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.maulwurf__person {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.maulwurf__person > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+/* Der Vorgesetzte steht einen Schritt dahinter, am linken Rand. */
+.mensch.maulwurf__chef {
+  left: 9%;
+  height: min(80dvh, 74vw);
+  filter: brightness(0.78) blur(0.6px);
+}
+
+.vollbild:has(.maulwurf__chef) .mensch:not(.maulwurf__chef) {
+  left: 35%;
+}
+
+.maulwurf__gespraech {
+  display: grid;
+  gap: 16px;
+}
+
+.maulwurf__gespraech > * {
+  margin-block: 0;
+}
+
+.maulwurf__druck {
+  display: grid;
+  gap: 8px;
+}
+
+.maulwurf__druck span:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+
+.maulwurf__druck small {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.maulwurf__gespraech .gespraech__wege .gespraech__klein {
+  display: block;
+  margin: 3px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.maulwurf__gespraech .is-heikel {
+  border-color: var(--disagree);
+}
+
+.maulwurf__ende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  /* Die Frage bleibt auch bei vielen Zügen im Blick. */
+  position: sticky;
+  inset-block-end: -24px;
+  margin: 0 -24px -24px;
+  padding: 12px 24px 24px;
+  background: var(--surface);
+}
+
+@media (max-height: 500px) {
+  .maulwurf__ende {
+    inset-block-end: -16px;
+    margin: 0 -16px -16px;
+    padding: 10px 16px 16px;
+  }
+}
+
+.maulwurf__bilanz {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.maulwurf__bilanz li {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}

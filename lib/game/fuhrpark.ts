@@ -118,12 +118,13 @@ export function angekommen(state: GameState, halt: string, titel: string, wegId:
   const anlass = anlassVon(state, halt);
   const wagen = wegId === "fahrer" ? chauffeurCar(state, anlass) : vehicleOf(wegId);
   wiederWieSonst(state);
-  if (!wagen || wagen.kind !== "car" || !state.garage.includes(wagen.id)) return;
+  if (!wagen || !(wagen.kind === "kolonne" || (wagen.kind === "car" && state.garage.includes(wagen.id)))) return;
   const f = fuhrparkOf(state);
-  const s = f.wagen[wagen.id]!;
-  s.km += Math.round(km * 2);
+  // Eine gemietete Kolonne hat keinen Tacho bei dir.
+  const s = f.wagen[wagen.id];
   const hier = zuhause(state);
-  if (s.wo !== hier && freiePlaetze(state, hier) > 0) s.wo = hier;
+  if (s) s.km += Math.round(km * 2);
+  if (s && wagen.kind === "car" && s.wo !== hier && freiePlaetze(state, hier) > 0) s.wo = hier;
   const p = passungVon(wagen.id, anlass);
   if (p === 0) return;
   const [art, id] = halt.split("|");

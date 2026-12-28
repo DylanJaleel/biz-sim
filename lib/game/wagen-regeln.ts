@@ -49,6 +49,8 @@ const PASST: Record<string, Partial<Record<Anlass, Passung>>> = {
   ghost: { buehne: 1, bank: 1, werk: -1, gruender: -1 },
   super: { buehne: 1, gruender: 1, werk: -1, bank: -1 },
   sian: { buehne: 1, werk: -1, bank: -1 },
+  kolonne3: { bank: 1, buehne: 1, werk: -1, gruender: -1 },
+  kolonne5: { bank: 1, buehne: 1, werk: -1, gruender: -1 },
 };
 
 export const passungVon = (wagen: string, anlass: Anlass | null): Passung => (anlass && PASST[wagen]?.[anlass]) || 0;
@@ -120,6 +122,7 @@ export const SELTEN = ["coupe", "ghost", "super", "sian"] as const;
 const SPORT = ["db11", "neunelf", "cabrio"];
 
 export function klasseVon(v: { id: string; kind: string }): Klasse {
+  if (v.kind === "kolonne") return "alltag";
   if (v.kind !== "car") return "flug";
   return (SELTEN as readonly string[]).includes(v.id) ? "selten" : SPORT.includes(v.id) ? "sport" : "alltag";
 }

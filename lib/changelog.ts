@@ -15,6 +15,7 @@ import { rang } from "./game/ruf";
 import { holdingsOf } from "./game/tax";
 import type { GameState, WhatsNewState } from "./game/types";
 import { VILLA } from "./game/villa";
+import { KOLONNE } from "./game/kolonne";
 import { FUND_NEXT_INVESTED, STUDIO_EXITS, STUDIO_REPUTATION } from "./game/venture-config";
 
 // „Das ist neu“: Was bei jedem Update dazugekommen ist. Neues Release IMMER OBEN eintragen
@@ -58,6 +59,28 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
+  {
+    id: "2027-04-24-maulwurf",
+    date: "2027-04-24",
+    title: "Jemand redet mit der Presse",
+    items: [
+      {
+        title: "Der Maulwurf",
+        text: "Eine Zahl aus eurer Runde steht in der Zeitung. Sammle Beweise, stelle eine Falle, fahre zu der Person und entscheide, was aus ihr wird. Danach warten die Mikrofone. Neun Fälle, etwa alle zwölf bis achtzehn Monate einer.",
+        where: "Kommt per Post und liegt dann auf deinem Schreibtisch",
+        unlock: (s) => (s.month >= 14 ? null : "ab dem zweiten Jahr"),
+        isNew: true,
+      },
+      {
+        title: "Die Kolonne: drei oder fünf schwarze Escalades",
+        text: "Kaufen oder je Einsatz mieten. Sie bringt dein halbes Team zum großen Jet, macht Eindruck bei Konzernen, Banken und den ganz Reichen und setzt andere unter Druck. In Familienbetrieben schadet sie, und wer sie zu oft nutzt, wird verspottet.",
+        where: "Menü › Privat › Fuhrpark",
+        href: "/fuhrpark",
+        unlock: (s) => (rang(s) >= KOLONNE.zeigen ? null : `ab Ruf ${KOLONNE.zeigen}`),
+        isNew: true,
+      },
+    ],
+  },
   {
     id: "2027-04-23-jettuer",
     date: "2027-04-23",

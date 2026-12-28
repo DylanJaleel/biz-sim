@@ -8,6 +8,7 @@ import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { reisetageText } from "@/lib/format";
+import { KOLONNE, kolonneVon, type KolonnenGroesse } from "@/lib/game/kolonne";
 import { istMiete } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
@@ -54,9 +55,14 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const zumJet = fahrt.nurFlug ? jet : undefined;
   const selbst = fahrt.wege.find((x) => x.id === w.id) ?? zumJet;
   // Der Fahrer nimmt diesen Wagen, nicht den, den er sonst wählen würde.
-  const chauffeur = fahrt.wege.find((x) => x.mode === "chauffeur");
+  const chauffeur = fahrt.wege.find((x) => x.mode === "chauffeur" && !kolonneVon(x.id));
   const gefahren = w.fond && hatFahrer ? (chauffeur ? { ...chauffeur, folge: selbst?.folge, bringen: selbst?.bringen, kosten: chauffeur.kosten - (chauffeur.bringen ?? 0) + (selbst?.bringen ?? 0) } : zumJet) : undefined;
   const id = useId();
+  const strecke = (n: KolonnenGroesse) => fahrt.wege.find((x) => x.id === `kolonne${n}`);
+  // Zum Hubschrauber passt keine Kolonne, und ohne Flugzeug kommt sie nur über Land.
+  const kolonnen = fahrt.kolonnen.filter((k) => k.sperre === null && (jet ? jet.mode === "jet" : strecke(k.n)?.sperre === null));
+  const [zug, setZug] = useState<KolonnenGroesse | undefined>();
+  const kolonne = kolonnen.find((k) => k.n === zug);
   const los = (weg: FahrtWeg, driven: boolean) =>
     play({ type: "chooseRide", vehicleId: w.id, driven, einmal: true }, () => router.push(`/auftrag/${fahrt.id}?weg=${jet ? jet.id : weg.id}&zu=${driven ? "fahrer" : "selbst"}`));
   const zeile = (weg: FahrtWeg) => (jet ? (jet.mode === "heli" ? "bis zum Hubschrauber" : "bis zum Jet") : `${eur(weg.kosten)}${weg.reisetage > 0 ? `, ${reisetageText(weg.reisetage)}` : ""}${weg.folge ? `, ${weg.folge}` : ""}${weg.bringen ? ", wird gebracht" : ""}`);
@@ -88,13 +94,32 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
           </p>
         ))}
       {fahrt.nurFlug && jets.length === 0 && <p>Nach {fahrt.stadt} kommst du nur mit dem Flugzeug. Linienflüge findest du unter „Anders reisen“.</p>}
+      {kolonnen.map((k) => (
+        <label key={k.n} htmlFor={`${id}k${k.n}`} className="wagen__flug">
+          <input id={`${id}k${k.n}`} type="checkbox" checked={zug === k.n} onChange={(e) => setZug(e.target.checked ? k.n : undefined)} />
+          <span>
+            <b>Mit {k.n === 3 ? "drei" : "fünf"} schwarzen Escalades</b>
+            {eur(jet ? k.amFlughafen : k.strasse)}, Platz für {KOLONNE.plaetze[k.n]} deiner Leute{k.folge ? `, ${k.folge}` : ""}
+          </span>
+        </label>
+      ))}
       <div className="welt-tafel__tun">
-        {gefahren && (
+        {kolonne && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={pending}
+            onClick={() => router.push(jet ? `/auftrag/${fahrt.id}?weg=${jet.id}&kolonne=${kolonne.n}` : `/auftrag/${fahrt.id}?weg=kolonne${kolonne.n}`)}
+          >
+            Mit der Kolonne los <small>{jet ? "bis zum Jet und am Ziel" : `${eur(kolonne.strasse)}${(strecke(kolonne.n)?.reisetage ?? 0) > 0 ? `, ${reisetageText(strecke(kolonne.n)!.reisetage)}` : ""}`}</small>
+          </button>
+        )}
+        {gefahren && !kolonne && (
           <button type="button" className="btn btn--primary" disabled={pending || (!jet && gefahren.sperre !== null)} onClick={() => los(gefahren, true)}>
             Fahren lassen <small>{zeile(gefahren)}</small>
           </button>
         )}
-        {selbst && (
+        {selbst && !kolonne && (
           <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!jet && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
             Selbst fahren <small>{zeile(selbst)}</small>
           </button>

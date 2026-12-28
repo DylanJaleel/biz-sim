@@ -3,16 +3,22 @@
 import { useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
+import { usePlay } from "@/components/game/usePlay";
 import { Spark } from "@/components/market/Spark";
 import { Gesicht } from "@/components/runde/Gesicht";
 import { monthLabel } from "@/lib/game/config";
+import type { KolonnenGroesse } from "@/lib/game/kolonne";
 import type { GipfelView } from "@/lib/game/gipfel";
+import { KolonnenFilm } from "@/components/welt/KolonnenFilm";
 import { Zahler } from "./Zahler";
 
 const mrd = (v: number) => (v >= 1e9 ? `${(v / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mrd. €` : eur(v));
 
 export function Gipfel({ v, revision, tage }: { v: GipfelView; revision: number; tage: number }) {
   const leute = v.liste.filter((x) => !x.du);
+  const { play, pending, error } = usePlay(revision);
+  const [zug, setZug] = useState<KolonnenGroesse | undefined>();
+  const [film, setFilm] = useState<KolonnenGroesse | undefined>();
   const [wahl, setWahl] = useState<string>(v.vorfall?.wer.id ?? leute[0]!.id);
   const p = leute.find((x) => x.id === wahl) ?? leute[0]!;
   if (p.du) return null;
@@ -98,11 +104,31 @@ export function Gipfel({ v, revision, tage }: { v: GipfelView; revision: number;
           </div>
           <h3>Warum {p.vorname} sich meldet</h3>
           <p className={p.hat ? "is-gut" : undefined}>{p.hat ? p.will : p.fehlt}</p>
+          {v.kolonnen.length > 0 && !p.sperre && (
+            <fieldset className="gip__vorfahrt">
+              <legend>Wie fährst du vor?</legend>
+              <label>
+                <input type="radio" name="vorfahrt" checked={!zug} onChange={() => setZug(undefined)} /> Allein
+              </label>
+              {v.kolonnen.map((k) => (
+                <label key={k.n}>
+                  <input type="radio" name="vorfahrt" checked={zug === k.n} disabled={!k.reicht} onChange={() => setZug(k.n)} /> {k.n} Escalades, {eur(k.kosten)}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="gip__treffen">
-            <ActionButton action={{ type: "gipfel", move: "treffen", wer: p.id }} revision={revision} days={1} disabled={Boolean(p.sperre) || tage < 1}>
-              {p.vorname} treffen
-            </ActionButton>
+            <button type="button" className="btn btn--primary" disabled={pending || Boolean(p.sperre) || tage < 1} onClick={() => play({ type: "gipfel", move: "treffen", wer: p.id, ...(zug && !p.sperre ? { kolonne: zug } : {}) }, () => setFilm(zug))}>
+              <span>{p.vorname} treffen</span>
+              <span className="btn__days">1 Tag</span>
+            </button>
+            {film && <KolonnenFilm n={film} ort={`Bei ${p.name}, ${p.ort}`} onEnde={() => { setFilm(undefined); setZug(undefined); }} />}
             <p className="muted">{p.sperre ?? "Ihr lernt euch besser kennen, und die nächste Idee kommt zuerst zu dir. Wer dir vertraut, sagt dir vor einem Kauf die Wahrheit."}</p>
+            {error && (
+              <p className="action__error" role="alert">
+                {error}
+              </p>
+            )}
           </div>
           {log.length > 0 && (
             <>

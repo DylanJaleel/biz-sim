@@ -1,4 +1,5 @@
 import { eur as milliarden } from "@/components/game/format";
+import { doppelspiel } from "./maulwurf";
 import { zweiterInteressent } from "./network-life";
 import { mnaRandom } from "./lbo";
 import { between, eur, roundTo, type Ctx } from "./mna-core";
@@ -252,7 +253,8 @@ export function mitbieter(ctx: Ctx, targetId: string): void {
   const def = rivals[Math.floor(r() * rivals.length) % rivals.length]!;
   const ask = offer.ev!;
   const rival = roundTo(ask * (1 + def.opening), 10_000);
-  const max = Math.max(rival, roundTo(ask * (1 + between(r, def.premium[0], def.premium[1])), 10_000));
+  const falsch = doppelspiel(state, def.id);
+  const max = falsch ? rival : Math.max(rival, roundTo(ask * (1 + between(r, def.premium[0], def.premium[1])), 10_000));
   offer.duel = {
     rivalId: def.id,
     you: ask,
@@ -262,7 +264,7 @@ export function mitbieter(ctx: Ctx, targetId: string): void {
     round: 0,
     status: "open",
     due: state.month,
-    log: [`${def.name} bietet ${mio(rival)} (${def.termsText}). Dein Angebot steht beim geforderten Preis von ${mio(ask)}.`],
+    log: [`${def.name} bietet ${mio(rival)} (${def.termsText}). Dein Angebot steht beim geforderten Preis von ${mio(ask)}.`, ...(falsch ? [`${def.name} rechnet mit den Zahlen, die ${falsch.name} geliefert hat, und hat kein Geld zum Nachlegen.`] : [])],
   };
   ctx.lesson("bietgefecht");
   ctx.mail({

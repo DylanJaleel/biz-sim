@@ -42,7 +42,7 @@ function warumOp(state: GameState, gig: Gig, m: TeamMember): Pick<Mitkommen, "wa
 
 /** Alle, die mitkommen könnten: erst, wer zum Termin passt und Zeit hat. */
 export function mitkommen(state: GameState, gig: Gig): Mitkommen[] {
-  const war = (id: string) => state.gigs.find((g) => g.id !== gig.id && g.month === state.month && g.trip?.mit === id);
+  const war = (id: string) => state.gigs.find((g) => g.id !== gig.id && g.month === state.month && (g.trip?.mit === id || g.trip?.dazu?.includes(id)));
   const alle: Mitkommen[] = (state.team ?? []).map((m) => ({ id: m.id, name: m.name, figur: gesichtVon(state, m.name, istFrau(profileOf(m))), ...warumOp(state, gig, m) }));
   const chefin = state.press?.chief;
   if (chefin && AUFTRITT.has(gig.kind)) alle.push({ id: PRESSE, name: chefin.name, figur: gesichtVon(state, chefin.name, true), warum: "Kennt das Publikum und die Reporter dort", passt: true });

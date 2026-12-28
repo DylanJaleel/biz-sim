@@ -1,3 +1,4 @@
+import { ZUG } from "./maulwurf-texte";
 import { RAEUME, type RaumExtra } from "./villa-texte";
 import { AUSBAU, type Ausbau } from "./bau";
 import { AUSBAU as HOTEL_AUSBAU, NAMEN, ORT_IM_HAUS, SERVICE, type AusbauId, type Name as HotelName, type OrtImHaus, type Service } from "./hotel-texte";
@@ -166,12 +167,16 @@ export function parseAction(input: unknown): GameAction | null {
       if (a.approach !== undefined && !["safe", "thorough", "bold"].includes(a.approach as string)) return null;
       const zuege = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= 30 && v.every((z) => typeof z === "number" && Number.isFinite(z)));
       if (!zuege(a.zuege) || !zuege(a.unterwegs) || (a.mit !== undefined && typeof a.mit !== "string")) return null;
+      if (a.dazu !== undefined && !(Array.isArray(a.dazu) && a.dazu.length <= 4 && a.dazu.every((x) => id(x)))) return null;
+      if (a.kolonne !== undefined && a.kolonne !== 3 && a.kolonne !== 5) return null;
       return {
         type: "gig",
         gigId: a.gigId,
         ...(a.zuege !== undefined ? { zuege: a.zuege as number[] } : {}),
         ...(a.unterwegs !== undefined ? { unterwegs: a.unterwegs as number[] } : {}),
         ...(typeof a.mit === "string" ? { mit: a.mit } : {}),
+        ...(a.dazu !== undefined ? { dazu: a.dazu as string[] } : {}),
+        ...(a.kolonne !== undefined ? { kolonne: a.kolonne as 3 } : {}),
         ...(a.travel !== undefined ? { travel: a.travel as string } : {}),
         ...(a.approach !== undefined ? { approach: a.approach as GigApproach } : {}),
       };
@@ -532,7 +537,7 @@ export function parseAction(input: unknown): GameAction | null {
       return parseTalent(a);
     case "gipfel":
       if (a.move === "fragen") return { type: "gipfel", move: "fragen" };
-      if (a.move === "treffen") return GIPFEL.some((g) => g.id === a.wer) ? { type: "gipfel", move: "treffen", wer: a.wer as "thal" } : null;
+      if (a.move === "treffen") return GIPFEL.some((g) => g.id === a.wer) ? { type: "gipfel", move: "treffen", wer: a.wer as "thal", ...(a.kolonne === 3 || a.kolonne === 5 ? { kolonne: a.kolonne } : {}) } : null;
       return a.move === "antwort" && [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "gipfel", move: "antwort", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
     case "fuhrpark":
       if (a.move === "passend") return { type: "fuhrpark", move: "passend" };
@@ -609,6 +614,14 @@ export function parseAction(input: unknown): GameAction | null {
       return [0, 1, 2].includes(a.wahl as number) && (a.payer === undefined || id(a.payer)) ? { type: "ehemalig", wahl: a.wahl as 0, ...(id(a.payer) ? { payer: a.payer } : {}) } : null;
     case "kunden":
       return id(a.startupId) && [0, 1, 2].includes(a.wahl as number) ? { type: "kunden", startupId: a.startupId, wahl: a.wahl as 0 } : null;
+    case "maulwurf":
+      if (["gruende", "falle", "fragen", "sorry", "schliessen"].includes(a.move as string)) return { type: "maulwurf", move: a.move as "falle" };
+      if (a.payer !== undefined && !id(a.payer)) return null;
+      if (a.move === "protokoll") return { type: "maulwurf", move: "protokoll", ...(a.payer !== undefined ? { payer: a.payer as string } : {}) };
+      if (a.move === "hin") return id(a.wer) && ["allein", "chef", 3, 5].includes(a.auftritt as string) ? { type: "maulwurf", move: "hin", wer: a.wer, auftritt: a.auftritt as "allein" } : null;
+      if (a.move === "zug") return typeof a.zug === "string" && Object.hasOwn(ZUG, a.zug) ? { type: "maulwurf", move: "zug", zug: a.zug as "ruhig" } : null;
+      if (a.move === "urteil") return ["bleibt", "beheben", "abfindung", "raus", "umdrehen", "drohen", "beobachten"].includes(a.urteil as string) ? { type: "maulwurf", move: "urteil", urteil: a.urteil as "raus", ...(a.payer !== undefined ? { payer: a.payer as string } : {}) } : null;
+      return a.move === "presse" && ["person", "verantwortung", "schweigen", "behaupten", "nennen"].includes(a.presse as string) ? { type: "maulwurf", move: "presse", presse: a.presse as "person" } : null;
     case "krise":
       if (a.move === "beginnen" || a.move === "schliessen") return { type: "krise", move: a.move };
       if (a.move === "fragen") return a.frage === 0 || a.frage === 1 ? { type: "krise", move: "fragen", frage: a.frage } : null;

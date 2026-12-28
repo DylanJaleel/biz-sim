@@ -94,6 +94,10 @@ export function mailTask(state: GameState, m: Mail): { until: number } | null {
     const o = state.startups.find((x) => x.id === m.startupId && x.status === "active")?.kunden?.offen;
     return o && o.bis === m.month + 3 ? { until: o.bis } : null;
   }
+  if (m.action === "maulwurf") {
+    const o = state.maulwurf?.offen;
+    return o && m.startupId === o.firma && m.month >= o.seit && o.phase !== "fertig" ? { until: o.bis } : null;
+  }
   if (m.action === "krise") {
     const o = state.krise?.offen;
     if (o && m.startupId === o.firma && !o.ergebnis) return { until: o.bis };

@@ -257,6 +257,11 @@ export function Inbox({
               {mail.action === "studio" ? "Antwort geben" : "Zum Vorstellungstag"}
             </Link>
           )}
+          {mail.action === "maulwurf" && (
+            <Link className="btn btn--primary" href="/maulwurf">
+              Herausfinden, wer es war
+            </Link>
+          )}
           {mail.action === "krise" && (
             <Link className="btn btn--primary" href="/krise">
               {mail.startupId ? "In den Krisenraum" : "Plan festlegen"}

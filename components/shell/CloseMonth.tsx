@@ -52,7 +52,7 @@ export function CloseMonth({ revision, month, openItems, daysLeft, outlook, welt
           <p className="eyebrow">{monthLabel(month)}</p>
           <h2 className="dialog__title">Monat abschließen?</h2>
           {openItems.length > 0 ? (
-            <p className="dialog__warn">Offene Vorlage bei {openItems.join(", ")}. Ohne Sitzung entscheidet die Gründung allein. Das kostet Vertrauen und Ruf.</p>
+            <p className="dialog__warn">Offene Vorlage bei {[...new Set(openItems)].join(", ")}. Ohne Sitzung entscheidet die Gründung allein. Das kostet Vertrauen und Ruf.</p>
           ) : (
             <p>Die Firmen arbeiten einen Monat weiter. Danach liegt der Monatsbericht auf deinem Tisch.</p>
           )}

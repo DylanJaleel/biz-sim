@@ -2,7 +2,11 @@ import { controlPct } from "./captable";
 import { GIPFEL, SPITZEN, ZIELE, type GipfelDef, type GipfelId, type ZielDef } from "./gipfel-texte";
 import { mnaRandom } from "./lbo";
 import { eur, mio, roundTo, type Ctx } from "./mna-core";
+import { reisekosten } from "./fluss";
+import { KOLONNEN, type KolonnenGroesse } from "./kolonne";
+import { kolonneWar } from "./kolonne-einsatz";
 import { modellVon } from "./modell";
+import { kolonneKosten, kolonneSperre } from "./travel";
 import { withReason } from "./grossdeals";
 import { bekannter, bekanntheitsStufe } from "./ruhm";
 import { abrechnenVon, zahleAus } from "./scout";
@@ -24,6 +28,9 @@ export const GIPFEL_REGEL = {
   ehrlich: 20,
   freund: 50,
   treffen: 6,
+  naeher: 14,
+  /** Wer große Auftritte mag, kommt dir mit der Kolonne schneller näher, die anderen langsamer. */
+  kolonne: { 3: 5, 5: 9 },
   bieten: { klein: 0.03, gross: 0.09, min: 1_000_000, gut: 0.58, dauer: [18, 30] as [number, number] },
   angebot: { mal: 2, teil: 1.6, ab: 20_000_000, groll: 12, tempo: -0.004 },
   wette: { klein: 0.004, gross: 0.015, min: 100_000, monate: 12 },
@@ -66,7 +73,7 @@ export interface GipfelState {
 }
 export type GipfelAction =
   | { type: "gipfel"; move: "fragen" }
-  | { type: "gipfel"; move: "treffen"; wer: GipfelId }
+  | { type: "gipfel"; move: "treffen"; wer: GipfelId; kolonne?: KolonnenGroesse }
   | { type: "gipfel"; move: "antwort"; wahl: 0 | 1 | 2; payer?: string };
 
 export const gipfelDef = (id: GipfelId): GipfelDef => GIPFEL.find((g) => g.id === id)!;
@@ -303,14 +310,24 @@ export function playGipfel(ctx: Ctx, a: GipfelAction): void {
   if (a.move === "treffen") {
     const why = treffenSperre(state, z, a.wer, ctx.worth());
     if (why) return ctx.fail(why);
-    ctx.spend("search", `Treffen mit ${gipfelDef(a.wer).name}`, 1);
+    const d = gipfelDef(a.wer);
+    const kosten = a.kolonne ? kolonneKosten(state, a.kolonne) : 0;
+    const zu = a.kolonne && kolonneSperre(state, a.kolonne);
+    if (zu) return ctx.fail(`${zu}.`);
+    if (kosten > state.cash) return ctx.fail("Für die Kolonne reicht dein Privatkonto nicht.");
+    ctx.spend("search", `Treffen mit ${d.name}`, 1);
     person(z, a.wer).treffen = state.month;
-    naeher(z, a.wer, 14);
+    naeher(z, a.wer, GIPFEL_REGEL.naeher + (a.kolonne ? d.kolonne.mag * GIPFEL_REGEL.kolonne[a.kolonne] : 0));
+    if (a.kolonne) {
+      state.cash -= kosten;
+      reisekosten(state, kosten);
+      kolonneWar(ctx, a.kolonne, `bei ${d.name}`);
+    }
     if (!z.vorfall) {
       z.wunsch = a.wer;
       z.naechste = Math.min(z.naechste, state.month + 1);
     }
-    schreibe(state, z, a.wer, "Ein langes Gespräch zu zweit. Ihr versteht euch besser als vorher.", true);
+    schreibe(state, z, a.wer, `${a.kolonne ? `${d.kolonne.sagt} ` : ""}Ein langes Gespräch zu zweit. Ihr versteht euch besser als vorher.`, true);
     return;
   }
   const v = z.vorfall;
@@ -519,6 +536,7 @@ export function gipfelView(state: GameState, worth: number) {
   return {
     ab: GIPFEL_REGEL.ab,
     worth,
+    kolonnen: KOLONNEN.filter((n) => !kolonneSperre(state, n)).map((n) => ({ n, kosten: kolonneKosten(state, n), reicht: kolonneKosten(state, n) <= state.cash })),
     liste: [
       ...z.leute.map((l) => {
         const d = gipfelDef(l.id);

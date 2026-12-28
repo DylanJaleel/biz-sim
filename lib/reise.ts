@@ -112,6 +112,7 @@ export function besterWeg(owned: readonly VehicleDef[], wahl?: { car: Pick<Vehic
 /** Die kleine Einblendung: was die Fahrt kostet. Ohne Betrag kostet sie nichts extra. */
 export function kostenText(mittel: Mittel, name: string, kosten?: number): string {
   const betrag = kosten ? ` −${formatCurrency(kosten)}` : "";
-  if (mittel === "chauffeur") return `Fahrer im Monatslohn${betrag && ` · Fahrt${betrag}`}`;
+  // Eine Kolonne kostet je Einsatz, der eigene Fahrer steht auf der Gehaltsliste.
+  if (mittel === "chauffeur" && !name.startsWith("Kolonne")) return `Fahrer im Monatslohn${betrag && ` · Fahrt${betrag}`}`;
   return `${name} ·${betrag || " ohne Zusatzkosten"}`;
 }

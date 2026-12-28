@@ -8,6 +8,7 @@ import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
 import type { Mitkommen } from "@/lib/game/begleitung";
+import type { KolonnenGroesse } from "@/lib/game/kolonne";
 import { gibtZuSehen, spiele, zuZweit, type Fall } from "@/lib/game/fall-regeln";
 import { vorDerTuer } from "@/lib/vorfeld";
 import type { WeltBild } from "@/lib/welt";
@@ -32,24 +33,31 @@ interface Props {
   /** Wer mitkommen könnte, die passende Person zuerst. */
   team: Mitkommen[];
   /** Schon auf dem Vorfeld entschieden (leer: allein). Sonst wählst du vor der Tür. */
-  vorgewaehlt?: string;
+  vorgewaehlt?: string[];
+  /** So viele Leute können mit hinein. */
+  plaetze: number;
+  /** Du bist geflogen, und am Ziel hat die Kolonne gewartet. */
+  kolonne?: KolonnenGroesse;
 }
 
 /** Eingabetaste reicht, ohne dass der Text darüber wegrollt. */
 const ruhigerFokus = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
 
 /** Ein Termin vor Ort: erst vor dem Haus, dann stehst du jemandem gegenüber. */
-export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt }: Props) {
+export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt, plaetze, kolonne }: Props) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
   const [zuege, setZuege] = useState<number[] | null>(null);
-  const [mit, setMit] = useState(vorgewaehlt ?? team.find((t) => t.passt && !t.sperre)?.id ?? "");
+  const [mit, setMit] = useState<string[]>(vorgewaehlt ?? team.filter((t) => t.passt && !t.sperre).slice(0, 1).map((t) => t.id));
   const vor = vorDerTuer(ankunft, wagen);
   // Erst rollt der Wagen aus, dann kommt der Text.
   const [steht, setSteht] = useState(!vor);
-  const dabei = team.find((t) => t.id === mit);
-  const fall = dabei && !dabei.still ? zuZweit(allein) : allein;
-  const gelesen = unterlagen || !!dabei?.passt;
+  const gruppe = team.filter((t) => mit.includes(t.id));
+  const augen = gruppe.filter((t) => !t.still).length;
+  const fall = augen > 0 ? zuZweit(allein, augen) : allein;
+  // Wer sich auskennt, hat dich auf dem Weg eingewiesen.
+  const dabei = gruppe.find((t) => t.passt);
+  const gelesen = unterlagen || !!dabei;
   return (
     <Vollbild label={`${fall.titel}: ${ort}`} onEscape={() => router.push("/schreibtisch?raum=eingang")}>
       {zuege === null ? (
@@ -92,7 +100,7 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
               ) : (
                 <p className="gespraech__klein">Unterwegs war keine Zeit zum Lesen. Mit Fahrer, Zug oder Jet kommst du vorbereitet an, oder mit jemandem, der sich auskennt.</p>
               )}
-              {vorgewaehlt === undefined && team.length > 0 && <Dabei team={team} mit={mit} onMit={setMit} sehen={gibtZuSehen(allein)} />}
+              {vorgewaehlt === undefined && team.length > 0 && <Dabei team={team} mit={mit} onMit={setMit} sehen={gibtZuSehen(allein)} plaetze={plaetze} />}
               <button type="button" className="btn btn--primary" onClick={() => setZuege([])} ref={ruhigerFokus}>
                 Eintreten
               </button>
@@ -106,7 +114,7 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
               gelesen={gelesen}
               ende={
                 <>
-                  <button type="button" className="btn btn--primary" disabled={pending} onClick={() => play({ type: "gig", gigId, travel, zuege, ...(unterwegs ? { unterwegs } : {}), ...(mit ? { mit } : {}) })}>
+                  <button type="button" className="btn btn--primary" disabled={pending} onClick={() => play({ type: "gig", gigId, travel, zuege, ...(unterwegs ? { unterwegs } : {}), ...(mit[0] ? { mit: mit[0] } : {}), ...(mit.length > 1 ? { dazu: mit.slice(1) } : {}), ...(kolonne ? { kolonne } : {}) })}>
                     {pending ? "Du verabschiedest dich …" : "Verabschieden"}
                   </button>
                   {error && (
@@ -124,17 +132,34 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
   );
 }
 
-/** Wer mit hineingeht. Vorgeschlagen ist, wer sich dort auskennt. */
-function Dabei({ team, mit, onMit, sehen }: { team: Mitkommen[]; mit: string; onMit: (id: string) => void; sehen: boolean }) {
-  const p = team.find((t) => t.id === mit);
-  const nutzen = !p ? "Allein siehst du nur, was du selbst siehst." : p.still ? `${p.warum}.` : `${p.warum}. ${sehen ? "Zu zweit seht ihr einen Ort mehr." : "Läuft es gut, gibt es 1 Ruf mehr."}`;
+/** Wer mit hineingeht. Vorgeschlagen ist, wer sich dort auskennt. Mit der Kolonne können es mehrere sein. */
+function Dabei({ team, mit, onMit, sehen, plaetze }: { team: Mitkommen[]; mit: string[]; onMit: (ids: string[]) => void; sehen: boolean; plaetze: number }) {
+  const gruppe = team.filter((t) => mit.includes(t.id));
+  const p = gruppe[0];
+  const mehrere = plaetze > 1;
+  const augen = gruppe.filter((t) => !t.still).length;
+  const nutzen = !p
+    ? "Allein siehst du nur, was du selbst siehst."
+    : gruppe.length === 1
+      ? p.still
+        ? `${p.warum}.`
+        : `${p.warum}. ${sehen ? "Zu zweit seht ihr einen Ort mehr." : "Läuft es gut, gibt es 1 Ruf mehr."}`
+      : sehen
+        ? `Gemeinsam seht ihr ${augen === 1 ? "einen Ort" : `${augen} Orte`} mehr.`
+        : "Läuft es gut, gibt es 1 Ruf mehr, und alle lernen dabei.";
   return (
     <fieldset className="dabei">
-      <legend>Wer kommt mit?</legend>
+      <legend>{mehrere ? `Wer kommt mit? Platz für ${plaetze}` : "Wer kommt mit?"}</legend>
       <div>
-        {[...team.filter((t) => !t.sperre).slice(0, 5), null].map((t) => (
+        {[...team.filter((t) => !t.sperre).slice(0, mehrere ? 7 : 5), ...(mehrere ? [] : [null])].map((t) => (
           <label key={t?.id ?? ""}>
-            <input type="radio" name="dabei" checked={mit === (t?.id ?? "")} onChange={() => onMit(t?.id ?? "")} />
+            <input
+              type={mehrere ? "checkbox" : "radio"}
+              name="dabei"
+              checked={t ? mit.includes(t.id) : mit.length === 0}
+              disabled={mehrere && !!t && !mit.includes(t.id) && mit.length >= plaetze}
+              onChange={() => onMit(!t ? [] : !mehrere ? [t.id] : mit.includes(t.id) ? mit.filter((x) => x !== t.id) : [...mit, t.id])}
+            />
             <span>{t?.name ?? "Niemand"}</span>
           </label>
         ))}

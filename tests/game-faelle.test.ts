@@ -169,7 +169,7 @@ describe("Zu zweit im Jet", () => {
     }
     for (const fall of FAELLE.filter((f) => !gibtZuSehen(f)))
       for (const { zuege: z } of alleEnden(fall, true)) {
-        const [allein, begleitet] = [besuche(fall, z, gig, weg), besuche(fall, z, gig, weg, Infinity, true)];
+        const [allein, begleitet] = [besuche(fall, z, gig, weg), besuche(fall, z, gig, weg, Infinity, 1)];
         expect(begleitet.reputation - allein.reputation, fall.id).toBe(allein.success ? 1 : 0);
       }
   });

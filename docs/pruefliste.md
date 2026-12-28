@@ -22,6 +22,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Eigener Jet war im Fuhrpark schwarz und auf jeder Reise weiß | Szene gab es nur für eine Lackierung | Kaufkarte und jede Szene desselben Gegenstands nebeneinanderlegen: gleiche Farbe, gleiches Modell |
 | Stadt aus der Luft sah klein gut aus, in voller Größe wie eine Kartensoftware | Nur den Entwurf beurteilt | Jedes Bild einmal in voller Größe ansehen. Tageslicht zeigt einfache Körper, Abendlicht mit echten Fenstern trägt sie |
 | Fluss war schwarz | Zwei Wasserflächen lagen deckungsgleich übereinander | Flächen aus Kartendaten zuerst verschmelzen, dann rechnen |
+| Reifen schwarz und Streifen im Lack, sobald der Wagen stand | Das Modell trug jede Fläche doppelt, die Zwillinge beschatteten sich | Letzte Bilder jedes Films groß ansehen, neue Modelle auf doppelte Flächen prüfen |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
 ## Funktionen
@@ -141,3 +142,6 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - **Vor jeder langen Bildberechnung Anfang, Mitte und Ende im Entwurf ansehen** und neben das Bild halten, das jetzt im Spiel ist. Am Anfang einer Kamerafahrt fallen Kanten auf, die das Endbild nie zeigt: Pflaster, das aufhört, leerer Horizont, Klötze mit aufgemalten Fenstern.
 - **Wagen vor jedem Film von vorn ansehen**, im stehenden letzten Bild: Zeichen und Grill wie beim Original, Scheinwerfer mit klarem Glas und sichtbarer Technik, lesbares Kennzeichen, keine leeren Platten.
 - **Offene Türen zeigen den Raum dahinter.** Hinter einer offenen Tür an Jet, Hubschrauber, Wagen oder Haus liegt nie eine zweite Wand oder Tür, sondern der echte Innenraum. Nach einem Fund alle offenen Türen prüfen.
+- **Rätsel müssen aufgehen.** Bei jedem Fall mit Hinweisen über viele Durchläufe prüfen: Zeigen alle Hinweise zusammen immer auf genau eine Person, und führt jeder Weg (jeder Charakter, jeder Auftritt) irgendwie zum Ziel? Test: tests/game-maulwurf.test.ts.
+- **Folgen dürfen sich nicht widersprechen.** Wer schweigen soll, wird danach nicht zum Nennen angeboten. Jede Kombination aus zwei Entscheidungen einmal laut vorlesen.
+- Texte mit „+1 Ruf“ zeigen, was wirklich ankommt. Weiter oben wächst Ruf langsamer als bestellt.

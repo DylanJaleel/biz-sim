@@ -117,7 +117,7 @@ import { beurkunde } from "./urkunde";
 import { afterAcquire, defuseRivals, networkMonth, planNetwork, playEvent, playFavor, playHint, playSpecialist } from "./network-life";
 import { boardFee, drawFernGig, drawGigs } from "./gigs";
 import { awardTrophies } from "./trophies";
-import { anteilKm, CITIES, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
+import { anteilKm, CITIES, garageOf, gigHalt, cityOf, wegZumNotar, ensureGigLog, mitKolonne, garageUpkeep, garageValue, resaleValue, resolveTrip, travelOptions, vehicleBlocker, vehicleOf } from "./travel";
 import { assetOf, holdingsValue, initialMarket, sentimentOf, stakesValue, stepMarket } from "./market";
 import { notverkauf, playStake, stakePush, stakesMonth, thresholdOf } from "./stakes";
 import { BOERSE, boerseMonat, eigeneNotierung, thesenMonat } from "./boerse";
@@ -231,6 +231,9 @@ import { ehemaligeMonat, playEhemalig } from "./ehemalige";
 import { peMonat, peWert, playPe } from "./pe";
 import { kundenMonat, playKunden } from "./kunden";
 import { kriseMonat, krisenRegime, playKrise } from "./krise";
+import { maulwurfMonat, playMaulwurf } from "./maulwurf";
+import { KOLONNE, kolonneVon } from "./kolonne";
+import { kolonneWar } from "./kolonne-einsatz";
 import { lifestyleMonth, lifestyleValue, playLifestyle, raeumeLebensstil } from "./lifestyle";
 import { momentsMonth, planMoments, playMoment } from "./moments";
 import { grayBlocks, grayDebt, grayMonth, playGray } from "./grauzone";
@@ -784,6 +787,9 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
     case "kunden":
       playKunden(ctxOf(state), state.startups.find((s) => s.id === action.startupId), action.wahl);
       return { state, result: { kind: "none" } };
+    case "maulwurf":
+      playMaulwurf(ctxOf(state), action);
+      return { state, result: { kind: "none" } };
     case "krise":
       playKrise(ctxOf(state), action);
       return { state, result: { kind: "none" } };
@@ -1265,15 +1271,24 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       }
       // Without a choice: second class by train, done the safe way.
       const options = travelOptions(state, gig);
-      const option = options.find((o) => o.id === (action.travel ?? "bahn2"));
-      if (!option) throw new GameRuleError("Diese Anreise gibt es für diesen Auftrag nicht.");
+      const weg = options.find((o) => o.id === (action.travel ?? "bahn2"));
+      if (!weg) throw new GameRuleError("Diese Anreise gibt es für diesen Auftrag nicht.");
+      if (weg.locked) throw new GameRuleError(`${weg.name}: ${weg.locked}.`);
+      // Mit der Kolonne auf der Straße oder, wenn du fliegst, an beiden Flughäfen.
+      const kolonne = kolonneVon(weg.id) ?? (weg.mode === "jet" ? action.kolonne : undefined);
+      const option = kolonne && weg.mode === "jet" ? mitKolonne(state, gig, weg, kolonne) : weg;
       if (option.locked) throw new GameRuleError(`${option.name}: ${option.locked}.`);
       const approach = action.approach ?? "safe";
       const fall = action.zuege ? fallFuer(state, gig) : null;
       const mit = action.mit ? mitkommen(state, gig).find((x) => x.id === action.mit) : undefined;
       if (action.mit && !mit) throw new GameRuleError("Mitkommen kann nur jemand aus deinem Team.");
       if (mit?.sperre) throw new GameRuleError(`${mit.name}: ${mit.sperre}.`);
-      const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, { ...option, prep: option.prep || !!mit?.passt }, daysLeft(state), !!mit && !mit.still)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
+      const dazu = [...new Set(action.dazu ?? [])].filter((x) => x !== action.mit).map((x) => mitkommen(state, gig).find((y) => y.id === x));
+      if (dazu.some((x) => !x)) throw new GameRuleError("Mitkommen kann nur jemand aus deinem Team.");
+      const gruppe = [mit, ...dazu].filter((x) => x !== undefined);
+      for (const x of gruppe) if (x.sperre) throw new GameRuleError(`${x.name}: ${x.sperre}.`);
+      if (gruppe.length > (kolonne ? KOLONNE.plaetze[kolonne] : 1)) throw new GameRuleError(kolonne ? `In die Kolonne passen ${KOLONNE.plaetze[kolonne]} Leute.` : "Mit mehr als einer Person brauchst du die Kolonne.");
+      const trip = fall ? gespielt(() => besuche(fall, action.zuege!, gig, { ...option, prep: option.prep || gruppe.some((x) => x.passt) }, daysLeft(state), gruppe.filter((x) => !x.still).length)) : resolveTrip(gig, option, approach, randomFor(state.seed, `trip|${gig.id}`)());
       if (state.cash < option.cost) throw new GameRuleError("Für diese Anreise reicht das Konto nicht.");
       spendDays(state, "gig", `${gig.title} (${gig.client})`, trip.days);
       // Der Anruf oder die Mail unterwegs; ohne Antwort war die Fahrt ruhig.
@@ -1285,7 +1300,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       gig.trip = {
         travel: option.id,
         travelName: option.name,
-        ...(mit ? { mit: mit.id, mitName: mit.name } : {}),
+        ...(gruppe[0] ? { mit: gruppe[0].id, mitName: gruppe.map((x) => x.name).join(", ") } : {}),
+        ...(gruppe.length > 1 ? { dazu: gruppe.slice(1).map((x) => x.id) } : {}),
         approach,
         travelDays: option.days,
         travelCost: option.cost,
@@ -1299,7 +1315,8 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       if (fall && trip.wirkungen) merkeFall(state, gig, fall, trip.wirkungen);
       if (gig.standort) standortBesuch(ctxOf(state), gig, trip.wirkungen ?? []);
       if (gig.lux) luxBesuch(ctxOf(state), gig, trip.wirkungen ?? [], fall?.id);
-      if (mit) warDabei(state, gig, mit.id, trip.success);
+      for (const x of gruppe) warDabei(state, gig, x.id, trip.success);
+      if (kolonne) kolonneWar(ctxOf(state), kolonne, `${gig.title}, ${gig.client}`);
       gig.fee = trip.fee;
       gig.days = trip.days;
       if (trip.warmth && gig.contactId) gig.warmth = (gig.warmth ?? 0) + trip.warmth;
@@ -1315,7 +1332,7 @@ function playAction(current: GameState, action: GameAction): { state: GameState;
       const blocker = vehicleBlocker(state, v, payerCash(state, payer));
       if (blocker) throw new GameRuleError(blocker);
       if (klasseVon(v) === "selten") throw new GameRuleError("Den bekommst du nur über die Warteliste, eine Auktion oder einen Kontakt. Das geht im Fuhrpark.");
-      payConsumption(ctxOf(state), payer, v.price, v.kind === "car" ? "car" : v.kind === "jet" || v.kind === "heli" ? "jet" : "luxury", v.name, v.id);
+      payConsumption(ctxOf(state), payer, v.price, v.kind === "car" || v.kind === "kolonne" ? "car" : v.kind === "jet" || v.kind === "heli" ? "jet" : "luxury", v.name, v.id);
       bekommt(state, v);
       return { state, result: { kind: "none" } };
     }
@@ -2543,6 +2560,7 @@ export function closeMonth(state: GameState): MonthReport {
   konto("Junge Talente");
   kundenMonat(mna, notes);
   kriseMonat(mna, notes);
+  maulwurfMonat(mna, notes);
   buche("Krise");
   haeuserMonat(mna, notes);
   buche("Große Investoren");

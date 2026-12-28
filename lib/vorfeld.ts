@@ -9,6 +9,8 @@ export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "
 
 /** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
 export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "cabrio", "neunelf", "urus", "gls"];
+/** Die Kolonne gibt es nur im Abendlicht; wo der Schauplatz noch fehlt, stehst du gleich vor der Tür. */
+export const KOLONNE_DA: readonly string[] = ["kolonne3", "kolonne5"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
 export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-konzern"];
 
@@ -26,8 +28,9 @@ const anfahrt = (ort: string, neu: boolean, alt: string): Anfahrt | undefined =>
 
 /** Bild und Wagenfilm müssen dasselbe Licht haben: entweder beide neu oder beide alt. */
 function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
-  const neu = ABEND_ORT.includes(ort) && (!wagen || ABEND.includes(wagen));
-  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && ROLLT.includes(wagen) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
+  const kolonne = wagen !== undefined && KOLONNE_DA.includes(wagen);
+  const neu = ABEND_ORT.includes(ort) && (!wagen || kolonne || ABEND.includes(wagen));
+  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (kolonne ? neu : ROLLT.includes(wagen)) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
 }
 
 /** Maschinen, deren Vorfeld fertig ist. */
@@ -67,7 +70,7 @@ export function vorfahrtBilder({ maschine, wagen, tuer }: Vorfahrt): { platz: We
 
 /** Vor dem Haus eines Kunden: Dein Wagen rollt auf den Vorplatz und bleibt stehen. */
 export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string; vorher?: Anfahrt } | null {
-  if (!ankunft.vorplatz || !wagen || !ROLLT.includes(wagen)) return null;
+  if (!ankunft.vorplatz || !wagen) return null;
   const ort = ankunft.vorplatz.slice("/welt/".length, -".webp".length);
   const l = licht(ort, wagen);
   return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt, vorher: anfahrt(ort, l.neu, ankunft.alt) } : null;

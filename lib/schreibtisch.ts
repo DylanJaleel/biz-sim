@@ -1,4 +1,5 @@
-import { istVergeben, istWeg } from "./game/wagen-regeln";
+import { KOLONNEN, kolonneId, type KolonnenGroesse } from "./game/kolonne";
+import { anlassVon, istVergeben, istWeg, passungFolge, passungVon } from "./game/wagen-regeln";
 import { monthLabel } from "./game/config";
 import { clubRead } from "./game/consortium";
 import { daysLeft, netWorth } from "./game/engine";
@@ -7,7 +8,7 @@ import { contactRead, personOf } from "./game/network";
 import { calendarEvents } from "./game/network-views";
 import { halte, istFern, istNah } from "./game/route";
 import { routeRead } from "./game/route-regeln";
-import { anreise, cityOf, gigHalt, garageOf, garageUpkeep, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
+import { anreise, cityOf, gigHalt, garageOf, garageUpkeep, kolonneKosten, kolonneSperre, rideOf, travelOptions, wegZumNotar, type TravelOption } from "./game/travel";
 import type { GameState, IncomeLines } from "./game/types";
 import { formatCurrency } from "./format";
 import { besterWeg } from "./reise";
@@ -69,6 +70,8 @@ export function termine(state: GameState): Termin[] {
     : state.krise?.tief && !state.krise.tief.plan
       ? [{ id: "krise", titel: "Plan für die große Krise", wo: "Wie kommen deine Firmen durch das halbe Jahr?", href: "/krise" }]
       : [];
+  const m = state.maulwurf?.offen;
+  const leck: Termin[] = m && m.phase !== "fertig" ? [{ id: "leck", titel: `Undichte Stelle bei ${state.startups.find((s) => s.id === m.firma)?.name ?? "deiner Firma"}`, wo: m.phase === "presse" ? "Vor den Mikrofonen · alle warten auf dich" : "Wer war es? · Pressekonferenz diesen Monat", href: "/maulwurf" }] : [];
   const essen: Termin[] = state.home?.dinner
     ? [{ id: "essen", titel: `Abendessen mit ${state.home.dinner.guests.map((g) => personOf(state, contactRead(state, g)).name).join(" und ")}`, wo: "Zuhause am Esstisch, heute Abend", href: "/schreibtisch" }]
     : [];
@@ -82,7 +85,7 @@ export function termine(state: GameState): Termin[] {
       : new Set(weit.map((h) => h.ort)).size > 1
         ? [{ id: "route", titel: "Reise planen", wo: `${weit.length} Termine liegen weiter weg, zusammen teilen sie sich Weg und Tage`, href: "/kalender" }]
         : [];
-  return [...krise, ...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
+  return [...leck, ...krise, ...runde, ...essen, ...reise, ...konsortien, ...uebernahmen, ...gigs, ...einladungen];
 }
 
 /** Ein Weg zum Auftrag, so wie ihn die Garage anbietet. */
@@ -112,6 +115,8 @@ export interface Fahrt {
   /** Anderer Kontinent: Ohne Flugzeug kommst du nicht hin. */
   nurFlug: boolean;
   wege: FahrtWeg[];
+  /** Mit drei oder fünf Wagen vorfahren: auf der Straße oder, wenn du fliegst, an beiden Flughäfen. */
+  kolonnen: { n: KolonnenGroesse; strasse: number; amFlughafen: number; folge?: string; sperre: string | null }[];
 }
 
 /** Offene Aufträge dieses Monats mit allen Wegen dorthin. */
@@ -120,6 +125,11 @@ export function fahrten(state: GameState): Fahrt[] {
   return state.gigs
     .filter((g) => g.month === state.month && g.status === "offered")
     .map((g) => ({
+      kolonnen: KOLONNEN.map((n) => {
+        const halt = gigHalt(g.id);
+        const strasse = travelOptions(state, g).find((o) => o.id === kolonneId(n));
+        return { n, strasse: strasse?.cost ?? 0, amFlughafen: kolonneKosten(state, n), folge: passungFolge(halt, passungVon(kolonneId(n), anlassVon(state, halt))) || undefined, sperre: kolonneSperre(state, n) ?? null };
+      }),
       id: g.id,
       titel: g.title,
       kunde: g.client,

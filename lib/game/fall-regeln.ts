@@ -144,8 +144,8 @@ export function bilanz(w: readonly Wirkung[]): { honorar: number; ruf: number; t
 }
 
 /** Wer jemanden mitnimmt, hat vor Ort vier Augen: einen Blick mehr. */
-export function zuZweit(fall: Fall): Fall {
-  return { ...fall, knoten: Object.fromEntries(Object.entries(fall.knoten).map(([k, n]) => [k, n.art === "umsehen" ? { ...n, zeit: Math.min(n.blicke.length, n.zeit + 1) } : n])) };
+export function zuZweit(fall: Fall, mehr = 1): Fall {
+  return { ...fall, knoten: Object.fromEntries(Object.entries(fall.knoten).map(([k, n]) => [k, n.art === "umsehen" ? { ...n, zeit: Math.min(n.blicke.length, n.zeit + mehr) } : n])) };
 }
 
 /** Gibt es dort etwas zu entdecken? Sonst hilft Begleitung beim Ruf. */

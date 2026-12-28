@@ -5,6 +5,7 @@ import { Reise } from "@/components/welt/Reise";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { gibtZuSehen, type Fall } from "@/lib/game/fall-regeln";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
+import { KOLONNE, type KolonnenGroesse } from "@/lib/game/kolonne";
 import type { TravelOption } from "@/lib/game/travel";
 import { kostenText } from "@/lib/reise";
 import type { Vorfahrt } from "@/lib/vorfeld";
@@ -41,15 +42,18 @@ interface Props {
   vorfahrt?: Vorfahrt;
   /** Wer mitkommen könnte, die passende Person zuerst. */
   team: Mitkommen[];
+  /** Mit der Kolonne unterwegs: Du kannst mehrere Leute mitnehmen. */
+  kolonne?: KolonnenGroesse;
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
-export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team }: Props) {
+export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team, kolonne }: Props) {
   const [da, setDa] = useState(false);
   const [zuege, setZuege] = useState<number[]>();
   const [erledigt, setErledigt] = useState(false);
-  // null: Du bist noch auf dem Vorfeld. "": Du fliegst allein.
-  const [mit, setMit] = useState<string | null>(vorfahrt ? null : "");
+  // null: Du bist noch auf dem Vorfeld. Leer: Du fliegst allein.
+  const [mit, setMit] = useState<string[] | null>(vorfahrt ? null : []);
+  const plaetze = kolonne ? KOLONNE.plaetze[kolonne] : 1;
   const angekommen = useCallback(() => setDa(true), []);
   const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt, bau) }), [gig.client, stadt, bau]);
   if (mit === null && vorfahrt)
@@ -57,14 +61,15 @@ export function Anfahrt({ revision, gig, stadt, bau, weg, wagen, fern, strecke, 
       <Vorfeld
         fahrt={vorfahrt}
         kosten={kostenText(weg.mode, weg.name, weg.cost)}
-        team={team.filter((t) => !t.sperre).slice(0, 4)}
-        nutzen={gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit."}
+        team={team.filter((t) => !t.sperre).slice(0, 5)}
+        plaetze={plaetze}
+        nutzen={kolonne ? `In die Kolonne passen bis zu ${plaetze} Leute. Je mehr von euch hinsehen, desto mehr seht ihr vor Ort. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit.` : gibtZuSehen(fall) ? "Zu zweit seht ihr vor Ort mehr: ein Blick zusätzlich. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit." : "Zu zweit macht ihr Eindruck: Läuft es gut, gibt es 1 Ruf mehr. Wer mitkommt, hat diesen Monat für keine zweite Reise Zeit."}
         onAbflug={setMit}
       />
     );
-  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} />;
+  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} plaetze={plaetze} kolonne={vorfahrt ? kolonne : undefined} />;
   return (
-    <Reise begleitung={team.find((t) => t.id === mit)} ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
+    <Reise begleitung={team.find((t) => t.id === mit?.[0])} ziel={ziel} mittel={weg.mode} jet={weg.id} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost)} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (
         <Unterwegs
           anlass={anlass}

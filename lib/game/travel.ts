@@ -3,6 +3,7 @@ import { FERN_ORTE, luftlinie, ortVon, wegKm } from "./orte";
 import type { Wirkung } from "./fall-regeln";
 import type { GameState, Gig, GigApproach } from "./types";
 import { rang } from "./ruf";
+import { KOLONNE, KOLONNEN, kolonneEigen, kolonneId, kolonneName, kolonneVon, type KolonnenGroesse } from "./kolonne";
 import { anlassVon, HALLE_MIETE, istVergeben, istWeg, klasseVon, passungVon, passungFolge, standVon, stehtIn, ueberfuehrung, WERT, type Anlass, type Passung } from "./wagen-regeln";
 import { etappe, routeRead, type Etappe } from "./route-regeln";
 
@@ -106,7 +107,7 @@ export function gigStats(state: GameState): { done: number; cities: string[] } {
 // Fuhrpark: was man kaufen kann.
 // ---------------------------------------------------------------------------
 
-export type VehicleKind = "car" | "chauffeur" | "heli" | "jet";
+export type VehicleKind = "car" | "chauffeur" | "kolonne" | "heli" | "jet";
 
 export interface VehicleDef {
   id: string;
@@ -364,6 +365,32 @@ const ALLE: VehicleDef[] = [
     reputation: 0,
     needs: "familyOffice",
     image: "fahrer",
+  },
+  {
+    id: "kolonne3",
+    kind: "kolonne",
+    name: "Kolonne, drei Cadillac Escalade",
+    text: "Drei schwarze Escalades mit Fahrern und Begleitschutz. Bis zu drei Leute aus deinem Team fahren mit. Beim Konzern und bei der Bank weiß jeder sofort, wer kommt.",
+    price: 435_000,
+    upkeep: 6_900,
+    fast: false,
+    impress: 3,
+    trip: { local: 1_100, national: 2_400, international: 3_500 },
+    reputation: 70,
+    image: "kolonne3",
+  },
+  {
+    id: "kolonne5",
+    kind: "kolonne",
+    name: "Kolonne, fünf Cadillac Escalade",
+    text: "Fünf Wagen, Platz für fünf deiner Leute. Wer so ankommt, wird immer fotografiert.",
+    price: 725_000,
+    upkeep: 11_500,
+    fast: false,
+    impress: 3,
+    trip: { local: 1_800, national: 3_900, international: 5_700 },
+    reputation: 80,
+    image: "kolonne5",
   },
   {
     id: "heli",
@@ -647,6 +674,23 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
       duration: hours(city.km, 105),
     });
   }
+  // Wer am Anfang steht, muss davon noch nichts sehen.
+  for (const n of rang(state) >= KOLONNE.zeigen || kolonneEigen(state, 3) ? KOLONNEN : []) {
+    const v = vehicleOf(kolonneId(n))!;
+    options.push({
+      id: v.id,
+      name: kolonneEigen(state, n) ? kolonneName(n) : `${kolonneName(n)}, gemietet`,
+      mode: "chauffeur",
+      days: far ? boden : 0,
+      cost: kolonneKosten(state, n, km),
+      ...auftritt(v),
+      prep: true,
+      rest: true,
+      impress: v.impress,
+      duration: hours(city.km, 105),
+      locked: kolonneSperre(state, n),
+    });
+  }
   options.push(...heliWeg(state, city, km));
   if (far) {
     const flight = (id: string, name: string, cost: number, rest: boolean, prep: boolean, impress: number, locked?: string): TravelOption => ({
@@ -668,6 +712,21 @@ function wegeNach(state: GameState, city: City, e: Etappe | null, halt?: string)
     options.push(...jetWege(state, (jet) => ({ days: 0, cost: streckenKosten(jet.trip, km), duration: `${hours(city.km, 750, 0.8)} Tür zu Tür` })), ...jetMiete(state, city, km));
   }
   return options;
+}
+
+/** Was die Kolonne für eine Strecke kostet: eigene Wagen nur Sprit und Fahrer, gemietet mit allem. Am Flughafen holt sie dich ab und bringt dich zurück. */
+export function kolonneKosten(state: Pick<GameState, "garage">, n: KolonnenGroesse, km = 50): number {
+  const eigen = streckenKosten(vehicleOf(kolonneId(n))!.trip, km);
+  return kolonneEigen(state, n) ? eigen : Math.round((eigen * KOLONNE.miete) / 100) * 100;
+}
+
+export const kolonneSperre = (state: GameState, n: KolonnenGroesse) => (kolonneEigen(state, n) || rang(state) >= KOLONNE.ruf ? undefined : `Kolonne ab ${KOLONNE.ruf} Ruf`);
+
+/** Du fliegst, und an beiden Flughäfen wartet die Kolonne: ihr Preis kommt dazu, und sie entscheidet, wie du ankommst. */
+export function mitKolonne(state: GameState, gig: Gig, weg: TravelOption, n: KolonnenGroesse): TravelOption {
+  const halt = gigHalt(gig.id);
+  const passt = passungVon(kolonneId(n), anlassVon(state, halt));
+  return { ...weg, name: `${weg.name} und ${kolonneName(n)}`, cost: weg.cost + kolonneKosten(state, n), passt, folge: passungFolge(halt, passt), impress: 3, locked: weg.locked ?? kolonneSperre(state, n) };
 }
 
 export interface Anreiseweg extends TravelOption {
@@ -708,7 +767,7 @@ export function anreise(state: GameState, ziel: City, halt?: string): Anreiseweg
   const alle = alleWege(state, ziel, halt).filter((w) => !w.locked);
   // Selbst ausgesucht gilt immer, solange es noch geht.
   const wunsch = halt ? alle.find((w) => w.id === routeRead(state).womit?.[halt]) : undefined;
-  const wege = wunsch ? [wunsch] : alle.filter((w) => !istMiete(w.id) && w.cost <= Math.max(500, state.cash) && (w.cost <= AUTO.ab || w.cost <= state.cash * AUTO.anteil) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
+  const wege = wunsch ? [wunsch] : alle.filter((w) => !istMiete(w.id) && !kolonneVon(w.id) && w.cost <= Math.max(500, state.cash) && (w.cost <= AUTO.ab || w.cost <= state.cash * AUTO.anteil) && (w.mode !== "flight" || city.fern || city.km > LINIE_AB_KM));
   const weg = wege.sort((a, b) => a.days - b.days || rang(a) - rang(b) || a.cost - b.cost)[0]!;
   return { ...weg, von: heimatort(state), ziel: city.name, km: city.km, anteil: anteilKm(state, ziel, halt) };
 }

@@ -14,6 +14,9 @@
 .gip__wahl li > div { display: grid; gap: 6px; }
 .gip__treffen { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .gip__treffen > p { flex: 1 1 260px; }
+.gip__vorfahrt { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 0 0 14px; padding: 0; border: 0; }
+.gip__vorfahrt legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.gip__vorfahrt label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
 .gip__log { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .gip__log li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
 .gip__log small { color: var(--muted); line-height: 1.7; }
