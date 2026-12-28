@@ -158,3 +158,4 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - [ ] Blick aus einem Fenster: Der Rahmen bleibt schmal, die Aussicht füllt das Bild und zeigt das Wahrzeichen des Orts.
 - [ ] Lack: Jede Farbe ist rundum gleich, spiegelt klar und lässt die Form lesen. Die Farbe ab Werk bleibt immer wählbar.
 - [ ] Was man besitzt, sieht man auf einen Blick zusammen, dort, wo es steht.
+- [ ] Licht auf nassem Boden: Vor jeder Filmserie die Straße direkt vor den Scheinwerfern in voller Größe ansehen. Keine runden hellen Kuppeln, kein milchiger Schleier über Rädern oder Lack. Sichtbare Lichtkegel nie als Körper in die Szene stellen.
