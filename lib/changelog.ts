@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-26-ghost",
+    date: "2027-04-26",
+    title: "Der Rolls-Royce Ghost mit neuer Front",
+    items: [
+      {
+        title: "Poliertes Chrom und klare Scheinwerfer",
+        text: "Der Ghost ist neu gerechnet: einzelne Lamellen im Grill, Leuchten hinter klarem Glas und polierte Felgen. So rollt er am Jet, an der Stadtvilla und am großen Firmensitz vor.",
+        where: "Bei der Anreise mit dem Ghost aus deinem Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-25-vollbild",
     date: "2027-04-25",
     title: "Szenen ohne Reste im Hintergrund",
