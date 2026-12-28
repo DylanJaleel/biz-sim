@@ -23,6 +23,8 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Stadt aus der Luft sah klein gut aus, in voller Größe wie eine Kartensoftware | Nur den Entwurf beurteilt | Jedes Bild einmal in voller Größe ansehen. Tageslicht zeigt einfache Körper, Abendlicht mit echten Fenstern trägt sie |
 | Fluss war schwarz | Zwei Wasserflächen lagen deckungsgleich übereinander | Flächen aus Kartendaten zuerst verschmelzen, dann rechnen |
 | Reifen schwarz und Streifen im Lack, sobald der Wagen stand | Das Modell trug jede Fläche doppelt, die Zwillinge beschatteten sich | Letzte Bilder jedes Films groß ansehen, neue Modelle auf doppelte Flächen prüfen |
+| Anzeige löste sich vom Bildschirm im Jet | Nur das Bild fuhr langsam heran, die Anzeige darüber stand | Jede Einblendung nach einigen Sekunden noch einmal ansehen, nicht nur im ersten Moment |
+| Hinter der Szene rollte die Seite mit und schien unter der Leiste von Safari durch | Nur im Prüfbrowser ohne Leiste angesehen | Hinter einem Vollbild ist nichts sichtbar und nichts rollbar |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
 
 ## Funktionen

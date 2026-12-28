@@ -1542,6 +1542,26 @@ html:not([data-heim]):has(.topbar__lid) .app__main {
   color: var(--ink);
 }
 
+/* Hinter einer Szene ist nichts: Safari zeigt die Seite sonst unter seiner Leiste und rollt sie mit. */
+html:has(:is(dialog.vollbild[open], .scene, .heim, .journey, .nacht)) {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--hero-top);
+}
+
+html:has(:is(.scene, .heim, .journey, .nacht)) body {
+  background: var(--hero-top);
+}
+
+html:has(dialog.vollbild[open]) body {
+  visibility: hidden;
+  background: var(--hero-top);
+}
+
+html:has(dialog.vollbild[open]) dialog[open] {
+  visibility: visible;
+}
+
 .vollbild .welt-tafel {
   inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
   max-height: calc(100dvh - 32px);

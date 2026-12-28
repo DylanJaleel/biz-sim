@@ -60,6 +60,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-04-25-vollbild",
+    date: "2027-04-25",
+    title: "Szenen ohne Reste im Hintergrund",
+    items: [
+      {
+        title: "Nichts scheint mehr durch",
+        text: "Beim Notar, im Jet, vor der Presse und in allen anderen Szenen war oben am Bildschirm noch die Seite dahinter zu sehen und rollte mit. Jetzt steht dort nur noch die Szene.",
+        where: "In allen Szenen im Vollbild",
+        isNew: false,
+      },
+      {
+        title: "Die Fluganzeige sitzt im Bildschirm",
+        text: "Zielort und Flugzeit im Jet lagen wie ein Schild vor dem Bildschirm an der Wand. Jetzt gehören sie zum Bild und bewegen sich mit der Kamera.",
+        where: "Auf jeder Reise mit dem Challenger",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-04-24-maulwurf",
     date: "2027-04-24",
     title: "Jemand redet mit der Presse",

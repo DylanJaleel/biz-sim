@@ -32,12 +32,14 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
   const [geladen, setGeladen] = useState<string | null>(null);
   const [kaputt, setKaputt] = useState<string | null>(null);
   const clip = !still && bild.clip !== kaputt ? bild.clip : undefined;
+  // Sitzt jemand im Bild oder hängt eine Anzeige an der Wand, fährt alles zusammen. Sonst löst es sich vom Bild.
+  const zusammen = Boolean(bild.sitz || bild.strecke);
   return (
-    <div className={fahrt && bild.sitz ? "szene szene--fahrt" : "szene"}>
+    <div className={fahrt && zusammen ? "szene szene--fahrt" : "szene"}>
       {bild.draussen && <Draussen {...bild.draussen} />}
       {bild.aussicht && <Fenster {...bild.aussicht} still={!!still} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-      <img className={fahrt && !clip && !bild.draussen && !bild.aussicht && !bild.sitz ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
+      <img className={fahrt && !clip && !bild.draussen && !bild.aussicht && !zusammen ? "szene__bild szene__bild--fahrt" : "szene__bild"} src={bild.img} alt={bild.alt} />
       {clip && (
         <video
           key={clip}
