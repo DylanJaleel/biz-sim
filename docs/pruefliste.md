@@ -26,6 +26,7 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 | Anzeige löste sich vom Bildschirm im Jet | Nur das Bild fuhr langsam heran, die Anzeige darüber stand | Jede Einblendung nach einigen Sekunden noch einmal ansehen, nicht nur im ersten Moment |
 | Hinter der Szene rollte die Seite mit und schien unter der Leiste von Safari durch | Nur im Prüfbrowser ohne Leiste angesehen | Hinter einem Vollbild ist nichts sichtbar und nichts rollbar |
 | Zwischenstand sah fertig aus | Alte Bilder als Platzhalter gezeigt | Platzhalter benennen oder weglassen |
+- **Räder berühren den Boden.** Vor jeder Filmserie den Abstand zwischen Reifen und Straße messen (Strahl nach unten) und ein Bild auf Radhöhe groß ansehen. Linien und Gullys liegen flach in der Straße.
 
 ## Funktionen
 
