@@ -12,7 +12,7 @@ export const REIHE: readonly string[] = ["super", "cabrio", "coupe", "sian", "ne
 const TIEFE = [14, 12, 13, 15, 10, 8, 7, 9, 11, 5, 4, 3, 6, 2, 0, 1];
 
 /** Kulissen, die es schon gibt: Flugzeuge und die Orte aus dem Fuhrpark. */
-export const KULISSE: readonly string[] = ["g700", "challenger", "jet"];
+export const KULISSE: readonly string[] = ["g700", "challenger", "jet", "stadt", "land", "provence", "modern", "toskana"];
 export const kulisse = (ort: string): string | undefined => (KULISSE.includes(ort) ? `/welt/reihe/platz-${ort}.webp` : undefined);
 
 export interface Aufgestellt {

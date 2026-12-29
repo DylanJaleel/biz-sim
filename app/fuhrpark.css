@@ -61,7 +61,7 @@
 .fuhr-orte { margin-bottom: 28px; scroll-margin-top: 88px; }
 .fuhr-orte > h2 { margin: 0 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
 .fuhr-orte ul { display: grid; margin: 0; padding: 0; list-style: none; }
-.fuhr-orte > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; }
+.fuhr-orte > ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; align-items: start; }
 .fuhr-orte > ul > li { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 20px; }
 .fuhr-orte p { margin: 0; }
 .fuhr-orte__kopf { display: grid; gap: 2px; }

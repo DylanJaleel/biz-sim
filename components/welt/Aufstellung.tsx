@@ -18,7 +18,7 @@ export function Aufstellung({ ort, wagen, voll, alt }: Props) {
     <div className={voll ? "aufst aufst--voll" : "aufst"} role="img" aria-label={alt}>
       <div className="aufst__bild">
         {/* eslint-disable @next/next/no-img-element -- static, pre-sized WebP */}
-        <img src={grund} alt="" className="aufst__grund" loading={voll ? "eager" : "lazy"} decoding="async" />
+        <img src={grund} alt="" className="aufst__grund" loading={voll || wagen.length > 0 ? "eager" : "lazy"} fetchPriority={wagen.length > 0 ? "high" : "auto"} decoding="async" />
         <div className="aufst__wagen">
           {aufstellung(wagen).map((w) => (
             <img key={w.id} src={w.img} alt="" loading={voll ? "eager" : "lazy"} decoding="async" style={{ left: `${w.lage[0]}%`, top: `${w.lage[1]}%`, width: `${w.lage[2]}%`, height: `${w.lage[3]}%` }} />

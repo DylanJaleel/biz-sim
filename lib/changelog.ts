@@ -60,6 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-06-hof",
+    date: "2027-05-06",
+    title: "Deine Sammlung vor deinem Haus",
+    items: [
+      { title: "Ein Hof für jedes Haus", text: "Stadtvilla, Landhaus, Provence, Marbella und Toskana zeigen jetzt im großen Bild genau die Wagen, die du dorthin gestellt hast. Holst du einen weiteren dazu, steht er mit auf dem Hof.", where: "Menü › Privat › Fuhrpark", href: "/fuhrpark", isNew: true },
+    ],
+  },
+  {
     id: "2027-05-05-reihe",
     date: "2027-05-05",
     title: "Deine Wagen vor dem Jet",

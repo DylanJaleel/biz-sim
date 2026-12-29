@@ -113,11 +113,14 @@ function Standort({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: num
 
 /** Alle Orte auf einen Blick: Was steht wo, und mit einem Tippen kommt der Rest dazu. */
 export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }) {
+  // Belegte Orte zuerst, dann leere mit Bild, dann der Rest: So stehen gleich hohe Karten nebeneinander.
+  const rang = (o: (typeof v.orte)[number]) => (o.wagen.length > 0 ? 0 : kulisse(o.id) ? 1 : 2);
+  const orte = [...v.orte].sort((a, b) => rang(a) - rang(b));
   return (
     <section id="standorte" className="fuhr-orte" aria-labelledby="standorte-titel">
       <h2 id="standorte-titel">Wo deine Wagen stehen</h2>
       <ul>
-        {v.orte.map((o) => (
+        {orte.map((o) => (
           <li key={o.id} className={o.wagen.length > 0 ? "card voll" : "card"}>
             <div className="fuhr-orte__kopf">
               <h3>{o.name}</h3>
@@ -128,7 +131,9 @@ export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }
               </span>
             </div>
             {kulisse(o.id) && <Aufstellung ort={o.id} wagen={o.wagen.map((w) => w.id)} alt={`${o.name}: ${o.wagen.length === 0 ? "leer" : o.wagen.map((w) => w.name).join(", ")}`} />}
-            {o.wagen.length > 0 ? (
+            {o.wagen.length > 0 && kulisse(o.id) ? (
+              <p>{o.wagen.map((w) => w.name).join(", ")}</p>
+            ) : o.wagen.length > 0 ? (
               <ul className="fuhr-orte__wagen">
                 {o.wagen.map((w) => (
                   <li key={w.id}>

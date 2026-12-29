@@ -3807,7 +3807,7 @@ html:has(dialog.vollbild[open]) dialog[open] {
 }
 
 /* Mehrere Wagen vor einer Kulisse. Die Kulisse ist 4:3 gerechnet, die Wagen liegen auf dem 16:9-Feld in der Mitte. */
-.aufst { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); }
+.aufst { position: relative; overflow: hidden; background: #8f897f; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); }
 .aufst__bild { position: absolute; top: 50%; left: 0; width: 100%; aspect-ratio: 4 / 3; transform: translateY(-50%); }
 .aufst__grund { display: block; width: 100%; height: 100%; }
 .aufst__wagen { position: absolute; inset: 12.5% 0; }
