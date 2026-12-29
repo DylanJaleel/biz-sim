@@ -60,6 +60,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-15-blitzlicht",
+    date: "2027-05-15",
+    title: "Mitten im Blitzlicht",
+    items: [
+      {
+        title: "Die Presse vor der Tür",
+        text: "Die Mikrofone der fünf Zeitungen stehen gestochen scharf vor dir, dahinter Reporter und Blitze in der Nacht. Das siehst du, wenn dich die Presse abfängt, und auf der Pressekonferenz.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        isNew: false,
+        href: "/presse",
+      },
+      {
+        title: "Fünf Wagen bei Nacht",
+        text: "Fährst du mit der großen Kolonne vor einer deiner Firmen vor, rollen fünf schwarze Escalade durch die nasse Straße und halten unter deinem Zeichen.",
+        where: "Wenn du mit der Kolonne in deiner Firma auftrittst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-14-kollektion",
     date: "2027-05-14",
     title: "Deine ganze Kollektion fährt vor",
