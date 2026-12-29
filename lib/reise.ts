@@ -13,6 +13,8 @@ export interface Ziel {
   bild?: WeltBild;
   /** Der Blick auf die Stadt beim Landen (siehe landeanflug). */
   landung?: WeltBild;
+  /** Der Blick aus der Jettür auf den Wagen, der unten wartet (siehe ausstiegZu). */
+  ausstieg?: WeltBild;
 }
 
 export interface Etappe {
@@ -27,6 +29,7 @@ export interface Etappe {
 const FAHRT_MS = 3200;
 const RUHE_MS = 4200;
 const LANDUNG_MS = 4500;
+const AUSSTIEG_MS = 3000;
 /** Auf einer Strecke, die du kennst, vergeht die Zeit schneller. */
 const BEKANNT_MS = 5000;
 
@@ -60,6 +63,7 @@ export function etappen(mittel: Mittel, ziel: Ziel, jet?: string, fern = false, 
         { bild: startBild(jet, zeichen), text: "Abheben", ms: FAHRT_MS },
         { bild: gross ? WELT[fern ? "g700-tisch" : "g700-kabine"] : WELT["kabine-jet"], text: fern && gross ? "Über den Wolken. Danach schläfst du an Bord" : "Über den Wolken, in Ruhe", ms: ruhe, unterlagen: true },
         ...landung.map((l) => ({ ...l, bild: { ...l.bild, rahmen: JETFENSTER } })),
+        ...(ziel.ausstieg ? [{ bild: ziel.ausstieg, text: "Gelandet, dein Wagen wartet", ms: AUSSTIEG_MS }] : []),
         ...ankunft,
       ];
     }

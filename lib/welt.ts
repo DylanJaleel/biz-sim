@@ -185,6 +185,13 @@ export function flugzeit(km = 0): string {
 /** Städte, die beim Anflug wirklich vorbeiziehen, mit dem Wahrzeichen im Bild. */
 export const ANFLUGFILM: readonly string[] = ["Köln"];
 
+/** Wagen, die unten an der Jettreppe warten: Dafür ist der Blick aus der Tür gerechnet. */
+export const AUSSTIEG: readonly string[] = ["gls"];
+
+/** Der Blick aus der Jettür die Treppe hinunter, wenn dieser Wagen dort steht. */
+export const ausstiegZu = (wagen?: string): WeltBild | undefined =>
+  wagen && AUSSTIEG.includes(wagen) ? { img: `/welt/ausstieg-${wagen}.webp`, clip: `/welt/ausstieg-${wagen}.mp4`, alt: "Blick aus der Jettür die Treppe hinunter, unten warten Fahrer, Wagen und Gepäck" } : undefined;
+
 /** Der schmale Rahmen eines Jetfensters, durchsichtig in der Mitte. */
 export const JETFENSTER = "/welt/jetfenster.webp";
 

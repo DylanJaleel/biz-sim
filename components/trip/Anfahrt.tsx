@@ -11,7 +11,7 @@ import type { KolonnenGroesse } from "@/lib/game/kolonne";
 import type { TravelOption } from "@/lib/game/travel";
 import { kostenText } from "@/lib/reise";
 import type { Vorfahrt } from "@/lib/vorfeld";
-import { landeanflug, type WeltBild } from "@/lib/welt";
+import { ausstiegZu, landeanflug, type WeltBild } from "@/lib/welt";
 import { Gespraech } from "./Gespraech";
 import { Unterwegs } from "./Unterwegs";
 import { Vorfeld } from "./Vorfeld";
@@ -62,7 +62,7 @@ export function Anfahrt({ revision, gig, stadt, bau, weg, zeichen, wagen, fern, 
   // null: Du bist noch auf dem Vorfeld. Leer: Du fliegst allein.
   const [mit, setMit] = useState<string[] | null>(vorfahrt ? null : []);
   const angekommen = useCallback(() => setDa(true), []);
-  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt, bau) }), [gig.client, stadt, bau]);
+  const ziel = useMemo(() => ({ name: `${gig.client}, ${stadt}`, landung: landeanflug(stadt, bau), ausstieg: ausstiegZu(wagen) }), [gig.client, stadt, bau, wagen]);
   if (mit === null && vorfahrt)
     return (
       <Vorfeld

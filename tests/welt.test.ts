@@ -6,7 +6,7 @@ import { CITIES, GIG_CITY, HELI_DA, VEHICLES, vehicleOf } from "@/lib/game/trave
 import { unterwegsMs, besterWeg, etappen, kostenText, type Mittel } from "@/lib/reise";
 import { einAus, fahrten, termine } from "@/lib/schreibtisch";
 import { STAEDTE } from "@/lib/stadt-orte";
-import { BESETZT, flugzeit, JETFENSTER, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
+import { AUSSTIEG, ausstiegZu, BESETZT, flugzeit, JETFENSTER, landeanflug, mitBegleitung, modelliert, vorOrt, WELT, type WeltBild } from "@/lib/welt";
 import { ABEND, ABEND_ORT, ANFAHRT, BEREIT, EINFAHRT, einfahrtBilder, ROLLT, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { deinWagen, vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 
@@ -82,6 +82,17 @@ describe("Welt: Reise", () => {
       for (const mittel of ["jet", "heli"] as const) expect(etappen(mittel, { ...wien, landung }, "jet").map((e) => e.bild).slice(-2)).toEqual([mittel === "jet" ? { ...landung, rahmen: JETFENSTER } : landung, wien.bild]);
     }
     expect(landeanflug("Lyon")).toBeUndefined();
+  });
+
+  it("nach der Landung schaust du aus der Jettür, wenn der Wagen dort gerechnet ist", () => {
+    for (const w of AUSSTIEG) {
+      const ausstieg = ausstiegZu(w)!;
+      expect(modelliert(ausstieg) && existsSync(`public${ausstieg.clip}`), w).toBe(true);
+      expect(etappen("jet", { ...wien, ausstieg }).map((e) => e.bild).slice(-2)).toEqual([ausstieg, wien.bild]);
+      expect(etappen("heli", { ...wien, ausstieg }).some((e) => e.bild === ausstieg)).toBe(false);
+    }
+    expect(ausstiegZu("kolonne3")).toBeUndefined();
+    expect(ausstiegZu()).toBeUndefined();
     expect(existsSync(`public${JETFENSTER}`)).toBe(true);
   });
 
