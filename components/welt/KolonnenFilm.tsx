@@ -15,7 +15,7 @@ export function KolonnenFilm({ n, ort, zeichen, onEnde }: { n: KolonnenGroesse; 
   if (!vor) return null;
   return (
     <Vollbild label={ort} onEscape={onEnde}>
-      <Freisteller bild={vor.platz} film={vor.rollt} vorher={vor.vorher} onEnde={da} />
+      <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={da} />
       <div className="reise__leiste">
         <b aria-live="polite">{ort}</b>
         <button type="button" className="gbtn" onClick={onEnde} autoFocus>

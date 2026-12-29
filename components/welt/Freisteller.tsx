@@ -164,8 +164,9 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
 }
 
 /** Ein einzelner freigestellter Film über einem Standbild. `vorher` ist die Fahrt dorthin, sie endet genau in diesem Bild. */
-export function Freisteller({ bild, film, vorher, onEnde, neben }: Stueck & { vorher?: Stueck; onEnde: () => void; neben?: boolean }) {
-  const folge = vorher ? [vorher, { bild, film }] : [{ bild, film }];
+export function Freisteller({ bild, film, voll, vorher, onEnde, neben }: Stueck & { vorher?: Stueck; onEnde: () => void; neben?: boolean }) {
+  const stueck = { bild, film, voll };
+  const folge = vorher ? [vorher, stueck] : [stueck];
   const [stelle, setStelle] = useState(0);
   // Wer schon ausgestiegen ist (`neben`), sieht den Wagen stehen.
   const dran = neben ? folge.length - 1 : stelle;

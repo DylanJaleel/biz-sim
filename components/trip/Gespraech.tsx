@@ -64,7 +64,7 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
     <Vollbild label={`${fall.titel}: ${ort}`} onEscape={() => router.push("/schreibtisch?raum=eingang")}>
       {zuege === null ? (
         vor ? (
-          <Freisteller bild={vor.platz} film={vor.rollt} vorher={vor.vorher} onEnde={() => setSteht(true)} neben={steht} />
+          <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => setSteht(true)} neben={steht} />
         ) : (
           <Szene key="haus" bild={ankunft} />
         )

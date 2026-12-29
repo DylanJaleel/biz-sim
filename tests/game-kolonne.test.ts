@@ -13,7 +13,7 @@ import { OP_PROFILES } from "@/lib/game/team";
 import { anreise, CITIES, kolonneKosten, LEIH, mitKolonne, travelOptions } from "@/lib/game/travel";
 import type { GameState, Gig } from "@/lib/game/types";
 import { parseAction } from "@/lib/game/validate";
-import { ABEND_ORT, KOLONNE_DA, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
+import { ABEND_ORT, GANZ, KOLONNE_DA, vorDerTuer, vorfahrtBilder } from "@/lib/vorfeld";
 import { kostenText } from "@/lib/reise";
 import { mitFirma } from "./helpers/hyper-spiel";
 import { vorfahrtFuer } from "@/lib/vorfeld-view";
@@ -190,6 +190,14 @@ describe("Kolonne", () => {
       const alt = "vorplatz-gibtsnicht";
       expect(ABEND_ORT).not.toContain(alt);
       expect(vorDerTuer({ img: "/x.webp", alt: "", vorplatz: `/welt/${alt}.webp` }, w)).toBeNull();
+    }
+  });
+
+  it("fährt vor deinem eigenen Haus in einem ganzen Film vor", () => {
+    for (const g of GANZ) {
+      for (const art of ["mp4", "webp"]) expect(statSync(`public/welt/ganz-${g}.${art}`).size, g).toBeGreaterThan(60_000);
+      const [wagen, ...ort] = g.split("-");
+      expect(vorDerTuer({ img: "/x.webp", alt: "", vorplatz: `/welt/vorplatz-${ort.join("-")}.webp` }, wagen)).toEqual({ platz: { img: `/welt/ganz-${g}.webp`, alt: "" }, rollt: `/welt/ganz-${g}.mp4`, voll: true });
     }
   });
 

@@ -18,6 +18,9 @@ export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "p
 /** Schauplätze mit eigener Anfahrt: durchs Tor oder über den Vorplatz, das letzte Bild ist die Kulisse für den Wagen. */
 export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
+/** Ankünfte, die am Stück gerechnet sind: Straße, Wagen und Haus fahren in einem Film, nichts ist freigestellt. */
+export const GANZ: readonly string[] = ["kolonne3-konzern-dj"];
+
 /** Die Kamerafahrt vor der Ankunft, wenn es sie gibt. */
 export interface Anfahrt {
   bild: WeltBild;
@@ -75,9 +78,11 @@ export function vorfahrtBilder({ maschine, wagen, tuer, zug = [] }: Vorfahrt): {
 }
 
 /** Vor dem Haus eines Kunden: Dein Wagen rollt auf den Vorplatz und bleibt stehen. */
-export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string; vorher?: Anfahrt } | null {
+export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string; vorher?: Anfahrt; voll?: true } | null {
   if (!ankunft.vorplatz || !wagen) return null;
   const ort = ankunft.vorplatz.slice("/welt/".length, -".webp".length);
+  const ganz = `${wagen}-${ort.slice("vorplatz-".length)}`;
+  if (GANZ.includes(ganz)) return { platz: { img: `/welt/ganz-${ganz}.webp`, alt: ankunft.alt }, rollt: `/welt/ganz-${ganz}.mp4`, voll: true };
   const l = licht(ort, wagen);
   return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt, vorher: anfahrt(ort, l.neu, ankunft.alt) } : null;
 }
