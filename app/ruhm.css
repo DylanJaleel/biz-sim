@@ -4,7 +4,7 @@
 .ruhm__unten .panel, .ruhm__oben .panel { margin: 0; }
 .ruhm .teil__wahl + .muted { margin: 12px 0 0; }
 .ruhm > .panel, .ruhm__oben, .ruhm__unten { margin-bottom: 20px; }
-.titelblatt { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px; margin: 0; padding: 20px; overflow: hidden; border-radius: 10px; background: linear-gradient(180deg, rgb(6 20 26 / 62%) 0%, rgb(6 20 26 / 0%) 30%, rgb(6 20 26 / 78%) 62%, rgb(6 20 26 / 94%) 100%), url("/welt/presse-teppich.webp") 50% 40% / cover; color: #fff; box-shadow: 0 18px 40px rgb(8 40 50 / 24%); }
+.titelblatt { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 440px; margin: 0; padding: 20px; overflow: hidden; border-radius: 10px; background: linear-gradient(180deg, rgb(6 20 26 / 62%) 0%, rgb(6 20 26 / 0%) 30%, rgb(6 20 26 / 78%) 62%, rgb(6 20 26 / 94%) 100%), url("/welt/gala-teppich.webp") 50% 40% / cover; color: #fff; box-shadow: 0 18px 40px rgb(8 40 50 / 24%); }
 .titelblatt.is-leer { background: linear-gradient(160deg, #35525b, #14323b); }
 .titelblatt__kopf { font-family: var(--font-serif, Georgia, serif); font-size: 2.1rem; line-height: 1; letter-spacing: -0.02em; }
 .titelblatt figcaption { display: grid; gap: 6px; }

@@ -18,7 +18,7 @@ export function GalaRoom({ view, revision, free }: { view: GalaView; revision: n
   const walk = useCallback(
     (id: string) =>
       play({ type: "press", move: "gala", choice: id }, () => {
-        start([{ img: "presse-gang", ms: 5200, text: id === "allein" ? "„Ganz allein heute? Hierher! Einmal nach links!“" : "„Hierher! Wer ist das neben Ihnen? Einmal nach links!“" }]);
+        start([{ img: "presse-gang", ms: 4600, text: id === "allein" ? "„Ganz allein heute? Hierher! Einmal nach links!“" : "„Hierher! Wer ist das neben Ihnen? Einmal nach links!“" }]);
       }),
     [play, start],
   );

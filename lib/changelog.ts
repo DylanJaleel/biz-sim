@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-12-gala",
+    date: "2027-05-12",
+    title: "Der rote Teppich bei Nacht",
+    items: [
+      {
+        title: "Ein neuer Gang über den Teppich",
+        text: "Auf der Gala gehst du jetzt bei Nacht zwischen dichten Reihen von Fotografen hindurch. Goldene Ständer mit Samtseil halten sie zurück, und bei jedem Schritt blitzen andere Kameras. Danach stehst du vor deiner Logowand.",
+        where: "Bei der Gala im April und im Dezember, wenn du eingeladen bist",
+        isNew: false,
+        href: "/presse",
+      },
+    ],
+  },
+  {
     id: "2027-05-11-firmenlogos",
     date: "2027-05-11",
     title: "Jede Firma hat ihr eigenes Logo",
