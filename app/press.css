@@ -452,6 +452,11 @@
   transform: translateX(-50%);
 }
 
+.scene__caption.is-oben {
+  top: 32%;
+  bottom: auto;
+}
+
 .scene__skip {
   position: absolute;
   right: var(--edge);

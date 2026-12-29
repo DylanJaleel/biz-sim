@@ -35,6 +35,8 @@ export interface IntroStep {
   text: string;
   /** So lange steht der Schritt, etwa bis ein Film durch ist. */
   ms?: number;
+  /** Text in die obere Hälfte, wenn unten im Bild das Wichtige liegt. */
+  oben?: boolean;
 }
 
 const STEP_MS = 2400;
@@ -55,7 +57,7 @@ export function useIntro(first: IntroStep[] | null): { step: IntroStep | null; s
 export function IntroScene({ step, skip }: { step: IntroStep; skip: () => void }) {
   return (
     <SceneFrame img={step.img} eyebrow="" title="" bare>
-      <p className="scene__caption" role="status">
+      <p className={step.oben ? "scene__caption is-oben" : "scene__caption"} role="status">
         {step.text}
       </p>
       <button type="button" className="btn scene__skip" onClick={skip}>

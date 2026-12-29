@@ -122,7 +122,7 @@ export const WELT = {
   "presse-teppich": { img: "/welt/gala-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
   "presse-gang": { img: "/welt/gala-teppich.webp", clip: "/welt/gala-teppich.mp4", alt: "Du gehst über den roten Teppich, um dich herum Blitze" },
   "presse-wand": { img: "/welt/presse-wand.webp", alt: "Eine lange schwarze Wand am roten Teppich, gegenüber hinter dem Seil die Fotografen" },
-  "presse-oper": { img: "/welt/presse-oper.webp", alt: "Der überfüllte Saal der Oper" },
+  "presse-oper": { img: "/welt/presse-oper.webp", alt: "Blick aus deiner Loge: Opernglas und Programm auf der Samtbrüstung, dahinter der rote Vorhang" },
   "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Gespräche im Foyer" },
 } satisfies Record<string, WeltBild>;
 

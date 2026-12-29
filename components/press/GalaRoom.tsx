@@ -26,7 +26,7 @@ export function GalaRoom({ view, revision, free }: { view: GalaView; revision: n
   if (intro.step) return <IntroScene step={intro.step} skip={intro.skip} />;
   const hinein = () => {
     setPhoto(false);
-    intro.start([{ img: "presse-oper", text: "Kein Platz ist frei. Jemand in der Loge dreht das Opernglas zu dir." }]);
+    intro.start([{ img: "presse-oper", ms: 4200, oben: true, text: "Du sitzt in Loge 7. Kein Platz ist frei, und gegenüber dreht jemand das Opernglas zu dir." }]);
   };
   // Am Ende des Teppichs: die Wand. Erst wählst du dein Logo, dann steht da, was morgen in der Zeitung steht.
   if (view.wand.offen || photo) {

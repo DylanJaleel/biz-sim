@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-16-loge",
+    date: "2027-05-16",
+    title: "Loge 7",
+    items: [
+      {
+        title: "Dein Platz in der Oper",
+        text: "Nach dem Teppich sitzt du in deiner Loge. Vor dir liegen Opernglas und Programm auf dem Samt, dahinter wartet der rote Vorhang.",
+        where: "Am Galaabend, wenn du hineingehst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-15-blitzlicht",
     date: "2027-05-15",
     title: "Mitten im Blitzlicht",

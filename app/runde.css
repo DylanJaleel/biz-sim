@@ -377,6 +377,15 @@
   cursor: pointer;
 }
 
+/* Vier Antworten sollen ganz ins Feld passen, ohne dass die letzte angeschnitten ist. */
+.runde__optionen:has(> :nth-child(4)) {
+  gap: 8px;
+}
+
+.runde__optionen:has(> :nth-child(4)) > :is(button, a) {
+  padding-block: 10px;
+}
+
 .runde__optionen :is(button:hover:not(:disabled), a:hover),
 .runde__ziele button:hover:not(:disabled) {
   border-color: var(--accent);
