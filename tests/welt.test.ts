@@ -87,7 +87,7 @@ describe("Welt: Reise", () => {
   it("nach der Landung schaust du aus der Jettür, wenn der Wagen dort gerechnet ist", () => {
     for (const w of AUSSTIEG) {
       const ausstieg = ausstiegZu(w)!;
-      expect(modelliert(ausstieg) && existsSync(`public${ausstieg.clip}`), w).toBe(true);
+      expect(modelliert(ausstieg) && existsSync(`public${ausstieg.img}`) && existsSync(`public${ausstieg.clip}`), w).toBe(true);
       expect(etappen("jet", { ...wien, ausstieg }).map((e) => e.bild).slice(-2)).toEqual([ausstieg, wien.bild]);
       expect(etappen("heli", { ...wien, ausstieg }).some((e) => e.bild === ausstieg)).toBe(false);
     }

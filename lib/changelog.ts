@@ -60,6 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-04-ausstieg",
+    date: "2027-05-04",
+    title: "Der 911 wartet am Jet",
+    items: [
+      { title: "Aussteigen und selbst fahren", text: "Fährst du nach der Landung selbst, steht jetzt der silberne 911 unten an der Treppe, der Schlüssel wird dir dort übergeben. Mit Fahrer wartet weiter der Maybach GLS.", where: "Wenn du mit dem Jet zu einem Termin fliegst und am Ziel selbst fährst", isNew: false },
+    ],
+  },
+  {
     id: "2027-05-03-ausstieg",
     date: "2027-05-03",
     title: "Aus dem Jet auf das Tarmac",

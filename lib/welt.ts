@@ -186,7 +186,7 @@ export function flugzeit(km = 0): string {
 export const ANFLUGFILM: readonly string[] = ["Köln"];
 
 /** Wagen, die unten an der Jettreppe warten: Dafür ist der Blick aus der Tür gerechnet. */
-export const AUSSTIEG: readonly string[] = ["gls"];
+export const AUSSTIEG: readonly string[] = ["gls", "neunelf"];
 
 /** Der Blick aus der Jettür die Treppe hinunter, wenn dieser Wagen dort steht. */
 export const ausstiegZu = (wagen?: string): WeltBild | undefined =>
