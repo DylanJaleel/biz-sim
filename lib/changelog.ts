@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-09-vorfahrt",
+    date: "2027-05-09",
+    title: "Die Hypercars rollen vor",
+    items: [
+      {
+        title: "LaFerrari, 918 und One:1 fahren an den Jet",
+        text: "Fährst du mit einem der drei, siehst du ihn jetzt im Abendlicht aufs Vorfeld, vor dein Haus und vor die Firmenzentrale rollen, auch zusammen mit deinen anderen Wagen.",
+        where: "Bei jeder Reise mit eigenem Wagen",
+        isNew: false,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-05-08-hypercars",
     date: "2027-05-08",
     title: "Drei Hypercars für die Sammlung",

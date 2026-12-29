@@ -183,9 +183,7 @@ describe("Welt: Vorfeld", () => {
   });
 
   it("jeder Wagen, den man kaufen kann, rollt vor: am Jet, zuhause und beim Kunden", () => {
-    // Die drei Hypercars steigen an der Tür ein, bis ihre Vorfahrt gerechnet ist.
-    const ohneFilm = ["laferrari", "one1", "p918"];
-    expect([...new Set([...ROLLT, ...ABEND, ...ohneFilm])].sort()).toEqual(VEHICLES.filter((v) => v.kind === "car").map((v) => v.id).sort());
+    expect([...new Set([...ROLLT, ...ABEND])].sort()).toEqual(VEHICLES.filter((v) => v.kind === "car").map((v) => v.id).sort());
     for (const haus of EINFAHRT) expect(existsSync(`public${einfahrtBilder(haus, haus)!.platz.img}`), haus).toBe(true);
     expect(vorDerTuer(WELT["vor-klein"], "golf-fehlt")).toBeNull();
     expect(vorDerTuer(WELT["presse-foyer"], "m4")).toBeNull();
