@@ -60,6 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-02-konzern",
+    date: "2027-05-02",
+    title: "Mit der Kolonne zum Konzern",
+    items: [
+      { title: "Neuer Film bei fremden Konzernen", text: "Kommst du mit drei Escalades zu einem Konzern, siehst du jetzt auch dort die ganze Fahrt: über die nasse Straße am Abend bis vor den Eingang.", where: "Wenn du mit drei Wagen zu einem Konzern fährst", isNew: false },
+    ],
+  },
+  {
     id: "2027-05-01-kolonne",
     date: "2027-05-01",
     title: "Die Kolonne kommt am Abend an",

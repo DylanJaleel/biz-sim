@@ -186,7 +186,7 @@ describe("Kolonne", () => {
   it("rollt nur dort vor, wo Schauplatz und Film im gleichen Licht stehen", () => {
     for (const w of KOLONNE_DA) {
       expect(vorfahrtBilder({ maschine: "g700", wagen: w, tuer: "hinten" }).rollt).toBe(`/welt/rollt-${w}-abend.mp4`);
-      expect(vorDerTuer({ img: "/x.webp", alt: "", vorplatz: "/welt/vorplatz-konzern.webp" }, w)?.rollt).toBe(`/welt/rollt-${w}-abend.mp4`);
+      expect(vorDerTuer({ img: "/x.webp", alt: "", vorplatz: "/welt/einfahrt-stadt.webp" }, w)?.rollt).toBe(`/welt/rollt-${w}-abend.mp4`);
       const alt = "vorplatz-gibtsnicht";
       expect(ABEND_ORT).not.toContain(alt);
       expect(vorDerTuer({ img: "/x.webp", alt: "", vorplatz: `/welt/${alt}.webp` }, w)).toBeNull();
