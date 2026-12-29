@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-07-garage",
+    date: "2027-05-07",
+    title: "Deine Garage und die Sammlerhalle",
+    items: [
+      {
+        title: "Alle Wagen aufgereiht unter dem Penthouse",
+        text: "Die Garage am Penthouse und die Sammlerhalle haben ihr großes Bild. Darin stehen genau die Wagen, die du dorthin gestellt hast, im Licht des Raums.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-05-06-hof",
     date: "2027-05-06",
     title: "Deine Sammlung vor deinem Haus",
