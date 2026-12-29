@@ -16,12 +16,13 @@ const WAHL: readonly Lack[] = ["schwarz", "silber", "blau", "rot"];
 /** So kommt er ab Werk. „werk“ ist eine eigene Farbe, die es nur für dieses Modell gibt. */
 const AB_WERK: Record<string, Lack> = {
   gls: "silber", maybach: "silber", suv: "schwarz", escalade: "schwarz", cabrio: "rot", neunelf: "silber", ghost: "silber", urus: "schwarz",
-  coupe: "blau", m4: "blau", rs5: "schwarz", kompakt: "blau", kombi: "schwarz", elektro: "silber", super: "werk", sian: "werk", db11: "werk",
+  coupe: "blau", m4: "blau", rs5: "schwarz", kompakt: "blau", kombi: "schwarz", elektro: "silber", super: "werk", sian: "werk", db11: "werk", p918: "silber", laferrari: "rot", one1: "werk",
 };
 const EIGEN: Record<string, { name: string; ton: string }> = {
   super: { name: "Bronze matt", ton: "#3b2a26" },
   sian: { name: "Verde Gea", ton: "#3f4d33" },
   db11: { name: "Racing Green", ton: "#0f3a2a" },
+  one1: { name: "Weiß mit Carbon", ton: "#e7e6e2" },
 };
 
 /** Wagen, von denen Garage, Autohaus und Film in jeder Farbe fertig sind. Vorher gibt es keine Wahl. */

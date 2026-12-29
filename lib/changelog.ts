@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-08-hypercars",
+    date: "2027-05-08",
+    title: "Drei Hypercars für die Sammlung",
+    items: [
+      {
+        title: "LaFerrari, 918 Spyder und One:1",
+        text: "Sie stehen in keinem Autohaus. Du kommst über die Warteliste, eine Auktion oder einen Kontakt an sie heran, und wie alle seltenen Modelle gewinnen sie mit den Jahren an Wert. In Garage, Halle und auf den Höfen stehen sie ganz vorn.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: true,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-05-07-garage",
     date: "2027-05-07",
     title: "Deine Garage und die Sammlerhalle",

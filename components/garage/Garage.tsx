@@ -35,7 +35,7 @@ const KIND: Record<VehicleDef["kind"], string> = {
   jet: "Privatjet",
 };
 
-const BAUART: Record<string, Bauart> = { kompakt: "Alltag", kombi: "Alltag", elektro: "Limousine", rs5: "Sport", m4: "Sport", neunelf: "Sport", db11: "Sport", coupe: "Sport", cabrio: "Sport", super: "Sport", sian: "Sport", suv: "SUV", urus: "SUV", gls: "SUV", maybach: "Limousine", ghost: "Limousine" };
+const BAUART: Record<string, Bauart> = { kompakt: "Alltag", kombi: "Alltag", elektro: "Limousine", rs5: "Sport", m4: "Sport", neunelf: "Sport", db11: "Sport", coupe: "Sport", cabrio: "Sport", super: "Sport", sian: "Sport", p918: "Sport", laferrari: "Sport", one1: "Sport", suv: "SUV", urus: "SUV", gls: "SUV", maybach: "Limousine", ghost: "Limousine" };
 
 function Specs({ v }: { v: VehicleDef }) {
   const p = passungen(v.id);

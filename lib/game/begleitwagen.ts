@@ -7,7 +7,7 @@ import { anlassVon, istVergeben, passungVon, stehtIn, zuhause } from "./wagen-re
 // Wer mitfliegt, muss auch hinkommen: Jeder Wagen, der mit zum Flugzeug rollt, bringt Leute aus deinem Team mit.
 // Mitkommen kann nur, was dort steht, wo du gerade wohnst. Am Ziel wartet für je drei Leute ein weiterer Maybach GLS.
 
-const ZWEISITZER: ReadonlySet<string> = new Set(["coupe", "cabrio", "super", "sian", "neunelf", "db11"]);
+const ZWEISITZER: ReadonlySet<string> = new Set(["coupe", "cabrio", "super", "sian", "neunelf", "db11", "p918", "laferrari", "one1"]);
 /** So viele Leute passen neben dir und dem Fahrer hinein. */
 export const sitzeVon = (wagen: string | undefined): number => (wagen && ZWEISITZER.has(wagen) ? 1 : 3);
 

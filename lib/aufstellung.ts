@@ -7,10 +7,10 @@ import { ohneLack } from "./game/lack";
 // Zu sehen ist genau, wer dazugehört, nicht mehr und nicht weniger.
 
 /** Flache Wagen nach vorn, hohe nach hinten. Wer in der Liste an Stelle n steht, kommt nie weiter hinten als auf Platz n. */
-export const REIHE: readonly string[] = ["super", "cabrio", "coupe", "sian", "neunelf", "db11", "m4", "rs5", "elektro", "kompakt", "kombi", "ghost", "maybach", "urus", "suv", "gls"];
+export const REIHE: readonly string[] = ["laferrari", "p918", "one1", "super", "cabrio", "coupe", "sian", "neunelf", "db11", "m4", "rs5", "elektro", "kompakt", "kombi", "ghost", "maybach", "urus", "suv", "gls"];
 
 /** Die Plätze von hinten nach vorn: So verdeckt der vordere Wagen den hinteren. */
-const TIEFE = [14, 12, 13, 15, 10, 8, 7, 9, 11, 5, 4, 3, 6, 2, 0, 1];
+const TIEFE = [18, 17, 14, 12, 16, 13, 15, 10, 8, 7, 9, 11, 5, 4, 3, 6, 2, 0, 1];
 
 /** Kulissen, die es schon gibt: Flugzeuge und die Orte aus dem Fuhrpark. */
 export const KULISSE: readonly string[] = ["g700", "challenger", "jet", "stadt", "land", "provence", "modern", "toskana", "penthouse", "halle"];

@@ -5,7 +5,7 @@ import { WELT, type WeltBild } from "./welt";
 // Vom Wagen in die Maschine: Dein Wagen rollt vor, jemand öffnet die Tür, du steigst ein.
 // Wagen und Türen sind freigestellte Filme, deshalb passt jeder Wagen vor jede Maschine.
 
-/** Wagen, deren Vorfahrt fertig gerechnet ist. Fehlt einer, beginnt die Szene an der Tür. */
+/** Wagen, deren Vorfahrt am Mittag fertig gerechnet ist. Fehlt einer, beginnt die Szene dort an der Tür. */
 export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
 /** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
@@ -34,7 +34,7 @@ const anfahrt = (ort: string, neu: boolean, alt: string): Anfahrt | undefined =>
 function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
   const kolonne = wagen !== undefined && KOLONNE_DA.includes(wagen);
   const neu = ABEND_ORT.includes(ort) && (!wagen || kolonne || ABEND.includes(ohneLack(wagen)));
-  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (kolonne ? neu : ROLLT.includes(ohneLack(wagen))) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
+  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (neu || ROLLT.includes(ohneLack(wagen))) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
 }
 
 /** Maschinen, deren Vorfeld fertig ist. */

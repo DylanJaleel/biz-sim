@@ -49,6 +49,9 @@ const PASST: Record<string, Partial<Record<Anlass, Passung>>> = {
   ghost: { buehne: 1, bank: 1, werk: -1, gruender: -1 },
   super: { buehne: 1, gruender: 1, werk: -1, bank: -1 },
   sian: { buehne: 1, werk: -1, bank: -1 },
+  p918: { buehne: 1, gruender: 1, werk: -1 },
+  laferrari: { buehne: 1, werk: -1, bank: -1 },
+  one1: { buehne: 1, gruender: 1, werk: -1, bank: -1 },
   kolonne3: { bank: 1, buehne: 1, werk: -1, gruender: -1 },
   kolonne5: { bank: 1, buehne: 1, werk: -1, gruender: -1 },
 };
@@ -118,7 +121,7 @@ export function passungFolge(halt: string | undefined, p: Passung): string {
 
 export type Klasse = "alltag" | "sport" | "selten" | "flug";
 /** Nur auf Wegen zu bekommen, die nicht jeder kennt: Warteliste, Auktion oder ein Kontakt. */
-export const SELTEN = ["coupe", "ghost", "super", "sian"] as const;
+export const SELTEN = ["coupe", "ghost", "super", "sian", "p918", "laferrari", "one1"] as const;
 const SPORT = ["db11", "neunelf", "cabrio"];
 
 export function klasseVon(v: { id: string; kind: string }): Klasse {
@@ -190,7 +193,7 @@ export function serviceFaellig(state: Pick<GameState, "fuhrpark" | "month">, id:
 // Stellplätze
 // ---------------------------------------------------------------------------
 
-/** Jeder Wagen steht an genau einem Ort. An den Häusern und am Penthouse ist Platz für die ganze Sammlung. */
+/** Jeder Wagen steht an genau einem Ort. An den Häusern und am Penthouse passen 18 hin, in die Halle alle. */
 export const PLATZ: Record<Parkplatz, { name: string; ort: string; zahl: number }> = {
   penthouse: { name: "Garage am Penthouse", ort: "Köln", zahl: 18 },
   stadt: { name: "Vorplatz der Stadtvilla", ort: HAUS_ORT.stadt.name, zahl: 18 },
