@@ -71,6 +71,13 @@ export const RELEASES: Release[] = [
         isNew: false,
         href: "/fuhrpark",
       },
+      {
+        title: "Taycan und E 63 überall sauber",
+        text: "Seitenscheiben mit Spiegelung und echtes Chrom an der Front, auch im Line-up an der Maschine und in deinen Garagen. Alle Wagen erscheinen im Line-up jetzt gleichzeitig.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+        href: "/fuhrpark",
+      },
     ],
   },
   {
