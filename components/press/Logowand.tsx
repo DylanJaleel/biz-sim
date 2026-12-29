@@ -1,19 +1,11 @@
-import { Archivo_Black, Jost, Montserrat, Oswald, Playfair_Display, Libre_Caslon_Text } from "next/font/google";
+import { SCHRIFT } from "@/components/marke/logo-schrift";
 import type { GalaView } from "@/lib/game/press-views";
-import { firmenLogo, ZEICHENBREITE, type FirmenLogo, type LogoSchrift } from "@/lib/firmen-logo";
+import { firmenLogo, ZEICHENBREITE, type FirmenLogo } from "@/lib/firmen-logo";
 import { felder, feldMatrix } from "@/lib/logowand";
 import { ZEICHEN } from "@/lib/marke-zeichen";
 
 // Die gespannte Wand in der 3D-Szene ist leer. Hier wird sie bedruckt: Jedes Logo liegt schräg auf ihr,
 // bekommt das Licht, das dort auf die Wand fällt, und verschwindet hinter allem, was davor steht.
-
-const edel = Playfair_Display({ weight: "700", subsets: ["latin"], preload: false });
-const schmal = Oswald({ weight: "600", subsets: ["latin"], preload: false });
-const breit = Montserrat({ weight: "700", subsets: ["latin"], preload: false });
-const antiqua = Libre_Caslon_Text({ weight: "400", subsets: ["latin"], preload: false });
-const wucht = Archivo_Black({ weight: "400", subsets: ["latin"], preload: false });
-const weit = Jost({ weight: "500", subsets: ["latin"], preload: false });
-const SCHRIFT: Record<LogoSchrift, string> = { edel: edel.className, schmal: schmal.className, breit: breit.className, antiqua: antiqua.className, wucht: wucht.className, weit: weit.className };
 
 /** Breite eines Logos in Zentimetern. */
 const BREIT = 60;

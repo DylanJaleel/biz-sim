@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { usePlay } from "@/components/game/usePlay";
+import { HausSchild } from "@/components/marke/FirmenZeichen";
 import { Freisteller } from "@/components/welt/Freisteller";
 import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import type { KolonnenGroesse } from "@/lib/game/kolonne";
+import type { MarkenLogo } from "@/lib/game/marke";
 import { gibtZuSehen, spiele, zuZweit, type Fall } from "@/lib/game/fall-regeln";
 import { vorDerTuer } from "@/lib/vorfeld";
 import type { WeltBild } from "@/lib/welt";
@@ -23,6 +25,8 @@ interface Props {
   ankunft: WeltBild;
   /** Der Wagen, mit dem du gekommen bist: Er rollt vor das Haus. */
   wagen?: string;
+  /** Deine eigene Firma: Ihr Name hängt am Haus. */
+  schild?: { name: string; sector: string; eigen: MarkenLogo | null };
   raum: WeltBild;
   wand: ReactNode;
   fall: Fall;
@@ -46,7 +50,7 @@ interface Props {
 const ruhigerFokus = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
 
 /** Ein Termin vor Ort: erst vor dem Haus, dann stehst du jemandem gegenüber. */
-export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt, plaetze, kolonne, zug }: Props) {
+export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild, raum, wand, fall: allein, frei, gelesen: unterlagen, unterwegs, team, vorgewaehlt, plaetze, kolonne, zug }: Props) {
   const router = useRouter();
   const { play, pending, error } = usePlay(revision);
   const [zuege, setZuege] = useState<number[] | null>(null);
@@ -64,9 +68,11 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, raum, 
     <Vollbild label={`${fall.titel}: ${ort}`} onEscape={() => router.push("/schreibtisch?raum=eingang")}>
       {zuege === null ? (
         vor ? (
-          <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => setSteht(true)} neben={steht} />
+          <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => setSteht(true)} neben={steht}>
+            {schild && !vor.voll && <HausSchild bild={vor.platz.img} {...schild} />}
+          </Freisteller>
         ) : (
-          <Szene key="haus" bild={ankunft} />
+          <Szene key="haus" bild={ankunft} schild={schild && <HausSchild bild={ankunft.img} {...schild} />} />
         )
       ) : (
         <Szene key="raum" bild={raum} fahrt={false} wand={wand} />

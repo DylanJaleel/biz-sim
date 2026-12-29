@@ -1,4 +1,4 @@
-import { jetMitZeichen, logoVon } from "@/lib/game/marke";
+import { zeichenVon, jetMitZeichen, logoVon } from "@/lib/game/marke";
 import { MarkenRahmen, WandZeichen } from "@/components/marke/Zeichen";
 import { nachweisWort } from "@/lib/game/luxemburg-regeln";
 import { gueteWort } from "@/lib/game/standort-regeln";
@@ -54,6 +54,9 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const { ankunft, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
 
   const fall = fallFuer(state, gig);
+  // Ein Besuch in der eigenen Firma: Dann hängt ihr Name am Haus.
+  const sitz = gig.standort && standortRead(state).liste.find((x) => x.id === gig.standort);
+  const eigene = sitz ? state.startups.find((s) => s.id === sitz.startupId) : undefined;
   // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
   const folie = (
     <>
@@ -170,6 +173,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       fern={etappe.fern === true}
       strecke={strecke}
       ankunft={ankunft}
+      schild={eigene && { name: eigene.name, sector: eigene.sector, eigen: zeichenVon(state, eigene.id) }}
       raum={raum}
       wand={folie}
       fall={fall}

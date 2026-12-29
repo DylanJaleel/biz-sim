@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FirmenZeichen } from "@/components/marke/FirmenZeichen";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   COCKPIT_RULES,
@@ -141,7 +142,10 @@ function Detail({ r }: { r: CockpitRow }) {
   const weitere = r.light === "green" ? [] : r.reasons.slice(r.actions.length > 0 ? 0 : 1);
   return (
     <>
-      <h2>{r.name}</h2>
+      <h2 className="pf-name">
+        <FirmenZeichen name={r.name} sector={r.sector} eigen={r.eigen} className="firmenzeichen" />
+        {r.name}
+      </h2>
       <p className="muted pf-tags">
         <span className="pill">{r.tag}</span>
         {r.pace && <span className={`pill pill--pace-${r.pace}`}>{PACE_LABEL[r.pace]}</span>}
@@ -211,6 +215,7 @@ function Karte({ rows, chosen, onChoose }: { rows: CockpitRow[]; chosen: string;
           style={{ left: `${(x / KARTE.w) * 100}%`, top: `${(y / KARTE.h) * 100}%`, width: `${(w / KARTE.w) * 100}%`, height: `${(h / KARTE.h) * 100}%` }}
           onClick={() => onChoose(r.id)}
         >
+          <FirmenZeichen name={r.name} sector={r.sector} eigen={r.eigen} art="blass" className="pf-feld__logo" />
           <span className="pf-feld__in">
             <b>{r.name}</b>
             <span className="pf-feld__wert">

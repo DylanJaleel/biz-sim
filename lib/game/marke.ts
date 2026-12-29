@@ -457,6 +457,9 @@ export const jetMitZeichen = (state: Pick<GameState, "marke" | "garage">, id: st
 
 export const logoVon = (state: Pick<GameState, "marke">): MarkenLogo | null => (state.marke ? { name: state.marke.name, zeichen: state.marke.zeichen, farbe: state.marke.farbe } : null);
 
+/** Dein Zeichen, wenn diese Firma ganz deinen Namen trägt. */
+export const zeichenVon = (state: Pick<GameState, "marke">, id: string): MarkenLogo | null => (state.marke?.firmen[id] === "voll" ? logoVon(state) : null);
+
 const imJahr = (monat: number) => (1 + monat) ** 12 - 1;
 
 export function markeView(state: GameState, worth: number) {

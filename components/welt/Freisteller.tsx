@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { WeltBild } from "@/lib/welt";
 
 const ECKEN = "#version 300 es\nout vec2 p;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);p=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0,1);}";
@@ -64,7 +64,7 @@ export interface Stueck {
  * `neben` rückt das Bild nach links, damit rechts eine Karte Platz hat. Bei „weniger Bewegung“ steht gleich das letzte Bild da.
  * Lässt sich ein Film nicht zeigen, geht es ohne ihn weiter.
  */
-export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; stelle: number; onEnde: () => void; neben?: boolean }) {
+export function Filmfolge({ folge, stelle, onEnde, neben, children }: { folge: Stueck[]; stelle: number; onEnde: () => void; neben?: boolean; children?: ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const spiele = useRef<((n: number) => void) | null>(null);
   const ende = useEffectEvent(onEnde);
@@ -159,16 +159,17 @@ export function Filmfolge({ folge, stelle, onEnde, neben }: { folge: Stueck[]; s
       {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
       <img className="szene__bild" src={bild.img} alt={bild.alt} />
       <canvas ref={ref} className="szene__clip" width={1920} height={1080} aria-hidden="true" />
+      {children}
     </div>
   );
 }
 
 /** Ein einzelner freigestellter Film über einem Standbild. `vorher` ist die Fahrt dorthin, sie endet genau in diesem Bild. */
-export function Freisteller({ bild, film, voll, vorher, onEnde, neben }: Stueck & { vorher?: Stueck; onEnde: () => void; neben?: boolean }) {
+export function Freisteller({ bild, film, voll, vorher, onEnde, neben, children }: Stueck & { vorher?: Stueck; onEnde: () => void; neben?: boolean; children?: ReactNode }) {
   const stueck = { bild, film, voll };
   const folge = vorher ? [vorher, stueck] : [stueck];
   const [stelle, setStelle] = useState(0);
   // Wer schon ausgestiegen ist (`neben`), sieht den Wagen stehen.
   const dran = neben ? folge.length - 1 : stelle;
-  return <Filmfolge folge={folge} stelle={dran} onEnde={() => (dran < folge.length - 1 ? setStelle(dran + 1) : onEnde())} neben={neben} />;
+  return <Filmfolge folge={folge} stelle={dran} onEnde={() => (dran < folge.length - 1 ? setStelle(dran + 1) : onEnde())} neben={neben}>{dran === folge.length - 1 && children}</Filmfolge>;
 }

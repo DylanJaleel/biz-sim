@@ -1,8 +1,9 @@
 import { anteilView } from "@/lib/game/anteile";
 import { Anteilskauf } from "@/components/shares/Anteilskauf";
 import { Berufen, DeinPlatz } from "./Beirat";
+import { FirmenZeichen } from "@/components/marke/FirmenZeichen";
 import { MarkenSchild } from "@/components/marke/Zeichen";
-import { logoVon } from "@/lib/game/marke";
+import { zeichenVon, logoVon } from "@/lib/game/marke";
 import Link from "next/link";
 import { saleBlocker, saleFee } from "@/lib/game/grossdeals";
 import { PLATFORM_SALE, PLATFORM_SALE_DAYS } from "@/lib/game/mna-config";
@@ -151,6 +152,7 @@ export async function Company({ params }: { params: Promise<{ id: string }> }) {
           <span>{s.name}</span>
         </nav>
         <div className="company__title">
+          <FirmenZeichen name={s.name} sector={s.sector} eigen={zeichenVon(state, s.id)} art="weiss" className="firmenzeichen firmenzeichen--gross" />
           <div>
             <h1 className="page__title">{s.name}</h1>
             <p className="page__lead">

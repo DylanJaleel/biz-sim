@@ -1421,6 +1421,23 @@ a.desk__item:focus-visible {
   gap: 16px;
 }
 
+/* Zeichen einer Firma, wie ein App-Symbol. */
+.firmenzeichen {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.firmenzeichen--gross {
+  width: 60px;
+  height: 60px;
+}
+
+.company__title > .firmenzeichen + div {
+  flex: 1;
+  min-width: 0;
+}
+
 .company__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(280px, 1fr);
@@ -5719,7 +5736,41 @@ a.desk__item:focus-visible {
   border-width: 5px;
 }
 
+/* Das Zeichen der Firma, blass genug für den Text und nur, wo daneben Platz bleibt. */
+.pf-feld__logo {
+  display: none;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: min(34cqw, 44cqh, 104px);
+  aspect-ratio: 1;
+  opacity: 0.34;
+}
+
+@container (min-width: 170px) and (min-height: 70px) {
+  .pf-feld__logo {
+    display: block;
+  }
+}
+
+@container (min-width: 84px) and (max-width: 169.9px) and (min-height: 124px) {
+  .pf-feld__logo {
+    display: block;
+    right: auto;
+    bottom: 32px;
+    left: 8px;
+    width: min(46cqw, 34cqh);
+  }
+}
+
+.pf-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
 .pf-feld__in {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

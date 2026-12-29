@@ -583,6 +583,23 @@
   object-position: 100% 50%;
 }
 
+/* Was fest am Haus hängt, rückt genau so weit mit wie das Bild. */
+.szene > .szene__flaeche:has(.hausschild) {
+  transition: translate 900ms ease, opacity 700ms ease;
+}
+
+.szene.is-neben > .szene__flaeche:has(.hausschild) {
+  translate: calc(-50% - (max(100cqw, 177.78cqh) - 100cqw) / 2) -50%;
+}
+
+.hausschild {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #fbf6ea;
+  filter: drop-shadow(0 0 5px rgb(255 236 200 / 0.55)) drop-shadow(0.6px 1px 0.4px rgb(0 0 0 / 0.6));
+}
+
 .gespraech {
   position: absolute;
   inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;

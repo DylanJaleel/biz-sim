@@ -1,4 +1,5 @@
 import { monthName } from "./config";
+import type { MarkenLogo } from "./marke";
 import type { PaceKind, StartupPhase } from "./types";
 
 // Reine Datentypen, Sortierung und Summen des Portfolio-Cockpits. Bewusst ohne Spiellogik,
@@ -83,6 +84,9 @@ export interface CockpitRow {
   id: string;
   name: string;
   tagline: string;
+  sector: string;
+  /** Trägt die Firma ganz deinen Namen, dann auch dein Zeichen. */
+  eigen: MarkenLogo | null;
   kind: CockpitKind;
   group: CockpitGroup;
   /** Beschriftung der Pille: Phase, Nachfolge, Plattform oder Mandat. */

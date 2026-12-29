@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Reise } from "@/components/welt/Reise";
+import type { MarkenLogo } from "@/lib/game/marke";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { gibtZuSehen, type Fall } from "@/lib/game/fall-regeln";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
@@ -36,6 +37,7 @@ interface Props {
   /** Von wo es losgeht, wie weit es ist und ob du zum ersten Mal hinfährst. */
   strecke: { von: string; km: number; neu: boolean };
   ankunft: WeltBild;
+  schild?: { name: string; sector: string; eigen: MarkenLogo | null };
   raum: WeltBild;
   /** Steht dort auf dem Bildschirm an der Wand. */
   wand: ReactNode;
@@ -55,7 +57,7 @@ interface Props {
 }
 
 /** Von der Garage bis zu den Leuten vor Ort: die Fahrt mit allem, was unterwegs kommt, dann das Gespräch. */
-export function Anfahrt({ revision, gig, stadt, bau, weg, zeichen, wagen, fern, strecke, ankunft, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team, kolonne, zug, plaetze }: Props) {
+export function Anfahrt({ revision, gig, stadt, bau, weg, zeichen, wagen, fern, strecke, ankunft, schild, raum, wand, fall, frei, gelesen, anlass, vorfahrt, team, kolonne, zug, plaetze }: Props) {
   const [da, setDa] = useState(false);
   const [zuege, setZuege] = useState<number[]>();
   const [erledigt, setErledigt] = useState(false);
@@ -78,7 +80,7 @@ export function Anfahrt({ revision, gig, stadt, bau, weg, zeichen, wagen, fern, 
         onAbflug={setMit}
       />
     );
-  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} plaetze={plaetze} kolonne={vorfahrt ? kolonne : undefined} zug={zug} />;
+  if (da) return <Gespraech revision={revision} gigId={gig.id} travel={weg.id} ort={ziel.name} ankunft={ankunft} schild={schild} wagen={wagen} raum={raum} wand={wand} fall={fall} frei={frei} gelesen={gelesen} unterwegs={zuege} team={team} vorgewaehlt={vorfahrt ? mit! : undefined} plaetze={plaetze} kolonne={vorfahrt ? kolonne : undefined} zug={zug} />;
   return (
     <Reise begleitung={team.find((t) => t.id === mit?.[0])} ziel={ziel} mittel={weg.mode} jet={weg.id} zeichen={zeichen} fern={fern} {...strecke} kosten={kostenText(weg.mode, weg.name, weg.cost + zusatzKosten(weg, mit?.length ?? 0, 0))} unterlagen={gelesen ? fall.vorab : undefined} onDone={angekommen}>
       {anlass && gelesen && !erledigt && (

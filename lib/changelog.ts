@@ -60,6 +60,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-11-firmenlogos",
+    date: "2027-05-11",
+    title: "Jede Firma hat ihr eigenes Logo",
+    items: [
+      {
+        title: "Logo im Portfolio und auf der Firmenseite",
+        text: "Dieselben Logos wie auf der Wand am roten Teppich stehen jetzt im Kopf jeder Firma und auf den Kacheln im Portfolio. Firmen, die ganz deinen Namen tragen, zeigen dein Zeichen.",
+        where: "Menü › Meine Firmen › Portfolio",
+        isNew: false,
+        href: "/portfolio",
+      },
+      {
+        title: "Der Name am Haus",
+        text: "Besuchst du einen eigenen Standort, etwa zur Eröffnung, leuchtet der Name der Firma über dem Eingang.",
+        where: "Beim Vorfahren an einem Standort deiner Firma",
+        isNew: false,
+        href: "/karte",
+      },
+    ],
+  },
+  {
     id: "2027-05-10-logowand",
     date: "2027-05-10",
     title: "Die Wand mit deinen Logos",

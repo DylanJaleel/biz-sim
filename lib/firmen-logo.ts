@@ -63,3 +63,7 @@ export function firmenLogo(name: string, sector: string): FirmenLogo {
   const bild = art === 0 ? {} : art === 1 ? { initiale: (h >>> 12) % 2 ? ("kreis" as const) : ("quadrat" as const) } : { zeichen: art % 2 ? a : b };
   return { ...bild, schrift, gross: GROSS[schrift] ? gross.toLocaleUpperCase("de-DE") : gross, ...(gewerbe && gross !== kern ? { klein: gewerbe.toLocaleUpperCase("de-DE") } : {}) };
 }
+
+/** Hausfarben ohne Ampelfarben, damit ein Logo nie wie eine Warnung aussieht. */
+export const HAUSFARBEN = ["#1c3557", "#20474f", "#4a2545", "#3b3f8f", "#24272c", "#6a4a34", "#2b5d86", "#5b3a72"] as const;
+export const hausfarbe = (name: string): string => HAUSFARBEN[(hash(name) >>> 20) % HAUSFARBEN.length]!;

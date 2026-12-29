@@ -2,6 +2,7 @@ import { corporateFee } from "./corporates";
 import { initialsOf, leadOf, profileOf } from "./team";
 import { annualEbitda } from "./ebitda";
 import { netLeverage, reach } from "./lbo";
+import { zeichenVon } from "./marke";
 import { COVENANT, VENDOR_RATE } from "./mna-config";
 import { companyValue as marketValue, rundenStand, stakeValues } from "./venture";
 import { COCKPIT_RULES, RANK, type CockpitKind, type CockpitGroup, type CockpitRow, type Facts, type Light, type NextDate } from "./cockpit-view";
@@ -297,6 +298,8 @@ export function cockpitRow(state: GameState, s: Startup): CockpitRow {
     id: s.id,
     name: s.name,
     tagline: s.tagline,
+    sector: s.sector,
+    eigen: zeichenVon(state, s.id),
     kind,
     group: groupOf(s),
     tag,

@@ -27,13 +27,13 @@ function useReducedMotion(): boolean {
  * `wand` steht auf dem Bildschirm im Raum, wenn das Bild einen hat; dafür muss die Kamera stehen.
  * `seiten` füllt die beiden Bildschirme daneben, `flug` den kleinen in der Kabine.
  */
-export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug }: { bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode; seiten?: readonly [ReactNode, ReactNode]; flug?: { text: string; km?: number } }) {
+export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug, schild }: { schild?: ReactNode; bild: WeltBild; fahrt?: boolean; schleife?: boolean; wand?: ReactNode; seiten?: readonly [ReactNode, ReactNode]; flug?: { text: string; km?: number } }) {
   const still = useReducedMotion();
   const [geladen, setGeladen] = useState<string | null>(null);
   const [kaputt, setKaputt] = useState<string | null>(null);
   const clip = !still && bild.clip !== kaputt ? bild.clip : undefined;
   // Sitzt jemand im Bild oder hängt eine Anzeige an der Wand, fährt alles zusammen. Sonst löst es sich vom Bild.
-  const zusammen = Boolean(bild.sitz || bild.strecke);
+  const zusammen = Boolean(bild.sitz || bild.strecke || schild);
   return (
     <div className={fahrt && zusammen ? "szene szene--fahrt" : "szene"}>
       {bild.draussen && <Draussen {...bild.draussen} />}
@@ -60,6 +60,7 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
           <img className="szene__sitz" src={bild.sitz.img} alt="" style={{ left: `${bild.sitz.lage[0]}%`, top: `${bild.sitz.lage[1]}%`, width: `${bild.sitz.lage[2]}%`, height: `${bild.sitz.lage[3]}%` }} />
         </div>
       )}
+      {schild}
       {bild.rahmen && (
         // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
         <img className="szene__rahmen" src={bild.rahmen} alt="" />
