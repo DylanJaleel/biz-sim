@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { vorfahrtBilder, type Vorfahrt } from "@/lib/vorfeld";
+import { aufstellung, kulisse } from "@/lib/aufstellung";
+import { Aufstellung } from "@/components/welt/Aufstellung";
 import { Filmfolge } from "@/components/welt/Freisteller";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
@@ -23,8 +25,8 @@ interface Props {
   onAbflug: (mit: string[]) => void;
 }
 
-type Schritt = "vorfahrt" | "tuer" | "wahl" | "rein";
-const TEXT: Record<Schritt, string> = { vorfahrt: "Dein Wagen rollt aufs Vorfeld", tuer: "Die Tür geht auf", wahl: "Wer steigt mit ein?", rein: "Einsteigen" };
+type Schritt = "vorfahrt" | "reihe" | "tuer" | "wahl" | "rein";
+const TEXT: Record<Schritt, string> = { vorfahrt: "Dein Wagen rollt aufs Vorfeld", reihe: "Deine Wagen an der Maschine", tuer: "Die Tür geht auf", wahl: "Wer steigt mit ein?", rein: "Einsteigen" };
 
 /** Vorfahrt, offene Tür, Begleitung, Einsteigen. Ein Tipp aufs Bild geht einen Schritt weiter. */
 export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, amZiel, onAbflug }: Props) {
@@ -34,10 +36,19 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, amZiel, onAbflug
   const folge = useMemo(() => [...b.zug.map((film) => ({ bild: b.platz, film, bis: 2.2 })), ...(b.rollt ? [{ bild: b.platz, film: b.rollt }] : []), ...(b.tuerFilm ? [{ bild: b.blick, film: b.tuerFilm }] : [])], [b]);
   const [wagen, setWagen] = useState(0);
   const waehlen = team.length > 0;
-  const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein");
+  // Kommst du mit mehreren Wagen, siehst du sie danach alle zusammen vor der Maschine.
+  const alle = [fahrt.wagen, ...(fahrt.zug ?? [])];
+  const reihe = (fahrt.zug?.length ?? 0) > 0 && kulisse(fahrt.maschine) !== undefined && aufstellung(alle).length > 1;
+  const [schritt, setSchritt] = useState<Schritt>(b.rollt ? "vorfahrt" : reihe ? "reihe" : b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein");
   const [mit, setMit] = useState<string[]>([]);
   const nachTuer = useCallback(() => setSchritt(waehlen ? "wahl" : "rein"), [waehlen]);
-  const zurTuer = useCallback(() => setSchritt("tuer"), []);
+  const zurTuer = useCallback(() => setSchritt(b.tuerFilm ? "tuer" : waehlen ? "wahl" : "rein"), [b.tuerFilm, waehlen]);
+  const nachVorfahrt = useCallback(() => (reihe ? setSchritt("reihe") : zurTuer()), [reihe, zurTuer]);
+  useEffect(() => {
+    if (schritt !== "reihe") return;
+    const t = setTimeout(zurTuer, 3600);
+    return () => clearTimeout(t);
+  }, [schritt, zurTuer]);
   const einsteigen = (ids: string[]) => {
     setMit(ids);
     setSchritt("rein");
@@ -51,7 +62,13 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, amZiel, onAbflug
   return (
     <Vollbild label="Auf dem Vorfeld" onEscape={() => (schritt === "wahl" || !waehlen ? onAbflug([]) : setSchritt("wahl"))}>
       {(schritt === "vorfahrt" || schritt === "tuer") && folge.length > 0 && (
-        <Filmfolge folge={folge} stelle={schritt === "tuer" ? folge.length - 1 : wagen} onEnde={schritt === "vorfahrt" && wagen < b.zug.length ? () => setWagen(wagen + 1) : schritt === "vorfahrt" && b.tuerFilm ? zurTuer : nachTuer} />
+        <Filmfolge folge={folge} stelle={schritt === "tuer" ? folge.length - 1 : wagen} onEnde={schritt === "vorfahrt" && wagen < b.zug.length ? () => setWagen(wagen + 1) : schritt === "vorfahrt" ? nachVorfahrt : nachTuer} />
+      )}
+      {/* Schon während der Vorfahrt da, damit alle Bilder geladen sind, wenn die Reihe erscheint. */}
+      {reihe && (schritt === "vorfahrt" || schritt === "reihe") && (
+        <div hidden={schritt !== "reihe"}>
+          <Aufstellung ort={fahrt.maschine} wagen={alle} voll alt={`Deine ${alle.length} Wagen vor der Maschine`} />
+        </div>
       )}
       {(schritt === "wahl" || schritt === "rein") && (
         <div className={schritt === "rein" ? "einstieg is-rein" : "einstieg"}>
@@ -89,7 +106,7 @@ export function Vorfeld({ fahrt, kosten, team, nutzen, plaetze, amZiel, onAbflug
         </section>
       ) : (
         <>
-          <button type="button" className="reise__weiter" onClick={schritt === "vorfahrt" ? zurTuer : schritt === "tuer" ? nachTuer : () => onAbflug(mit)} tabIndex={-1} aria-hidden="true" />
+          <button type="button" className="reise__weiter" onClick={schritt === "vorfahrt" ? nachVorfahrt : schritt === "reihe" ? zurTuer : schritt === "tuer" ? nachTuer : () => onAbflug(mit)} tabIndex={-1} aria-hidden="true" />
           <p className="reise__kosten">{kosten}</p>
           <div className="reise__leiste">
             <b aria-live="polite">{schritt === "vorfahrt" && (b.zug.length > 0 || fahrt.wagen.startsWith("kolonne")) ? "Deine Kolonne rollt aufs Vorfeld" : TEXT[schritt]}</b>

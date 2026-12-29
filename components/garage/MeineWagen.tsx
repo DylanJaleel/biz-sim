@@ -5,6 +5,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/game/ActionButton";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
+import { Aufstellung } from "@/components/welt/Aufstellung";
+import { kulisse } from "@/lib/aufstellung";
 import { LackWahl } from "./LackWahl";
 import type { FuhrparkView } from "@/lib/fuhrpark-view";
 
@@ -125,6 +127,7 @@ export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }
                 {o.frei !== null ? `, ${o.frei === 1 ? "1 Platz" : `${o.frei} Plätze`} frei` : `, ${eur(v.halle)} je Wagen im Monat`}
               </span>
             </div>
+            {kulisse(o.id) && <Aufstellung ort={o.id} wagen={o.wagen.map((w) => w.id)} alt={`${o.name}: ${o.wagen.length === 0 ? "leer" : o.wagen.map((w) => w.name).join(", ")}`} />}
             {o.wagen.length > 0 ? (
               <ul className="fuhr-orte__wagen">
                 {o.wagen.map((w) => (

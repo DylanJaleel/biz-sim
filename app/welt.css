@@ -3805,3 +3805,14 @@ html:has(dialog.vollbild[open]) dialog[open] {
     padding-block: 10px 12px;
   }
 }
+
+/* Mehrere Wagen vor einer Kulisse. Die Kulisse ist 4:3 gerechnet, die Wagen liegen auf dem 16:9-Feld in der Mitte. */
+.aufst { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); }
+.aufst__bild { position: absolute; top: 50%; left: 0; width: 100%; aspect-ratio: 4 / 3; transform: translateY(-50%); }
+.aufst__grund { display: block; width: 100%; height: 100%; }
+.aufst__wagen { position: absolute; inset: 12.5% 0; }
+.aufst__wagen img { position: absolute; max-width: none; }
+.aufst--voll { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.aufst--voll .aufst__bild { left: 50%; width: max(100% + 4px, 133.34vh); transform: translate(-50%, -50%); animation: aufst-zurueck 3.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes aufst-zurueck { from { scale: 1.22; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .aufst--voll .aufst__bild { animation: none; } }

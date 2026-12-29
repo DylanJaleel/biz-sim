@@ -60,6 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-05-reihe",
+    date: "2027-05-05",
+    title: "Deine Wagen vor dem Jet",
+    items: [
+      { title: "Alle zusammen im Bild", text: "Nimmst du mehrere eigene Wagen mit zum Flugzeug, öffnet sich nach der Anfahrt der Blick: Alle stehen aufgereiht vor deiner Maschine, genau die, die du ausgewählt hast.", where: "In der Garage vor einem Flug: weitere Wagen dazunehmen", isNew: true },
+    ],
+  },
+  {
     id: "2027-05-04-ausstieg",
     date: "2027-05-04",
     title: "Der 911 wartet am Jet",
