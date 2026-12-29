@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-14-kollektion",
+    date: "2027-05-14",
+    title: "Deine ganze Kollektion fährt vor",
+    items: [
+      {
+        title: "M4, Taycan, RS 5, E 63 und Golf im Abendlicht",
+        text: "Damit rollt jeder Wagen deiner Sammlung sichtbar im Abendlicht vor: am Jet, vor der Stadtvilla und vor der Konzernzentrale.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-05-13-abendwagen",
     date: "2027-05-13",
     title: "Drei weitere Wagen im Abendlicht",
