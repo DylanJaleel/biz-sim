@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-13-abendwagen",
+    date: "2027-05-13",
+    title: "Drei weitere Wagen im Abendlicht",
+    items: [
+      {
+        title: "Sián, 488 Pista und DB11 am Jet",
+        text: "Nimmst du sie mit, rollen sie jetzt sichtbar im Abendlicht vor, auf dem Vorfeld, vor der Stadtvilla und vor der Konzernzentrale.",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+        href: "/fuhrpark",
+      },
+    ],
+  },
+  {
     id: "2027-05-12-gala",
     date: "2027-05-12",
     title: "Der rote Teppich bei Nacht",

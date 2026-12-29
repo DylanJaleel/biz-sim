@@ -9,7 +9,7 @@ import { WELT, type WeltBild } from "./welt";
 export const ROLLT: readonly string[] = ["m4", "cabrio", "db11", "suv", "rs5", "coupe", "neunelf", "urus", "super", "kombi", "maybach", "elektro", "gls", "sian", "kompakt", "ghost"];
 
 /** Wagen mit neuem Film im Abendlicht. Ihre Ankunft spielt vor den ausgebauten Schauplätzen, alle anderen noch am Mittag. */
-export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "cabrio", "neunelf", "urus", "gls", "laferrari", "p918", "one1"];
+export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "cabrio", "neunelf", "urus", "gls", "laferrari", "p918", "one1", "sian", "coupe", "db11"];
 /** Die Kolonne gibt es nur im Abendlicht; wo der Schauplatz noch fehlt, stehst du gleich vor der Tür. */
 export const KOLONNE_DA: readonly string[] = ["kolonne3", "kolonne5"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
