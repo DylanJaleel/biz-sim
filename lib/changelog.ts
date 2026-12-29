@@ -60,6 +60,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-10-logowand",
+    date: "2027-05-10",
+    title: "Die Wand mit deinen Logos",
+    items: [
+      {
+        title: "Ein Halt vor den Fotografen",
+        text: "Am Ende des roten Teppichs steht jetzt eine Wand mit deinem Zeichen und den Logos deiner sieben stärksten Firmen. Kaufst oder verkaufst du, ändert sie sich mit. Vor welchem Logo du stehen bleibst, steht am Morgen in der Zeitung.",
+        where: "Beim großen Auftritt in der Oper, jedes Jahr im April und Dezember",
+        isNew: true,
+        href: "/presse",
+      },
+      {
+        title: "Das Foto hat Folgen",
+        text: "Vor dem Logo einer Firma wächst sie vier Monate lang schneller. Vor deinem eigenen Namen wirst du bekannter. Läuft über die Firma eine schlechte Geschichte, heizt das Foto sie an. Was passiert, steht vorher bei jeder Wahl.",
+        where: "Beim großen Auftritt, nach dem Gang über den Teppich",
+        isNew: false,
+        href: "/presse",
+      },
+    ],
+  },
+  {
     id: "2027-05-09-vorfahrt",
     date: "2027-05-09",
     title: "Die Hypercars rollen vor",

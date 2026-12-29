@@ -1,3 +1,5 @@
+import { wandFirmen, wandMarke, wandWahl, type WandWahl } from "./logowand";
+import type { MarkenLogo } from "./marke";
 import { wohnRead } from "./wohnen";
 import { monthLabel } from "./config";
 import { eur, mio, times } from "./mna-core";
@@ -316,12 +318,20 @@ export interface GalaView {
   had: string[];
   photo?: string;
   effect?: string;
+  wand: {
+    marke: MarkenLogo;
+    firmen: { id: string; name: string; sector: string; marke: boolean }[];
+    wahl: WandWahl[];
+    /** Noch nicht an der Wand vorbei. */
+    offen: boolean;
+    ergebnis?: { vor: string; foto: string; wirkung: string };
+  };
 }
 
 export function galaView(state: GameState): GalaView | null {
   const g = pressRead(state).gala;
   if (!g || g.month !== state.month) return null;
-  return { name: g.name, status: g.status, companions: g.status === "invited" ? companions(state) : [], talks: g.status === "inside" ? galaTalks(state) : [], had: g.talks.map((t) => t.text), photo: g.photo, effect: g.effect };
+  return { name: g.name, status: g.status, companions: g.status === "invited" ? companions(state) : [], talks: g.status === "inside" ? galaTalks(state) : [], had: g.talks.map((t) => t.text), photo: g.photo, effect: g.effect, wand: { marke: wandMarke(state), firmen: wandFirmen(state).map((s) => ({ id: s.id, name: s.name, sector: s.sector, marke: state.marke?.firmen[s.id] === "voll" })), wahl: wandWahl(state), offen: g.status === "inside" && !g.wand && g.talks.length === 0, ...(g.wand ? { ergebnis: g.wand } : {}) } };
 }
 
 // ---------------------------------------------------------------------------

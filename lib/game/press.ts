@@ -12,6 +12,7 @@ import { COUNTER_QUOTE, FACT_QUOTE, SHORT_QUOTE, SHOUT_LABEL, SHOUTS, SPECULATIO
 import { credit, figures, outlook, pctText, resultsRead, sevOf, shiftValue, type ResultRef } from "./results";
 import { rivalsIn, rivalsOf } from "./rivals";
 import { applyDelta, valuation } from "./sim";
+import { vorDerWand } from "./logowand";
 import type { GameState, Mail, Startup } from "./types";
 import { rang } from "./ruf";
 
@@ -99,6 +100,8 @@ export interface Gala {
   with?: string;
   photo?: string;
   effect?: string;
+  /** Vor welchem Logo du stehen geblieben bist und was daraus wurde. */
+  wand?: { vor: string; foto: string; wirkung: string };
   talks: { id: string; text: string }[];
 }
 
@@ -122,6 +125,7 @@ export type PressAction =
   | { type: "press"; move: "shout"; storyId: string; index: number; answer: ShoutAnswer; at?: number }
   | { type: "press"; move: "scrumLeave"; storyId: string }
   | { type: "press"; move: "gala"; choice: string }
+  | { type: "press"; move: "wand"; choice: string }
   | { type: "press"; move: "talk"; choice: string }
   | { type: "press"; move: "galaLeave" }
   | { type: "press"; move: "hire" }
@@ -935,12 +939,15 @@ export function playPress(ctx: Ctx, a: PressAction): void {
     delete p.chief;
     return;
   }
-  if (a.move === "gala" || a.move === "talk" || a.move === "galaLeave") {
+  if (a.move === "gala" || a.move === "wand" || a.move === "talk" || a.move === "galaLeave") {
     const g = p.gala;
     if (!g || g.month !== state.month || g.status === "done" || g.status === "missed") ctx.fail("Diesen Monat rollt niemand einen Teppich aus.");
     if (a.move === "gala") {
       if (g!.status !== "invited") ctx.fail("Du bist schon drinnen.");
       walkCarpet(ctx, g!, a.choice);
+    } else if (a.move === "wand") {
+      if (g!.status !== "inside" || g!.wand || g!.talks.length > 0) ctx.fail("An der Wand bist du schon vorbei.");
+      g!.wand = { vor: a.choice, ...vorDerWand(ctx, a.choice) };
     } else if (a.move === "talk") {
       if (g!.status !== "inside") ctx.fail("Erst über den Teppich.");
       talk(ctx, g!, a.choice);

@@ -407,7 +407,7 @@ export type GrowthLeverId = "sales" | "international" | "launch" | "hire" | "acq
 /** A growth lever at work: extra growth potential for the months left. */
 export interface GrowthPush {
   /** A growth lever, or the money of an early round at work. */
-  id: GrowthLeverId | "schwung" | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | "marke" | `haus-${string}`;
+  id: GrowthLeverId | "schwung" | "runde" | "hyper" | "boerse" | "vorstand" | "auftrag" | "ruhm" | "reise" | "startgeld" | "sparte" | "krise" | "kunden" | "gipfel" | "marke" | "wand" | `haus-${string}`;
   /** Month it was pulled (for the cooldown). */
   month: number;
   /** Months of extra growth potential still to come; counted down each month. */

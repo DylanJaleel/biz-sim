@@ -713,6 +713,7 @@ function parsePress(a: Record<string, unknown>): PressAction | null {
     case "shout":
       return id(a.storyId) && small(a.index) && oneOf(["fakt", "knapp", "konter"] as const, a.answer) ? { type: "press", move: "shout", storyId: a.storyId, index: a.index, answer: a.answer } : null;
     case "gala":
+    case "wand":
     case "talk":
       return id(a.choice) ? { type: "press", move: a.move, choice: a.choice } : null;
     case "galaLeave":

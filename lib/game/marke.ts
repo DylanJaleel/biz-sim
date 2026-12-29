@@ -137,6 +137,11 @@ export const markenWachstum = (m: MarkeState, wie: Trage): number => (MARKE.wach
 export const markenMiete = (state: Pick<GameState, "marke">, p: Pick<Property, "id" | "kind">): number =>
   p.kind !== "penthouse" && state.marke?.haeuser.includes(p.id) ? (MARKE.miete * state.marke.kraft) / 100 : 0;
 
+/** Andere Teile des Spiels zeigen deinen Namen her. Ohne eigene Marke passiert nichts. */
+export function markeZeigen(state: GameState, plus: number, grund: string): void {
+  if (state.marke) bewege(state, state.marke, plus, grund);
+}
+
 function bewege(state: GameState, m: MarkeState, plus: number, grund: string): void {
   const vorher = m.kraft;
   m.kraft = klemm(m.kraft + plus, 0, 100);

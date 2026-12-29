@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ctxOf, GameRuleError, newGame, upgradeState } from "../lib/game/engine";
 import { attitude, companions, counterFacts, frontPage, galaTalks, handleChoices, impactOf, PRESS, pressMonth, pressOf, pressRead, pressTasks, raisePrice, threats, type Story } from "../lib/game/press";
+import { galaView } from "../lib/game/press-views";
 import { JOURNALISTS } from "../lib/game/press-people";
 import { SHOUTS } from "../lib/game/press-texts";
 import { resultsOf } from "../lib/game/results";
@@ -219,6 +220,34 @@ describe("Großer Auftritt", () => {
     s = act(s, { type: "press", move: "talk", choice: galaTalks(s)[0]!.id });
     expect(s.press!.gala!.status).toBe("done");
     expect(() => act(s, { type: "press", move: "talk", choice: first.id })).toThrow(GameRuleError);
+  });
+
+  it("an der Wand hilft das Foto genau der Firma, vor der du stehst", () => {
+    const { state } = gala();
+    state.press!.stories = [];
+    let s = act(state, { type: "press", move: "gala", choice: "allein" });
+    const vor = galaView(s)!;
+    expect(vor.wand.offen).toBe(true);
+    const firma = vor.wand.firmen[0]!;
+    expect(vor.wand.wahl.map((w) => w.id)).toEqual(expect.arrayContaining(["haus", firma.id]));
+    s = act(s, { type: "press", move: "wand", choice: firma.id });
+    expect(company(s, firma.id).push!.some((p) => p.id === "wand" && p.growth > 0 && p.left === 4)).toBe(true);
+    expect(galaView(s)!.wand).toMatchObject({ offen: false, ergebnis: { vor: firma.id } });
+    expect(() => act(s, { type: "press", move: "wand", choice: "haus" })).toThrow(GameRuleError);
+    // Vier Monate später ist der Schub vorbei.
+    for (let i = 0; i < 4; i++) s = close(s);
+    expect(company(s, firma.id).push?.some((p) => p.id === "wand" && p.left > 0) ?? false).toBe(false);
+  });
+
+  it("läuft eine schlechte Geschichte, füttert das Foto sie, und Vorbeigehen kühlt sie ab", () => {
+    const { state } = gala();
+    const s = act(state, { type: "press", move: "gala", choice: "allein" });
+    const firma = galaView(s)!.wand.firmen[0]!;
+    s.press!.stories = [{ id: "x1", key: "k", kind: "kosten", ref: { kind: "firma", id: firma.id }, title: "Streit um Löhne", claim: "", truth: "", wrong: false, positive: false, started: s.month, phase: "geruecht", heat: 40, lead: "boulevard", log: [] }];
+    const heiss = act(s, { type: "press", move: "wand", choice: firma.id });
+    expect(heiss.press!.stories[0]!.heat).toBe(52);
+    expect(company(heiss, firma.id).push?.some((p) => p.id === "wand") ?? false).toBe(false);
+    expect(act(s, { type: "press", move: "wand", choice: "vorbei" }).press!.stories[0]!.heat).toBe(34);
   });
 
   it("kommt höchstens zweimal im Jahr", () => {

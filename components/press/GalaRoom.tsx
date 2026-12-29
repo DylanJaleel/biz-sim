@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import type { GalaView } from "@/lib/game/press-views";
 import { usePlay } from "@/components/game/usePlay";
+import { Logowand } from "./Logowand";
 import { IntroScene, SceneError, SceneFrame, SceneOptions, useIntro } from "./Scene";
 
 // Großer Auftritt: wen du über den Teppich mitnimmst, ist die Nachricht. Drinnen
-// reicht die Pause für zwei Gespräche.
+// reicht die Pause für zwei Gespräche. Dazwischen steht die Wand mit deinen Logos.
 
 export function GalaRoom({ view, revision, free }: { view: GalaView; revision: number; free: number }) {
   const { play, pending, error } = usePlay(revision);
@@ -17,66 +18,81 @@ export function GalaRoom({ view, revision, free }: { view: GalaView; revision: n
   const walk = useCallback(
     (id: string) =>
       play({ type: "press", move: "gala", choice: id }, () => {
-        setPhoto(true);
         start([{ img: "presse-gang", ms: 5200, text: id === "allein" ? "„Ganz allein heute? Hierher! Einmal nach links!“" : "„Hierher! Wer ist das neben Ihnen? Einmal nach links!“" }]);
       }),
     [play, start],
   );
   const talk = useCallback((id: string) => play({ type: "press", move: "talk", choice: id }), [play]);
   if (intro.step) return <IntroScene step={intro.step} skip={intro.skip} />;
-  if (view.status === "invited" || photo) {
-    const taken = photo && view.photo;
+  const hinein = () => {
+    setPhoto(false);
+    intro.start([{ img: "presse-oper", text: "Kein Platz ist frei. Jemand in der Loge dreht das Opernglas zu dir." }]);
+  };
+  // Am Ende des Teppichs: die Wand. Erst wählst du dein Logo, dann steht da, was morgen in der Zeitung steht.
+  if (view.wand.offen || photo) {
+    const e = view.wand.ergebnis;
     return (
       <SceneFrame
-        img={taken ? "presse-ziel" : "presse-teppich"}
+        img="presse-wand"
         eyebrow="Großer Auftritt"
         title={view.name}
-        panelKey={String(photo)}
+        panelKey={String(Boolean(e))}
         panel={
-          taken ? (
+          e ? (
             <>
-              <h2>Das Foto des Abends</h2>
+              <h2>Die Fotos des Abends</h2>
               <ul className="clippings">
                 <li>
-                  <small>Blitz am Morgen</small>
-                  <b>{view.photo}</b>
-                  <span>{view.effect}</span>
+                  <small>Blitz am Morgen, an der Wand</small>
+                  <b>{e.foto}</b>
+                  <span>{e.wirkung}</span>
                 </li>
+                {view.photo && (
+                  <li>
+                    <small>Blitz am Morgen, auf dem Teppich</small>
+                    <b>{view.photo}</b>
+                    <span>{view.effect}</span>
+                  </li>
+                )}
               </ul>
               <div className="scene__foot">
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  autoFocus
-                  onClick={() => {
-                    setPhoto(false);
-                    intro.start([{ img: "presse-oper", text: "Kein Platz ist frei. Jemand in der Loge dreht das Opernglas zu dir." }]);
-                  }}
-                >
+                <button type="button" className="btn btn--primary" autoFocus onClick={hinein}>
                   Hineingehen
                 </button>
               </div>
             </>
           ) : (
             <>
-              <h2>Mit wem gehst du über den Teppich?</h2>
-              <SceneOptions options={view.companions.map((c) => ({ id: c.id, label: c.id === "allein" ? "Allein" : `${c.name}, ${c.role}`, hint: c.hint, ...(free < 1 ? { blocked: "Dafür fehlt dir diesen Monat ein Tag." } : {}) }))} pending={pending} onPick={walk} />
-              <div className="scene__foot">
-                <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => play({ type: "press", move: "galaLeave" })}>
-                  Absagen
-                </button>
-              </div>
+              <h2>Vor welchem Logo bleibst du stehen?</h2>
+              <SceneOptions options={view.wand.wahl} pending={pending} onPick={(id) => play({ type: "press", move: "wand", choice: id }, () => setPhoto(true))} />
               <SceneError error={error} />
             </>
           )
         }
       >
-        <div className="flashes" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
+        <Logowand wand={view.wand} />
       </SceneFrame>
+    );
+  }
+  if (view.status === "invited") {
+    return (
+      <SceneFrame
+        img="presse-teppich"
+        eyebrow="Großer Auftritt"
+        title={view.name}
+        panel={
+          <>
+            <h2>Mit wem gehst du über den Teppich?</h2>
+            <SceneOptions options={view.companions.map((c) => ({ id: c.id, label: c.id === "allein" ? "Allein" : `${c.name}, ${c.role}`, hint: c.hint, ...(free < 1 ? { blocked: "Dafür fehlt dir diesen Monat ein Tag." } : {}) }))} pending={pending} onPick={walk} />
+            <div className="scene__foot">
+              <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => play({ type: "press", move: "galaLeave" })}>
+                Absagen
+              </button>
+            </div>
+            <SceneError error={error} />
+          </>
+        }
+      />
     );
   }
   const last = view.had[view.had.length - 1];
