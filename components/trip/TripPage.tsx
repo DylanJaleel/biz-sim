@@ -16,7 +16,7 @@ import { vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
 import { currentGame } from "@/lib/current-game";
 import { monthLabel } from "@/lib/game/config";
 import { bauIn } from "@/lib/stadt-view";
-import { vorOrt } from "@/lib/welt";
+import { WELT, vorOrt } from "@/lib/welt";
 import { eur } from "@/components/game/format";
 import { OrtSzene } from "@/components/welt/OrtSzene";
 import { weiterView } from "@/lib/weiter-view";
@@ -54,7 +54,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const { ankunft, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
 
   const fall = fallFuer(state, gig);
-  // Ein Besuch in der eigenen Firma: Dann hängt ihr Name am Haus.
+  // Ein Besuch in der eigenen Firma: Dann hängt ihr Name am Haus. An einer Konzernzentrale leuchtet der Name des Kunden.
   const sitz = gig.standort && standortRead(state).liste.find((x) => x.id === gig.standort);
   const eigene = sitz ? state.startups.find((s) => s.id === sitz.startupId) : undefined;
   // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
@@ -173,7 +173,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       fern={etappe.fern === true}
       strecke={strecke}
       ankunft={ankunft}
-      schild={eigene && { name: eigene.name, sector: eigene.sector, eigen: zeichenVon(state, eigene.id) }}
+      schild={eigene ? { name: eigene.name, sector: eigene.sector, eigen: zeichenVon(state, eigene.id) } : ankunft === WELT["vor-konzern"] ? { name: gig.client } : undefined}
       raum={raum}
       wand={folie}
       fall={fall}

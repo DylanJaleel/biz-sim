@@ -598,6 +598,13 @@
   height: 100%;
   fill: #fbf6ea;
   filter: drop-shadow(0 0 5px rgb(255 236 200 / 0.55)) drop-shadow(0.6px 1px 0.4px rgb(0 0 0 / 0.6));
+  transition: opacity 500ms ease;
+}
+
+@starting-style {
+  .hausschild {
+    opacity: 0;
+  }
 }
 
 .gespraech {

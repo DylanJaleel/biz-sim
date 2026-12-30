@@ -60,6 +60,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-18-maybach",
+    date: "2027-05-18",
+    title: "Der Maybach kommt bei Nacht",
+    items: [
+      {
+        title: "Ankunft im Maybach",
+        text: "Vor den großen Zentralen fährst du jetzt in einem durchgehenden Film vor: nasse Straße, Abendhimmel, Licht aus dem Foyer. Steht der Wagen, geht an der Fassade der Name der Firma an.",
+        where: "Bei Terminen in großen Firmen, wenn dich der Maybach fährt",
+        isNew: false,
+      },
+      {
+        title: "Fünf Escalades vor fremden Häusern",
+        text: "Die große Kolonne fährt jetzt auch bei anderen Konzernen im neuen Nachtfilm vor, nicht mehr nur vor deinem eigenen Haus.",
+        where: "Bei Terminen mit der Kolonne",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-17-pult",
     date: "2027-05-17",
     title: "Das Pult und das Foyer",

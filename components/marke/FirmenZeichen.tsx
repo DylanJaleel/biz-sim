@@ -1,5 +1,5 @@
 import type { MarkenLogo } from "@/lib/game/marke";
-import { firmenLogo, hausfarbe, ZEICHENBREITE } from "@/lib/firmen-logo";
+import { firmenLogo, hausfarbe, hausname, ZEICHENBREITE } from "@/lib/firmen-logo";
 import { MARKENFARBEN, ZEICHEN } from "@/lib/marke-zeichen";
 import { SCHRIFT } from "./logo-schrift";
 
@@ -31,8 +31,16 @@ export function FirmenZeichen({ name, sector, eigen, art, className }: Firma & {
   );
 }
 
+/** Eine deiner Firmen oder, ohne Branche, ein Kunde: Der bekommt nur den Schriftzug. */
+export type Schild = Omit<Firma, "sector"> & { sector?: string };
+
 /** Schilder an Häusern: wo sie im Bild (1600 × 900) sitzen, der Fassade folgend. Höhe der Schrift in Bildpunkten. */
+const KONZERN = { matrix: "matrix(0.86 -0.281 0 1 636 191)", hoehe: 40, breite: 330 };
 const PLATZ: Record<string, { matrix: string; hoehe: number; breite: number }> = {
+  // An der Fassade über dem Vordach, rechts vom Laternenmast. Gilt für das Schlussbild aller Filme mit dieser Kamera.
+  "/welt/ganz-maybach-konzern.webp": KONZERN,
+  "/welt/ganz-kolonne3-konzern.webp": KONZERN,
+  "/welt/ganz-kolonne5-konzern.webp": KONZERN,
   // Auf dem Band über dem Eingang.
   "/welt/vorplatz-mittel.webp": { matrix: "matrix(1 -0.0135 0 1 682 379)", hoehe: 21, breite: 420 },
   // Auf der Dachkante, von der Ecke nach hinten.
@@ -40,10 +48,10 @@ const PLATZ: Record<string, { matrix: string; hoehe: number; breite: number }> =
 };
 
 /** Der leuchtende Schriftzug einer Firma an ihrem Haus. Ohne ausgemessenen Platz bleibt das Haus, wie es ist. */
-export function HausSchild({ bild, name, sector, eigen }: Firma & { bild: string }) {
+export function HausSchild({ bild, name, sector, eigen }: Schild & { bild: string }) {
   const p = PLATZ[bild];
   if (!p) return null;
-  const l = firmenLogo(name, sector);
+  const l = sector === undefined ? { gross: hausname(name), schrift: firmenLogo(name, "").schrift, zeichen: undefined } : firmenLogo(name, sector);
   const text = eigen ? eigen.name.toLocaleUpperCase("de-DE") : l.gross;
   const schrift = eigen ? "weit" : l.schrift;
   const pfad = eigen ? ZEICHEN[eigen.zeichen].pfad : l.zeichen;

@@ -3,14 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { usePlay } from "@/components/game/usePlay";
-import { HausSchild } from "@/components/marke/FirmenZeichen";
+import { HausSchild, type Schild } from "@/components/marke/FirmenZeichen";
 import { Freisteller } from "@/components/welt/Freisteller";
 import { Mensch } from "@/components/welt/Mensch";
 import { Szene } from "@/components/welt/Szene";
 import { Vollbild } from "@/components/welt/Vollbild";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import type { KolonnenGroesse } from "@/lib/game/kolonne";
-import type { MarkenLogo } from "@/lib/game/marke";
 import { gibtZuSehen, spiele, zuZweit, type Fall } from "@/lib/game/fall-regeln";
 import { vorDerTuer } from "@/lib/vorfeld";
 import type { WeltBild } from "@/lib/welt";
@@ -26,7 +25,7 @@ interface Props {
   /** Der Wagen, mit dem du gekommen bist: Er rollt vor das Haus. */
   wagen?: string;
   /** Deine eigene Firma: Ihr Name hängt am Haus. */
-  schild?: { name: string; sector: string; eigen: MarkenLogo | null };
+  schild?: Schild;
   raum: WeltBild;
   wand: ReactNode;
   fall: Fall;
@@ -58,6 +57,8 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild
   const vor = vorDerTuer(ankunft, wagen);
   // Erst rollt der Wagen aus, dann kommt der Text.
   const [steht, setSteht] = useState(!vor);
+  // Im ganzen Film bewegt sich die Kamera: Die Leuchtschrift geht erst an, wenn sie steht.
+  const [ruht, setRuht] = useState(false);
   const gruppe = team.filter((t) => mit.includes(t.id));
   const augen = gruppe.filter((t) => !t.still).length;
   const fall = augen > 0 ? zuZweit(allein, augen) : allein;
@@ -68,8 +69,11 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild
     <Vollbild label={`${fall.titel}: ${ort}`} onEscape={() => router.push("/schreibtisch?raum=eingang")}>
       {zuege === null ? (
         vor ? (
-          <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => setSteht(true)} neben={steht}>
-            {schild && !vor.voll && <HausSchild bild={vor.platz.img} {...schild} />}
+          <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => {
+              setSteht(true);
+              setRuht(true);
+            }} neben={steht}>
+            {schild && (!vor.voll || ruht) && <HausSchild bild={vor.platz.img} {...schild} />}
           </Freisteller>
         ) : (
           <Szene key="haus" bild={ankunft} schild={schild && <HausSchild bild={ankunft.img} {...schild} />} />

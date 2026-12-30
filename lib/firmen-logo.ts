@@ -67,3 +67,8 @@ export function firmenLogo(name: string, sector: string): FirmenLogo {
 /** Hausfarben ohne Ampelfarben, damit ein Logo nie wie eine Warnung aussieht. */
 export const HAUSFARBEN = ["#1c3557", "#20474f", "#4a2545", "#3b3f8f", "#24272c", "#6a4a34", "#2b5d86", "#5b3a72"] as const;
 export const hausfarbe = (name: string): string => HAUSFARBEN[(hash(name) >>> 20) % HAUSFARBEN.length]!;
+
+/** Was ein Kunde groß an sein Haus schreibt: nur der Eigenname, ohne „Family Office“, „Kanzlei“ oder „Konzern“. */
+export function hausname(kunde: string): string {
+  return kunde.replace(/^(Family Office|Kanzlei)\s+|\s+Konzern$/g, "").toLocaleUpperCase("de-DE");
+}

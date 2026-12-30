@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { firmenLogo, hausfarbe, HAUSFARBEN } from "@/lib/firmen-logo";
+import { firmenLogo, hausfarbe, HAUSFARBEN, hausname } from "@/lib/firmen-logo";
 import { cockpitRows } from "@/lib/game/cockpit";
 import { zeichenVon } from "@/lib/game/marke";
 import { newGame } from "@/lib/game/engine";
 import type { GameState } from "@/lib/game/types";
 
 describe("Firmenzeichen", () => {
+  it("schreibt am Haus eines Kunden nur den Eigennamen", () => {
+    expect(["Family Office Thalberg", "Kanzlei Vogt & Partner", "Brenner Konzern", "Stadtsparkasse"].map(hausname)).toEqual(["THALBERG", "VOGT & PARTNER", "BRENNER", "STADTSPARKASSE"]);
+  });
+
   it("bleibt je Firma immer gleich und verteilt die Hausfarben", () => {
     const namen = Array.from({ length: 200 }, (_, i) => `Firma ${i} Muster`);
     expect(firmenLogo("Palettepuls", "Logistik")).toEqual(firmenLogo("Palettepuls", "Logistik"));

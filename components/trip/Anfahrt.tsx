@@ -1,8 +1,8 @@
 "use client";
 
+import type { Schild } from "@/components/marke/FirmenZeichen";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Reise } from "@/components/welt/Reise";
-import type { MarkenLogo } from "@/lib/game/marke";
 import type { Mitkommen } from "@/lib/game/begleitung";
 import { gibtZuSehen, type Fall } from "@/lib/game/fall-regeln";
 import type { Unterwegs as Anlass } from "@/lib/game/unterwegs";
@@ -37,7 +37,7 @@ interface Props {
   /** Von wo es losgeht, wie weit es ist und ob du zum ersten Mal hinfährst. */
   strecke: { von: string; km: number; neu: boolean };
   ankunft: WeltBild;
-  schild?: { name: string; sector: string; eigen: MarkenLogo | null };
+  schild?: Schild;
   raum: WeltBild;
   /** Steht dort auf dem Bildschirm an der Wand. */
   wand: ReactNode;
