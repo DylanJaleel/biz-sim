@@ -119,7 +119,7 @@ export const WELT = {
   "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Deine Rede auf dem Pult, dahinter der dunkle, volle Saal" },
   "buehne-rand": { img: "/welt/buehne-rand.webp", alt: "Am Bühnenrand, hinter deinem Gegenüber der dunkle, volle Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
-  "presse-pulk": { img: "/welt/presse-pulk.webp", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
+  "presse-pulk": { img: "/welt/presse-pulk.webp", clip: "/welt/presse-pulk.mp4", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
   "presse-teppich": { img: "/welt/gala-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
   "presse-gang": { img: "/welt/gala-teppich.webp", clip: "/welt/gala-teppich.mp4", alt: "Du gehst über den roten Teppich, um dich herum Blitze" },
   "presse-wand": { img: "/welt/presse-wand.webp", alt: "Eine lange schwarze Wand am roten Teppich, gegenüber hinter dem Seil die Fotografen" },

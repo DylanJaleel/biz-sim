@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-20-presse",
+    date: "2027-05-20",
+    title: "Die Presse vor der Tür lebt",
+    items: [
+      {
+        title: "Blitze und bewegte Kamera",
+        text: "Vor der Tür stehst du jetzt mitten im Pulk: Hinten blitzen die Fotografen, die Mikrofone schwanken leicht, dein Blick bewegt sich mit. Vorher war das ein Standbild.",
+        where: "Wenn dich die Presse vor der Tür abfängt",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-19-zentrale",
     date: "2027-05-19",
     title: "Große Firmen haben jetzt eine Zentrale",
