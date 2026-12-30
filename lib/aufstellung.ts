@@ -25,15 +25,16 @@ export interface Aufgestellt {
   lage: readonly number[];
 }
 
-/** Stellt diese Wagen an diesem Ort auf, von hinten nach vorn. Der Lack spielt keine Rolle. */
+/** Stellt diese Wagen an diesem Ort auf, von hinten nach vorn. Die Schlüssel dürfen eine Farbe tragen („gls-blau“). */
 export function aufstellung(ids: readonly string[], ort = ""): Aufgestellt[] {
-  const da = REIHE.filter((r) => ids.some((id) => ohneLack(id) === r));
+  const da = REIHE.flatMap((r) => ids.find((id) => ohneLack(id) === r) ?? []);
   const innen = INNEN.includes(ort);
   const plaetze = (innen ? LAGE_INNEN : LAGE) as unknown as Record<string, Record<string, readonly number[]> | undefined>;
   return da
-    .flatMap((id, platz) => {
+    .flatMap((schluessel, platz) => {
+      const id = ohneLack(schluessel);
       const lage = plaetze[id]?.[platz];
-      return lage ? [{ id, platz, img: `/welt/${innen ? "reihe-innen" : "reihe"}/${id}-${platz}.webp`, lage }] : [];
+      return lage ? [{ id, platz, img: `/welt/${innen ? "reihe-innen" : "reihe"}/${schluessel}-${platz}.webp`, lage }] : [];
     })
     .sort((a, b) => TIEFE.indexOf(a.platz) - TIEFE.indexOf(b.platz))
     .map(({ id, img, lage }) => ({ id, img, lage }));

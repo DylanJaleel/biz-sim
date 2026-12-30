@@ -34,7 +34,7 @@ const anfahrt = (ort: string, neu: boolean, alt: string): Anfahrt | undefined =>
 function licht(ort: string, wagen?: string): { platz: string; rollt?: string; neu: boolean } {
   const kolonne = wagen !== undefined && KOLONNE_DA.includes(wagen);
   const neu = ABEND_ORT.includes(ort) && (!wagen || kolonne || ABEND.includes(ohneLack(wagen)));
-  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (neu || ROLLT.includes(ohneLack(wagen))) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
+  return { platz: `/welt/${ort}${neu ? "-abend" : ""}.webp`, rollt: wagen && (neu || ROLLT.includes(wagen)) ? `/welt/rollt-${wagen}${neu ? "-abend" : ""}.mp4` : undefined, neu };
 }
 
 /** Maschinen, deren Vorfeld fertig ist. */
@@ -81,8 +81,9 @@ export function vorfahrtBilder({ maschine, wagen, tuer, zug = [] }: Vorfahrt): {
 export function vorDerTuer(ankunft: WeltBild, wagen?: string): { platz: WeltBild; rollt: string; vorher?: Anfahrt; voll?: true } | null {
   if (!ankunft.vorplatz || !wagen) return null;
   const ort = ankunft.vorplatz.slice("/welt/".length, -".webp".length);
-  const ganz = `${wagen}-${ort.slice("vorplatz-".length)}`;
-  if (GANZ.includes(ganz)) return { platz: { img: `/welt/ganz-${ganz}.webp`, alt: ankunft.alt }, rollt: `/welt/ganz-${ganz}.mp4`, voll: true };
+  const art = ort.slice("vorplatz-".length);
+  const ganz = `${wagen}-${art}`;
+  if (GANZ.includes(`${ohneLack(wagen)}-${art}`)) return { platz: { img: `/welt/ganz-${ganz}.webp`, alt: ankunft.alt }, rollt: `/welt/ganz-${ganz}.mp4`, voll: true };
   const l = licht(ort, wagen);
   return l.rollt ? { platz: { img: l.platz, alt: ankunft.alt }, rollt: l.rollt, vorher: anfahrt(ort, l.neu, ankunft.alt) } : null;
 }

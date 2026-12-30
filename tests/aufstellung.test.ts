@@ -32,7 +32,7 @@ describe("Aufstellung: mehrere Wagen in einem Bild", () => {
   });
 
   it("nimmt den Wagen auch in anderer Farbe und lässt Fremdes weg", () => {
-    expect(aufstellung(["gls-silber", "kolonne3", "gls"]).map((w) => w.id)).toEqual(["gls"]);
+    expect(aufstellung(["gls-blau", "kolonne3"]).map((w) => [w.id, w.img])).toEqual([["gls", "/welt/reihe/gls-blau-0.webp"]]);
     expect(aufstellung([])).toEqual([]);
   });
 

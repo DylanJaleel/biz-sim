@@ -1,4 +1,5 @@
 import type { Figur } from "./game/fall-regeln";
+import { ohneLack } from "./game/lack";
 import { ANFLUG_BAU } from "./stadt-skyline";
 // Szenenbilder der „Welt um den Laptop“, alle selbst modelliert: public/welt/<name>.webp
 // (und .mp4). Nur eintragen, was als Datei existiert. Was noch auf public/boardroom
@@ -193,7 +194,7 @@ export const AUSSTIEG: readonly string[] = ["gls", "neunelf"];
 
 /** Der Blick aus der Jettür die Treppe hinunter, wenn dieser Wagen dort steht. */
 export const ausstiegZu = (wagen?: string): WeltBild | undefined =>
-  wagen && AUSSTIEG.includes(wagen) ? { img: `/welt/ausstieg-${wagen}.webp`, clip: `/welt/ausstieg-${wagen}.mp4`, alt: "Blick aus der Jettür die Treppe hinunter, unten warten Fahrer, Wagen und Gepäck" } : undefined;
+  wagen && AUSSTIEG.includes(ohneLack(wagen)) ? { img: `/welt/ausstieg-${wagen}.webp`, clip: `/welt/ausstieg-${wagen}.mp4`, alt: "Blick aus der Jettür die Treppe hinunter, unten warten Fahrer, Wagen und Gepäck" } : undefined;
 
 /** Der schmale Rahmen eines Jetfensters, durchsichtig in der Mitte. */
 export const JETFENSTER = "/welt/jetfenster.webp";

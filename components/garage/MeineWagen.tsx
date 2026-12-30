@@ -130,7 +130,7 @@ export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }
                 {o.frei !== null ? `, ${o.frei === 1 ? "1 Platz" : `${o.frei} Plätze`} frei` : `, ${eur(v.halle)} je Wagen im Monat`}
               </span>
             </div>
-            {kulisse(o.id) && <Aufstellung ort={o.id} wagen={o.wagen.map((w) => w.id)} alt={`${o.name}: ${o.wagen.length === 0 ? "leer" : o.wagen.map((w) => w.name).join(", ")}`} />}
+            {kulisse(o.id) && <Aufstellung ort={o.id} wagen={o.wagen.map((w) => w.feld)} alt={`${o.name}: ${o.wagen.length === 0 ? "leer" : o.wagen.map((w) => w.name).join(", ")}`} />}
             {o.wagen.length > 0 && kulisse(o.id) ? (
               <p>{o.wagen.map((w) => w.name).join(", ")}</p>
             ) : o.wagen.length > 0 ? (

@@ -1,5 +1,5 @@
 import { lackFrei } from "./game/fuhrpark";
-import { lacke, lackKosten, lackVon, wagenBild } from "./game/lack";
+import { lacke, lackKosten, lackVon, wagenBild, mitLack } from "./game/lack";
 import { monthLabel } from "./game/config";
 import { payerCash, payerChoices } from "./game/consumption";
 import { freiePlaetze, FUHRPARK, kontaktSperre, parkplaetze, seltenSperre, umstellbar, vermietbar, wagenKontakt } from "./game/fuhrpark";
@@ -39,6 +39,7 @@ export function fuhrparkView(state: GameState) {
         name: v.name,
         text: v.text,
         bild: wagenBild(state, v),
+        feld: mitLack(state, v.id),
         lack: lackVon(state, v.id),
         lacke: lacke(v.id),
         lackKosten: lackFrei(state, v.id) ? 0 : lackKosten(v.price),
@@ -96,7 +97,7 @@ export function fuhrparkView(state: GameState) {
         ...o,
         frei: Number.isFinite(o.frei) ? o.frei : null,
         hier: o.id === hier,
-        wagen: wagen.filter((w) => w.team === null && w.ort === o.id).map((w) => ({ id: w.id, name: w.name, bild: w.bild })),
+        wagen: wagen.filter((w) => w.team === null && w.ort === o.id).map((w) => ({ id: w.id, name: w.name, bild: w.bild, feld: w.feld })),
         /** Alle übrigen Wagen in einem Zug hierher: wie viele, was es kostet, was dagegen spricht. */
         alle:
           fehlen.length < 2
