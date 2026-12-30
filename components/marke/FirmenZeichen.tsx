@@ -39,6 +39,7 @@ const KONZERN = { matrix: "matrix(0.86 -0.281 0 1 636 191)", hoehe: 40, breite: 
 const PLATZ: Record<string, { matrix: string; hoehe: number; breite: number }> = {
   // An der Fassade über dem Vordach, rechts vom Laternenmast. Gilt für das Schlussbild aller Filme mit dieser Kamera.
   "/welt/ganz-maybach-konzern.webp": KONZERN,
+  "/welt/ganz-gls-konzern.webp": KONZERN,
   "/welt/ganz-kolonne3-konzern.webp": KONZERN,
   "/welt/ganz-kolonne5-konzern.webp": KONZERN,
   // Dieselbe Fassade in den Abendfilmen der übrigen Wagen.

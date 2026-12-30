@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-21-gls",
+    date: "2027-05-21",
+    title: "Der GLS kommt bei Nacht",
+    items: [
+      {
+        title: "Ankunft im Maybach GLS",
+        text: "Auch mit dem Maybach GLS fährst du vor den großen Zentralen jetzt in einem durchgehenden Nachtfilm vor: nasse Straße, Abendhimmel, Licht aus dem Foyer. Steht der Wagen, geht an der Fassade der Name der Firma an.",
+        where: "Bei Terminen in großen Firmen, wenn du mit dem GLS kommst",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-20-presse",
     date: "2027-05-20",
     title: "Die Presse vor der Tür lebt",

@@ -19,7 +19,7 @@ export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "p
 export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
 /** Ankünfte, die am Stück gerechnet sind: Straße, Wagen und Haus fahren in einem Film, nichts ist freigestellt. */
-export const GANZ: readonly string[] = ["kolonne3-konzern", "kolonne3-konzern-dj", "kolonne5-konzern", "kolonne5-konzern-dj", "maybach-konzern", "maybach-konzern-dj"];
+export const GANZ: readonly string[] = ["kolonne3-konzern", "kolonne3-konzern-dj", "kolonne5-konzern", "kolonne5-konzern-dj", "maybach-konzern", "maybach-konzern-dj", "gls-konzern", "gls-konzern-dj"];
 
 /** Die Kamerafahrt vor der Ankunft, wenn es sie gibt. */
 export interface Anfahrt {
