@@ -3840,3 +3840,41 @@ html:has(dialog.vollbild[open]) dialog[open] {
 .aufst--voll .aufst__bild { left: 50%; width: max(100% + 4px, 133.34vh); transform: translate(-50%, -50%); animation: aufst-zurueck 3.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes aufst-zurueck { from { scale: 1.22; } to { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .aufst--voll .aufst__bild { animation: none; } }
+
+/* Ebenen der Garage, links oben wie die Tafel im Aufzug. */
+.heim__ebenen {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--topbar) + 12px);
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(14, 44, 52, 0.86);
+}
+
+.heim__ebenen button {
+  min-height: 48px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.heim__ebenen small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.heim__ebenen button[aria-current] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}

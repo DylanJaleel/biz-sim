@@ -3,15 +3,17 @@ import { monthOutlook } from "@/lib/game/month-view";
 import { payerChoices } from "@/lib/game/consumption";
 import { holdingsOf } from "@/lib/game/tax";
 import { ANLASS, istVergeben, klasseVon, passungen, PLATZ, stehtIn, zuhause as zuhauseIn } from "@/lib/game/wagen-regeln";
-import { garageOf, resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
+import { resaleValue, rideOf, vehicleBlocker, vehicleOf } from "@/lib/game/travel";
 import { villaBild } from "@/lib/game/villa-view";
 import { eigenesHaus, hatMoebel, hausIn, MOEBEL, PLAETZE, stehtDa, wohnRead, type Platz } from "@/lib/game/wohnen";
 import { abendView } from "@/lib/home-view";
 import { monitorView } from "@/lib/monitor-view";
-import { moebelIn, raumAus, STELLPLAETZE, wohnsitzVon } from "@/lib/heim";
+import { EBENEN, moebelIn, raumAus, wohnsitzVon } from "@/lib/heim";
 import { nachtRuf } from "@/lib/nacht-view";
 import { wandView } from "@/lib/wand-view";
 import { fahrten, schreibtischView } from "@/lib/schreibtisch";
+import { lackFrei } from "@/lib/game/fuhrpark";
+import { lacke, lackKosten, lackVon, mitLack, wagenBild } from "@/lib/game/lack";
 import { deinWagen } from "@/lib/vorfeld-view";
 import { eur } from "@/components/game/format";
 import { LESSONS } from "@/lib/game/lessons";
@@ -64,16 +66,20 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
     steht: stehtDa(wohnen, platz).id,
     wahl: MOEBEL.filter((m) => m.platz === platz).map((m) => ({ id: m.id, name: moebelIn(raumHaus, m).name, von: moebelIn(raumHaus, m).von, preis: hatMoebel(wohnen, m) ? 0 : m.preis, zuTeuer: !hatMoebel(wohnen, m) && state.cash < m.preis })),
   }));
-  // Erst die neun Stellplätze, dahinter was sonst noch dir gehört.
-  const weitere = garageOf(state).filter((v) => v.kind === "car" && !(STELLPLAETZE as readonly string[]).includes(v.id)).map((v) => v.id);
-  const wagen = [...STELLPLAETZE, ...weitere].map((id: string) => {
+  // Jeder Wagen hat seinen Stellplatz; von den beiden Kolonnen steht deine größte da, sonst das Angebot mit drei Wagen.
+  const kolonne = state.garage.includes("kolonne5") ? "kolonne5" : "kolonne3";
+  const wagen = EBENEN.flatMap((e) => e.plaetze).flatMap((id) => (id === "" ? [] : [id === "kolonne" ? kolonne : id])).map((id: string) => {
     const d = vehicleOf(id)!;
     const deins = state.garage.includes(id);
     return {
       id,
       name: d.name,
       text: d.text,
-      bild: d.image,
+      bild: deins ? wagenBild(state, d) : d.image,
+      feld: deins ? mitLack(state, id) : id,
+      lack: lackVon(state, id),
+      lacke: deins ? lacke(id) : [],
+      lackKosten: lackFrei(state, id) ? 0 : lackKosten(d.price),
       preis: d.price,
       erloes: resaleValue(state, d),
       unterhalt: d.upkeep,
@@ -85,7 +91,8 @@ export async function Zuhause({ searchParams }: { searchParams: Promise<{ raum?:
       selten: klasseVon(d) === "selten",
       fond: d.fond === true,
       deins,
-      stehtDa: (STELLPLAETZE as readonly string[]).includes(id) && !(deins && (istVergeben(state, id) || stehtIn(state, id) !== zuhauseIn(state))),
+      kolonne: d.kind === "kolonne",
+      stehtDa: !(deins && (istVergeben(state, id) || stehtIn(state, id) !== zuhauseIn(state))),
       wahl: wahl?.car.id === id ? (wahl.driven ? ("fahrer" as const) : ("selbst" as const)) : null,
       sperre: deins ? null : vehicleBlocker(state, d),
       zahler: !deins && mitHolding && vehicleBlocker(state, d, Infinity) === null ? payerChoices(state, d.price, "car") : null,

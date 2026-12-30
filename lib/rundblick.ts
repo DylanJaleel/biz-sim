@@ -12,10 +12,10 @@ interface Optionen {
   /** Pfad ohne Endung: `${basis}v.webp` ist die Vorschau, `${basis}0.webp` bis 3 die Kacheln. */
   basis: string;
   start: Blick;
-  /** Zweites Bild gleicher Größe, das nur in diesen Längengraden (von, bis) über dem ersten liegt. */
-  dazu?: { basis: string; felder: [number, number][] };
-  /** Ausschnitte mit Transparenz (Möbel), die an ihrem Platz über dem Raumbild liegen. */
+  /** Ausschnitte (Möbel, Wagen), die an ihrem Platz über dem Raumbild liegen. */
   stuecke?: { bild: string; lon: [number, number]; lat: [number, number] }[];
+  /** Dieselben Ausschnitte noch einmal groß: Der vor dir wird nachgeladen und ist auch aus der Nähe scharf. */
+  scharf?: { bild: string; lon: [number, number]; lat: [number, number] }[];
   /** Eine ebene Fläche an der Wand, die zum Raum gehört wie die Tapete: Ecken der Fläche, Bild und sein Rand rundum (Anteil an Breite und Höhe). */
   wand?: { ecken: Vier; rand: [number, number]; bild: Promise<TexImageSource> };
   /** Unterster und oberster Breitengrad des Bildes. */
@@ -31,11 +31,12 @@ const RAD = Math.PI / 180;
 const VERTEX = `#version 300 es
 out vec2 u;void main(){vec2 a=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);u=a;gl_Position=vec4(a,0.,1.);}`;
 const FRAGMENT = `#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform sampler2D k0,k1,k2,k3,kv;uniform vec4 an;uniform vec2 la,t,w,wr;uniform sampler2D kw;uniform mat3 wm;uniform float wd;const float P=3.14159265;
+precision highp float;in vec2 u;out vec4 o;uniform sampler2D k0,k1,k2,k3,kv;uniform vec4 an;uniform vec2 la,t,w,wr;uniform sampler2D kw,kn;uniform vec4 nr;uniform float nd;uniform mat3 wm;uniform float wd;const float P=3.14159265;
 void main(){vec3 d=normalize(vec3(u*t,1.));float c=cos(w.y),s=sin(w.y);d=vec3(d.x,d.y*c+d.z*s,d.z*c-d.y*s);
 float lon=mod(atan(d.x,d.z)+w.x+P,2.*P),lat=asin(clamp(d.y,-1.,1.));vec2 q=vec2(lon/(2.*P),clamp((lat-la.x)/(la.y-la.x),.001,.999));
 float n=floor(q.x*4.);vec2 r=vec2(clamp(q.x*4.-n,.0002,.9998),1.-q.y);vec3 f=textureLod(kv,vec2(q.x,1.-q.y),0.).rgb;
-if(n<1.){if(an.x>.5)f=textureLod(k0,r,0.).rgb;}else if(n<2.){if(an.y>.5)f=textureLod(k1,r,0.).rgb;}else if(n<3.){if(an.z>.5)f=textureLod(k2,r,0.).rgb;}else if(an.w>.5)f=textureLod(k3,r,0.).rgb;if(wd>.5){float cy=cos(w.x),sy=sin(w.x);vec3 m=wm*vec3(d.x*cy+d.z*sy,d.y,d.z*cy-d.x*sy);
+if(n<1.){if(an.x>.5)f=textureLod(k0,r,0.).rgb;}else if(n<2.){if(an.y>.5)f=textureLod(k1,r,0.).rgb;}else if(n<3.){if(an.z>.5)f=textureLod(k2,r,0.).rgb;}else if(an.w>.5)f=textureLod(k3,r,0.).rgb;vec2 v=vec2(lon-nr.x,nr.y-lat)*nr.zw;vec3 h=texture(kn,clamp(v,0.,1.)).rgb;vec2 g0=min(v,1.-v)/nr.zw;f=mix(f,h,nd*smoothstep(.038,.057,g0.x)*smoothstep(0.,.008,g0.y));
+if(wd>.5){float cy=cos(w.x),sy=sin(w.x);vec3 m=wm*vec3(d.x*cy+d.z*sy,d.y,d.z*cy-d.x*sy);
 vec2 e=(m.xy/m.z+wr)/(1.+2.*wr);vec4 g=texture(kw,clamp(e,0.,1.));if(m.z>0.&&e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.)f=f*(1.-g.a)+g.rgb;}
 o=vec4(f,1.);}`;
 
@@ -47,6 +48,10 @@ export class Rundblick {
   private orte: Record<string, WebGLUniformLocation | null> = {};
   private da = [0, 0, 0, 0];
   private wandBild: WebGLTexture | null = null;
+  /** Welcher scharfe Ausschnitt gewünscht ist, sein Bild und wie weit er schon eingeblendet ist. */
+  private nahWahl = -1;
+  private nahBild: WebGLTexture | null = null;
+  private nahDa = 0;
   private lebt = true;
   private tempo = 0.085;
   private uhr = performance.now();
@@ -72,9 +77,10 @@ export class Rundblick {
     }
     gl.linkProgram(p);
     gl.useProgram(p);
-    for (const n of ["k0", "k1", "k2", "k3", "kv", "an", "la", "t", "w", "wr", "kw", "wm", "wd"]) this.orte[n] = gl.getUniformLocation(p, n);
+    for (const n of ["k0", "k1", "k2", "k3", "kv", "an", "la", "t", "w", "wr", "kw", "wm", "wd", "kn", "nr", "nd"]) this.orte[n] = gl.getUniformLocation(p, n);
     ["k0", "k1", "k2", "k3", "kv"].forEach((n, i) => gl.uniform1i(this.orte[n]!, i));
     gl.uniform1i(this.orte.kw!, 5);
+    gl.uniform1i(this.orte.kn!, 6);
     // Erst wenn auch die Vitrine da ist, geht das Bild auf: Sonst blitzt die leere Wand dahinter durch.
     const wand = q.wand ? q.wand.bild.then((b) => this.setzeWand(b)).catch(() => {}) : Promise.resolve();
     this.lade("v", 4, async () => {
@@ -98,7 +104,7 @@ export class Rundblick {
     return gl ? new Rundblick(canvas, q, gl) : null;
   }
 
-  /** Kachel „0“ bis „3“ oder Vorschau „v“, bei Bedarf aus zwei Bildern zusammengesetzt. */
+  /** Kachel „0“ bis „3“ oder Vorschau „v“, bei Bedarf mit eingesetzten Ausschnitten. */
   private async bild(kachel: string): Promise<TexImageSource> {
     const hol = async (src: string) => {
       const b = new Image();
@@ -106,23 +112,16 @@ export class Rundblick {
       await b.decode();
       return b;
     };
-    const { basis, dazu, lat } = this.q;
+    const { basis, lat } = this.q;
     const [von, breite] = kachel === "v" ? [-180, 360] : [-180 + 90 * Number(kachel), 90];
-    const teile = (dazu?.felder ?? []).map(([a, b]) => [Math.max(0, (a - von) / breite), Math.min(1, (b - von) / breite)] as const).filter(([a, b]) => b > a);
     const stuecke = (this.q.stuecke ?? []).filter((s) => s.lon[1] > von && s.lon[0] < von + breite);
-    if (teile.length + stuecke.length === 0) return hol(`${basis}${kachel}.webp`);
-    const [unten, oben, ...drauf] = await Promise.all([hol(`${basis}${kachel}.webp`), teile.length > 0 ? hol(`${dazu!.basis}${kachel}.webp`) : null, ...stuecke.map((s) => hol(s.bild))]);
+    if (stuecke.length === 0) return hol(`${basis}${kachel}.webp`);
+    const [unten, ...drauf] = await Promise.all([hol(`${basis}${kachel}.webp`), ...stuecke.map((s) => hol(s.bild))]);
     const c = document.createElement("canvas");
     c.width = unten.naturalWidth;
     c.height = unten.naturalHeight;
     const x = c.getContext("2d")!;
     x.drawImage(unten, 0, 0);
-    if (oben)
-      for (const [a, b] of teile) {
-        const l = Math.round(a * c.width);
-        const w = Math.round(b * c.width) - l;
-        x.drawImage(oben, l, 0, w, c.height, l, 0, w, c.height);
-      }
     const px = c.width / breite;
     const py = c.height / (lat[1] - lat[0]);
     stuecke.forEach((s, i) => x.drawImage(drauf[i]!, (s.lon[0] - von) * px, (lat[1] - s.lat[1]) * py, (s.lon[1] - s.lon[0]) * px, (s.lat[1] - s.lat[0]) * py));
@@ -167,6 +166,32 @@ export class Rundblick {
     g.uniformMatrix3fv(this.orte.wm!, false, umkehr(ebene(q.wand.ecken)).flat());
     g.uniform2f(this.orte.wr!, ...q.wand.rand);
     g.uniform1f(this.orte.wd!, 1);
+  }
+
+  /** Lädt den scharfen Ausschnitt, auf den du gerade schaust. Bis er da ist, bleibt das Raumbild stehen. */
+  private async schaerfe() {
+    const s = this.q.scharf ?? [];
+    const weit = (i: number) => Math.abs(((((s[i]!.lon[0] + s[i]!.lon[1]) / 2 - this.ist.lon) % 360) + 540) % 360 - 180);
+    const naechster = s.map((_, i) => i).sort((a, b) => weit(a) - weit(b))[0];
+    if (naechster === undefined || naechster === this.nahWahl || weit(naechster) > 26) return;
+    this.nahWahl = naechster;
+    const { bild, lon, lat } = s[naechster]!;
+    const b = new Image();
+    b.src = bild;
+    await b.decode().catch(() => {});
+    if (!this.lebt || this.nahWahl !== naechster || !b.naturalWidth) return;
+    const g = this.gl;
+    g.activeTexture(g.TEXTURE6);
+    if (this.nahBild) g.deleteTexture(this.nahBild);
+    this.nahBild = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.nahBild);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB8, g.RGB, g.UNSIGNED_BYTE, b);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.uniform4f(this.orte.nr!, (lon[0] + 180) * RAD, lat[1] * RAD, 1 / ((lon[1] - lon[0]) * RAD), 1 / ((lat[1] - lat[0]) * RAD));
+    this.nahDa = 0.001;
   }
 
   private zeiger() {
@@ -230,6 +255,11 @@ export class Rundblick {
     g.uniform2f(this.orte.w!, ist.lon * RAD, ist.lat * RAD);
     g.uniform2f(this.orte.la!, unten * RAD, oben * RAD);
     g.uniform4f(this.orte.an!, this.da[0]!, this.da[1]!, this.da[2]!, this.da[3]!);
+    if (this.q.scharf) {
+      void this.schaerfe();
+      if (this.nahDa > 0) this.nahDa = Math.min(1, this.nahDa + 0.06);
+      g.uniform1f(this.orte.nd!, this.nahDa);
+    }
     g.drawArrays(g.TRIANGLES, 0, 3);
     this.q.nach(this);
   }

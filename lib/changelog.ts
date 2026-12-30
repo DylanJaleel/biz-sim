@@ -60,6 +60,31 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-23-garage",
+    date: "2027-05-23",
+    title: "Die neue Garage",
+    items: [
+      {
+        title: "Drei Ebenen, jeder Wagen mit eigenem Platz",
+        text: "Alle deine Wagen stehen jetzt sichtbar da, auch LaFerrari, 918 Spyder und One:1. Oben links wechselst du die Ebene und siehst, wie viele Wagen dort stehen.",
+        where: "Zuhause, unten auf „Garage“",
+        isNew: true,
+      },
+      {
+        title: "Neue Modelle, scharf aus der Nähe",
+        text: "Maybach GLS, Maybach S-Klasse, Range Rover, Taycan und E 63 sind neu gebaut. Tippst du einen Wagen an, fährt die Kamera heran und das Bild bleibt scharf.",
+        where: "Zuhause, unten auf „Garage“",
+        isNew: false,
+      },
+      {
+        title: "Deine Kolonne steht bereit",
+        text: "Gehört dir die Kolonne, stehen die schwarzen Escalades auf Ebene 3 nebeneinander. Von dort startest du mit ihr direkt zum Termin.",
+        where: "Zuhause, unten auf „Garage“, Ebene 3",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-22-foyer",
     date: "2027-05-22",
     title: "Das Foyer lebt",

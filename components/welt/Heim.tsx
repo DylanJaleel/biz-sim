@@ -6,7 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { MonthOutlook } from "@/lib/game/month-view";
 import type { Platz } from "@/lib/game/wohnen";
 import type { MonthReport } from "@/lib/game/types";
-import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, STELLPLAETZE, vorSchirm, WAND, type Ding, type Ecke, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { HEIM_FOV, HEIM_LAT, LAPTOP, moebelBild, moebelFeld, platzMitte, RAUM_IDS, raumBasis, raumIn, SCHIRME, EBENEN, stellplatz, vorSchirm, wagenFeld, WAND, type Ding, type Ecke, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { kolonneVon } from "@/lib/game/kolonne";
 import { Rundblick, type Vier } from "@/lib/rundblick";
 import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
@@ -46,7 +47,7 @@ export interface HeimView {
   termine: { id: string; titel: string; wo: string; href: string }[];
   momente: { id: string; title: string; label: string; href: string }[];
   unterhalt?: string;
-  /** Die neun Stellplätze der Garage in der Reihenfolge von STELLPLAETZE, dahinter deine übrigen Wagen. */
+  /** Alle Stellplätze der Garage, Ebene für Ebene, zuletzt die Kolonne. */
   wagen: WagenView[];
   hatFahrer: boolean;
   revision: number;
@@ -73,6 +74,9 @@ const FAECHER = WAND.spalten * WAND.zeilen;
 const NAH = { ...LAPTOP.mitte, fov: 13 };
 const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Die ganze Vitrine im Blick; quer auf dem Handy etwas knapper, damit die Gravur lesbar bleibt. */
+const vorWand = () => vorSchirm(WAND, window.innerWidth / window.innerHeight, window.innerHeight < 500 ? 1.12 : 1.3);
+
 export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }: { view: HeimView; start: RaumId; /** Auftrag, zu dem du gerade aufbrichst. */ termin?: string; bericht?: MonthReport; ausblick: MonthOutlook; /** Zuerst zur Vitrine schauen. */ zurWand?: boolean }) {
   const router = useRouter();
   const { haus, abend } = view;
@@ -98,7 +102,11 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
   const ausLaptop = useRef(start === "arbeiten" && !zurWand);
   const warte = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Nur was dir gehört, steht in der Garage; der Kauf eines Wagens baut das Bild neu auf.
-  const stehen = raum === "garage" ? view.wagen.flatMap((w, i) => (w.deins && w.stehtDa && i < STELLPLAETZE.length ? [i] : [])).join() : "";
+  const platzVon = (w: WagenView) => stellplatz(w.id)!;
+  // Zuerst der Wagen, mit dem du fährst, sonst einer, der wirklich hier steht.
+  const erster = [(w: WagenView) => w.wahl && w.stehtDa, (w: WagenView) => w.deins && w.stehtDa].map((f) => view.wagen.find(f)).find(Boolean) ?? view.wagen[0]!;
+  const [ebene, setEbene] = useState(platzVon(erster).ebene);
+  const stehen = raum === "garage" ? view.wagen.flatMap((w) => (w.deins && w.stehtDa && platzVon(w).ebene === ebene ? [w.feld] : [])).join() : "";
   // Die Grundausstattung (jeweils das erste Stück) ist schon im Raumbild.
   const gestellt = view.moebel.flatMap((m) => (raum === (m.platz === "arbeit" ? "arbeiten" : "wohnen") && m.steht !== m.wahl[0]!.id ? [m.steht] : [])).join();
   const arbeit = view.moebel.find((m) => m.platz === "arbeit")!.steht;
@@ -106,10 +114,12 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
   // Hohe Aufbauten brauchen einen höheren Blick, sonst liegt die obere Reihe unter der Kopfleiste.
   const startIn = (r: RaumId) => ({ ...raumIn(haus, r).start, ...(r === "arbeiten" && schirme.length > 2 ? { lat: 1 } : {}) });
   const letzterPlatz = useRef<number | null>(null);
-  const plaetze = view.wagen.slice(0, STELLPLAETZE.length);
-  // Zuerst der Wagen, mit dem du fährst, sonst einer, der wirklich hier steht.
-  const ersterPlatz = Math.max(0, [(w: WagenView) => w.wahl && w.stehtDa, (w: WagenView) => w.deins && w.stehtDa].map((f) => plaetze.findIndex(f)).find((i) => i >= 0) ?? 0);
+  const ersterPlatz = platzVon(view.wagen.find((w) => w.deins && w.stehtDa && platzVon(w).ebene === ebene && (w === erster || platzVon(erster).ebene !== ebene)) ?? view.wagen.find((w) => platzVon(w).ebene === ebene)!).platz;
   const meine = view.wagen.filter((w) => w.deins);
+  const zahlAuf = (n: number) => {
+    const hier = meine.filter((w) => w.stehtDa && platzVon(w).ebene === n).reduce((z, w) => z + (kolonneVon(w.id) ?? 1), 0);
+    return hier === 0 ? "leer" : hier === 1 ? "1 Wagen" : `${hier} Wagen`;
+  };
 
   // Die Kopfleiste zeigt hier nur Monat und Zahlen. Next hält Seiten im Hintergrund, deshalb über das Dokument statt :has().
   useLayoutEffect(() => {
@@ -147,7 +157,7 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
       for (const [name, knopf] of pins.current) {
         const d = raumIn(haus, raum).dinge.find((x) => x.name === name);
         const p = d && r.ort(d.lon, d.lat);
-        const weg = !p || p[0] < 40 || p[0] > w - 40 || p[1] < 80 || p[1] > h - 60;
+        const weg = !p || (d.ebene ?? ebene) !== ebene || p[0] < 40 || p[0] > w - 40 || p[1] < 80 || p[1] > h - 60;
         knopf.style.visibility = weg ? "hidden" : "";
         if (p && !weg) knopf.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
       }
@@ -161,10 +171,11 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
       lege(regal.current, WAND.w, WAND.h, WAND.ecken as Vier);
       lege(schirm.current, SCHIRM.w, SCHIRM.h, LAPTOP.ecken as Vier);
     };
+    const wagenBilder = stehen.split(",").flatMap((id) => wagenFeld(id) ?? []);
     const r = Rundblick.an(canvas, {
       basis: raumBasis(raum, haus, abend),
-      dazu: garage && stehen ? { basis: "/heim/wagen-", felder: stehen.split(",").map((i) => platzFeld(Number(i))) } : undefined,
-      stuecke: view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus, abend), ...moebelFeld(m.steht, m.platz) })),
+      scharf: garage ? wagenBilder.map((f) => ({ ...f, bild: f.gross })) : undefined,
+      stuecke: garage ? wagenBilder.map((f) => ({ ...f, bild: f.klein })) : view.moebel.filter((m) => gestellt.split(",").includes(m.steht)).map((m) => ({ bild: moebelBild(m.steht, haus, abend), ...moebelFeld(m.steht, m.platz) })),
       wand: raum === "arbeiten" ? { ecken: WAND.ecken as Vier, rand: WAND_RAND, bild: maleWand(view.wand.slice(wandNr * FAECHER, (wandNr + 1) * FAECHER), abend) } : undefined,
       start: vonLaptop ? NAH : raum === "arbeiten" && zurWand && nah === REGAL ? vorWand() : start,
       lat: raumIn(haus, raum).lat ?? HEIM_LAT,
@@ -189,7 +200,7 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
       setBlende(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- der erste Platz zählt nur beim Betreten
-  }, [raum, stehen, gestellt, haus, abend]);
+  }, [raum, ebene, stehen, gestellt, haus, abend]);
 
   const geh = useCallback(
     (ziel: RaumId) => {
@@ -216,14 +227,16 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
     [raum, router],
   );
 
+  const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name || (d.name === "kolonne" && w.kolonne)) : undefined);
   const nimm = (d: Ding) => {
     if ("geh" in d.griff) return geh(d.griff.geh);
     if ("href" in d.griff) return d.griff.href === "/" ? oeffneLaptop() : router.push(d.griff.href);
     if ("wagen" in d.griff) {
-      letzterPlatz.current = STELLPLAETZE.findIndex((id) => id === d.name);
+      letzterPlatz.current = stellplatz(d.name)!.platz;
       // Der Wagen rückt nach links, damit die Tafel ihn nicht verdeckt.
-      blick.current?.zu({ lon: d.lon + (window.innerWidth > 700 ? 7 : 0), lat: -4, fov: 38 });
-      return setTafel({ wagen: d.griff.wagen });
+      const [weit, fov] = { 0: [7, 38], 3: [13, 62], 5: [17, 70] }[kolonneVon(wagenVon(d)!.id) ?? 0]!;
+      blick.current?.zu({ lon: d.lon + (window.innerWidth > 700 ? weit! : 0), lat: -4, fov: fov! });
+      return setTafel({ wagen: wagenVon(d)!.id });
     }
     if ("abend" in d.griff) {
       blick.current?.zu({ lon: d.lon + (window.innerWidth > 700 ? 9 : 0), lat: Math.min(d.lat, -4), fov: 46 });
@@ -238,13 +251,20 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
 
   /** Aus der Leiste: Steht der Wagen im Raum, schwenkt die Kamera zu ihm. */
   const zeigWagen = (id: string) => {
-    const d = raumIn(haus, "garage").dinge.find((x) => x.name === id);
-    if (d) return nimm(d);
+    const p = stellplatz(id)!;
+    if (p.ebene === ebene) return nimm(raumIn(haus, "garage").dinge.find((x) => "wagen" in x.griff && x.ebene === ebene && stellplatz(x.name)!.platz === p.platz)!);
+    // Auf einer anderen Ebene: hinfahren, der Wagen steht dann vor dir.
+    zurEbene(p.ebene, p.platz);
     setTafel({ wagen: id });
   };
+  const zurEbene = (n: number, platz: number | null = null) => {
+    letzterPlatz.current = platz;
+    setTafel(null);
+    if (n === ebene) return;
+    setBlende(true);
+    setEbene(n);
+  };
 
-  /** Die ganze Vitrine im Blick; quer auf dem Handy etwas knapper, damit die Gravur lesbar bleibt. */
-  const vorWand = () => vorSchirm(WAND, window.innerWidth / window.innerHeight, window.innerHeight < 500 ? 1.12 : 1.3);
   const zeigFach = (i: number) => {
     const [x, y] = [((i % WAND.spalten) + 0.5) / WAND.spalten, (Math.floor(i / WAND.spalten) + 0.5) / WAND.zeilen];
     const [a, b, c] = WAND.ecken as [Ecke, Ecke, Ecke];
@@ -276,7 +296,6 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
   };
   const neueStuecke = view.wand.filter((f) => f.neu).length;
   const zahl = (d: Ding) => ("nimm" in d.griff ? (d.griff.nimm === "wand" ? neueStuecke : d.griff.nimm === "handy" ? view.momente.length : d.griff.nimm === "mappe" ? view.termine.length : 0) : 0);
-  const wagenVon = (d: Ding) => ("wagen" in d.griff ? view.wagen.find((w) => w.id === d.name) : undefined);
   const offen = tafel && typeof tafel === "object" && "wagen" in tafel ? view.wagen.find((w) => w.id === tafel.wagen) : undefined;
   const fahrt = view.fahrten.find((f) => f.id === ziel);
   const los = (id: string) => {
@@ -284,7 +303,7 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
     setZiel(id);
   };
   const dreh = raum === "garage" ? 34.5 : 18;
-  const dinge = raumIn(haus, raum).dinge.filter((d) => bericht || !("nimm" in d.griff) || d.griff.nimm !== "bericht");
+  const dinge = raumIn(haus, raum).dinge.filter((d) => (d.ebene ?? ebene) === ebene && (bericht || !("nimm" in d.griff) || d.griff.nimm !== "bericht"));
 
   return (
     <div
@@ -447,6 +466,16 @@ export function Heim({ view, start, termin, bericht, ausblick, zurWand = false }
         </section>
       )}
 
+      {raum === "garage" && !tafel && (
+        <nav className="heim__ebenen" aria-label="Ebenen der Garage">
+          {EBENEN.map((e, i) => (
+            <button key={e.name} type="button" aria-current={i === ebene ? "true" : undefined} onClick={() => zurEbene(i)}>
+              {e.name}
+              <small>{zahlAuf(i)}</small>
+            </button>
+          ))}
+        </nav>
+      )}
       {raum === "garage" && !tafel && meine.length > 0 && (
         <nav className="heim__meine" aria-label="Deine Wagen">
           {meine.map((w) => (

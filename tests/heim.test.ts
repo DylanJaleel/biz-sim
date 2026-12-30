@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
+import { lacke } from "@/lib/game/lack";
 import { describe, expect, it } from "vitest";
-import { VEHICLES, vehicleOf } from "@/lib/game/travel";
+import { VEHICLES } from "@/lib/game/travel";
 import { HAEUSER, MOEBEL } from "@/lib/game/wohnen";
 import { YACHTS } from "@/lib/game/lifestyle";
-import { LAPTOP, WAND, moebelBild, moebelIn, platzFeld, RAUM_IDS, raumAus, raumBasis, raumIn, STELLPLAETZE, wohnsitzVon, type RaumId, type Wohnsitz } from "@/lib/heim";
+import { LAPTOP, WAND, moebelBild, moebelIn, wagenFeld, RAUM_IDS, raumAus, raumBasis, raumIn, EBENEN, wohnsitzVon, type RaumId, type Wohnsitz } from "@/lib/heim";
 import { aufFlaeche, projektion, type Vier } from "@/lib/rundblick";
 
 const SELBSTBAU = (["beton", "stein", "weiss"] as const).flatMap((stil) => (["elbe", "kueste", "hang"] as const).map((id) => wohnsitzVon(id, { id, stil })));
@@ -33,16 +34,18 @@ describe("Zuhause", () => {
     }
   });
 
-  it("jeder Stellplatz hat einen kaufbaren Wagen mit Bild, und die Felder überschneiden sich nicht", () => {
-    for (const k of ["v", "0", "1", "2", "3"]) expect(existsSync(`public/heim/wagen-${k}.webp`)).toBe(true);
+  it("jeder Wagen hat genau einen Stellplatz mit Bildern, und die Felder überschneiden sich nicht", () => {
     for (const v of VEHICLES) expect(existsSync(`public/boardroom/${v.image}.webp`), v.id).toBe(true);
-    STELLPLAETZE.forEach((id, i) => {
-      expect(vehicleOf(id)?.kind, id).toBe("car");
-      const [von, bis] = platzFeld(i);
-      expect(von).toBeGreaterThanOrEqual(-180);
-      expect(bis).toBeLessThanOrEqual(180);
-      if (i > 0) expect(bis).toBeCloseTo(platzFeld(i - 1)[0]);
-    });
+    expect(EBENEN.flatMap((e) => e.plaetze).filter((id) => id !== "" && id !== "kolonne").sort()).toEqual(VEHICLES.filter((v) => v.kind === "car").map((v) => v.id).sort());
+    for (const id of [...VEHICLES.filter((v) => v.kind === "car").map((v) => v.id), "kolonne3", "kolonne5"]) {
+      for (const farbe of ["", ...lacke(id).slice(1).map((l) => `-${l.id}`)]) {
+        const f = wagenFeld(id + farbe)!;
+        for (const b of [f.klein, f.gross]) expect(existsSync(`public${b}`), b).toBe(true);
+        expect(f.lon[0]).toBeGreaterThanOrEqual(-180);
+        expect(f.lon[1]).toBeLessThanOrEqual(180);
+      }
+    }
+    for (const e of EBENEN) e.plaetze.forEach((id, i) => i > 0 && id && e.plaetze[i - 1] && expect(wagenFeld(id)!.lon[1]).toBeCloseTo(wagenFeld(e.plaetze[i - 1]!)!.lon[0]));
   });
 
   it("unbekannte Räume führen ins Arbeitszimmer", () => {

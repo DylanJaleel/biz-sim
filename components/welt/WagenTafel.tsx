@@ -8,8 +8,10 @@ import { eur } from "@/components/game/format";
 import { usePlay } from "@/components/game/usePlay";
 import { PayerBuy } from "@/components/holding/HoldingControls";
 import { reisetageText } from "@/lib/format";
+import { LackWahl } from "@/components/garage/LackWahl";
 import { BEGLEITUNG, sitzeVon } from "@/lib/game/begleitwagen";
 import { KOLONNE, kolonneVon, type KolonnenGroesse } from "@/lib/game/kolonne";
+import type { Lack } from "@/lib/game/lack";
 import { istMiete, LEIH } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
@@ -20,6 +22,12 @@ export interface WagenView {
   name: string;
   text: string;
   bild: string;
+  /** Bild auf dem Stellplatz, mit der Farbe im Namen. */
+  feld: string;
+  lack: Lack;
+  /** Wählbare Farben, leer wenn es ihn nur in einer gibt. */
+  lacke: { id: Lack; name: string; ton: string }[];
+  lackKosten: number;
   preis: number;
   erloes: number;
   unterhalt: number;
@@ -35,7 +43,9 @@ export interface WagenView {
   /** Hinten sitzt man gut, der Fahrer kann dich fahren. */
   fond: boolean;
   deins: boolean;
-  /** Er hat einen der neun Stellplätze im Raum. */
+  /** Mehrere Wagen auf einmal: Die Kolonne wählst du je Termin, nicht als deinen Wagen. */
+  kolonne: boolean;
+  /** Er steht gerade auf seinem Stellplatz. */
   stehtDa: boolean;
   /** Gerade gewählt, und wer am Steuer sitzt. */
   wahl: "selbst" | "fahrer" | null;
@@ -62,7 +72,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
   const strecke = (n: KolonnenGroesse) => fahrt.wege.find((x) => x.id === `kolonne${n}`);
   // Zum Hubschrauber passt keine Kolonne, und ohne Flugzeug kommt sie nur über Land.
   const kolonnen = fahrt.kolonnen.filter((k) => k.sperre === null && (jet ? jet.mode === "jet" : strecke(k.n)?.sperre === null));
-  const [zug, setZug] = useState<KolonnenGroesse | undefined>();
+  const [zug, setZug] = useState<KolonnenGroesse | undefined>(w.kolonne ? (kolonnen.find((k) => k.n === kolonneVon(w.id)) ?? kolonnen[0])?.n : undefined);
   const kolonne = kolonnen.find((k) => k.n === zug);
   const [dazu, setDazu] = useState<string[]>([]);
   const weitere = jet && !kolonne ? fahrt.weitere.filter((x) => x.id !== w.id) : [];
@@ -151,7 +161,7 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
             Fahren lassen <small>{zeile(gefahren, "fahrer")}</small>
           </button>
         )}
-        {selbst && !kolonne && (
+        {selbst && !w.kolonne && !kolonne && (
           <button type="button" className={gefahren ? "btn" : "btn btn--primary"} disabled={pending || (!jet && selbst.sperre !== null)} onClick={() => los(selbst, false)}>
             Selbst fahren <small>{zeile(selbst, "selbst")}</small>
           </button>
@@ -172,7 +182,7 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
   if (w.deins && fahrt)
     return (
       <>
-        <small>Dein Wagen</small>
+        <small>{w.kolonne ? "Deine Kolonne" : "Dein Wagen"}</small>
         <h2>{w.name}</h2>
         {!w.stehtDa && (
           // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
@@ -183,7 +193,7 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
     );
   return (
     <>
-      <small>{w.deins ? (w.woanders ? `Dein Wagen, ${w.woanders}` : "Dein Wagen") : "Freier Stellplatz"}</small>
+      <small>{w.deins ? (w.kolonne ? "Deine Kolonne" : w.woanders ? `Dein Wagen, ${w.woanders}` : "Dein Wagen") : "Freier Stellplatz"}</small>
       <h2>{w.name}</h2>
       {!(w.deins && w.stehtDa) && (
         // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
@@ -210,15 +220,16 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
       {w.deins ? (
         <>
           <p>
-            {w.wahl === "selbst"
+            {w.kolonne ? "Du wählst sie beim Aufbruch zu einem Termin, auch zusammen mit dem Jet. " : w.wahl === "selbst"
               ? "Mit diesem Wagen bist du gerade unterwegs, du fährst selbst."
               : w.wahl === "fahrer"
                 ? "Mit diesem Wagen bist du gerade unterwegs, dein Fahrer sitzt am Steuer."
                 : "Nimmst du ihn, reist du damit zu deinen Terminen."}
             {w.fond && !hatFahrer && " Fahren lassen kannst du dich, sobald du einen Fahrer hast."}
           </p>
+          <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} />
           <div className="welt-tafel__tun">
-            {w.wahl !== "selbst" && (
+            {!w.kolonne && w.wahl !== "selbst" && (
               <ActionButton action={{ type: "chooseRide", vehicleId: w.id, driven: false }} revision={revision} variant={w.fond && hatFahrer ? undefined : "primary"}>
                 Selbst fahren
               </ActionButton>

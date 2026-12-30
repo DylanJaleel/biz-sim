@@ -1,3 +1,4 @@
+import { ohneLack } from "./game/lack";
 import type { Stil } from "./game/villa-texte";
 import type { EigenId, HausId, MoebelDef, Platz } from "./game/wohnen";
 import type { Blick } from "./rundblick";
@@ -16,6 +17,8 @@ export interface Ding {
   lon: number;
   lat: number;
   griff: Griff;
+  /** Nur auf dieser Ebene der Garage. */
+  ebene?: number;
 }
 
 export interface Raum {
@@ -30,12 +33,29 @@ export interface Raum {
 export const HEIM_LAT: [number, number] = [-48, 38];
 export const HEIM_FOV = 70;
 
-/** Die Stellplätze der runden Garage, vom Lichthof aus gegen den Uhrzeigersinn. */
-export const STELLPLAETZE = ["coupe", "cabrio", "super", "sian", "urus", "suv", "gls", "maybach", "ghost"] as const;
+/** Die Garage hat drei runde Ebenen, die Stellplätze zählen vom Lichthof aus gegen den Uhrzeigersinn. Unten steht die Kolonne, sie braucht drei Plätze. */
+export const EBENEN: { name: string; plaetze: readonly string[] }[] = [
+  { name: "Ebene 1", plaetze: ["coupe", "cabrio", "super", "sian", "urus", "suv", "gls", "maybach", "ghost"] },
+  { name: "Ebene 2", plaetze: ["kompakt", "rs5", "m4", "neunelf", "db11", "kombi", "elektro", "", "laferrari"] },
+  { name: "Ebene 3", plaetze: ["", "", "p918", "", "kolonne", "", "one1"] },
+];
+/** Der Stellplatz eines Wagens; beide Kolonnen teilen sich die unterste Ebene. */
+export function stellplatz(wagen: string): { ebene: number; platz: number } | null {
+  const id = wagen.startsWith("kolonne") ? "kolonne" : ohneLack(wagen);
+  const ebene = EBENEN.findIndex((e) => e.plaetze.includes(id));
+  return ebene < 0 ? null : { ebene, platz: EBENEN[ebene]!.plaetze.indexOf(id) };
+}
 const PLATZ_BREITE = 34.5;
 export const platzMitte = (i: number) => 138 - PLATZ_BREITE * i;
-/** Längengrade eines Stellplatzes: von der Mitte des einen Pfeilers bis zum nächsten. */
-export const platzFeld = (i: number): [number, number] => [platzMitte(i) - PLATZ_BREITE / 2, platzMitte(i) + PLATZ_BREITE / 2];
+/** So viele Stellplätze ist das Bild breit. */
+const BREIT: Record<string, number> = { kolonne3: 3, kolonne5: 3 };
+/** Der Ausschnitt des Raumbilds mit diesem Wagen: klein fürs Raumbild, groß für die Nähe. */
+export function wagenFeld(wagen: string): { klein: string; gross: string; lon: [number, number]; lat: [number, number] } | null {
+  const p = stellplatz(wagen);
+  if (!p) return null;
+  const halb = (PLATZ_BREITE / 2) * (BREIT[wagen] ?? 1);
+  return { klein: `/heim/garage-wagen-${wagen}-k.webp`, gross: `/heim/garage-wagen-${wagen}.webp`, lon: [platzMitte(p.platz) - halb, platzMitte(p.platz) + halb], lat: [-21, 7] };
+}
 
 export const RAEUME: Record<RaumId, Raum> = {
   schlafen: {
@@ -89,8 +109,8 @@ export const RAEUME: Record<RaumId, Raum> = {
     name: "Garage",
     start: { lon: 0, lat: -3, fov: 56 },
     dinge: [
-      ...STELLPLAETZE.map((id, i): Ding => ({ name: id, lon: platzMitte(i), lat: 1.5, griff: { wagen: id } })),
-      { name: "Fahrer, Jet und kleinere Wagen", lon: -166, lat: -4, griff: { href: "/fuhrpark" } },
+      ...EBENEN.flatMap((e, ebene) => e.plaetze.flatMap((id, i): Ding[] => (id ? [{ name: id, lon: platzMitte(i), lat: id === "kolonne" ? 4 : 1.5, griff: { wagen: id }, ebene }] : []))),
+      { name: "Fahrer, Jet und Autohaus", lon: -166, lat: -4, griff: { href: "/fuhrpark" } },
       { name: "Nach oben", lon: 163, lat: 1, griff: { geh: "eingang" } },
     ],
     lat: [-38, 32],
