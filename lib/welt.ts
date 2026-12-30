@@ -116,14 +116,15 @@ export const WELT = {
   "laptop-abend": { img: "/welt/abend-tisch.webp", alt: "Der Abend davor: dein Schreibtisch, draußen die Stadt" },
   "laptop-abend-garten": { img: "/welt/abend-tisch-garten.webp", alt: "Der Abend davor: dein Schreibtisch, draußen der Garten" },
   "buehne-saal": { img: "/welt/buehne-pult.webp", alt: "Der volle Saal, bevor du ans Pult gehst" },
-  "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Blick vom Pult in den vollen Saal" },
+  "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Deine Rede auf dem Pult, dahinter der dunkle, volle Saal" },
+  "buehne-rand": { img: "/welt/buehne-rand.webp", alt: "Am Bühnenrand, hinter deinem Gegenüber der dunkle, volle Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
   "presse-pulk": { img: "/welt/presse-pulk.webp", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
   "presse-teppich": { img: "/welt/gala-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
   "presse-gang": { img: "/welt/gala-teppich.webp", clip: "/welt/gala-teppich.mp4", alt: "Du gehst über den roten Teppich, um dich herum Blitze" },
   "presse-wand": { img: "/welt/presse-wand.webp", alt: "Eine lange schwarze Wand am roten Teppich, gegenüber hinter dem Seil die Fotografen" },
   "presse-oper": { img: "/welt/presse-oper.webp", alt: "Blick aus deiner Loge: Opernglas und Programm auf der Samtbrüstung, dahinter der rote Vorhang" },
-  "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Gespräche im Foyer" },
+  "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Champagner auf einem Marmortisch, dahinter Gäste im Gespräch unter Kronleuchtern" },
 } satisfies Record<string, WeltBild>;
 
 type Szenenname = keyof typeof WELT;
@@ -144,10 +145,10 @@ const ORTE: Record<string, [Szenenname, Szenenname]> = {
   expert: ["vor-mittel", "cafe"],
   mentor: ["vor-mittel", "loft"],
   podcast: ["vor-mittel", "cafe"],
-  pitch: ["presse-foyer", "buehne-pult"],
-  lecture: ["presse-foyer", "buehne-pult"],
-  talk: ["presse-foyer", "buehne-pult"],
-  keynote: ["presse-foyer", "buehne-pult"],
+  pitch: ["presse-foyer", "buehne-rand"],
+  lecture: ["presse-foyer", "buehne-rand"],
+  talk: ["presse-foyer", "buehne-rand"],
+  keynote: ["presse-foyer", "buehne-rand"],
 };
 
 export function vorOrt(auftrag: string): { ankunft: WeltBild; raum: WeltBild } {

@@ -60,6 +60,26 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-17-pult",
+    date: "2027-05-17",
+    title: "Das Pult und das Foyer",
+    items: [
+      {
+        title: "Am Rednerpult",
+        text: "Du stehst vor einem dunklen, vollen Saal. Auf dem Pult liegt deine Rede, daneben Füller und Wasserglas. So stehst du jetzt am Zahlentag da. Nach Reden sprechen dich die Leute am Bühnenrand an.",
+        where: "Menü › Netzwerk und Öffentlichkeit › Presse & Zahlentag",
+        isNew: false,
+        href: "/presse",
+      },
+      {
+        title: "Champagner im Foyer",
+        text: "Auf dem Marmortisch steht der Champagner, dahinter reden die Gäste unter Kronleuchtern. Das siehst du vor Reden, bei Einladungen und in der Pause am Galaabend.",
+        where: "Bei Einladungen und Galaabenden",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-16-loge",
     date: "2027-05-16",
     title: "Loge 7",
