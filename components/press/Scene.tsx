@@ -25,7 +25,7 @@ export function useReducedMotion(): boolean {
 function Backdrop({ name }: { name: WeltName }) {
   return (
     <div className="scene__bg" key={name}>
-      {modelliert(WELT[name]) && <Szene bild={WELT[name]} fahrt={false} schleife={name === "presse-pulk"} />}
+      {modelliert(WELT[name]) && <Szene bild={WELT[name]} fahrt={false} />}
     </div>
   );
 }

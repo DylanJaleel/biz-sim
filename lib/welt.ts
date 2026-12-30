@@ -29,6 +29,8 @@ export interface WeltBild {
   img: string;
   /** 2 bis 4 Sekunden, stumm; läuft einmal, das Standbild bleibt. */
   clip?: string;
+  /** Der Clip schließt nahtlos an sich selbst an und läuft weiter. */
+  endlos?: true;
   /** Landschaft, die hinter den durchsichtigen Fenstern des Bildes vorbeizieht. */
   draussen?: Landschaft;
   aussicht?: Aussicht;
@@ -119,12 +121,12 @@ export const WELT = {
   "buehne-pult": { img: "/welt/buehne-pult.webp", alt: "Deine Rede auf dem Pult, dahinter der dunkle, volle Saal" },
   "buehne-rand": { img: "/welt/buehne-rand.webp", alt: "Am Bühnenrand, hinter deinem Gegenüber der dunkle, volle Saal" },
   pruefer: { img: "/welt/pruefer.webp", alt: "Die Wirtschaftsprüfung legt dir den Abschluss vor" },
-  "presse-pulk": { img: "/welt/presse-pulk.webp", clip: "/welt/presse-pulk.mp4", alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
+  "presse-pulk": { img: "/welt/presse-pulk.webp", clip: "/welt/presse-pulk.mp4", endlos: true, alt: "Mikrofone direkt vor dir, dahinter Reporter und Fotografen" },
   "presse-teppich": { img: "/welt/gala-teppich.webp", alt: "Der rote Teppich zur Oper, links und rechts Fotografen" },
   "presse-gang": { img: "/welt/gala-teppich.webp", clip: "/welt/gala-teppich.mp4", alt: "Du gehst über den roten Teppich, um dich herum Blitze" },
   "presse-wand": { img: "/welt/presse-wand.webp", alt: "Eine lange schwarze Wand am roten Teppich, gegenüber hinter dem Seil die Fotografen" },
   "presse-oper": { img: "/welt/presse-oper.webp", alt: "Blick aus deiner Loge: Opernglas und Programm auf der Samtbrüstung, dahinter der rote Vorhang" },
-  "presse-foyer": { img: "/welt/presse-foyer.webp", alt: "Champagner auf einem Marmortisch, dahinter Gäste im Gespräch unter Kronleuchtern" },
+  "presse-foyer": { img: "/welt/presse-foyer.webp", clip: "/welt/presse-foyer.mp4", endlos: true, alt: "Champagner auf einem Marmortisch, dahinter Gäste im Gespräch unter Kronleuchtern" },
 } satisfies Record<string, WeltBild>;
 
 type Szenenname = keyof typeof WELT;

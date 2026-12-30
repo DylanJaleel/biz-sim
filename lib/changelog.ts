@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-22-foyer",
+    date: "2027-05-22",
+    title: "Das Foyer lebt",
+    items: [
+      {
+        title: "Gäste, Gläser, Kronleuchter",
+        text: "Im Foyer reden die Gäste miteinander, im Champagner steigen die Perlen auf, und dein Blick bewegt sich leicht mit. Vorher war das ein Standbild.",
+        where: "Nach Reden, bei Einladungen auf Reisen und in der Pause am Galaabend",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-21-gls",
     date: "2027-05-21",
     title: "Der GLS kommt bei Nacht",

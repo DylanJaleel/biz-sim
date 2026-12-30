@@ -47,7 +47,7 @@ export function Szene({ bild, fahrt = true, schleife = false, wand, seiten, flug
           src={clip}
           muted
           playsInline
-          loop={schleife}
+          loop={schleife || bild.endlos}
           autoPlay
           aria-hidden="true"
           onCanPlay={() => setGeladen(clip)}
