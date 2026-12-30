@@ -70,8 +70,9 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild
       {zuege === null ? (
         vor ? (
           <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => {
-              setSteht(true);
               setRuht(true);
+              // Der Name am Haus steht kurz frei, bevor die Karte kommt: Auf dem Telefon deckt sie ihn zu.
+              setTimeout(() => setSteht(true), schild && vor.voll ? 1800 : 0);
             }} neben={steht}>
             {schild && (!vor.voll || ruht) && <HausSchild bild={vor.platz.img} {...schild} />}
           </Freisteller>

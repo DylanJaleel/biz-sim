@@ -60,6 +60,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-19-zentrale",
+    date: "2027-05-19",
+    title: "Große Firmen haben jetzt eine Zentrale",
+    items: [
+      {
+        title: "Deine große Firma empfängt dich groß",
+        text: "Besuchst du einen Standort einer eigenen Firma ab 100 Mio. € Wert, fährst du vor eine Zentrale statt vor das mittlere Bürohaus. An der Fassade leuchtet dein Zeichen, wenn die Firma ganz deinen Namen trägt, sonst ihr eigener Name.",
+        where: "Bei Terminen an Standorten deiner Firmen",
+        isNew: false,
+      },
+      {
+        title: "Der Name am Haus bei jedem Wagen",
+        text: "Auch wenn du mit dem Aventador, dem Ghost oder einem anderen Wagen vorfährst, steht jetzt der Name der Firma an der Zentrale. Die Karte mit dem Text kommt im Nachtfilm erst einen Moment später.",
+        where: "Bei Terminen in großen Firmen",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-18-maybach",
     date: "2027-05-18",
     title: "Der Maybach kommt bei Nacht",

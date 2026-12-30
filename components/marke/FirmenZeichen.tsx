@@ -41,6 +41,8 @@ const PLATZ: Record<string, { matrix: string; hoehe: number; breite: number }> =
   "/welt/ganz-maybach-konzern.webp": KONZERN,
   "/welt/ganz-kolonne3-konzern.webp": KONZERN,
   "/welt/ganz-kolonne5-konzern.webp": KONZERN,
+  // Dieselbe Fassade in den Abendfilmen der übrigen Wagen.
+  "/welt/vorplatz-konzern-abend.webp": { matrix: "matrix(0.97 -0.172 0 1 575 158)", hoehe: 40, breite: 420 },
   // Auf dem Band über dem Eingang.
   "/welt/vorplatz-mittel.webp": { matrix: "matrix(1 -0.0135 0 1 682 379)", hoehe: 21, breite: 420 },
   // Auf der Dachkante, von der Ecke nach hinten.

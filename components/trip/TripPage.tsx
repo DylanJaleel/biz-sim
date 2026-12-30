@@ -10,6 +10,7 @@ import { kolonneId, kolonneVon } from "@/lib/game/kolonne";
 import { cityOf, gigStats, abOrt, gigHalt, vonOrt, vonZuhause, mitKolonne, travelOptions } from "@/lib/game/travel";
 import { daysLeft, unterwegs } from "@/lib/game/engine";
 import { fallFuer } from "@/lib/game/faelle";
+import { companyValue } from "@/lib/game/venture";
 import { mitkommen } from "@/lib/game/begleitung";
 import { BEGLEITUNG, plaetzeMit, zugAus } from "@/lib/game/begleitwagen";
 import { vorfahrtFuer, wagenVorOrt } from "@/lib/vorfeld-view";
@@ -24,6 +25,9 @@ import { Anfahrt } from "./Anfahrt";
 import { Weiter } from "./Weiter";
 
 // Ein Auftrag vor Ort. Womit du fährst, entscheidest du in der Garage; ohne Wahl geht es dorthin.
+
+/** Ab diesem Firmenwert empfängt dich die eigene Firma in einer Zentrale statt im mittleren Bürohaus. */
+const GROSSE_FIRMA = 100_000_000;
 
 type Suche = Record<string, string | string[] | undefined>;
 
@@ -51,12 +55,16 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
   const start = abOrt(state, gigHalt(gig.id));
   const etappe = vonOrt(state, cityOf(gig), start);
   const strecke = { von: start, km: etappe.km, neu: ziel.distance !== "local" && !gigStats(state).cities.includes(ziel.id) };
-  const { ankunft, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
+  const { ankunft: haus, raum } = vorOrt(gig.lux ? "lux" : gig.kind);
 
   const fall = fallFuer(state, gig);
   // Ein Besuch in der eigenen Firma: Dann hängt ihr Name am Haus. An einer Konzernzentrale leuchtet der Name des Kunden.
   const sitz = gig.standort && standortRead(state).liste.find((x) => x.id === gig.standort);
   const eigene = sitz ? state.startups.find((s) => s.id === sitz.startupId) : undefined;
+  const zeichen = eigene && zeichenVon(state, eigene.id);
+  // Eine große Firma sitzt auch groß: Sie bekommt die Zentrale, mit deinem Zeichen an der Fassade, wenn sie es trägt.
+  const ankunft =
+    eigene && companyValue(eigene) >= GROSSE_FIRMA ? { ...WELT["vor-konzern"], alt: `Die Zentrale von ${eigene.name}`, vorplatz: `/welt/vorplatz-konzern${zeichen?.zeichen === "dj" ? "-dj" : ""}.webp` } : haus;
   // Was im Sitzungssaal an der Wand steht: dieser Termin, bei diesem Kunden.
   const folie = (
     <>
@@ -173,7 +181,7 @@ export async function TripPage({ params, searchParams }: { params: Promise<{ gig
       fern={etappe.fern === true}
       strecke={strecke}
       ankunft={ankunft}
-      schild={eigene ? { name: eigene.name, sector: eigene.sector, eigen: zeichenVon(state, eigene.id) } : ankunft === WELT["vor-konzern"] ? { name: gig.client } : undefined}
+      schild={eigene ? { name: eigene.name, sector: eigene.sector, eigen: zeichen } : ankunft === WELT["vor-konzern"] ? { name: gig.client } : undefined}
       raum={raum}
       wand={folie}
       fall={fall}
