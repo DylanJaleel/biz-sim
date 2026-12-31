@@ -60,13 +60,27 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-30-maybach",
+    date: "2027-05-30",
+    title: "Maybach S-Klasse in vier Farben",
+    items: [
+      {
+        title: "Ein Lack, rundum",
+        text: "Die S-Klasse kommt ab Werk jetzt ganz in Silber statt zweifarbig. Wähle auch Tiefschwarz, Nachtblau oder Rennrot: So steht sie in der Garage und auf dem Hof und fährt so bei Nacht vor den großen Zentralen vor.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-29-farben",
     date: "2027-05-29",
     title: "Range Rover in vier Farben",
     items: [
       {
         title: "Farbe wählen, überall sehen",
-        text: "Tiefschwarz, Silber, Nachtblau oder Rennrot: Tippst du eine Farbe an, siehst du sie sofort. Lackiert steht er so in der Garage und auf dem Hof und rollt so vor. Beim Kauf ist die Farbe frei. Weitere Wagen folgen.",
+        text: "Tiefschwarz, Silber, Nachtblau oder Rennrot: Tippst du eine Farbe an, siehst du sie sofort. Lackiert steht er so in der Garage und auf dem Hof und rollt so vor. Beim Kauf ist die Farbe frei.",
         href: "/fuhrpark",
         where: "Menü › Privat › Fuhrpark",
         isNew: true,
