@@ -19,7 +19,8 @@ describe("Wagenfarben", () => {
         expect(existsSync(`public/boardroom/${vehicleOf(w)!.image}${zusatz}.webp`), w + zusatz).toBe(true);
         const dateien = [`welt/rollt-${w}${zusatz}-abend.mp4`, `heim/garage-wagen-${w}${zusatz}.webp`, `heim/garage-wagen-${w}${zusatz}-k.webp`];
         for (const g of GANZ.filter((x) => ohneLack(x) === w)) dateien.push(`welt/ganz-${w}${zusatz}${g.slice(w.length)}.mp4`, `welt/ganz-${w}${zusatz}${g.slice(w.length)}.webp`);
-        if (AUSSTIEG.includes(w)) dateien.push(`welt/ausstieg-${w}${zusatz}.mp4`, `welt/ausstieg-${w}${zusatz}.webp`);
+        // An der Jettreppe wartet am Ziel immer der gemietete Wagen, den gibt es nur ab Werk.
+        if (AUSSTIEG.includes(w) && !zusatz) dateien.push(`welt/ausstieg-${w}.mp4`, `welt/ausstieg-${w}.webp`);
         for (let platz = 0; platz <= REIHE.indexOf(w); platz++)
           for (const ort of platz < 18 ? ["stadt", "halle"] : ["halle"])
             dateien.push(aufstellung([...REIHE.slice(0, platz), `${w}${zusatz}`], ort).find((x) => x.id === w)!.img.slice(1));

@@ -189,7 +189,7 @@ export function flugzeit(km = 0): string {
 /** Städte, die beim Anflug wirklich vorbeiziehen, mit dem Wahrzeichen im Bild. */
 export const ANFLUGFILM: readonly string[] = ["Köln"];
 
-/** Wagen, die unten an der Jettreppe warten: Dafür ist der Blick aus der Tür gerechnet. */
+/** Mietwagen, die am Ziel an der Jettreppe warten, immer in der Farbe ab Werk: Dafür ist der Blick aus der Tür gerechnet. */
 export const AUSSTIEG: readonly string[] = ["gls", "neunelf"];
 
 /** Der Blick aus der Jettür die Treppe hinunter, wenn dieser Wagen dort steht. */

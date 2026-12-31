@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-01-gls",
+    date: "2027-06-01",
+    title: "Maybach GLS in vier Farben",
+    items: [
+      {
+        title: "Ein Lack, rundum",
+        text: "Der GLS kommt ab Werk jetzt ganz in Silber statt zweifarbig. Wähle auch Tiefschwarz, Nachtblau oder Rennrot: So steht er in Garage und Hof, rollt zum Jet und fährt nachts vor den großen Zentralen vor.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-31-stabil",
     date: "2027-05-31",
     title: "Das Spiel läuft wieder flüssig",
