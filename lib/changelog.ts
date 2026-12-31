@@ -60,14 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2027-05-26-provence",
-    date: "2027-05-26",
-    title: "Abends in die Provence",
+    id: "2027-05-27-haeuser",
+    date: "2027-05-27",
+    title: "Abends nach Hause",
     items: [
       {
         title: "Das Tor geht auf, dein Wagen rollt vor",
-        text: "Kommst du in deinem Haus in der Provence an, fährt die Kamera im Abendlicht durchs Tor, vorbei an Lavendel und Olivenbäumen bis vors Haus. Danach rollt dein Wagen vor.",
-        where: "Beim Einziehen und Umziehen in das Haus in der Provence",
+        text: "Am Gut Eichenhain und in der Provence fährt die Kamera im Abendlicht durchs Tor bis vors Haus, danach rollt dein Wagen vor. So kam bisher nur die Stadtvilla ins Bild.",
+        where: "Wenn du in eines dieser Häuser einziehst",
         isNew: false,
       },
     ],
