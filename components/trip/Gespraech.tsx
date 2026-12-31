@@ -71,8 +71,8 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild
         vor ? (
           <Freisteller bild={vor.platz} film={vor.rollt} voll={vor.voll} vorher={vor.vorher} onEnde={() => {
               setRuht(true);
-              // Der Name am Haus steht kurz frei, bevor die Karte kommt: Auf dem Telefon deckt sie ihn zu.
-              setTimeout(() => setSteht(true), schild && vor.voll ? 1800 : 0);
+              // Wagen und Name am Haus stehen kurz frei, bevor die Karte kommt: Auf Tablet und Telefon deckt sie einen Teil zu.
+              setTimeout(() => setSteht(true), 1800);
             }} neben={steht}>
             {schild && (!vor.voll || ruht) && <HausSchild bild={vor.platz.img} {...schild} />}
           </Freisteller>

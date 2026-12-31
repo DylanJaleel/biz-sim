@@ -187,7 +187,7 @@ describe("Welt: Vorfeld", () => {
     for (const haus of EINFAHRT) expect(existsSync(`public${einfahrtBilder(haus, haus)!.platz.img}`), haus).toBe(true);
     expect(vorDerTuer(WELT["vor-klein"], "golf-fehlt")).toBeNull();
     expect(vorDerTuer(WELT["presse-foyer"], "m4")).toBeNull();
-    expect(vorDerTuer(WELT["vor-klein"], "m4")).toMatchObject({ rollt: "/welt/rollt-m4.mp4" });
+    expect(vorDerTuer(WELT["vor-klein"], "m4")).toMatchObject({ rollt: "/welt/rollt-m4-abend.mp4", platz: { img: "/welt/vorplatz-klein-abend.webp" } });
   });
 
   it("beim Kunden steht der Wagen, mit dem du gekommen bist, mit Zug und Jet keiner", () => {

@@ -60,14 +60,14 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2027-05-24-anfahrt",
-    date: "2027-05-24",
-    title: "Ankunft in der Innenstadt",
+    id: "2027-05-25-anfahrt",
+    date: "2027-05-25",
+    title: "Ankunft bei Firmen im Abendlicht",
     items: [
       {
-        title: "Vor mittleren Firmen fährst du im Abendlicht vor",
-        text: "Wie beim großen Konzern fährt die Kamera erst durch die Straße auf das Bürohaus zu, dann rollt dein Wagen vor. Das klappt mit jedem deiner Wagen und auch mit der Kolonne.",
-        where: "Bei Terminen vor Ort in Bürohäusern",
+        title: "Auch vor kleinen und mittleren Firmen fährst du vor",
+        text: "Wie beim großen Konzern fährt die Kamera erst auf das Gebäude zu, dann rollt dein Wagen vor. Das klappt mit jedem deiner Wagen und auch mit der Kolonne.",
+        where: "Bei Terminen vor Ort in Firmen",
         isNew: false,
       },
     ],

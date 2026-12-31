@@ -13,10 +13,10 @@ export const ABEND: readonly string[] = ["maybach", "suv", "ghost", "super", "ca
 /** Die Kolonne gibt es nur im Abendlicht; wo der Schauplatz noch fehlt, stehst du gleich vor der Tür. */
 export const KOLONNE_DA: readonly string[] = ["kolonne3", "kolonne5"];
 /** Schauplätze, die es schon im Abendlicht gibt; sonst fährt auch ein neuer Wagen vor die alte Kulisse. */
-export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-mittel", "vorplatz-konzern", "vorplatz-konzern-dj"];
+export const ABEND_ORT: readonly string[] = ["platz-jet", "platz-challenger", "platz-g700", "platz-heli", "einfahrt-stadt", "vorplatz-klein", "vorplatz-mittel", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
 /** Schauplätze mit eigener Anfahrt: durchs Tor oder über den Vorplatz, das letzte Bild ist die Kulisse für den Wagen. */
-export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-mittel", "vorplatz-konzern", "vorplatz-konzern-dj"];
+export const ANFAHRT: readonly string[] = ["einfahrt-stadt", "vorplatz-klein", "vorplatz-mittel", "vorplatz-konzern", "vorplatz-konzern-dj"];
 
 /** Ankünfte, die am Stück gerechnet sind: Straße, Wagen und Haus fahren in einem Film, nichts ist freigestellt. */
 export const GANZ: readonly string[] = ["kolonne3-konzern", "kolonne3-konzern-dj", "kolonne5-konzern", "kolonne5-konzern-dj", "maybach-konzern", "maybach-konzern-dj", "gls-konzern", "gls-konzern-dj"];
