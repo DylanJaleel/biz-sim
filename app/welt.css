@@ -621,6 +621,11 @@
   outline: none;
 }
 
+/* Vor der Tür steht dein Wagen in der Bildmitte: Die Karte bleibt rechts davon. */
+.gespraech--ankunft {
+  width: min(430px, 46vw);
+}
+
 .gespraech__kopf {
   display: flex;
   flex-wrap: wrap;
@@ -909,6 +914,16 @@
     width: min(460px, 58vw);
     max-height: calc(100dvh - 24px);
     padding: 14px 16px 16px;
+  }
+
+  /* Das Bild ist genau so breit wie das Telefon und kann nicht ausweichen: Die Kamera geht näher heran und schwenkt mit. */
+  .gespraech--ankunft {
+    width: min(360px, 42vw);
+  }
+
+  .vollbild:has(.gespraech--ankunft) .szene.is-neben {
+    scale: 1.32;
+    transform-origin: 100% 92%;
   }
 
   /* Hier läge die Gesprächskarte halb über dem Titel. */

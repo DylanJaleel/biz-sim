@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { RotateHint } from "@/components/shell/RotateHint";
 import { TopBar, TopBarSkeleton } from "@/components/shell/TopBar";
+import { Verbindung } from "@/components/shell/Verbindung";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -9,6 +10,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <TopBar />
       </Suspense>
       <main className="app__main">{children}</main>
+      <Verbindung />
       <RotateHint />
     </div>
   );

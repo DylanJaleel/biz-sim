@@ -60,6 +60,25 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-31-stabil",
+    date: "2027-05-31",
+    title: "Das Spiel läuft wieder flüssig",
+    items: [
+      {
+        title: "Scrollen und Tippen geht überall",
+        text: "Verlassene Seiten und Szenen sperrten unsichtbar das Spiel, vor allem nach deinem Zuhause, nach Fahrten und im Postfach. Sie werden jetzt sofort abgebaut. Schließen und neu öffnen ist nicht mehr nötig.",
+        where: "Überall im Spiel",
+        isNew: false,
+      },
+      {
+        title: "Bei schlechtem Netz geht es weiter",
+        text: "Bricht die Verbindung kurz ab, wartet dein letzter Klick und läuft von selbst weiter. Bisher stürzte die Seite dabei ab.",
+        where: "Überall im Spiel",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-30-maybach",
     date: "2027-05-30",
     title: "Maybach S-Klasse in vier Farben",

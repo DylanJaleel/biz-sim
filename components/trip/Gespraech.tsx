@@ -95,7 +95,7 @@ export function Gespraech({ revision, gigId, travel, ort, ankunft, wagen, schild
         </>
       )}
       {steht && (
-        <section className="gespraech">
+        <section className={zuege === null && vor ? "gespraech gespraech--ankunft" : "gespraech"}>
           <header className="gespraech__kopf">
             {zuege && <b>{fall.person.name}</b>}
             {zuege && !ort.includes(fall.person.rolle) && <span>{fall.person.rolle}</span>}
