@@ -60,6 +60,19 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-05-26-provence",
+    date: "2027-05-26",
+    title: "Abends in die Provence",
+    items: [
+      {
+        title: "Das Tor geht auf, dein Wagen rollt vor",
+        text: "Kommst du in deinem Haus in der Provence an, fährt die Kamera im Abendlicht durchs Tor, vorbei an Lavendel und Olivenbäumen bis vors Haus. Danach rollt dein Wagen vor.",
+        where: "Beim Einziehen und Umziehen in das Haus in der Provence",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-05-25-anfahrt",
     date: "2027-05-25",
     title: "Ankunft bei Firmen im Abendlicht",
