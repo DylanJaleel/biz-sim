@@ -8,6 +8,7 @@ import { usePlay } from "@/components/game/usePlay";
 import { Aufstellung } from "@/components/welt/Aufstellung";
 import { kulisse } from "@/lib/aufstellung";
 import { LackWahl } from "./LackWahl";
+import { inFarbe, type Lack } from "@/lib/game/lack";
 import type { FuhrparkView } from "@/lib/fuhrpark-view";
 
 type Wagen = FuhrparkView["wagen"][number];
@@ -16,6 +17,8 @@ type Wagen = FuhrparkView["wagen"][number];
 export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number }) {
   const start = Math.max(0, v.wagen.findIndex((w) => w.wahl));
   const [aktiv, setAktiv] = useState(start);
+  // Die angetippte Farbe zeigt das große Bild sofort, noch bevor du bezahlst.
+  const [probe, setProbe] = useState<Lack | null>(null);
   const band = useRef<HTMLUListElement>(null);
   // Das Bild muss zum Datenblatt passen: Beim Öffnen steht das Band auf dem Wagen, mit dem du fährst.
   useLayoutEffect(() => {
@@ -28,6 +31,7 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
     const ziel = Math.max(0, Math.min(v.wagen.length - 1, n));
     band.current?.children[ziel]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     setAktiv(ziel);
+    setProbe(null);
   };
   return (
     <section className="card fuhr" aria-label="Deine Wagen">
@@ -46,13 +50,16 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
           onScroll={(e) => {
             const b = e.currentTarget;
             const n = Math.round(b.scrollLeft / Math.max(1, b.clientWidth));
-            if (n !== aktiv) setAktiv(n);
+            if (n !== aktiv) {
+              setAktiv(n);
+              setProbe(null);
+            }
           }}
         >
           {v.wagen.map((x) => (
             <li key={x.id}>
               {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-              <img src={`/boardroom/${x.bild}.webp`} alt={x.name} decoding="async" />
+              <img src={`/boardroom/${x.id === w.id && probe ? inFarbe(x, probe) : x.bild}.webp`} alt={x.name} decoding="async" />
             </li>
           ))}
         </ul>
@@ -75,7 +82,7 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
           <Link href="/schreibtisch?raum=garage">In die Garage gehen</Link>
         </div>
       </div>
-      <Datenblatt key={w.id} w={w} v={v} revision={revision} />
+      <Datenblatt key={w.id} w={w} v={v} revision={revision} onFarbe={setProbe} />
     </section>
   );
 }
@@ -163,7 +170,7 @@ export function Standorte({ v, revision }: { v: FuhrparkView; revision: number }
   );
 }
 
-function Datenblatt({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: number }) {
+function Datenblatt({ w, v, revision, onFarbe }: { w: Wagen; v: FuhrparkView; revision: number; onFarbe: (lack: Lack) => void }) {
   const id = useId();
   const { play, pending, error } = usePlay(revision);
   const gewinn = w.jahr.summe < 0;
@@ -212,7 +219,7 @@ function Datenblatt({ w, v, revision }: { w: Wagen; v: FuhrparkView; revision: n
             ? `Nächster Service im ${w.service.naechster}.${v.kuemmert ? ` ${v.kuemmert} kümmert sich darum.` : ""}`
             : ""}
       </p>
-      <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} />
+      <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} onWahl={onFarbe} />
       <div className="fuhr__tun">
         {!w.team && w.wahl === null && (
           <ActionButton action={{ type: "chooseRide", vehicleId: w.id, driven: w.fond && v.fahrer }} revision={revision} size="sm" variant="primary">

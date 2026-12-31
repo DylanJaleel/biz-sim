@@ -45,6 +45,8 @@ describe("Zuhause", () => {
         expect(f.lon[1]).toBeLessThanOrEqual(180);
       }
     }
+    // Eine leere Ebene fragt nach keinem Bild, sonst bleibt die ganze Garage schwarz.
+    expect(wagenFeld("")).toBeNull();
     for (const e of EBENEN) e.plaetze.forEach((id, i) => i > 0 && id && e.plaetze[i - 1] && expect(wagenFeld(id)!.lon[1]).toBeCloseTo(wagenFeld(e.plaetze[i - 1]!)!.lon[0]));
   });
 

@@ -11,7 +11,7 @@ import { reisetageText } from "@/lib/format";
 import { LackWahl } from "@/components/garage/LackWahl";
 import { BEGLEITUNG, sitzeVon } from "@/lib/game/begleitwagen";
 import { KOLONNE, kolonneVon, type KolonnenGroesse } from "@/lib/game/kolonne";
-import type { Lack } from "@/lib/game/lack";
+import { inFarbe, type Lack } from "@/lib/game/lack";
 import { istMiete, LEIH } from "@/lib/game/travel";
 import type { Fahrt, FahrtWeg } from "@/lib/schreibtisch";
 
@@ -179,6 +179,8 @@ function Losfahren({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView;
 }
 
 export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: WagenView; hatFahrer: boolean; revision: number; /** Der Termin, zu dem du aufbrichst. */ fahrt?: Fahrt }) {
+  // Die angetippte Farbe siehst du im Bild, bevor du bezahlst.
+  const [probe, setProbe] = useState<Lack>(w.lack);
   if (w.deins && fahrt)
     return (
       <>
@@ -195,9 +197,9 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
     <>
       <small>{w.deins ? (w.kolonne ? "Deine Kolonne" : w.woanders ? `Dein Wagen, ${w.woanders}` : "Dein Wagen") : "Freier Stellplatz"}</small>
       <h2>{w.name}</h2>
-      {!(w.deins && w.stehtDa) && (
+      {(!(w.deins && w.stehtDa) || probe !== w.lack) && (
         // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
-        <img className="wagen__bild" src={`/boardroom/${w.bild}.webp`} alt="" />
+        <img className="wagen__bild" src={`/boardroom/${inFarbe(w, probe)}.webp`} alt="" />
       )}
       <p>{w.text}</p>
       <dl className="wagen__daten">
@@ -227,7 +229,7 @@ export function WagenTafel({ wagen: w, hatFahrer, revision, fahrt }: { wagen: Wa
                 : "Nimmst du ihn, reist du damit zu deinen Terminen."}
             {w.fond && !hatFahrer && " Fahren lassen kannst du dich, sobald du einen Fahrer hast."}
           </p>
-          <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} />
+          <LackWahl id={w.id} lack={w.lack} lacke={w.lacke} kosten={w.lackKosten} revision={revision} onWahl={setProbe} />
           <div className="welt-tafel__tun">
             {!w.kolonne && w.wahl !== "selbst" && (
               <ActionButton action={{ type: "chooseRide", vehicleId: w.id, driven: false }} revision={revision} variant={w.fond && hatFahrer ? undefined : "primary"}>

@@ -60,13 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2027-05-28-haeuser",
-    date: "2027-05-28",
-    title: "Abends nach Hause",
+    id: "2027-05-29-farben",
+    date: "2027-05-29",
+    title: "Range Rover in vier Farben",
     items: [
       {
-        title: "Drei Häuser, drei neue Ankünfte",
-        text: "Am Gut Eichenhain und in der Provence fährt die Kamera im Abendlicht durchs Tor bis vors Haus, an der Casa Blanca in Marbella von der Straße aufs Tor zu. Danach rollt dein Wagen vor.",
+        title: "Farbe wählen, überall sehen",
+        text: "Tiefschwarz, Silber, Nachtblau oder Rennrot: Tippst du eine Farbe an, siehst du sie sofort. Lackiert steht er so in der Garage und auf dem Hof und rollt so vor. Beim Kauf ist die Farbe frei. Weitere Wagen folgen.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: true,
+      },
+      {
+        title: "Jedes Haus mit eigener Ankunft",
+        text: "In der Toskana, in der Provence und am Gut Eichenhain fährt die Kamera im Abendlicht durchs Tor bis vors Haus, in Marbella von der Straße aufs Tor zu. Danach rollt dein Wagen vor.",
         where: "Wenn du in eines dieser Häuser einziehst",
         isNew: false,
       },

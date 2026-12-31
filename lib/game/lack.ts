@@ -26,7 +26,7 @@ const EIGEN: Record<string, { name: string; ton: string }> = {
 };
 
 /** Wagen, von denen Garage, Autohaus und Film in jeder Farbe fertig sind. Vorher gibt es keine Wahl. */
-export const LACK_DA: readonly string[] = [];
+export const LACK_DA: readonly string[] = ["suv"];
 
 export const abWerk = (id: string): Lack => AB_WERK[id] ?? "schwarz";
 export const lackVon = (state: Pick<GameState, "fuhrpark">, id: string): Lack => (LACK_DA.includes(id) && state.fuhrpark?.wagen[id]?.lack) || abWerk(id);
@@ -40,6 +40,8 @@ export const lackKosten = (preis: number) => Math.round((4_000 + preis * 0.025) 
 
 /** Zusatz im Bildnamen: nichts bei der Farbe ab Werk. */
 export const lackZusatz = (id: string, lack: Lack) => (lack === abWerk(id) ? "" : `-${lack}`);
+/** Dasselbe Bild in einer anderen Farbe, um sie vor dem Bezahlen zu zeigen. */
+export const inFarbe = (w: { id: string; bild: string; lack: Lack }, neu: Lack) => w.bild.slice(0, w.bild.length - lackZusatz(w.id, w.lack).length) + lackZusatz(w.id, neu);
 /** Schlüssel für Filme und Garagenbilder, zum Beispiel „gls-blau“. */
 export const mitLack = (state: Pick<GameState, "fuhrpark">, id: string) => id + lackZusatz(id, lackVon(state, id));
 export const ohneLack = (schluessel: string) => schluessel.split("-")[0]!;

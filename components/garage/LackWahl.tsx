@@ -6,7 +6,7 @@ import type { Lack } from "@/lib/game/lack";
 import { useState } from "react";
 
 /** Farbe wählen: erst antippen, dann mit dem Preis bestätigen. Im Monat des Kaufs ist die Wahl frei. */
-export function LackWahl({ id, lack, lacke, kosten, revision }: { id: string; lack: Lack; lacke: { id: Lack; name: string; ton: string }[]; kosten: number; revision: number }) {
+export function LackWahl({ id, lack, lacke, kosten, revision, onWahl }: { id: string; lack: Lack; lacke: { id: Lack; name: string; ton: string }[]; kosten: number; revision: number; onWahl?: (lack: Lack) => void }) {
   const { play, pending, error } = usePlay(revision);
   const [wahl, setWahl] = useState<Lack>(lack);
   if (lacke.length < 2) return null;
@@ -17,7 +17,15 @@ export function LackWahl({ id, lack, lacke, kosten, revision }: { id: string; la
       <div className="lack__toene">
         {lacke.map((l) => (
           <label key={l.id} title={l.name}>
-            <input type="radio" name={`lack-${id}`} checked={wahl === l.id} onChange={() => setWahl(l.id)} />
+            <input
+              type="radio"
+              name={`lack-${id}`}
+              checked={wahl === l.id}
+              onChange={() => {
+                setWahl(l.id);
+                onWahl?.(l.id);
+              }}
+            />
             <span style={{ backgroundColor: l.ton }} />
             <b className="sr-only">{l.name}</b>
           </label>

@@ -42,7 +42,8 @@ export const EBENEN: { name: string; plaetze: readonly string[] }[] = [
 /** Der Stellplatz eines Wagens; beide Kolonnen teilen sich die unterste Ebene. */
 export function stellplatz(wagen: string): { ebene: number; platz: number } | null {
   const id = wagen.startsWith("kolonne") ? "kolonne" : ohneLack(wagen);
-  const ebene = EBENEN.findIndex((e) => e.plaetze.includes(id));
+  // Freie Plätze heißen "": Ohne Namen gibt es keinen Wagen, sonst sucht eine leere Ebene ein Bild, das es nicht gibt.
+  const ebene = id ? EBENEN.findIndex((e) => e.plaetze.includes(id)) : -1;
   return ebene < 0 ? null : { ebene, platz: EBENEN[ebene]!.plaetze.indexOf(id) };
 }
 const PLATZ_BREITE = 34.5;
