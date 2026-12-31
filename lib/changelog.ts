@@ -60,13 +60,13 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
-    id: "2027-05-27-haeuser",
-    date: "2027-05-27",
+    id: "2027-05-28-haeuser",
+    date: "2027-05-28",
     title: "Abends nach Hause",
     items: [
       {
-        title: "Das Tor geht auf, dein Wagen rollt vor",
-        text: "Am Gut Eichenhain und in der Provence fährt die Kamera im Abendlicht durchs Tor bis vors Haus, danach rollt dein Wagen vor. So kam bisher nur die Stadtvilla ins Bild.",
+        title: "Drei Häuser, drei neue Ankünfte",
+        text: "Am Gut Eichenhain und in der Provence fährt die Kamera im Abendlicht durchs Tor bis vors Haus, an der Casa Blanca in Marbella von der Straße aufs Tor zu. Danach rollt dein Wagen vor.",
         where: "Wenn du in eines dieser Häuser einziehst",
         isNew: false,
       },
