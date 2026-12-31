@@ -159,3 +159,6 @@ was vor dem Zeigen geprüft wird. Neue Kritik kommt hier dazu.
 - [ ] Lack: Jede Farbe ist rundum gleich, spiegelt klar und lässt die Form lesen. Die Farbe ab Werk bleibt immer wählbar.
 - [ ] Was man besitzt, sieht man auf einen Blick zusammen, dort, wo es steht.
 - [ ] Licht auf nassem Boden: Vor jeder Filmserie die Straße direkt vor den Scheinwerfern in voller Größe ansehen. Keine runden hellen Kuppeln, kein milchiger Schleier über Rädern oder Lack. Sichtbare Lichtkegel nie als Körper in die Szene stellen.
+- [ ] **Stabilität wächst mit.** Bei jeder neuen Seite oder Szene prüfen: Von dort weggehen, danach muss die nächste Seite scrollen und klicken. Neuer Ordner mit Unterseiten braucht ein `template.tsx` (tests/seiten.test.ts).
+- [ ] Wischen auf jeder Seite an mehreren Stellen testen, auch über Tafeln mit eigenem Scrollbereich. `overscroll-behavior: contain` nur in Fenstern, nie in Bereichen einer normalen Seite.
+- [ ] Mit einem Spielstand nach zehn Jahren testen, nicht nur mit einem frischen. Was jeden Monat dazukommt, braucht eine Grenze (tests/spielstand-groesse.test.ts). Bilder unterhalb des Bildschirms laden erst beim Hinscrollen.

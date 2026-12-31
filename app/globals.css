@@ -2254,6 +2254,23 @@ a.desk__item:focus-visible {
   color: var(--ink-2);
 }
 
+summary.lesson__title {
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.lesson[open] {
+  grid-column: 1 / -1;
+}
+
+.lesson[open] > p {
+  max-width: 78ch;
+}
+
+.lesson[open] > summary {
+  margin-bottom: 8px;
+}
+
 .lesson--locked {
   display: grid;
   min-height: 160px;

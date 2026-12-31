@@ -4,7 +4,7 @@ import { angeboteOrdnen, grosserVerkauf } from "./herkunft";
 import { anteileMonat, nachschlagKosten, playAbfinden, playAnteil, ratenSchuld } from "./anteile";
 import { aufteilung, kaeuferPflegen, kaufMonat, monatsendeAngebot, nachlaufWert, nachVerkauf, pruefe, waehle, zieheHebel, type Hebel } from "./kaufangebot";
 import { amTisch, beirat, beiratPflegen, nachDemRat, playBeirat } from "./beirat";
-import { aufraeumen } from "./aufraeumen";
+import { aufraeumen, verdichten } from "./aufraeumen";
 import { kiBrief, kiMonat, kiPflegen, playKi } from "./ki";
 import { nachtMonat, playNacht } from "./nachtboerse";
 import { auszugSchliessen, depotStand, kontenBuchen, kontenstand, kontoGrund } from "./konto";
@@ -2667,6 +2667,7 @@ export function closeMonth(state: GameState): MonthReport {
   // Die Ziele der letzten Runde, bevor die neue sie abhakt.
   const ziele = month % 3 === 0 ? zielstand(state) : [];
   aufraeumen(state);
+  verdichten(state);
   // Last: the Quartalsrunde looks at the books as they stand now.
   rundeMonat(mna, notes);
 

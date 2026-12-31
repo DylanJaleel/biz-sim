@@ -6,7 +6,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 
 export async function Notebook() {
   const { state, revision } = await currentGame();
-  const known = state.lessons.map(lessonOf);
+  const known = state.lessons.map(lessonOf).reverse(); // Das Neueste zuerst, nur das ist aufgeklappt.
   const missing = CURRICULUM.length - known.length;
 
   return (
@@ -27,9 +27,9 @@ export async function Notebook() {
       {known.length === 0 && <p className="muted">Noch leer. Prüfe ein Angebot oder entscheide im Beirat, dann füllt es sich.</p>}
 
       <div className="lessons">
-        {known.map((l) => (
-          <article key={l.id} className="lesson">
-            <h2 className="lesson__title">{l.title}</h2>
+        {known.map((l, i) => (
+          <details key={l.id} className="lesson" open={i === 0}>
+            <summary className="lesson__title">{l.title}</summary>
             <p>{l.summary}</p>
             {l.rule && <p className="lesson__rule">{l.rule}</p>}
             <p className="lesson__example">
@@ -38,7 +38,7 @@ export async function Notebook() {
             <p className="lesson__ingame">
               <b>Im Spiel:</b> {l.inGame}
             </p>
-          </article>
+          </details>
         ))}
         {missing > 0 && (
           <Disclosure title={missing === 1 ? "1 weiterer Begriff noch gesperrt" : `${missing} weitere Begriffe noch gesperrt`} quietOnWide wideContents className="lessons__locked">

@@ -76,6 +76,12 @@ export const RELEASES: Release[] = [
         where: "Überall im Spiel",
         isNew: false,
       },
+      {
+        title: "Auch lange Spiele bleiben schnell",
+        text: "Alte Beiratssitzungen speichern nach zwei Jahren nur noch Ergebnis und Folgen, der Fuhrpark lädt nur sichtbare Bilder, und im Notizbuch klappst du Begriffe einzeln auf.",
+        where: "Überall im Spiel",
+        isNew: false,
+      },
     ],
   },
   {

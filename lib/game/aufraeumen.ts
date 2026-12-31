@@ -23,3 +23,19 @@ export function aufraeumen(state: GameState): void {
     if (r.offen) r.offen.vortraege = r.offen.vortraege.filter((v) => v.antwort || !v.startupId || !weg.has(v.startupId));
   }
 }
+
+/** So lange bleibt eine Beiratssitzung mit Tischrunde und Einzelstimmen nachlesbar. */
+export const SITZUNG_VOLL = 24;
+
+/**
+ * Der Spielstand wird bei jedem Zug geladen und gespeichert. Tischrunden und Einzelstimmen alter Sitzungen
+ * machten nach zehn Jahren fast ein Drittel davon aus. Ergebnis, Urteil und Folgen bleiben für immer.
+ */
+export function verdichten(state: GameState): void {
+  for (const { decision: d } of state.items) {
+    if (!d || d.month > state.month - SITZUNG_VOLL) continue;
+    delete d.tisch;
+    delete d.ballots;
+    delete d.covenantValues;
+  }
+}

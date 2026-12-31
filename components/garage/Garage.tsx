@@ -103,6 +103,7 @@ export async function Garage() {
                       <img
                         src={`/boardroom/${has ? wagenBild(state, v) : v.image}.webp`}
                         alt={v.name}
+                        loading="lazy"
                         decoding="async"
                         style={
                           blocker !== null
@@ -213,7 +214,7 @@ export async function Garage() {
                     <MarkenJet logo={logo} art={f.id} ganz />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP
-                    <img src={`/boardroom/${f.bild}.webp`} alt={f.name} decoding="async" />
+                    <img src={`/boardroom/${f.bild}.webp`} alt={f.name} loading="lazy" decoding="async" />
                   )}
                 </div>
                 <div className="fuhr-flieger__text">

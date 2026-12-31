@@ -59,7 +59,7 @@ export function MeineWagen({ v, revision }: { v: FuhrparkView; revision: number 
           {v.wagen.map((x) => (
             <li key={x.id}>
               {/* eslint-disable-next-line @next/next/no-img-element -- static, pre-sized WebP */}
-              <img src={`/boardroom/${x.id === w.id && probe ? inFarbe(x, probe) : x.bild}.webp`} alt={x.name} decoding="async" />
+              <img src={`/boardroom/${x.id === w.id && probe ? inFarbe(x, probe) : x.bild}.webp`} alt={x.name} loading="lazy" decoding="async" />
             </li>
           ))}
         </ul>
