@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-06-ghost",
+    date: "2027-06-06",
+    title: "Rolls-Royce Ghost in vier Farben",
+    items: [
+      {
+        title: "Silber, Schwarz, Blau oder Rot",
+        text: "Ab Werk bleibt der Ghost silbern. Beim Kauf ist die Farbe frei, umlackieren geht jederzeit. So steht er in Garage und Hof und rollt zum Jet. In der Garage sind auch seine Scheiben jetzt sauber.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-05-superfast",
     date: "2027-06-05",
     title: "Ferrari 812 Superfast in vier Farben",
