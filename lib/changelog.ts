@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-02-svj",
+    date: "2027-06-02",
+    title: "Aventador SVJ in fünf Farben",
+    items: [
+      {
+        title: "Bronze matt oder ganz anders",
+        text: "Der SVJ bleibt ab Werk in Bronze matt. Dazu kommen Tiefschwarz, Silber, Nachtblau und Rennrot, die Carbonteile bleiben schwarz. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-01-gls",
     date: "2027-06-01",
     title: "Maybach GLS in vier Farben",
