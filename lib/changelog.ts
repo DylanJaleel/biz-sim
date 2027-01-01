@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-04-urus",
+    date: "2027-06-04",
+    title: "Lamborghini Urus in vier Farben",
+    items: [
+      {
+        title: "Ab Werk tiefschwarz",
+        text: "Der Urus kommt jetzt in echtem Tiefschwarz statt Graubraun. Wähle auch Silber, Nachtblau oder Rennrot, alle mit Metallic-Lack. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-03-sian",
     date: "2027-06-03",
     title: "Lamborghini Sián in fünf Farben",
