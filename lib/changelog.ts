@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-03-sian",
+    date: "2027-06-03",
+    title: "Lamborghini Sián in fünf Farben",
+    items: [
+      {
+        title: "Grün oder ganz anders",
+        text: "Der Sián bleibt ab Werk in seinem Grün. Dazu kommen Tiefschwarz, Silber, Nachtblau und Rennrot, die kupfernen Felgen und die Carbonteile bleiben. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-02-svj",
     date: "2027-06-02",
     title: "Aventador SVJ in fünf Farben",
