@@ -26,7 +26,7 @@ const EIGEN: Record<string, { name: string; ton: string }> = {
 };
 
 /** Wagen, von denen Garage, Autohaus und Film in jeder Farbe fertig sind. Vorher gibt es keine Wahl. */
-export const LACK_DA: readonly string[] = ["suv", "maybach", "gls", "super", "sian", "urus"];
+export const LACK_DA: readonly string[] = ["suv", "maybach", "gls", "super", "sian", "urus", "cabrio"];
 
 export const abWerk = (id: string): Lack => AB_WERK[id] ?? "schwarz";
 export const lackVon = (state: Pick<GameState, "fuhrpark">, id: string): Lack => (LACK_DA.includes(id) && state.fuhrpark?.wagen[id]?.lack) || abWerk(id);

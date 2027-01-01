@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-05-superfast",
+    date: "2027-06-05",
+    title: "Ferrari 812 Superfast in vier Farben",
+    items: [
+      {
+        title: "Rot, Schwarz, Silber oder Blau",
+        text: "Ab Werk bleibt er Rennrot, jetzt mit tieferem Lack. Beim Kauf ist die Farbe frei, umlackieren geht jederzeit. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-04-urus",
     date: "2027-06-04",
     title: "Lamborghini Urus in vier Farben",
