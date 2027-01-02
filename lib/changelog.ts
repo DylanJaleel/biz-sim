@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-07-neunelf",
+    date: "2027-06-07",
+    title: "Porsche 911 in vier Farben",
+    items: [
+      {
+        title: "Silber, Schwarz, Blau oder Rot",
+        text: "Ab Werk bleibt der 911 silbern. Beim Kauf ist die Farbe frei, umlackieren geht jederzeit. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-06-ghost",
     date: "2027-06-06",
     title: "Rolls-Royce Ghost in vier Farben",
