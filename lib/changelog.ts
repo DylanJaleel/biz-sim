@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-08-pista",
+    date: "2027-06-08",
+    title: "Ferrari 488 Pista in vier Farben",
+    items: [
+      {
+        title: "Blau, Schwarz, Silber oder Rot",
+        text: "Ab Werk bleibt der Pista blau, jetzt mit tieferem Lack. Die Rennstreifen behält er in jeder Farbe. Beim Kauf ist die Farbe frei, umlackieren geht jederzeit. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-07-neunelf",
     date: "2027-06-07",
     title: "Porsche 911 in vier Farben",
