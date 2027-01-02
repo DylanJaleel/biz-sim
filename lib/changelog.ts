@@ -60,6 +60,20 @@ const percent = (factor: number) => `${Math.round(factor * 100)} %`;
 /** Neueste zuerst. */
 export const RELEASES: Release[] = [
   {
+    id: "2027-06-09-aston",
+    date: "2027-06-09",
+    title: "Aston Martin DB11 in fünf Farben",
+    items: [
+      {
+        title: "Racing Green, Schwarz, Silber, Blau oder Rot",
+        text: "Ab Werk bleibt der DB11 in Racing Green. Beim Kauf ist die Farbe frei, umlackieren geht jederzeit. So steht er in Garage und Hof und rollt zum Jet.",
+        href: "/fuhrpark",
+        where: "Menü › Privat › Fuhrpark",
+        isNew: false,
+      },
+    ],
+  },
+  {
     id: "2027-06-08-pista",
     date: "2027-06-08",
     title: "Ferrari 488 Pista in vier Farben",
